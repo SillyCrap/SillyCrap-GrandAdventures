@@ -34,7 +34,7 @@ func run()->void:
  var route=load("res://tests/fengxi_connector_qa.gd").ROUTE_XZ
  var path=PackedVector3Array()
  for xz in route:
-  var h=SURVEY.floor_at(lv,xz)
+  var h=load("res://tests/fengxi_connector_qa.gd").under_the_roofs(lv,xz)
   if h.is_empty():break
   path.append(h.position)
  check(path.size()==route.size(),"actual Main original source connector native floors")

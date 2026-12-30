@@ -51,7 +51,6 @@ static func install(level:Node3D,high:Node)->Node3D:
 	hall.name="BootsAndPantsClub";hall.position=ANCHOR;hall.ground=high
 	level.add_child(hall)
 	hall._build()
-	preload("res://scripts/boots_pants_old_turnout.gd").install(level,high)
 	return hall
 
 func _build()->void:

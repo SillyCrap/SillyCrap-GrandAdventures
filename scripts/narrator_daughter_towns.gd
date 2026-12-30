@@ -3,7 +3,7 @@ extends RefCounted
 const JADE=preload("res://scripts/world/jade_land.gd")
 const LANTERN=preload("res://scripts/world/lantern_land.gd")
 const BOG=preload("res://scripts/world/bog_land.gd")
-const CITY=preload("res://scripts/snow_city_plan.gd")
+const CITY=preload("res://scripts/world/city_town.gd")
 const FORT=preload("res://scripts/wind_bell_fortress.gd")
 const MONASTERY=preload("res://scripts/frostbite_monastery_plan.gd")
 const CAMP=preload("res://scripts/chick_camp_landform.gd")
@@ -47,11 +47,7 @@ static func town_at(map,at:Vector3,only:="",
 	if (only.is_empty() or only=="jade_valley") and absf(at.y-JADE.TOWN)<7.+margin and _polygon(p,JADE.WALL,margin):return "jade_valley"
 	if (only.is_empty() or only=="lantern_town") and at.y>-3.-margin and at.y<14.+margin and _polygon(p,LANTERN.EDGE,margin):return "lantern_town"
 	if (only.is_empty() or only=="honey_bog") and absf(at.y-BOG.FLOOR)<6.+margin and BOG.BOX.grow(margin).has_point(p):return "honey_bog"
-	if (only.is_empty() or only=="three_lantern_city") and map._built.has("three_lantern_city") and CITY.BOUNDS.grow(margin).has_point(p):
-		for i in CITY.PLAZAS.size():
-			if CITY.PLAZAS[i].grow(margin).has_point(p) and absf(at.y-CITY.LEVELS[i])<=5.+margin:return "three_lantern_city"
-		var lane:=CITY.nearest(p)
-		if lane.x<=8.+margin and absf(at.y-lane.y)<=5.+margin:return "three_lantern_city"
+	if (only.is_empty() or only=="three_lantern_city") and map._built.has("three_lantern_city") and CITY.in_town(at,margin):return "three_lantern_city"
 	if (only.is_empty() or only=="wind_bell") and absf(at.y-FORT.CENTER.y)<=11.+margin:
 		var local:=p-Vector2(FORT.CENTER.x,FORT.CENTER.z)
 		if Rect2(-10.,-18.,52.,37.).grow(margin).has_point(local):return "wind_bell"

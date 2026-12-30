@@ -819,12 +819,14 @@ func _ground(at: Vector3, max_rise := 2.0, walkable := true) -> Dictionary:
 		var owner := _lowland_owner(at)
 		if not is_instance_valid(owner) or hit.collider!=owner:
 			if not _streamed_floor(LOWLAND.provider(main,at),hit):return {}
-	elif hit.collider != high.get_node_or_null("Ground") and hit.collider != high.get_node_or_null("Land/Ground") and hit.collider != _falls_floor():
+	elif hit.collider != high.get_node_or_null("Ground") and hit.collider != high.get_node_or_null("Land/Ground") and not hit.collider in _rebuilt_floors():
 		if not _streamed_floor(high.get_node_or_null("Land"),hit):return {}
 	if walkable and hit.normal.y < 0.84: return {}
 	return hit
 
-# Two Falls Camp stands in the high mountain on ground of its own.
+# Two Falls Camp and Three Lantern City stand in the high mountain on ground of their own.
+func _rebuilt_floors() -> Array: return [_falls_floor(), high.get_node_or_null("Three Lantern City/CityLand/Ground")]
+
 func _falls_floor() -> Node:
 	var falls = main.level.get("falls") if is_instance_valid(main) and is_instance_valid(main.get("level")) else null
 	return falls.get_node_or_null("FallsLand/Ground") if is_instance_valid(falls) else null

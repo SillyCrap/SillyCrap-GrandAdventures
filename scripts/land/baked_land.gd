@@ -42,6 +42,29 @@ static func of(land, with := {}, strew := true) -> Resource:
 	return it
 
 
+## What was done to it (rivers, lakes, roads), to keep with it: notes["works"] = kept_works(land). A land that has that gets its water and what stands beside its roads when
+## it's put up, and answers for them like one that's just been planned.
+static func kept_works(land) -> Dictionary:
+	var out := {"flats": land.flats}
+	for n in ["rivers", "lakes", "roads"]:
+		out[n] = []
+		for q: Dictionary in land.get(n):
+			var r := q.duplicate(); out[n].append(r)
+			if r.has("line"): r["line"] = [r.line.at, r.line.y, r.line._reach]
+	return out
+
+
+static func _worked(land, was: Dictionary) -> void:
+	land.flats = was.flats
+	for n in ["rivers", "lakes", "roads"]:
+		var all := []
+		for q: Dictionary in was[n]:
+			var r := q.duplicate(); all.append(r)
+			if not r.has("line"): continue
+			var line = load("res://scripts/land/path.gd").new(); line.at = r.line[0]; line.y = r.line[1]; line._measure(); line.ready(r.line[2]); r["line"] = line
+		land.set(n, all)
+
+
 ## Steps of 1/250: nobody can tell, and it packs far smaller.
 static func fewer(a: PackedFloat32Array) -> PackedFloat32Array:
 	var out := a.duplicate(); for i in out.size(): out[i] = roundf(out[i] * 250.0) / 250.0
@@ -59,6 +82,7 @@ func land():
 	var g = GROUND.new(from, Vector2(w - 1, d - 1) * step, step); g.h = h; g.lies = lies.duplicate(); _land = load("res://scripts/land/works.gd").new(g, order)
 	if not maps.is_empty(): _land.set_meta("maps", maps.duplicate())
 	if notes.has("open"): _land.set_meta("open", notes.open)
+	if notes.has("works"): _worked(_land, notes.works)
 	return _land
 
 
@@ -134,6 +158,7 @@ func build() -> Node3D:
 	ours(); var it = land(); var root := Node3D.new(); root.name = "Land"; var body := StaticBody3D.new(); body.name = "Ground"; body.add_to_group("land"); root.add_child(body); var skin: Material = it.skin()
 	for q in cells: SKIN.show(root, body, q, skin, SKIN.CELL * step)
 	if not strewn.is_empty(): DRESS.dress(it, root, strewn,resource_path=="res://assets/land/high_mountain.res")
+	if notes.has("works"): load("res://scripts/land/features/water.gd").surface(it, root); load("res://scripts/land/wayside.gd").build(it, root)
 	root.set_meta("land", it); return root
 
 

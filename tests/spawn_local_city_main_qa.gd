@@ -30,9 +30,10 @@ func run()->void:
  var p=game.player(1).pet
  var city=game.level.high.get_node("Three Lantern City")
  check(game.level.home.indoors(p.global_position),"actual P1 fresh hut")
- check(not city.is_resident() and city.blocks.is_empty() and city.lifts.is_empty(),"distant city has no detailed compounds or lifts")
+ check(not city.is_resident() and city.made.is_empty(),"distant city has none of its houses up")
  check(is_instance_valid(city._proxy) and city._proxy.find_children("*","CollisionObject3D",true,false).is_empty(),"source-matched far roofs and walls have no physics")
- check(city._proxy.get_child_count()>64 and city.get_node("Arrival").position==preload("res://scripts/snow_city_plan.gd").ORIGIN,"authored city skyline plus stable map arrival")
+ var arrival:Vector3=city.get_node("Arrival").position
+ check(city._proxy.get_child_count()>4 and absf(arrival.y-game.level.high.land_face_y(arrival.x,arrival.z))<.1,"the town as you see it from far off, and a map arrival on its ground")
  check(not game.folk.has_node("ThreeLanternCityLocals"),"city NPC residents not instantiated cold")
  check(not is_instance_valid(game.level.find_child("ThreeLanternCityFire",true,false)),"cold city checkpoint not falsely registered")
  check(not city.point_near(Vector3(85,-190,-335)) and city.point_near(Vector3(85,49,-335)),"elevation-aware admission")
@@ -43,7 +44,8 @@ func run()->void:
  if not is_instance_valid(fire):printerr("CITY neighboring checkpoint absent");quit(3);return
  root.get_node("Game").set_checkpoint(fire.checkpoint_position(),1);p.respawn()
  check(await wait_for(func():return city.is_resident() and not city._building,90.),"actual player arriving at neighboring checkpoint hydrates city")
- check(city.blocks.size()==64 and city.links.size()==14 and city.lifts.size()==2,"full authored city compounds, connections and lifts")
+ var town=load("res://scripts/world/city_town.gd")
+ check((town.HOUSES+town.BIG+town.HUNG).all(func(h):return city.made.has(h[0])),"every house up")
  check(not is_instance_valid(city._proxy) and city.has_node("CitySolidFoundations"),"far proxy replaced by real physical city")
  var local=game.folk.get_node_or_null("ThreeLanternCityLocals")
  check(is_instance_valid(local) and local.residents.size()>45 and local.vendors.size()>0,"actual local vendors and routines instantiated once")

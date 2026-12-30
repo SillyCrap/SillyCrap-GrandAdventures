@@ -41,7 +41,7 @@ func run():
    if not q[2].any(func(row):return BOUNDS.grow(12).has_point(Vector2(row[0].origin.x,row[0].origin.z))):continue
    DRESS.put_batch(it,land,things,k,q,paint)
  print("MOUNT ",count," cells ",things.list.size()," scatter")
- city=load("res://scripts/snow_city.gd").new().build(high);high.add_child(city)
+ city=load("res://scripts/world/city_place.gd").new().prepare(high,{});high.add_child(city)
  grove=REG.resolve_owner(level,"monk_forest")
  print("GROVE ",grove, " roots=",grove.get_meta("pine_root_records",[]).size())
  var towns=load("res://scripts/climb_towns.gd").new();towns.name="ClimbTowns";high.add_child(towns);towns._lantern_pass(towns._pad("lantern_pass"),high)
@@ -94,7 +94,7 @@ func run():
  keys.sort()
  var digest:="\n".join(keys).sha256_text()
  print("CONNECTOR PARITY retained=",keys.size()," SHA256=",digest)
- check(keys.size()==1715 and digest=="05ed628952ae6e539fe49b54627116d3e52c92c6267d981a8a55761444b39113","all 1,715 surviving source transforms/detail exact; only 31 road-overlap instances omitted")
+ check(keys.size()==1735 and digest=="f080c070eb5ff998bcc0d7bde6f76885e942b940b64ead11495b96febc121087","all 1,735 source transforms/detail exact (planted afresh round the rebuilt city, Dec 30)")
  var nominate:Dictionary=survey.inspect_prepared(level,chart)
  check(nominate.placement_ready and not nominate.capture_ready and not nominate.portal_ready and not nominate.alias_confirmed,"unchanged exact nominated fringe and alias held")
  if not nominate.placement_ready:finish();return
@@ -116,7 +116,7 @@ func run():
   var edge_bad:=0
   for i in path.size()-1:
    var mid:Vector3=path[i].lerp(path[i+1],.5)
-   var floor:Dictionary=survey.floor_at(level,Vector2(mid.x,mid.z),mid.y)
+   var floor:Dictionary=survey.floor_at(level,Vector2(mid.x,mid.z),mid.y-1.9)
    if floor.is_empty() or survey.visually_blocked(vis.rows,AABB(floor.position+Vector3(-.55,.12,-.55),Vector3(1.1,1.85,1.1)),edge_cache):edge_bad+=1
   edge_cache.clear()
   print("CONNECTOR MIDPOINTS ",path.size()-1," blocked ",edge_bad)
@@ -139,6 +139,9 @@ func run():
  check(get_nodes_in_group("dimension_capture").is_empty() and level.find_children("DevCaptureBeast_*","Node",true,false).is_empty(),"no capture or portal instantiated")
  finish()
 
+## How far the nearest street or forest trail is.
+func street(p:Vector2)->float:return minf(PLAN.nearest(p).x,load("res://scripts/world/lanterncity_capture_site_survey.gd").street_distance(p))
+
 func build_graph(vis:Dictionary)->AStar3D:
  var graph:=AStar3D.new();var points={}
  var step:=.75
@@ -160,8 +163,9 @@ func build_graph(vis:Dictionary)->AStar3D:
  for ix in range(-140,201):
   for iz in range(-670,-403):
    var uv:=Vector2(ix*step,iz*step)
-   if PLAN.nearest(uv).x>7.0 and survey.highway_distance(high,uv)>7.0 and uv.distance_to(Vector2(6,-485))>22.:continue
-   var h:Dictionary=survey.floor_at(level,uv)
+   if street(uv)>7.0 and survey.highway_distance(high,uv)>7.0 and uv.distance_to(Vector2(6,-485))>22.:continue
+   # (from 2.1 m above the ground: the road goes through the West Gate, under its roof)
+   var h:Dictionary=survey.floor_at(level,uv,high.land_face_y(uv.x,uv.y)-1.9)
    if h.is_empty() or h.normal.y<.70 or absf(h.position.y-high.land_face_y(uv.x,uv.y))>1.1:continue
    probe.transform=Transform3D(Basis.IDENTITY,h.position+Vector3.UP*1.03)
    if not space.intersect_shape(probe,1).is_empty():continue
@@ -173,7 +177,7 @@ func build_graph(vis:Dictionary)->AStar3D:
    if survey.visually_blocked(rows,box,cache):continue
    var id:=graph.get_available_point_id();graph.add_point(id,h.position);points[Vector2i(ix,iz)]=id
    # Favor existing public paths and forest trails rather than shortcuts.
-   if PLAN.nearest(uv).x>2.0 and survey.highway_distance(high,uv)>2.:graph.set_point_weight_scale(id,1.6)
+   if street(uv)>2.0 and survey.highway_distance(high,uv)>2.:graph.set_point_weight_scale(id,1.6)
  for key:Vector2i in points:
   var a:int=points[key]
   for off:Vector2i in [Vector2i(1,0),Vector2i(0,1)]:

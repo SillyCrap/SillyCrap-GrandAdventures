@@ -169,7 +169,7 @@ func build_city():
 		if not bounds.intersects(Rect2(a.position.x,a.position.z,a.size.x,a.size.z)):continue
 		SKIN.show(land,body,q,it.skin(),SKIN.CELL*high.rock.step);count+=1
 	print("CITY ACTUAL NATIVE CELLS ",count)
-	var city=load("res://scripts/snow_city.gd").new().build(high);high.add_child(city)
+	var city=load("res://scripts/world/city_place.gd").new().prepare(high,{});high.add_child(city)
 	for node in city.find_children("*","Node",true,false):
 		node.set_process(false);node.set_physics_process(false)
 	return city
@@ -280,8 +280,9 @@ func _add(def:Dictionary)->Npc:
 		var active=board.folk.by_name[RETAIL.CITY_ACTIVE]
 		var loc=board.folk.get_node("ThreeLanternCityLocals")
 		var instances:Array=loc.vendors.filter(func(n):return board.folk.is_active_counter(n,"market_map"))
-		check(instances.size()==1 and instances[0]==active and active.home.is_equal_approx(city.vendor_spots[8][1]),"exact first authentic city map counter only, no duplicate source names")
-		var logical:String=loc.vendors[0].char_name;var product:String=load("res://scripts/snow_city_locals.gd").GOODS[0]
+		check(instances.size()==1 and instances[0]==active and active.home.is_equal_approx(city.vendor_spots[0][1]),"exact first authentic city map counter only, no duplicate source names")
+		var other:Array=load("res://scripts/snow_city_locals.gd").vendor_rows().filter(func(row):return row[1]!="market_map" and board.folk.by_name.has(row[0]))[0]     # (another keeper of the city's, and what their old counter sold)
+		var logical:String=other[0];var product:String=other[1]
 		reject_old(g,p,logical,product)
 		buy(g,p,logical,product,RETAIL.CITY_ACTIVE)
 		buy(g,p,RETAIL.CITY_ACTIVE,"market_map",RETAIL.CITY_ACTIVE)

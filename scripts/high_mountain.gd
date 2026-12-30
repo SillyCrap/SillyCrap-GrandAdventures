@@ -68,6 +68,7 @@ static var bare := false              # true: the ground just as height_at() has
 var heights := PackedFloat32Array()
 const ROCK := preload("res://scripts/world/mountain_rock.gd")
 const FALLS := preload("res://scripts/world/falls_land.gd")
+const CITY := preload("res://scripts/world/city_land.gd")
 var rock: Resource                  # the sculpted mountain (land/baked_land.gd), or nothing: the ground as it's written
 var fine := PackedFloat32Array()    # its ground, every 2 m, wider than this land by fine_x and fine_z squares
 var fine_x := 0
@@ -105,8 +106,7 @@ func build(level,streamed:Dictionary={},spawn_interest:Dictionary={}) -> HighMou
 	towns = ClimbTowns.new().build(level,self)                                      # Lantern Pass, the monastery
 	add_child(towns)
 	add_child(FORTRESS.new().build(self))
-	var city=load("res://scripts/snow_city.gd").new()
-	add_child(city.prepare(self,spawn_interest))
+	add_child(load("res://scripts/world/city_place.gd").new().prepare(self, spawn_interest))
 	add_child(preload("res://scripts/snowy_ridge_outpost.gd").new().build(self))
 	alf_farm = AlfFarm.new().build(self)
 	add_child(alf_farm)
@@ -183,7 +183,7 @@ func _cairns() -> void:
 			out = Vector2(-d0.y, d0.x)
 		out = out.normalized() * (TRAIL_W + 1.3)
 		var at := Vector3(p.x + out.x, 0, p.y + out.y)
-		if FALLS.covers(at.x, at.z): continue                               # (Two Falls Camp marks its own way)
+		if rebuilt(at.x, at.z): continue                                    # (Two Falls Camp and the city mark their own)
 		at.y = land_face_y(at.x, at.z) - 0.075
 		cairns.append(Paths.cairn(self, at, i))
 
@@ -370,7 +370,8 @@ static func clear(x: float, z: float) -> bool:
 
 func ground_y(x: float, z: float) -> float:
 	if rock:
-		if z > -306.0 and FALLS.covers(x, z): return FALLS.ground_y(x, z)      # (Two Falls Camp has its own ground there)
+		if z > -306.0 and FALLS.covers(x, z): return FALLS.ground_y(x, z)      # (Two Falls Camp has its own ground there,
+		if z > -432.0 and z < -254.0 and CITY.covers(x, z): return CITY.ground_y(x, z)      # and Three Lantern City)
 		var gx := clampf((x - X0) * 0.5, 0.0, 259.999) + fine_x; var gz := clampf((z - Z0) * 0.5, 0.0, 379.999) + fine_z; var a: int = int(gz) * rock.w + int(gx); var s := gx - int(gx); var t := gz - int(gz)
 		return lerpf(lerpf(fine[a], fine[a + 1], s), lerpf(fine[a + rock.w], fine[a + rock.w + 1], s), t)
 	var fx := clampf((x - X0) / STEP, 0.0, w - 1.001); var fz := clampf((z - Z0) / STEP, 0.0, d - 1.001)
@@ -383,6 +384,7 @@ func ground_y(x: float, z: float) -> float:
 func land_face_y(x:float,z:float)->float:
 	if rock:
 		if z > -306.0 and FALLS.covers(x, z): return FALLS.ground_y(x, z)
+		if z > -432.0 and z < -254.0 and CITY.covers(x, z): return CITY.ground_y(x, z)
 		var gx := clampf((x - X0) * 0.5, 0.0, 259.999) + fine_x; var gz := clampf((z - Z0) * 0.5, 0.0, 379.999) + fine_z; var o: int = int(gz) * rock.w + int(gx); var s := gx - int(gx); var t := gz - int(gz); var n: int = rock.w
 		return fine[o] + (fine[o + 1] - fine[o]) * s + (fine[o + n] - fine[o]) * t if s + t <= 1.0 else fine[o + n + 1] + (fine[o + n] - fine[o + n + 1]) * (1.0 - s) + (fine[o + 1] - fine[o + n + 1]) * (1.0 - t)
 	var fx:=clampf((x-X0)/STEP,0.0,w-1.001)
@@ -392,6 +394,14 @@ func land_face_y(x:float,z:float)->float:
 	if u+v<=1.0:
 		return heights[a]+(heights[a+1]-heights[a])*u+(heights[a+w]-heights[a])*v
 	return heights[a+1+w]+(heights[a+w]-heights[a+1+w])*(1.0-u)+(heights[a+1]-heights[a+1+w])*(1.0-v)
+
+
+## Is this one of the places that have ground of their own, set into the mountain?
+static func rebuilt(x: float, z: float) -> bool: return z > -306.0 and FALLS.covers(x, z) or z > -432.0 and z < -254.0 and CITY.covers(x, z)
+
+
+## How high the mountain was there before anything was set into it. (Fengxi's board game still has the old city on it: story/fengxi_tabletop_mirror_review.gd.)
+func former_y(x: float, z: float) -> float: return CITY.mountain(x, z) if rock else land_face_y(x, z)
 
 
 ## Where a pad is (on its ground).

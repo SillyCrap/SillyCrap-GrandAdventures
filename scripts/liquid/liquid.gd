@@ -335,11 +335,11 @@ static func dribble(line: PackedVector3Array, outs: PackedVector3Array, fat: flo
 
 ## What running honey's painted with. [fat]: how many times thicker it is than COLOR.a says (1 there is 9 cm).
 ## [backlit]: how much light there is behind it (little, in a cave).
-static func running(fat := 1.0, backlit := 0.07, speed := 7.0) -> ShaderMaterial:
-	var key := "run %.1f %.3f %.1f" % [fat, backlit, speed]
+static func running(fat := 1.0, backlit := 0.07, speed := 7.0, sags := 1.0) -> ShaderMaterial:
+	var key := "run %.1f %.3f %.1f %.1f" % [fat, backlit, speed, sags]
 	if not _paints.has(key):
 		var p := ShaderMaterial.new(); p.shader = load("res://shaders/honey_ooze.gdshader"); _paints[key] = p
-		var how := {"speed": speed, "fold": 2.0 if speed > 1.0 else 0.35, "drawn": 0.45, "broad": 2.4, "dense": 1.7 * fat, "backlit": backlit}; for k in how: p.set_shader_parameter(k, how[k])
+		var how := {"speed": speed, "fold": 2.0 if speed > 1.0 else 0.35, "drawn": 0.45, "broad": 2.4, "dense": 1.7 * fat, "backlit": backlit, "sags": sags}; for k in how: p.set_shader_parameter(k, how[k])
 	return _paints[key]
 
 

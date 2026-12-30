@@ -1,7 +1,9 @@
 extends RefCounted
 ## Build a broken ledge along a local strike. The lowest ring is buried
 ## in the bed. The offset face and narrower crown make a fractured lip.
-const CITY := preload("res://scripts/snow_city_plan.gd")
+const CITY := preload("res://scripts/snow_city_plan.gd")        # (the monks' walk)
+const CITY_LAND := preload("res://scripts/world/city_land.gd")
+const CITY_TOWN := preload("res://scripts/world/city_town.gd")
 const LAKE := preload("res://scripts/high_lake_landform.gd")
 const PAINT := preload("res://scripts/visual/painted_mesh.gd")
 const STONE := [Color("#465769"), Color("#686a70"), Color("#41495c"), Color("#786f67")]
@@ -60,7 +62,7 @@ static func mountain(land) -> void:
 		for k in range(0, int(length) - 4, 9):
 			var seed_ := 53*i + k
 			var center := Vector3(a.x,0,a.y) + dir*(k+4.0)
-			if center.z > -247.0 or land.FALLS.covers(center.x,center.z) or _protected(land,center):
+			if center.z > -247.0 or land.rebuilt(center.x,center.z) or _protected(land,center):
 				continue
 			center.y = land.land_face_y(center.x,center.z)
 			var sign_ := 1.0 if sin(seed_*3.12) > 0.0 else -1.0
@@ -202,12 +204,15 @@ static func _rail(land, art, center: Vector3, dir: Vector3, side: Vector3, seed_
 				art.beam(prev+top*.44,seat+top*.91,.075,.081,wood)
 		prev = seat
 
-## The new real city streets cross a few old switchback shoulders. Open
+## The city's roads, and the monks' walk, cross a few old switchback shoulders. Open
 ## only guard panels whose seats sit on the actual safe new-road grade;
 ## the exposed original mountain rails outside those junctions stay.
 static func _city_open(land,p:Vector3)->bool:
 	var at:=Vector2(p.x,p.z)
-	if not CITY.BOUNDS.has_point(at) or CITY.nearest(at).x>4.55:return false
+	if not CITY.BOUNDS.has_point(at):return false
+	var near:=INF
+	for way in [CITY.FOREST_ROUTE,CITY_LAND.MAIN,CITY_LAND.ROAD,CITY_LAND.PIRATES,CITY_LAND.CHEEKS]+CITY_LAND.FOREST:near=minf(near,CITY_TOWN.on_the_way(way,p).x)
+	if near>4.55:return false
 	var y:float=land.land_face_y(p.x,p.z)
 	# Do not remove edge guards if the shoulder is still a steep cliff.
 	for off in [Vector2(.72,0),Vector2(-.72,0),Vector2(0,.72),Vector2(0,-.72)]:

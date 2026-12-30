@@ -17,12 +17,14 @@ const FLOOR_NORMAL:=.81
 # plazas, buildings or the neighboring protected freight route/forest.
 const REVIEW:=Rect2(43.,-448.,126.,165.)
 const CAMP=preload("res://scripts/chick_camp_landform.gd")
-# Original southern terrain-only candidate, retained for diagnostic parity.
-# It is not a connected site. Prefer EAST_REVIEW_POINT for later review.
-const PREPARED_POINT:=Vector2(87,-293)
+# Outside the foot of the city wall, round the corner tower. (There was a second
+# candidate south of the city, never connected; Two Falls Camp's ground is there now.)
 const EAST_REVIEW_POINT:=Vector2(128,-368)
-const CITY_SHA:="d4605982ea8393cce723df4b3b6a938e9e1ba0bdb6db9ba60a4dbf8b172621da"
-const PLAN_SHA:="190fd3ced8585b02d9884c255cbf8f7bea85de27b3ef4ea280b1cce845927188"
+const PREPARED_POINT:=EAST_REVIEW_POINT
+# The city was rebuilt (city_place.gd): its streets, its plots and its own
+# ground's things come from there now. Only the monks' forest is the old plan's.
+const TOWN=preload("res://scripts/world/city_town.gd")
+const LAND=preload("res://scripts/world/city_land.gd")
 
 static func source_contract()->bool:
  var row:Dictionary=REG.capture_for(ID)
@@ -68,20 +70,21 @@ static func segment_distance(p:Vector2,line:Array)->float:
   best=minf(best,p.distance_to(Geometry2D.get_closest_point_to_segment(p,Vector2(a.x,a.z),Vector2(b.x,b.z))))
  return best
 
+static func street_distance(p:Vector2)->float:
+ var best:=INF
+ for way in [LAND.ROAD,LAND.PIRATES,LAND.MAIN,LAND.PAPER,LAND.STEPS,LAND.SPRING,LAND.CLIFF,LAND.LANE,LAND.UPPER,LAND.BREW,LAND.BACK_STAIRS,LAND.TEMPLE_STAIRS,LAND.CHEEKS]+LAND.FOREST:best=minf(best,segment_distance(p,way))
+ return best
+
 static func protected(level,chart,at:Vector3,radius:float)->bool:
  var p:=Vector2(at.x,at.z)
  if not REVIEW.grow(-radius).has_point(p):return true
- if PLAN.FOREST_BOUNDS.grow(radius+4.).has_point(p) or PLAN.PARK.grow(radius+5.).has_point(p):return true
+ if PLAN.FOREST_BOUNDS.grow(radius+4.).has_point(p) or LAND.covers(p.x,p.y):return true
  if CAMP.PAD.grow(radius+6.).has_point(p) or segment_distance(p,CAMP.ROUTE)<6.+radius:return true
- for lift:Vector4 in PLAN.LIFTS:
-  if absf(p.x-lift.x)<15.+radius and absf(p.y-lift.y)<6.+radius:return true
- if PLAN.nearest(p).x<8.+radius or MONK.highway_distance(level.high,p)<level.high.TRAIL_W+radius+1.5:return true
+ if street_distance(p)<8.+radius or MONK.highway_distance(level.high,p)<level.high.TRAIL_W+radius+1.5:return true
  if segment_distance(p,PIRATE.SWITCHBACK)<6.+radius or p.distance_to(Vector2(PIRATE.ANCHOR.x,PIRATE.ANCHOR.z))<26.+radius:return true
- for plaza:Rect2 in PLAN.PLAZAS:
-  if plaza.grow(radius+5.).has_point(p):return true
- for lot in PLAN.lots():
-  var spec:Vector4=lot[0]
-  if p.distance_to(Vector2(spec.x,spec.y))<Vector2(spec.z,spec.w).length()*.5+radius+3.:return true
+ if segment_distance(p,TOWN.WALL)<8.+radius:return true
+ for house in TOWN.HOUSES+TOWN.BIG+TOWN.HUNG:
+  if p.distance_to(house[1])<11.+radius:return true
  if not load("res://scripts/narrator_daughter_towns.gd").town_at(chart,at,"",radius+1.).is_empty():return true
  for f in level.campfires:
   if is_instance_valid(f) and p.distance_to(Vector2(f.global_position.x,f.global_position.z))<15.+radius:return true
@@ -96,7 +99,7 @@ static func protected(level,chart,at:Vector3,radius:float)->bool:
 # the authored urban/planting extent and all route corridors.
 static func visual_sources(level)->Dictionary:
  var city=city_for(level)
- if not is_instance_valid(city) or FileAccess.get_sha256("res://scripts/snow_city.gd")!=CITY_SHA or FileAccess.get_sha256("res://scripts/snow_city_plan.gd")!=PLAN_SHA:return {"ok":false}
+ if not is_instance_valid(city):return {"ok":false}
  var things=level.high.get_node_or_null("Land/Things")
  if not is_instance_valid(things) or things.list.is_empty():return {"ok":false}
  var rows=[];var resident={}
@@ -105,56 +108,16 @@ static func visual_sources(level)->Dictionary:
   if not resident.has(row[0].name):resident[row[0].name]={}
   resident[row[0].name][row[4]]=true
  var num:=rows.size()
+ var floor_mesh=city.get_node_or_null("CityLand/Ground")
  for item in city.find_children("*","MeshInstance3D",true,false):
-  if item.is_visible_in_tree() and item.mesh!=null:MONK._visual_add(rows,item.global_transform,item.mesh)
+  # (Not the plain ones only drawn from far off: those have no doorways. Not the ground itself either: that's what you stand on.)
+  if item.is_visible_in_tree() and item.mesh!=null and item.visibility_range_begin<=0. and not (is_instance_valid(floor_mesh) and floor_mesh.is_ancestor_of(item)):MONK._visual_add(rows,item.global_transform,item.mesh)
  var individual:=rows.size()-num
- var tree_count:=courtyard_rows(level,city,rows)
- if tree_count<=0:return {"ok":false}
- return {"ok":true,"rows":rows,"baked_count":num,"city_mesh_count":individual,"courtyard_count":tree_count,"resident":resident}
-
-## Exact source replay, because headless dummy renderer has no MultiMesh
-## transforms. Keep original plan, centers, seed-free offsets, counts and
-## original native pine mesh; never plant or mutate any tree.
-static func courtyard_rows(level,city,out:Array)->int:
- var kit:Array=load("res://scripts/terrain.gd").kit_mesh("pines")
- if kit.is_empty():return -1
- var sites:=[Vector2(-21.,-352.),Vector2(-6.,-352.),Vector2(-22.,-368.),Vector2(-6.,-368.)]
- for z in range(-427,-306,7):
-  for x in range(-46,132,9):
-   var p:=Vector2(x+sin(z*.2)*1.3,z+cos(x*.31)*1.5)
-   if PLAN.nearest(p).x<5.3 or PLAN._road_distance(p)<5.5:continue
-   if p.distance_to(Vector2(103.,-382.))<8. or p.distance_to(Vector2(-31.,-363.))<7.:continue
-   var blocked:=false
-   for lot in PLAN.lots():
-    var a:Vector4=lot[0]
-    if p.distance_to(Vector2(a.x,a.y))<Vector2(a.z,a.w).length()*.5+1.7:blocked=true;break
-   if not blocked and posmod(x+z,4)==0:sites.append(p)
- for row in 4:
-  var line:PackedVector3Array=PLAN.routes()[5+row]
-  for i in range(7,line.size()-7,13):
-   var a:Vector3=line[i]
-   var tang:Vector3=(line[i+1]-line[i-1]).slide(Vector3.UP).normalized()
-   for side:float in [-1.,1.]:
-    var q:=a+Vector3(-tang.z,0,tang.x)*side*5.55
-    var p:=Vector2(q.x,q.z)
-    if PLAN.nearest(p).x<5.1 or PLAN._road_distance(p)<5.3:continue
-    if p.distance_to(Vector2(87.,-338.))<5. or p.distance_to(Vector2(-31.,-363.))<7.:continue
-    var blocked:=false
-    for lot in PLAN.lots():
-     var lot_at:Vector4=lot[0]
-     if p.distance_to(Vector2(lot_at.x,lot_at.y))<Vector2(lot_at.z,lot_at.w).length()*.5+1.1:blocked=true;break
-    for old in sites:
-     if p.distance_to(old)<3.5:blocked=true;break
-    if not blocked:sites.append(p)
- var grove=city.get_node_or_null("CityCourtyardPines")
- if not is_instance_valid(grove) or grove.multimesh.instance_count!=sites.size():return -1
- var mesh:Mesh=kit[0]
- for i in sites.size():
-  var q:=Vector3(sites[i].x,level.high.land_face_y(sites[i].x,sites[i].y),sites[i].y)
-  var scale:float=float(kit[1])*(3.8+float(i%4)*.6)
-  q.y-=mesh.get_aabb().position.y*scale+.04
-  MONK._visual_add(out,city.global_transform*Transform3D(Basis(Vector3.UP,i*.71).scaled(Vector3.ONE*scale),q),mesh)
- return sites.size()
+ # The city's own ground has its own trees and rocks.
+ var own=city.get_node_or_null("CityLand/Things")
+ if not is_instance_valid(own) or own.list.is_empty():return {"ok":false}
+ for row in own.list:MONK._visual_add(rows,own.global_transform*row[4],row[1].mesh)
+ return {"ok":true,"rows":rows,"baked_count":num,"city_mesh_count":individual,"city_land_count":own.list.size(),"resident":resident}
 
 ## Every original baked prop transform within a conservative 24m review
 ## neighborhood must be resident, including source cells whose geometry
@@ -204,13 +167,13 @@ static func inspect_geometry(level,chart,p:Vector2,box:AABB)->Dictionary:
  var r:=result("native_geometry_only_visual_unchecked")
  r.geometry_ready=true;r.at=foot;r.radius=radius;r.floor_relief=hi-lo;r.samples=samples.size()
  r.visual_box=AABB(Vector3(foot.x-radius,lo+.09,foot.z-radius),Vector3(radius*2.,hi-lo+box.size.y+HEADROOM,radius*2.))
- r.street_distance=PLAN.nearest(p).x;r.highway_distance=MONK.highway_distance(level.high,p);r.freight_distance=segment_distance(p,PIRATE.SWITCHBACK)
+ r.street_distance=street_distance(p);r.highway_distance=MONK.highway_distance(level.high,p);r.freight_distance=segment_distance(p,PIRATE.SWITCHBACK)
  return r
 
 static func inspect_pocket(level,chart,p:Vector2,box:AABB,vis:Dictionary)->Dictionary:
  var r:=inspect_geometry(level,chart,p,box)
  if not r.get("geometry_ready",false):return r
- if not vis.get("ok",false) or vis.get("baked_count",0)<1 or vis.get("city_mesh_count",0)<1 or vis.get("courtyard_count",0)<1 or vis.get("rows",[]).is_empty():return result("unverified_visual_source")
+ if not vis.get("ok",false) or vis.get("baked_count",0)<1 or vis.get("city_mesh_count",0)<1 or vis.get("city_land_count",0)<1 or vis.get("rows",[]).is_empty():return result("unverified_visual_source")
  if not source_coverage(level,p,vis):return result("native_scatter_not_resident")
  if MONK.visually_blocked(vis.rows,r.visual_box):return result("native_scene_visual_envelope_occupied")
  r.erase("visual_box");r.placement_ready=true;r.reason="native_pocket_geometry_only"

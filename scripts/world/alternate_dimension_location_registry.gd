@@ -404,8 +404,8 @@ const SITES := {
   },
   "monk_forest": {
     "owner_node": "Three Lantern City",
-    "owner_script": "res://scripts/snow_city.gd",
-    "owner_name_source": "res://scripts/snow_city.gd",
+    "owner_script": "res://scripts/world/city_place.gd",
+    "owner_name_source": "res://scripts/world/city_place.gd",
     "subowner_node": "StifflesMonkForest",
     "subowner_name_source": "res://scripts/snow_city.gd",
     "return_fire": "",
@@ -544,8 +544,8 @@ const SITES := {
   },
   "three_lantern_city": {
     "owner_node": "Three Lantern City",
-    "owner_script": "res://scripts/snow_city.gd",
-    "owner_name_source": "res://scripts/snow_city.gd",
+    "owner_script": "res://scripts/world/city_place.gd",
+    "owner_name_source": "res://scripts/world/city_place.gd",
     "subowner_node": "",
     "subowner_name_source": "",
     "return_fire": "ThreeLanternCityFire",

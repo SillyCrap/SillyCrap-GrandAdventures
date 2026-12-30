@@ -41,7 +41,7 @@ func run():
    if not q[2].any(func(row):return BOUNDS.grow(12).has_point(Vector2(row[0].origin.x,row[0].origin.z))):continue
    DRESS.put_batch(it,land,things,k,q,paint)
  print("MOUNT ",count," cells ",things.list.size()," scatter")
- city=load("res://scripts/snow_city.gd").new().build(high);high.add_child(city)
+ city=load("res://scripts/world/city_place.gd").new().prepare(high,{});high.add_child(city)
  grove=REG.resolve_owner(level,"monk_forest")
  print("GROVE ",grove, " roots=",grove.get_meta("pine_root_records",[]).size())
  var towns=load("res://scripts/climb_towns.gd").new();towns.name="ClimbTowns";high.add_child(towns);towns._lantern_pass(towns._pad("lantern_pass"),high)

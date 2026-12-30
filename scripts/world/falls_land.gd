@@ -41,7 +41,7 @@ const GORGE := [Vector2(36.6, -250.0), Vector2(36.4, -262.0), Vector2(37.6, -274
 const RUN := [Vector3(50.6, 0.2, -281.0), Vector3(47.0, -0.6, -271.0), Vector3(43.6, -1.6, -260.0), Vector3(43.0, -2.6, -248.0), Vector3(47.4, -4.0, -235.0), Vector3(52.4, -6.0, -221.0), Vector3(53.0, -8.6, -205.0), Vector3(52.6, -11.6, -189.0), Vector3(52.0, -15.0, -173.0), Vector3(52.0, -17.4, -162.0)]
 const LIP := Vector3(50.6, 42.6, -286.4)
 ## And how high the water stands along it: from under the city's wall over the shelf, down in one go, and from pool to pool.
-const COURSE := [[Vector2(49.6, -302.0), 43.5], [Vector2(50.4, -294.0), 43.1], [Vector2(50.6, -285.6), 1.2], [Vector2(48.6, -275.0), 0.7], [Vector2(45.6, -266.0), -0.3], [Vector2(43.4, -256.6), -1.2], [Vector2(43.2, -247.0), -2.2], [Vector2(46.4, -237.4), -3.5], [Vector2(50.0, -228.4), -4.7], [Vector2(52.6, -219.0), -5.9],
+const COURSE := [[Vector2(50.2, -305.4), 43.9], [Vector2(49.6, -302.0), 43.5], [Vector2(50.4, -294.0), 43.1], [Vector2(50.6, -285.6), 1.2], [Vector2(48.6, -275.0), 0.7], [Vector2(45.6, -266.0), -0.3], [Vector2(43.4, -256.6), -1.2], [Vector2(43.2, -247.0), -2.2], [Vector2(46.4, -237.4), -3.5], [Vector2(50.0, -228.4), -4.7], [Vector2(52.6, -219.0), -5.9],
 	[Vector2(53.2, -210.0), -7.3], [Vector2(53.0, -200.0), -9.0], [Vector2(52.8, -191.0), -10.9], [Vector2(52.4, -182.0), -12.9], [Vector2(52.0, -173.0), -14.9], [Vector2(52.0, -164.6), -16.8]]
 ## The pillar: where, how far round its top is, and how far out the ledge goes that takes the way round it on the south.
 const PILLAR := Vector2(60.0, -250.0)
@@ -169,8 +169,10 @@ static func fall_limit(at: Vector3) -> float: return beside(RUN, Vector2(at.x, a
 ## The high mountain's own ground, as it was sculpted, whatever's been opened in it since.
 static func mountain(x: float, z: float) -> float:
 	if _peak.is_empty():
-		var it: Resource = load(HIGH); _peak = it.h; var was: Dictionary = it.notes.get("before", {}).get("res://scripts/world/falls_land.gd", {})
-		if not was.is_empty(): _peak = _peak.duplicate(); for k in was.h.size(): _peak[(was.at.y + k / was.w) * 401 + was.at.x + k % was.w] = was.h[k]
+		var it: Resource = load(HIGH); _peak = it.h; var before: Dictionary = it.notes.get("before", {})
+		if not before.is_empty(): _peak = _peak.duplicate()
+		for was: Dictionary in before.values():
+			for k in was.h.size(): _peak[(was.at.y + k / was.w) * 401 + was.at.x + k % was.w] = was.h[k]
 	var fx := (x - FROM.x) * 0.5; var fz := (z - FROM.y) * 0.5; var i := int(fx); var j := int(fz); var s := fx - i; var t := fz - j; var o := j * 401 + i
 	return _peak[o] + (_peak[o + 1] - _peak[o]) * s + (_peak[o + 401] - _peak[o]) * t if s + t <= 1.0 else _peak[o + 402] + (_peak[o + 401] - _peak[o + 402]) * (1.0 - s) + (_peak[o + 1] - _peak[o + 402]) * (1.0 - t)
 
@@ -227,6 +229,7 @@ static func _meets(p: Vector2) -> Vector2:
 	if in_ > -0.9: var much := smoothstep(-0.9, 1.2, in_); next += much * (them.ground_y(p.x, p.y) - lerpf(-0.7, 0.04, smoothstep(0.0, 1.8, in_)) + sink - 0.05 * smoothstep(1.3, 1.9, in_) - 0.8 * smoothstep(2.4, 3.4, in_)); share += much
 	if far < 7.0 and share < 0.999:
 		var up := (1.0 - smoothstep(3.1, 7.0, far)) * (1.0 - share); var north := smoothstep(-234.0, -240.0, p.y)
+		if p.y < -297.0: up *= smoothstep(4.4, 8.4, absf(p.x - 50.0))                    # (the river comes in there: city_land.gd's side of it comes to meet us)
 		if north > 0.0: next += (mountain(p.x, minf(p.y, -240.0)) + tucked) * up * north; share += up * north
 		if old.is_valid() and north < 1.0: next += (LOWER.beside(p.x, maxf(p.y, -240.0), covers) + sink) * up * (1.0 - north); share += up * (1.0 - north)
 	if share > 0.001: return Vector2(next / share, minf(share, 1.0))

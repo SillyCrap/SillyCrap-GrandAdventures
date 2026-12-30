@@ -30,9 +30,9 @@ func run()->void:
 	for q:Array in [[Vector3(51.,.55,2.),Vector3(53.,.55,2.)],[Vector3(9.,5.15,0.),Vector3(11.,5.15,0.)],[Vector3(31.,9.35,0.),Vector3(33.,9.35,0.)]]:
 		var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(hall.to_global(q[0]),hall.to_global(q[1]),1))
 		if hit.is_empty():print("CLUB GUARD missing ",q);quit(4);return
-	if not scene.has_node("FormerClubTurnout") or not scene.has_node("BootsAndPantsHallFire") or not scene.has_node("BootsAndPantsSpiresFire"):
-		print("CLUB CHECKPOINT missing ",scene.has_node("FormerClubTurnout"),scene.has_node("BootsAndPantsHallFire"),scene.has_node("BootsAndPantsSpiresFire"));quit(5);return
-	print("CLUB CHECKPOINT old safe turnout and new club checkpoint present")
+	if not scene.has_node("BootsAndPantsHallFire") or not scene.has_node("BootsAndPantsSpiresFire"):
+		print("CLUB CHECKPOINT missing ",scene.has_node("BootsAndPantsHallFire"),scene.has_node("BootsAndPantsSpiresFire"));quit(5);return
+	print("CLUB CHECKPOINT old fire in the city and new club checkpoint present")
 	var junction:Array=[]
 	for world:Vector2 in [Vector2(118,-612),Vector2(124,-613.72),Vector2(130,-615.43),Vector2(134,-617.2),Vector2(133.3,-622),Vector2(133.0,-627),Vector2(134,-631),Vector2(140,-638.1),Vector2(145,-644)]:
 		junction.append(hall.to_local(Vector3(world.x,high.land_face_y(world.x,world.y),world.y)))

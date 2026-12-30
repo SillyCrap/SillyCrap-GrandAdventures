@@ -49,7 +49,7 @@ var _built=false
 class TableTerrain extends RefCounted:
 	var source:Node
 	func land_face_y(x:float,z:float)->float:
-		return source.land_face_y(x+SOURCE_ORIGIN.x,z+SOURCE_ORIGIN.z)-SOURCE_ORIGIN.y
+		return source.former_y(x+SOURCE_ORIGIN.x,z+SOURCE_ORIGIN.z)-SOURCE_ORIGIN.y      # the board shows the city as it was before it was rebuilt
 
 class GuildContext extends Node3D:
 	var terrain:RefCounted

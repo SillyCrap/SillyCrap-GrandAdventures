@@ -133,7 +133,6 @@ func contact(fire: Campfire,p: Pet) -> bool:
 	if retry_slot>0 or site==id or not queued.is_empty():return false
 	queued.append({"id":id,"arena":id,"at":fire.global_position,"pet":p,"expires":clock+90.0,"next":clock,"retry":false})
 	if id=="chasm_bell_tower":story.main._flash("The Bear challenges you at a crossing bank.")
-	elif id=="boots_old_turnout":story.main._flash("The Bear challenges you at the bottom of the lookout ramp.")
 	return false
 
 func _fire_for(id: String) -> Campfire:
@@ -163,7 +162,6 @@ func _queue_retry() -> void:
 	var reward_id:=str(pending.keys()[0])
 	queued.append({"id":reward_id,"arena":arena_id,"at":old.global_position,"pet":p,"expires":clock+90.0,"next":clock,"retry":true})
 	if arena_id=="chasm_bell_tower":story.main._flash("The Bear follows! Meet him at a crossing bank.")
-	elif arena_id=="boots_old_turnout":story.main._flash("The Bear follows! Meet him at the bottom of the lookout ramp.")
 	else:story.main._flash("The Bear followed you back to your last kettle!")
 func _floor(p: Vector3,low:=1.4) -> Dictionary:
 	var b: Npc=story.bear
@@ -173,21 +171,16 @@ func _floor(p: Vector3,low:=1.4) -> Dictionary:
 func _landing(at: Vector3,p: Pet,id:="") -> Vector3:
 	var b: Npc=story.bear
 	var space:=b.get_world_3d().direct_space_state
-	# The needle's square and the old club turnout are compact landings: he comes
+	# The needle's square is a compact landing: he comes
 	# down on solid ground nearby instead, once somebody's there.
-	var constrained:=id in ["boots_old_turnout","chasm_bell_tower"]
+	var constrained:=id=="chasm_bell_tower"
 	landing_rise=.8 if constrained else 1.6
 	# These shoulders connect to existing authored player routes: both
-	# Chasm crossing bank feet (native public-chasm walk test), and the
-	# former-club ramp's surveyed terrain entrance. Do not select a
+	# Chasm crossing bank feet (native public-chasm walk test). Do not select a
 	# random lower surface merely because it lies under the fire.
 	var entrances: Array[Vector3]=[at]
 	if id=="chasm_bell_tower":
 		entrances=[Vector3(-1.6,8.42,-105.4),Vector3(0.6,8.42,-139.6)]
-	elif id=="boots_old_turnout":
-		var high=story.main.level.high
-		if not is_instance_valid(high):return Vector3.INF
-		entrances=[Vector3(95.2,high.land_face_y(95.2,-372.35),-372.35)]
 	var rings: Array = [1.5,2.5,3.8,5.5,7.0,9.0] if constrained else [4.8,7.0,10.0,14.0,18.0]
 	for entrance in entrances:
 		for ring in rings:
@@ -242,7 +235,7 @@ func _start(id: String,at: Vector3,p: Pet,arena_id:="",is_retry:=false) -> bool:
 	var arena:=id if arena_id.is_empty() else arena_id
 	var pos:=_landing(at,p,arena)
 	if not pos.is_finite():return false
-	if arena in ["boots_old_turnout","chasm_bell_tower"] and (p.global_position.distance_to(pos)>11.0 or absf(p.global_position.y-pos.y)>2.0):return false
+	if arena=="chasm_bell_tower" and (p.global_position.distance_to(pos)>11.0 or absf(p.global_position.y-pos.y)>2.0):return false
 	original={"home":b.home,"position":b.global_position,"facing":b.facing,"state":b.state}
 	var profile:=combat_profile()
 	fight_move_speed=profile.x;fight_cadence=profile.y

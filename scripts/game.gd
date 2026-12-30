@@ -282,6 +282,20 @@ func register_checkpoint_pads(center: Vector3, world_pads: PackedVector3Array) -
 	_checkpoint_site_pads[Vector3i((center*10.0).round())] = world_pads.duplicate()
 
 
+## A fire that's been moved (upper_route_checkpoints.gd, MOVED): whoever saved at the old
+## spot comes back at the new one, however far that is. Never in place of a fire that's there.
+func register_moved_checkpoint(was: Vector3, now: Vector3) -> bool:
+	var key := Vector3i((now*10.0).round())
+	if not was.is_finite() or not now.is_finite() or not _checkpoint_site_pads.has(key):
+		return false
+	var pads: PackedVector3Array = _checkpoint_site_pads[key]
+	for up in range(-3,4):                                          # (it stood on the ground there, give or take a hand's breadth)
+		var old := Vector3i((was*10.0).round()) + Vector3i(0,up,0)
+		if not _checkpoint_site_pads.has(old):
+			_checkpoint_site_pads[old] = pads.duplicate()
+	return true
+
+
 ## Only these authored formerly advertised checkpoints have moved because
 ## their old floor/pad fit no longer exists. Keep their serialized
 ## decimeter center keys without permitting arbitrary long-range aliases.

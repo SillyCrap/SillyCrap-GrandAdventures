@@ -5,7 +5,7 @@ It used to be called Summit Camp (it never was the summit); files, saves and the
 
 ## Why it lies like that
 
-The river from High Lake goes in under Three Lantern City and comes out of the mountain on a shelf. It falls 42 metres into the gorge, runs through it and on down into the chasm by the bell foundry.
+The river from High Lake goes into the rock in the Spires, comes out again as the spring in [Three Lantern City](three-lantern-city.md), and leaves the town under its wall. It falls 42 metres into the gorge, runs through it and on down into the chasm by the bell foundry.
 That's **the running fall**. **The still one** comes off the block across the gorge from the camp, out of a side valley that only thaws in a good year: it froze, and it hasn't moved since.
 The gorge is the river's own work, and so is the rock in the middle of it: that's what it couldn't shift.
 

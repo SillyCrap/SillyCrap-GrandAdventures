@@ -1,5 +1,5 @@
 extends SceneTree
-## Leaves room in the baked high mountain (assets/land/high_mountain.res) for a piece of land that's been rebuilt by hand: scripts/world/falls_land.gd lies half on it.
+## Leaves room in the baked high mountain (assets/land/high_mountain.res) for the pieces of land that have been rebuilt by hand (PIECES): scripts/world/falls_land.gd lies half on it.
 ## Inside the piece its rock, its trees and its snow go; along the edge it goes on a little way under the piece, just below it; and its own heights become the piece's,
 ## so that whoever asks the mountain how high it is gets the ground that's really there. What they were before stays in notes.before. Not a rock moves anywhere else.
 ##
@@ -10,7 +10,7 @@ extends SceneTree
 ## Afterwards run tools/land/lower.sh, which starts on this one's edge.
 
 const FILE := "res://assets/land/high_mountain.res"
-const PIECES := ["res://scripts/world/falls_land.gd"]
+const PIECES := ["res://scripts/world/falls_land.gd", "res://scripts/world/city_land.gd"]
 const FOUR := [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]
 const SEAM := -240.0                       # where the lower slopes begin
 const TUCK := 1.7                          # how far in its own edge the piece is on top,
@@ -31,8 +31,9 @@ func _initialize() -> void:
 		spare += 1
 		if plain != null: q[1] = plain
 	print("OPEN ", spare, " cells whose plain mesh went on where the lower slopes are")
+	for path in PIECES: load(path)._peak = it.h                    # (they meet it, and each other, where it's still whole)
 	for path in PIECES:
-		var piece = load(path); piece._peak = it.h; var box: Rect2 = piece.BOX; var a := Vector2i(floori((box.position.x - it.from.x) / it.step), floori((box.position.y - it.from.y) / it.step)); var b := Vector2i(ceili((box.end.x - it.from.x) / it.step), mini(ceili((box.end.y - it.from.y) / it.step), it.d - 2))
+		var piece = load(path); var box: Rect2 = piece.BOX; var a := Vector2i(floori((box.position.x - it.from.x) / it.step), floori((box.position.y - it.from.y) / it.step)); var b := Vector2i(ceili((box.end.x - it.from.x) / it.step), mini(ceili((box.end.y - it.from.y) / it.step), it.d - 2))
 		var was := PackedFloat32Array(); var rims := {}
 		for j in range(a.y, b.y + 1): for i in range(a.x, b.x + 1):
 			var x: float = it.from.x + i * it.step; var z: float = it.from.y + j * it.step; var k: int = j * it.w + i; was.append(it.h[k]); var far: float = piece.rim(Vector2(x, z)); rims[Vector2i(i, j)] = far

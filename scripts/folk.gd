@@ -591,7 +591,7 @@ func install_falls_folk(falls:Node)->void:
 func install_snow_city_locals(city:Node)->void:
 	if not is_instance_valid(city) or not city.is_resident() or has_node("ThreeLanternCityLocals"):return
 	var start:=all.size()
-	add_child(preload("res://scripts/snow_city_locals.gd").new().build(self,city,main.level.high))
+	add_child(load("res://scripts/world/city_folk.gd").new().build(self,city,main.level.high))
 	_guest_new_roster(start)
 
 func _high_lake_sellers() -> void:

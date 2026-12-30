@@ -69,8 +69,18 @@ RAMPART.put(parent, [Vector3(...), ...], {"high": 5.4, "bed": ground, "gates": [
 
 const PAVING := preload("res://scripts/buildings/paving.gd")               # every slab a stone of its own
 PAVING.street(parent, [Vector2(0, 0), Vector2(20, 3)], 6.0, ground)        # along a line, with a kerb
+PAVING.walk(parent, [Vector2(0, 0), Vector2(20, 3)], 2.7, 4.3, ground)      # the sidewalk beside it: from 2.7 to 4.3 metres off the middle, with a kerb (`gaps`: where it leaves off)
 PAVING.square(parent, PackedVector2Array(corners), ground, {"stones": "comb", "rings": [3.2]})      # a yard, paved like a honeycomb, with a ring of amber ones
 ```
+
+A terrace on a hillside wants something to hold it up:
+
+```gdscript
+const RETAIN := preload("res://scripts/buildings/terrace_wall.gd")         # a stone wall down from a line of points to whatever's below: buttresses, drains with ice under them, a rail on top
+RETAIN.put(parent, [Vector3(...), ...], ground, {"rail": "stone", "gaps": [[4.0, 6.5]]})      # (gaps: metres along it, where stairs come up.) The drop's on the right as you go along the line; "rail": "stone", "wood", "wall" or ""
+```
+
+And a whole town wants to be cheap from far off: `far_town.gd` takes everything under a node and leaves out what you can't see from there, so it can be kept as one light thing (`tools/land/bake_city_far.gd`).
 
 A wall's `tops` say what stands on its corner towers: `[{"at": corner, "order": {...}, "turn": 225.0, "over": 0.75}]` (`over`: metres towards the outside, so
 people can get past it). Its meta `walk` is a line you can walk, all the way round on top.
@@ -81,6 +91,7 @@ out, 2 back, 3 left), and `"all_round": true` puts windows in the back as well.
 ## Things to play on
 
 `scripts/props/play/`: `honey_slide.gd`, `seesaw.gd`, `roundabout.gd`, `swings.gd`. Each is `load(...).put(parent, Transform3D(...))`, and works for anybody
+`scripts/props/play/flume.gd`: a honey slide as long as you like, through the air on its own legs: `put(parent, [points along the bottom of it, from the top], ground, {keep func(Vector2) -> bool: may a leg stand there, pool: how high what it runs into is})`. A metre down in five is about right.
 who gets on, players or townsfolk. `toy.gd` is what they have in common, for the next one. Test: `tests/playground_qa.gd`.
 
 ## Adding to it
@@ -151,7 +162,8 @@ godot --headless --path . --fixed-fps 60 --script res://tests/stump_house_qa.gd 
 | `harbour.gd`, `downdraft.gd`, `berth_signal.gd` | sky docks; the wind off a dolphin's wings; red and green smoke |
 | `boardwalk.gd`, `ledge.gd`, `swim_dock.gd`, `frog_hut.gd` | walks on posts, decks on a rock face, docks to climb out of the honey on, the frogs' own houses |
 | `trestle.gd`, `covered_bridge.gd` | a bridge on legs, a bridge under a roof (the rope one is `scripts/props/rope_bridge.gd`) |
-| `rampart.gd`, `paving.gd` | town walls, gates, corner towers; streets and squares of real slabs |
+| `rampart.gd`, `paving.gd`, `terrace_wall.gd` | town walls, gates, corner towers; streets, sidewalks and squares of real slabs; walls that hold a terrace up |
+| `far_town.gd` | a town as you see it from far off, in one piece |
 | `stall.gd` | market stalls: `STALL.put(parent, place, {"trade": "greens", "seed": 2, "name": "STICKY FINGERS"})`; sockets `seller` and `buyer` |
 | `joins.gd` | bridges and strings of lanterns between buildings |
 | `building_body.gd`, `stir.gd`, `swing_door.gd` | breaking, sliding snow, swinging, doors |

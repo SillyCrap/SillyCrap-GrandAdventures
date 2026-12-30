@@ -23,7 +23,7 @@ Any actual Thief Cat theft closes the complete physical outlet, including other 
 ## Native Godot verification
 - Actual scoped lower terrain/world/site purchases and sign support: 14/14.
 - Actual scoped upper terrain, High Lake/Pass/Spires/Cheeks Boot Camp/Wind-Bell Fortress site purchases and sign support: 19/19.
-- Complete Three Lantern City generated scope, 30 cells and 64 guild blocks: 8/8.
+- Complete Three Lantern City generated scope, 30 cells and 64 guild blocks: 8/8. (The city has been rebuilt since, Dec 30: [three-lantern-city.md](three-lantern-city.md). Same shop, same keeper, on Paper Street; `SHOP_REGION=city` checks it there.)
 - Real independent ENet host and guest: 20/20 and 18/18; exact ordinary logical SKU purchase at consolidated physical seller, closure projection and protected map/old map regressions.
 - Ledger-only existing regression: 17/17 checks (existing shutdown warning for retained resources).
 - Source check-only: high_lake_market_qa, shop_distribution_qa, shop_stock_live_qa. They are updated for the intentional consolidated counter semantics, not claimed re-run as full whole-world gameplay.

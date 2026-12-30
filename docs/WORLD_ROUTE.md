@@ -7,7 +7,7 @@ The pictures say what a place looks like; this says where it is and why it is th
 
 ## What holds it together
 
-- **One river.** It starts at High Lake, drops through the Spires' gorges, goes over the two falls above Two Falls Camp, past Lantern Town, round
+- **One river.** It starts at High Lake, drops through the Spires' gorges, goes into the rock there and comes out again as Three Lantern City's spring, goes over the fall above Two Falls Camp, past Lantern Town, round
   the walled valley and ends in the bog. Lost? Follow the water down, or walk against it to climb.
 - **One trade: honey.** It sits inside the jadeite, so the bees mine it. It goes from the mine by rail and dolphin to the city that brews it, and
   from there to everybody. The bear took it all, so everyone you meet is short of honey, and he sits at the top of the line.
@@ -29,7 +29,7 @@ fun at each stop. `x, z, height` are targets, to be moved if the ground says so.
 | 4 | **Lantern Town** | 20, -10, 0 | Where the valley road meets the mountain and the snow starts | Casey's tavern, the thief cats, east to the terraces and Cloud Dock |
 | 5 | **Ice Canyon** | 0, -130, 9 | The only gap in the cliffs | The first puzzles, and the [Chasm Settlements](ice-canyon.md) on a rock needle between two bridges |
 | 6 | **[Two Falls Camp](two-falls-camp.md)** | 0, -180, 13 to 109, -280, 32 | The river's cut the mountain in two here, all but one rock; one fall runs, the other froze | Cross in three goes: a trestle, round the rock on its ledge, a covered bridge. (The big stone market bridge is at High Lake and stays there: [review](XIANHE_BRIDGE_LOCATION_REVIEW.md)) |
-| 7 | **Three Lantern City** | 105, -400, 52 | The brewers' city, up the mountain in terraces. The Honey Brew quarter is its night market | Roofs, rope bridges, bar fights, Boots and Pants |
+| 7 | **[Three Lantern City](three-lantern-city.md)** | 105, -400, 52 | The brewers' city, up the mountain in terraces. The Honey Brew quarter is its night market | Roofs, rope bridges, bar fights, Boots and Pants |
 | 8 | **Monk Forest** | -85, -470, 76 | Quiet, above the noise: old trees, stone Buddhas, stairs, an arched bridge | The calm before the climb; Stiffles' shrine |
 | 9 | **Lantern Pass** | -130, -590, 92 | The saddle between the two mountains; the last inn before the cold | Floating lanterns, the West Switchback dolphin |
 | 10 | **The Spires** | 70, -680, 108 | Penguin town on both walls of the gorges | Fly the gap or take the ropes |

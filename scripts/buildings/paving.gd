@@ -3,11 +3,12 @@ extends RefCounted
 ##
 ##   const PAVING := preload("res://scripts/buildings/paving.gd")
 ##   PAVING.street(parent, [Vector2(0, 0), Vector2(20, 2), ...], 6.0, ground)          along a line of points; ground is func(x, z) -> height
+##   PAVING.walk(parent, points, 2.5, 4.1, ground, {"gaps": [[12, 16]]})                a sidewalk beside a street: from 2.5 to 4.1 m to the right of that line (minus: to the left), a step up
 ##   PAVING.square(parent, PackedVector2Array(corners), ground, {"stones": "comb"})    a yard, any shape: "comb" (six-sided, like a honeycomb) or "slabs"
 ##
 ## What an order can say:   size 1.1 (metres, about, for one stone)      gap 0.05      kerb true (a line of long stones along the edges)      missing 0.015 (how many have gone)
 ##   place "valley"      seed 1      colours {"flag": Color, "quoin": Color}      amber 0.0 (how many of them are honey-coloured)      ring Vector2, rings [3.2, ...] (a pattern round a spot)
-## It lies on the ground that's there: nothing to bump into, and nothing to trip over.
+## It lies on the ground that's there: nothing to bump into, and nothing to trip over. Except a sidewalk: that stands "up" 0.15 m over the street, and it's solid.
 
 const MAKER := preload("res://scripts/buildings/building_maker.gd")
 const TALL := 0.045                               # how far the stones stand out of the ground
@@ -36,6 +37,38 @@ static func street(parent: Node, points: Array, wide: float, ground: Callable, o
 				var q := PackedVector2Array([at.call(k, e * half), at.call(k, e * (half - kerb)), at.call(k + w, e * (half - kerb)), at.call(k + w, e * half)]); if e > 0.0: q.reverse()
 				stones[mini(int(k / long * bits), bits - 1)].append([q, "kerb", 0.0]); k += w
 	for k in bits: if stones[k].size(): _lay(root, stones[k], ground, o, k)
+	return root
+
+
+## Beside a street: long stones on edge along the gutter, slabs behind them. [inner] and [outer] are metres off the line, both to its right, or both less than nothing and to its left.
+## "gaps": [[from, to], ...] metres along, where another street comes in.
+static func walk(parent: Node, points: Array, inner: float, outer: float, ground: Callable, o := {}) -> Node3D:
+	var line := bend(points); var root := Node3D.new(); root.name = o.get("name", "Sidewalk"); parent.add_child(root); var run := PackedFloat32Array([0.0]); for i in line.size() - 1: run.append(run[-1] + line[i].distance_to(line[i + 1]))
+	var long := run[-1]; var up: float = o.get("up", 0.15); var r := RandomNumberGenerator.new(); r.seed = int(o.get("seed", 1)) * 37 + int(outer * 10.0); var size: float = o.get("size", 0.95); var side := signf(outer); var deep := absf(outer - inner); var stops: Array = o.get("gaps", []).duplicate(); stops.sort_custom(func(a, b): return a[0] < b[0]); stops.append([long, long])
+	var at := func(d: float, off: float) -> Vector2:                             # ([off] metres from the gutter)
+		var i := clampi(run.bsearch(clampf(d, 0.0, long)) - 1, 0, line.size() - 2); var u := (clampf(d, 0.0, long) - run[i]) / maxf(run[i + 1] - run[i], 0.0001); var a := (line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]).normalized().lerp((line[mini(i + 2, line.size() - 1)] - line[i]).normalized(), u).normalized()
+		return line[i].lerp(line[i + 1], u) + Vector2(-a.y, a.x) * (inner + side * off)
+	var higher := func(x: float, z: float) -> float: return float(ground.call(x, z)) + up
+	var from := 0.0; var k := 0
+	for g in stops:
+		var to: float = minf(g[0], long)
+		if to - from > 1.2:
+			var bits := maxi(1, roundi((to - from) / CHUNK))
+			for b in bits:
+				var d0 := lerpf(from, to, float(b) / bits); var d1 := lerpf(from, to, float(b + 1) / bits); var stones := []; var hard := []; var d := d0
+				while d < d1 - 0.1:                                               # the kerb
+					var w := minf(r.randf_range(1.0, 1.7), d1 - d); if d1 - d - w < 0.5: w = d1 - d
+					stones.append([PackedVector2Array([at.call(d, 0.0), at.call(d + w, 0.0), at.call(d + w, 0.26), at.call(d, 0.26)]), "edge", 0.0]); hard.append([at.call(d, 0.0), at.call(d + w, 0.0), at.call(d + w, deep), at.call(d, deep)]); d += w
+				d = d0
+				while d < d1 - 0.1:
+					var w := minf(size * r.randf_range(0.7, 1.2), d1 - d); if d1 - d - w < size * 0.4: w = d1 - d
+					var x := 0.26
+					while x < deep - 0.05:
+						var e := size * r.randf_range(0.6, 1.0); if deep - x - e < size * 0.4: e = deep - x
+						stones.append([PackedVector2Array([at.call(d, x), at.call(d + w, x), at.call(d + w, x + e), at.call(d, x + e)]), "flag" if r.randf() > 0.25 else "quoin", 0.0]); x += e
+					d += w
+				k += 1; _lay(root, stones, higher, o.merged({"foot": up + 0.05, "hard": hard, "missing": o.get("missing", 0.0)}, true), k)
+		from = maxf(from, g[1])
 	return root
 
 
@@ -95,12 +128,15 @@ static func _lay(root: Node3D, stones: Array, ground: Callable, o: Dictionary, k
 	var mid := Vector2.ZERO; for q in stones: mid += (q[0][0] as Vector2) / stones.size()
 	mid = mid.snapped(Vector2.ONE * 0.5); var high := float(ground.call(mid.x, mid.y)); var colours: Dictionary = {"flag": Color("8f918c"), "quoin": Color("a09c90"), "amber": Color("b07a34")}; colours.merge(o.get("colours", {}), true)
 	var order := {"style": "house", "place": o.get("place", "valley"), "seed": int(o.get("seed", 1)) * 20 + k, "colours": colours, "age": o.get("age", 0.5)}
-	var node := MAKER.own("paving %d" % hash([stones, o.get("gap", 0.05)]), order, _draw.bind(stones, mid, high, ground, o), 110.0); node.name = "Stones%d" % k; node.position = Vector3(mid.x, high, mid.y); root.add_child(node)
+	var node := MAKER.own("paving %d" % hash([stones, o.get("gap", 0.05), o.get("up", 0.0)]), order, _draw.bind(stones, mid, high, ground, o), 110.0); node.name = "Stones%d" % k; node.position = Vector3(mid.x, high, mid.y); root.add_child(node)
 	for c in node.get_children(): if c is MeshInstance3D: c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 static func _draw(s, r: RandomNumberGenerator, _look, p, stones: Array, mid: Vector2, high: float, ground: Callable, o: Dictionary) -> void:
 	var gap: float = o.get("gap", 0.05); var gone: float = o.get("missing", 0.015); s.floor_y = -9.0; s.storey = 30.0
+	for q in o.get("hard", []):                                                  # (what you walk on, if it isn't the ground)
+		var lump := PackedVector3Array(); for v: Vector2 in q: var y := float(ground.call(v.x, v.y)) - high; lump.append(Vector3(v.x - mid.x, y + TALL, v.y - mid.y)); lump.append(Vector3(v.x - mid.x, y - 0.5, v.y - mid.y))
+		s.hull(lump)
 	for q in stones:
 		var kerb: bool = q[1] == "kerb"; if not kerb and r.randf() < gone: continue
 		var shape: PackedVector2Array = q[0]; if Geometry2D.is_polygon_clockwise(shape): shape = shape.duplicate(); shape.reverse()
@@ -108,8 +144,8 @@ static func _draw(s, r: RandomNumberGenerator, _look, p, stones: Array, mid: Vec
 		var y := float(ground.call(c.x, c.y)) - high; var lift: float = TALL + r.randf_range(-0.014, 0.014) + (0.07 if kerb else 0.0) - 0.012 * q[2]; var tip := Vector2(r.randf_range(-0.011, 0.011), r.randf_range(-0.011, 0.011)); var top := PackedVector3Array(); var foot := PackedVector3Array(); var n := shape.size()
 		for i in n:
 			var a := shape[(i + n - 1) % n]; var b := shape[i]; var e := shape[(i + 1) % n]; var u := (b - a).normalized(); var v := (e - b).normalized(); var turn := maxf(0.25, absf(u.cross(v))); var w := b + (v - u) * (gap * 0.5) / turn; var h := float(ground.call(b.x, b.y)) - high
-			w -= Vector2(mid.x, mid.y); top.append(Vector3(w.x, lerpf(y, h, 0.8) + lift + tip.dot(b - c), w.y)); foot.append(Vector3(w.x, h - 0.03, w.y))
-		var paint: String = {"kerb": "quoin", "amber": "amber"}.get(q[1], q[1]); var pts := PackedVector3Array(); var nor := PackedVector3Array(); var uv := PackedVector2Array(); var hub := Vector3.ZERO; for t in top: hub += t / n
+			w -= Vector2(mid.x, mid.y); top.append(Vector3(w.x, lerpf(y, h, 0.8) + lift + tip.dot(b - c), w.y)); foot.append(Vector3(w.x, h - o.get("foot", 0.03), w.y))
+		var paint: String = {"kerb": "quoin", "edge": "quoin", "amber": "amber"}.get(q[1], q[1]); var pts := PackedVector3Array(); var nor := PackedVector3Array(); var uv := PackedVector2Array(); var hub := Vector3.ZERO; for t in top: hub += t / n
 		var face := (top[2] - top[0]).cross(top[1] - top[0]).normalized(); if face.y < 0.0: face = -face
 		var inner := PackedVector3Array(); for t in top: inner.append(t + (hub - t) * minf(0.4, 0.075 / maxf(t.distance_to(hub), 0.1)))
 		var put := func(a: Vector3, b: Vector3, e: Vector3, na: Vector3, nb: Vector3, ne: Vector3, ua: Vector2, ub: Vector2, ue: Vector2) -> void: pts.append_array([a, b, e]); nor.append_array([na, nb, ne]); uv.append_array([ua, ub, ue])

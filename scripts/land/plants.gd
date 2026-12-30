@@ -160,6 +160,7 @@ static func pine(seed_: int, plain := false, speck := false, thrift := false) ->
 	var p := Pen.new(seed_, 1.0); var r := p.r; var tall := r.randf_range(8.0, 13.0); p.tall = tall; p.thrift = thrift; var trunk := _line(Vector3(0, -0.5, 0), Vector3(r.randf_range(-0.05, 0.05), 1, r.randf_range(-0.05, 0.05)), tall + 0.4, 9, r, 0.025, 0.05)
 	if not plain: p.bole(trunk, tall * 0.021 + 0.03, 0.02, 9, 4)
 	elif not speck: p.wood(trunk, tall * 0.021 + 0.03, 0.02, 4)
+	else: p.wood(PackedVector3Array([trunk[0], trunk[3]]), tall * 0.026 + 0.05, tall * 0.020 + 0.05, 3)      # (a trunk that's only in the picture is too thin to see from there, and then the tree hovers)
 	var y := tall * r.randf_range(0.13, 0.22); var low := y; var round_ := 0; var widest := tall * r.randf_range(0.24, 0.32); var bare := r.randf() * TAU; framed = Vector2(widest * SPAN, tall * 1.03)
 	if speck: p.far(FAR_PINE + absi(seed_) % 2, framed.x, framed.y, low); return p.done()
 	while y < tall * 0.985:
@@ -198,7 +199,7 @@ static func grove(trees: Array, snow := 0.6, light := false) -> ArrayMesh:
 ## The tall ones you walk about under, 19 to 27 m: a straight bare trunk with a few dead snags on it, and all the green up top.
 static func tall_pine(seed_: int, plain := false, speck := false) -> ArrayMesh:
 	var p := Pen.new(seed_ + 530, 1.0); var r := p.r; var tall := r.randf_range(19.0, 27.0); p.tall = tall * 1.25; var trunk := _line(Vector3(0, -0.6, 0), Vector3(r.randf_range(-0.03, 0.03), 1, r.randf_range(-0.03, 0.03)), tall + 0.5, 12, r, 0.012, 0.03); var thick := tall * 0.0165 + 0.04
-	if speck: pass
+	if speck: p.wood(PackedVector3Array([trunk[0], trunk[8]]), thick * 1.45, thick * 1.1, 3)                 # (or the trunk's lost, and the tree hovers)
 	elif plain: p.wood(trunk, thick * 1.02, 0.03, 5)
 	else: p.bole(trunk, thick, 0.03, 16, 5)
 	var on := func(y: float) -> Vector3: var i := clampi(int((y + 0.6) / (tall + 0.5) * 12.0), 0, 11); return trunk[i].lerp(trunk[i + 1], clampf((y - trunk[i].y) / (trunk[i + 1].y - trunk[i].y), 0.0, 1.0))

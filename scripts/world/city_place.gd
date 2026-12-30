@@ -1,0 +1,114 @@
+extends Node3D
+## Three Lantern City (docs/WORLD_ROUTE.md, stop 7; docs/three-lantern-city.md): puts it all into the game, and answers for it.
+## What's where: city_land.gd (the ground and the river), city_town.gd (the houses, the streets, the walls and the bridges), city_folk.gd (who lives there).
+##
+## The ground's always there. The houses go up when somebody comes near (LEAD), one a frame, the ones that hold you up (streets, bridges, walls) first and then the nearest;
+## until then you see them all from far off as one light thing (city_town.gd, FAR). high_mountain.gd puts this up; the land's set into it: tools/land/open_mountain.gd.
+##
+## The monks' forest over the city is still the old one: snow_city.gd plants it (_forest). It goes when the forest's rebuilt.
+
+const LAND := preload("res://scripts/world/city_land.gd")
+const TOWN := preload("res://scripts/world/city_town.gd")
+const SITE := "three_lantern_city"
+const HERE := Rect2(-92, -492, 252, 182)       # the town and the forest over it
+const ARRIVAL := Vector2(121.0, -337.2)        # just inside the East Gate
+const SITTERS := [Vector2(73.8, -408.8), Vector2(73.2, -404.6), Vector2(50.8, -408.2), Vector2(51.2, -404.4)]      # by the spring
+const LEAD := 95.0                             # how near you've to be for it all to be put up
+const LOW := 22.0                              # (from the bottom of Two Falls Camp you only see it: you've still to come up)
+const HIGH := 130.0
+
+var terrain: Node                              # the high mountain
+var land: Node3D
+var made := {}                                 # what's been built, by name
+var vendor_spots := []                         # [[whose, where they stand, which way they look (degrees)], ...]
+var meditation_spots: Array[Vector3] = []      # in the park, by the spring
+var meditation_guru: Node3D
+var _resident := false
+var _building := false
+var _proxy: Node3D
+var _poll := 0.0
+
+
+static func point_near(at: Vector3) -> bool:
+	return at.is_finite() and at.y >= LOW and at.y <= HIGH and HERE.grow(LEAD).has_point(Vector2(at.x, at.z))
+func is_resident() -> bool: return _resident
+func cold_checkpoint_sites() -> Array: return [] if _resident else [SITE]
+
+
+## Ready for the game: all of it at once if anybody's going to wake up near it (or nobody knows where they will), else the ground and the view.
+func prepare(ground: Node, interest: Dictionary) -> Node3D:
+	name = "Three Lantern City"; terrain = ground
+	land = LAND.put_up(); add_child(land); meditation_spots.assign(SITTERS.map(func(p): return on(p)))
+	var arrival := Node3D.new(); arrival.name = "Arrival"; arrival.position = on(ARRIVAL, 0.0); add_child(arrival)
+	if interest.is_empty() or Array(interest.get("points", [])).any(func(at): return point_near(at)):
+		for q in _steps(): q[1].call()
+		_resident = true
+	else:
+		_proxy = load(TOWN.FAR).show(); add_child(_proxy)
+	return self
+
+
+## Only the town, for looking at (tools/look_at.gd and the like).
+func build(_level, whole := true) -> Node3D:
+	name = "ThreeLanternCity"
+	if whole: land = LAND.put_up(); add_child(land)
+	for q in TOWN.steps(self, LAND.ground_y, made): q[1].call()
+	return self
+
+
+func _process(dt: float) -> void:
+	if _resident or _building or not is_instance_valid(_proxy): return
+	_poll -= dt
+	if _poll > 0.0: return
+	_poll = 0.25; var host = get_tree().root.get_node_or_null("Main")
+	if not is_instance_valid(host) or not host.is_playing(): return
+	for pet in host.all_pets():
+		if is_instance_valid(pet) and not pet.roster_dormant and point_near(pet.global_position): _building = true; _hydrate.call_deferred(host); return
+
+
+## The houses, one a frame: what holds you up first, then the nearest to whoever's coming.
+func _hydrate(host: Node) -> void:
+	if not is_instance_valid(host) or not is_inside_tree(): return
+	var todo := _steps()
+	while not todo.is_empty():
+		var best := 0; var near := INF; var who: Array = host.all_pets().filter(func(p): return is_instance_valid(p) and not p.roster_dormant).map(func(p): return Vector2(p.global_position.x, p.global_position.z))
+		for i in todo.size():
+			var far := -1.0 if todo[i][2] == null else 1.0e6
+			if todo[i][2] != null: for p: Vector2 in who: far = minf(far, p.distance_to(todo[i][2]))
+			if far < near: near = far; best = i
+		todo[best][1].call(); todo.remove_at(best)
+		await get_tree().process_frame
+		if not is_instance_valid(host) or not is_inside_tree(): return
+	if is_instance_valid(_proxy): _proxy.queue_free(); _proxy = null
+	_resident = true
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if not is_instance_valid(host) or not is_inside_tree(): return
+	await load("res://scripts/upper_route_checkpoints.gd").install(host.level, [SITE])
+	if is_instance_valid(host.folk): host.folk.install_snow_city_locals(self)
+	_building = false
+
+
+## All there is to do: [[what, func(), where (Vector2) or null: before anything else], ...]
+func _steps() -> Array:
+	var out := []; var spots := {}
+	for h in TOWN.HOUSES + TOWN.BIG + TOWN.HUNG: spots[h[0]] = h[1]
+	for q in TOWN.steps(self, LAND.ground_y, made): out.append([q[0], q[1], spots.get(q[0])])
+	out.append(["Forest", _forest, Vector2(-45.0, -440.0)])
+	return out
+
+
+## The old forest, with its shrine and its keeper, just as it was. Its script plants the whole of it from one throw of the dice, and Huli Jing's quest counts the trees
+## (monk_capture_site_survey.gd), so it isn't touched: it's asked for the forest only, and what it makes is taken over.
+func _forest() -> void:
+	var old = load("res://scripts/snow_city.gd").new(); old.terrain = terrain; old.body = StaticBody3D.new(); old.body.name = "CitySolidFoundations"; old.add_child(old.body)
+	old._monk_grove(); old._install_monk_guru(); meditation_guru = old.meditation_guru; var grove: Node3D = old.get_node("StifflesMonkForest")
+	old.batch.install(grove, "ForestTimberStoneAndLanterns")
+	for c in old.get_children():
+		old.remove_child(c)
+		if c == grove or c == old.body: add_child(c)
+		else: grove.add_child(c)
+	old.free()
+
+
+static func on(p: Vector2, up := 0.02) -> Vector3: return Vector3(p.x, LAND.ground_y(p.x, p.y) + up, p.y)
