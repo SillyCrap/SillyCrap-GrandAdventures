@@ -39,7 +39,7 @@ func run()->void:
   await physics_frame
   for leg in ([0,1,2,3] if phase==0.0 else [0,3]):
    for i in range(2,399):
-    var pose:Transform3D=boat.circuit_pose(leg,float(i)/400.)
+    var pose:Transform3D=boat.circuit_hull_pose(leg,float(i)/400.)
     # Test the actual silhouette, not an unrealistically full rectangle.
     for q in hull:
      var p:Vector3=pose*q

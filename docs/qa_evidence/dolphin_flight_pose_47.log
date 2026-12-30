@@ -1,0 +1,50 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual authored Seraphic skin, original fly and expression loaded
+PASS original physical saddle dimensions and local authority
+PASS original parked body transform retained
+PASS actual native fare/boarding admitted once in scope
+PASS time 0.00 exact authority deck and rider pose
+PASS time 0.00 visual hull QA agrees with native model transform
+PASS time 0.00 saddle cradle anchor invariant
+PASS time 0.08 exact authority deck and rider pose
+PASS time 0.08 visual hull QA agrees with native model transform
+PASS time 0.08 saddle cradle anchor invariant
+PASS time 0.19 exact authority deck and rider pose
+PASS time 0.19 visual hull QA agrees with native model transform
+PASS time 0.19 saddle cradle anchor invariant
+PASS time 0.35 exact authority deck and rider pose
+PASS time 0.35 visual hull QA agrees with native model transform
+PASS time 0.35 saddle cradle anchor invariant
+PASS time 0.50 exact authority deck and rider pose
+PASS time 0.50 visual hull QA agrees with native model transform
+PASS time 0.50 saddle cradle anchor invariant
+PASS time 0.65 exact authority deck and rider pose
+PASS time 0.65 visual hull QA agrees with native model transform
+PASS time 0.65 saddle cradle anchor invariant
+PASS time 0.81 exact authority deck and rider pose
+PASS time 0.81 visual hull QA agrees with native model transform
+PASS time 0.81 saddle cradle anchor invariant
+PASS time 0.92 exact authority deck and rider pose
+PASS time 0.92 visual hull QA agrees with native model transform
+PASS time 0.92 saddle cradle anchor invariant
+PASS midflight real body leans forward by calibrated trim
+PASS actual in-flight saddle collider follows unchanged passenger root
+PASS actual release at original port and parked pose restored
+PASS leg 0 exact endpoint outline unchanged
+PASS leg 1 exact endpoint outline unchanged
+PASS leg 2 exact endpoint outline unchanged
+PASS leg 3 exact endpoint outline unchanged
+PASS all original near and distant constructors present
+PASS real ambient Dolphin1 skin/clip and forward trim
+PASS real ambient Dolphin2 skin/clip and forward trim
+PASS real ambient FarDolphin0_0 skin/clip and forward trim
+PASS real ambient FarDolphin1_0 skin/clip and forward trim
+PASS real ambient FarDolphin1_1 skin/clip and forward trim
+PASS real ambient FarDolphin2_0 skin/clip and forward trim
+PASS real ambient FarDolphin3_0 skin/clip and forward trim
+PASS real ambient FarDolphin3_1 skin/clip and forward trim
+PASS stationary cruise sample with +3m wave offset has no false dive
+PASS climb and descent restrained
+PASS 120 actual near-flight samples face moving course and keep bounded pitch
+DOLPHIN FLIGHT POSE QA 47/47

@@ -3,6 +3,7 @@ extends Node3D
 ## At the quiet east bend between Summit Camp and Lantern Pass. Part II is not installed.
 const SKY_INTEREST=preload("res://scripts/world/sky_point_interest.gd")
 const SKY_REVEAL=preload("res://scripts/world/sky_cloud_reveal.gd")
+const FLIGHT_POSE=preload("res://scripts/props/dolphin_flight_pose.gd")
 const ANCHOR := Vector3(176.,43.70,-336.)
 const RAMP := Vector2(172.5,-336.)
 const WIDTH := 2.65
@@ -503,7 +504,12 @@ func _move_dolphin(t: float) -> void:
 			var phase:=fposmod(t*.47+maxf(0.,t-6.)*.25,maxf(.01,length))
 			_freight_anim.seek(phase,true)
 	_fly.position = Vector3(17.+progress*65.,-.15+sin(t*1.4)*.15+progress*9.,-.8-progress*20.)
-	_fly.rotation = Vector3(0.,1.77,-progress*.05)
+	var launched:=smoothstep(0.0,.14,progress)
+	var path_y:=9.0/24.0+.21*cos(t*1.4)
+	var grade:=clampf(atan2(path_y,Vector2(65.0,-20.0).length()/24.0),-.30,.30)
+	var pitch:=(FLIGHT_POSE.TRIM-grade)*launched
+	var heading:=lerp_angle(1.77,atan2(65.0,-20.0),launched)
+	_fly.rotation=Vector3(pitch,heading,-progress*.05)
 	if t>=25. and t<30.:
 		var shrunk := lerpf(2.7,.02,clampf((t-25.)/5.,0.,1.))
 		_fly.scale = Vector3.ONE*shrunk

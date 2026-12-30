@@ -15,6 +15,8 @@ const SEATS_COOP := [
 ]
 const SKY_INTEREST=preload("res://scripts/world/sky_point_interest.gd")
 const SKY_REVEAL=preload("res://scripts/world/sky_cloud_reveal.gd")
+const FLIGHT_POSE=preload("res://scripts/props/dolphin_flight_pose.gd")
+const BODY_PIVOT:=Vector3(0.0,.729,.035) # saddle cradle y = -3.42m, model origin y = -18m, 20x
 const OFFER_TIMEOUT:=8.0            # bounded wait for explicit seat decision
 const DISMOUNT_GRACE:=2.4            # a declined/timed-out passenger can leave voluntarily
 const FARE := 6                     # gold per actual controlled passenger, each leg
@@ -54,6 +56,7 @@ var _berth_offset := Callable()
 var _visual_phase_seed:=1.1
 var _visual_poll:=0.0
 var _body_yaw:=0.0
+var _body_trim:=0.0
 var _visual_clock:=0.0
 var _saddle_visuals:Array[Node3D]=[]
 var _fare_sign:Label3D
@@ -161,9 +164,7 @@ func _mount_body()->void:
 	var path := "res://assets/models/sky/dolphin_seraphic.glb"
 	if ResourceLoader.exists(path):
 		body = (load(path) as PackedScene).instantiate()
-		body.scale = Vector3.ONE * SIZE
-		body.rotation.y=_body_yaw
-		body.position.y = -SIZE * 0.9                               # (its back just under the saddle)
+		_apply_body_pose()
 		Anime.toonify(body, 0.008 / SIZE)
 		add_child(body)
 		face = preload("res://scripts/props/dolphin_expression.gd").attach(body,_visual_phase_seed)
@@ -174,6 +175,11 @@ func _mount_body()->void:
 			anim.speed_scale = 0.4
 			anim.seek(fposmod(_visual_phase_seed+_visual_clock*.4,maxf(.01,anim.get_animation("fly").length)),true)
 		_set_saddle_visible(true)
+
+
+func _apply_body_pose()->void:
+	if is_instance_valid(body):
+		body.transform=FLIGHT_POSE.model_pose(Vector3(0,-SIZE*.9,0),SIZE,_body_yaw,_body_trim,BODY_PIVOT)
 
 
 ## A saddle of crates and a rope harness on its back.
@@ -383,6 +389,8 @@ func _physics_process(dt: float) -> void:
 		rotation.y = _face(at_stop)
 	rotation.x = -atan2(tangent.y, Vector2(tangent.x, tangent.z).length()) * 0.53 * underway
 	rotation.z = sin(phase * TAU) * 0.115 * underway
+	_body_trim=FLIGHT_POSE.trim_for_phase(phase)
+	_apply_body_pose()
 	if anim:
 		var stroke := 0.33 + 0.23 * (1.0 - arc * arc)
 		anim.speed_scale = lerpf(anim.speed_scale, stroke, 1.0 - exp(-dt * 3.5))
@@ -429,7 +437,8 @@ func _wait_at_dock(dt: float) -> void:
 	rotation.y = _dock_face(at_stop)
 	_body_yaw=0.0 if _circuit else PI*(1.0-smoothstep(0.12,DOCK_TURN,_dock_age))
 	cradle.rotation.y=_body_yaw
-	if is_instance_valid(body):body.rotation.y=_body_yaw
+	_body_trim=0.0
+	_apply_body_pose()
 	if anim:anim.speed_scale = lerpf(anim.speed_scale, 0.4, 1.0 - exp(-dt * 3.5))
 	if is_instance_valid(_fare_gag):
 		if not _fare_gag.advance(dt):return
@@ -509,6 +518,15 @@ func circuit_pose(from_stop:int,time:float)->Transform3D:
 	var pitch:=-atan2(tangent.y,Vector2(tangent.x,tangent.z).length())*.53*underway
 	var roll:=sin(phase*TAU)*.115*underway
 	return Transform3D(Basis.from_euler(Vector3(pitch,yaw,roll)),_path_point(from_stop,phase))
+
+
+## CSV hull points already include original model translation and scale. Only
+## transform the new visual trim around the same cradle attachment pivot.
+func circuit_hull_pose(from_stop:int,time:float)->Transform3D:
+	var phase:=_travel_phase(clampf(time,0.0,1.0))
+	var lean:=Basis(Vector3.RIGHT,FLIGHT_POSE.TRIM*FLIGHT_POSE.trim_for_phase(phase))
+	var pivot:=Vector3(0,-3.42,.70)
+	return circuit_pose(from_stop,time)*Transform3D(lean,pivot-lean*pivot)
 
 
 func _path_point(from_stop: int, phase: float) -> Vector3:
@@ -856,6 +874,8 @@ func _land() -> void:
 		flying=1.
 		position=dock_saddle(_next_stop(at_stop))
 		rotation=Vector3(0,_dock_face(_next_stop(at_stop)),0)
+		_body_trim=0.0
+		_apply_body_pose()
 		for r in riders:
 			var p=r[0]
 			if is_instance_valid(p) and not p.is_queued_for_deletion() and p.has_meta("dolphin_ride") and p.get_meta("dolphin_ride")==self:
@@ -871,7 +891,8 @@ func _land() -> void:
 	_dock_age = 0.0
 	_body_yaw=0.0 if _circuit else PI
 	cradle.rotation.y=_body_yaw
-	if is_instance_valid(body):body.rotation.y=_body_yaw
+	_body_trim=0.0
+	_apply_body_pose()
 	for r: Array in riders:
 		var pet = r[0]
 		if not is_instance_valid(pet) or not pet.has_meta("dolphin_ride") or pet.get_meta("dolphin_ride") != self:

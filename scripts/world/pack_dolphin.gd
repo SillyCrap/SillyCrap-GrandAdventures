@@ -5,6 +5,7 @@ extends Node3D
 ##   d.build(middle, Vector2(95, 58), 112.0, func(x, z) -> height, {"place": {...}, "drips": func(Vector3) -> bool: may one land there})
 const MAKER := preload("res://scripts/buildings/building_maker.gd")
 const MODEL := "res://assets/models/sky/dolphin_seraphic.glb"
+const FLIGHT_POSE=preload("res://scripts/props/dolphin_flight_pose.gd")
 const SCALE := 17.0
 const SPEED := 6.5
 const ROPES := 7.5                  # from its belly to the top of the net
@@ -23,7 +24,7 @@ func build(middle_: Vector3, wide_: Vector2, high: float, ground: Callable, more
 		_high.append(y)
 	for r in 4: var was := _high.duplicate(); for i in 48: _high[i] = maxf(was[i], (was[(i + 47) % 48] + was[i] * 2.0 + was[(i + 1) % 48]) * 0.25)
 	beast = Node3D.new(); beast.name = "Beast"; add_child(beast); beast.add_to_group("dolphin"); beast.set_meta("wingspan", SCALE * 1.6)
-	var body: Node3D = load(MODEL).instantiate(); body.scale = Vector3.ONE * SCALE; body.rotation.y = PI; body.position.y = -SCALE * 0.4; load("res://scripts/anime.gd").toonify(body); beast.add_child(body); load("res://scripts/props/dolphin_expression.gd").attach(body, 2.1)
+	var body: Node3D = load(MODEL).instantiate(); body.transform = FLIGHT_POSE.model_pose(Vector3(0,-SCALE*.4,0),SCALE,PI,1.0,Vector3(0,.27,0)); load("res://scripts/anime.gd").toonify(body); beast.add_child(body); load("res://scripts/props/dolphin_expression.gd").attach(body, 2.1)
 	for p: AnimationPlayer in body.find_children("*", "AnimationPlayer", true, false): anim = p
 	if anim and anim.has_animation("fly"): anim.get_animation("fly").loop_mode = Animation.LOOP_LINEAR; anim.play("fly"); anim.speed_scale = 0.5
 	net = MAKER.own("pack dolphin's net", {"style": "dock", "place": more.get("place", {}), "seed": 4}, _load, 420.0); net.name = "Net"; add_child(net); _step(0.0); return self
@@ -47,7 +48,7 @@ func _process(dt: float) -> void:
 
 func _step(dt: float) -> void:
 	var p := where(a); var ahead := (where(a + 0.02) - p); a = fposmod(a + SPEED * dt / maxf(ahead.length() / 0.02, 1.0), TAU); var way := ahead.normalized(); var turn := way.cross((where(a + 0.04) - where(a + 0.02)).normalized()).y / (0.02)
-	_bank = lerpf(_bank, clampf(turn * 0.16, -0.30, 0.30), minf(1.0, dt * 0.8)); beast.global_transform = Transform3D(Basis.looking_at(way, Vector3.UP).rotated(way, -_bank), p)
+	_bank = lerpf(_bank, clampf(turn * 0.16, -0.30, 0.30), minf(1.0, dt * 0.8)); beast.global_transform = Transform3D(FLIGHT_POSE.course(way,way,_bank), p)
 	_fast += (-_swing * 1.2 - _fast * 0.25 + turn * 0.10) * dt; _swing += _fast * dt                  # (it hangs, so it swings out)
 	net.global_transform = Transform3D(Basis.looking_at(way.slide(Vector3.UP).normalized(), Vector3.UP) * Basis(Vector3.BACK, clampf(_swing, -0.35, 0.35)), p + Vector3.DOWN * SCALE * 0.13)
 	_leak(dt)

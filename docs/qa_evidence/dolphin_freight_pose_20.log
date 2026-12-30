@@ -1,0 +1,23 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS pirate actual imported skin and source private flight clip
+PASS pirate 0.0s actual original path, shrink, show schedule
+PASS pirate 0.0s exact original waiting pose
+PASS pirate 5.0s actual original path, shrink, show schedule
+PASS pirate 5.0s exact original waiting pose
+PASS pirate 6.0s actual original path, shrink, show schedule
+PASS pirate 6.0s exact original waiting pose
+PASS pirate 8.0s actual original path, shrink, show schedule
+PASS pirate 12.0s actual original path, shrink, show schedule
+PASS pirate 12.0s real forward heading and calibrated pitch
+PASS pirate 21.0s actual original path, shrink, show schedule
+PASS pirate 21.0s real forward heading and calibrated pitch
+PASS pirate 26.0s actual original path, shrink, show schedule
+PASS pirate 26.0s real forward heading and calibrated pitch
+PASS pirate 31.0s actual original path, shrink, show schedule
+PASS pirate disappears on schedule and remains scenic only
+PASS pack real constructor applies calibrated trim to imported original model
+PASS pack 240 actual flight steps preserve route point
+PASS pack 240 steps align to tangent and limit climb/dive
+PASS pack cargo-hanging origin unchanged through 240 steps (net mesh adapter)
+DOLPHIN FREIGHT POSE QA 20/20

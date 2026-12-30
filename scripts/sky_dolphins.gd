@@ -8,6 +8,7 @@ class_name SkyDolphins
 const SKY_INTEREST=preload("res://scripts/world/sky_point_interest.gd")
 const SKY_REVEAL=preload("res://scripts/world/sky_cloud_reveal.gd")
 const HOME_PRIVACY=preload("res://scripts/world/stump_privacy.gd")
+const FLIGHT_POSE=preload("res://scripts/props/dolphin_flight_pose.gd")
 const MODELS := ["res://assets/models/sky/dolphin_seraphic.glb", "res://assets/models/sky/dolphin_angelwing.glb"]
 const SCALE := 20.0                 # the models are 1 m tall, ~1.4 m long: this makes them ~28 m long
 const HIGH := 110.0                 # cruising height above the town
@@ -82,9 +83,7 @@ func _mount_whale(e:Dictionary)->void:
 	var packed:=load(e.model) as PackedScene
 	if packed==null:return
 	var body:=packed.instantiate() as Node3D
-	body.scale=Vector3.ONE*float(e.visual_scale)
-	body.rotation.y=PI
-	body.position.y=float(e.vertical)
+	body.transform=FLIGHT_POSE.model_pose(Vector3(0,float(e.vertical),0),float(e.visual_scale),PI,1.0,Vector3(0,.4,0))
 	Anime.toonify(body)
 	e.node.add_child(body)
 	e.body=body
@@ -146,12 +145,15 @@ func _far_step(dt: float) -> void:
 		e.lift = maxf(needed, move_toward(float(e.lift), needed, 6.0 * dt))
 		p.y += e.lift
 		var w: Node3D = e.node
+		var travel:=FLIGHT_POSE.travel_delta(p,w.position,tangent,dt)
 		w.position = p
 		w.visible=HOME_PRIVACY.air_allowed(w.global_position,float(e.visual_scale)*1.6)
 		# Use the model's nose direction, not the wrapper's reversed +Z.
 		# The pod closes a bow and eases out of it instead of holding a fixed roll.
 		var bank := direction * (0.16 + 0.11 * sin(angle * 2.0 + float(pod.lift_phase))) + rise * 0.036
-		w.basis = Basis.looking_at(tangent, Vector3.UP).rotated(tangent, -bank)
+		var next_basis:=FLIGHT_POSE.course(travel,tangent,bank)
+		w.basis=w.basis.slerp(next_basis,1.0-exp(-dt*3.0)) if dt>0.0 and bool(e.get("course_ready",false)) else next_basis
+		e["course_ready"]=true
 		var ap: AnimationPlayer = e.anim
 		if ap and ap.has_animation("fly"):
 			ap.speed_scale = _stroke_rate(float(pod.lift_phase) + follower * 2.24)
@@ -229,18 +231,19 @@ func _step(dt: float) -> void:
 		var at := centre + Vector3(cos(e.a) * r.x, alt + sin(t * 0.21 + i) * 3.0, sin(e.a) * r.y)
 		e["lift"] = lerpf(e.get("lift", 0.0), maxf(0.0, _land(at) + LOW - at.y), minf(1.0, dt * 0.6))
 		at.y += e.lift
-		var ahead := centre + Vector3(cos(e.a + e.dir * 0.02) * r.x, alt, sin(e.a + e.dir * 0.02) * r.y)
+		var tangent:=Vector3(-sin(e.a)*r.x*e.dir,0.0,cos(e.a)*r.y*e.dir)
 		var prev := w.global_position if w.is_inside_tree() else at
+		var travel:=FLIGHT_POSE.travel_delta(at,w.position,tangent,dt)
 		w.position = at
 		w.visible=HOME_PRIVACY.air_allowed(w.global_position,float(e.visual_scale)*1.6)
 		if not w.visible:
 			# No ambient creature, rain, steam or shadow over the hidden wood.
 			e.steam.emitting=false;e.rain.emitting=false;e.shadow.visible=false
 			continue
-		var fwd := (ahead - at).normalized()
-		if fwd.length() > 0.5:
-			var b := Basis.looking_at(fwd, Vector3.UP)
-			w.basis = b.rotated(fwd, -e.dir * 0.12) * Basis(Vector3.RIGHT, -0.05 * sin(t * 0.5 + i))   # banking, a slow roll
+		var next_basis:=FLIGHT_POSE.course(travel,tangent,e.dir*.12)
+		w.basis=w.basis.slerp(next_basis,1.0-exp(-dt*3.0)) if dt>0.0 and bool(e.get("course_ready",false)) else next_basis
+		e["course_ready"]=true
+		var fwd:Vector3=-w.basis.z.normalized()
 		var ap: AnimationPlayer = e.anim
 		if ap and ap.has_animation("fly"):
 			ap.speed_scale = lerpf(0.30, 0.64, inverse_lerp(0.13, 0.77, _stroke_rate(i * 2.3)))
