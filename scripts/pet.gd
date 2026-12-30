@@ -1859,19 +1859,23 @@ func _casey_sprint_visual(sprint: bool, intent: Vector3, dt: float) -> void:
 	# Sample only after collision and step-up. Specials own the whole pose.
 	if not controlled or not moves.clip.is_empty() or menu_input_blocked or celebrating or dozing \
 			or not can_return_to_checkpoint() or not is_on_floor() or get_floor_normal().y<.87 \
-			or squish_t>0.0 or (rig and rig.ragdolling) or _on_ride_surface(self) or _recovery_shake_left>0.0 \
+			or squish_t>0.0 or (rig and rig.ragdolling) or _recovery_shake_left>0.0 \
 			or winding or scooting or butt>0.0 or glide>0.0 or charging>0.0 or sliding>0.0 \
 			or _casey_arc>=0.0 or not is_instance_valid(_casey_bottle) or not _casey_bottle.trick.is_empty() \
 			or (face_pose and face_pose.action=="spicy"):
 		return
 	var sk := _casey_overdrive.get_skeleton()
 	var footing := _casey_overdrive.footing
-	var running := sprint and intent.length_squared()>=.70 and velocity.dot(intent)>0.0 and Vector2(velocity.x,velocity.z).length_squared()>=speed*speed*.72
+	# Ride surfaces retain ordinary hoof contact, but never enable chin skid.
+	var on_ride := _on_ride_surface(self)
+	var running := not on_ride and sprint and intent.length_squared()>=.70 and velocity.dot(intent)>0.0 and Vector2(velocity.x,velocity.z).length_squared()>=speed*speed*.72
 	if fidget.is_empty() and land_t<=0.0 and not (face_pose and face_pose.action=="chew"):
 		footing.sample(self,sk,intent,dt,running and _casey_overdrive.blend>.8)
 		# A wall starts the existing catch before the collider stops him.
 		if footing.brace>.08:
 			running = false
+	if on_ride:
+		return
 	# Only the deep chin skid needs a broad, level patch. Ordinary hoof
 	# contacts can still run on steps and slopes.
 	if (not running and _casey_overdrive.blend<=0.0) or _step_rise>0.0 or get_floor_normal().y<.985:

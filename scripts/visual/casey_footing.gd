@@ -2,6 +2,7 @@ extends RefCounted
 ## One instance per playable Casey. Physics supplies short-lived support
 ## samples. The skeleton pass only reads them and changes the visible pose.
 const ACTING := preload("res://scripts/visual/jui_acting.gd")
+const SUPPORT := preload("res://scripts/visual/motion_contact_lease.gd")
 const TURN_RATE := 12.0
 const REACH := .115
 # Match the offsets baked by character_walk for FL, FR, HR, HL.
@@ -31,6 +32,7 @@ var _local_centers := PackedVector3Array()
 var _centers := PackedVector3Array()
 var _height := Vector4.ZERO
 var _planes: Array[Plane] = [Plane(),Plane(),Plane(),Plane()]
+var _contacts: Array = []
 var _riser := Plane()
 var _treads := Vector2.ZERO
 var _valid := 0
@@ -58,6 +60,7 @@ func bind(sk: Skeleton3D) -> void:
 		_soles.append(rim)
 		_centers.append(center/rim.size())
 		_local_centers.append(local*_centers[i])
+		_contacts.append(SUPPORT.new())
 
 
 # Never issue a space query from a SkeletonModifier callback. Physics can
@@ -93,6 +96,7 @@ func sample(body: CharacterBody3D, sk: Skeleton3D, intent: Vector3, dt: float, i
 	# The independent, level-only skid already checks its whole footprint.
 	if in_skid and body.get_floor_normal().y>=.985 and brace==0.0:
 		_height = Vector4.ZERO
+		for contact in _contacts:contact.clear()
 		return
 	var extent := Vector3.UP*(.22*scale)
 	var lowest := 0.0
@@ -104,23 +108,32 @@ func sample(body: CharacterBody3D, sk: Skeleton3D, intent: Vector3, dt: float, i
 		_query.to = probe-extent
 		var hit := space.intersect_ray(_query)
 		var offset := 0.0
+		var support_rise:=0.0
+		var contact=_contacts[i]
 		_planes[i] = Plane()
-		if _static_hit(hit) and hit.normal.y>.87:
+		if SUPPORT.grounded_surface(body,hit) and hit.normal.y>.87:
 			var normal: Vector3 = hit.normal
 			offset = normal.dot(hit.position-at)/(normal.y*scale)
 			if absf(offset)<=REACH:
-				_valid |= 1<<i
-				if normal.y<.9999: _planes[i] = Plane(normal,hit.position)
-				lowest = minf(lowest,offset)
+				if contact.moving and contact.matches(hit.collider):
+					var old:Dictionary=contact.read()
+					if not old.is_empty():support_rise=float(old.delta.y)
+				if contact.capture(hit):
+					_valid |= 1<<i
+					if normal.y<.9999 or contact.moving:_planes[i] = Plane(normal,hit.position)
+					lowest = minf(lowest,offset)
+				else:offset=0.0
 			else:
 				offset = 0.0
+				contact.clear()
+		else:contact.clear()
 		# Ignore solver margins on level ground. Ease down after a step
 		# but lift fast enough to clear a rising edge during the stride.
 		if absf(offset)<.003: offset = 0.0
 		if prior & (1<<i):
 			# A step lifts the collider immediately. Preserve the previous
 			# world-space target while its visual root catches up.
-			_height[i] = clampf(_height[i]+(previous-_ground)/scale,-REACH,REACH)
+			_height[i] = clampf(_height[i]+(previous-_ground+support_rise)/scale,-REACH,REACH)
 			lowest = minf(lowest,_height[i])
 		_height[i] = move_toward(_height[i],offset,dt*(2.8 if offset>_height[i] else 1.65))
 		if offset==0.0 and absf(_height[i])<.003: _height[i] = 0.0
@@ -172,6 +185,7 @@ func pose(sk: Skeleton3D, skid := 0.0) -> void:
 		_stride = 0.0
 		_height = Vector4.ZERO
 		_valid = 0
+		for contact in _contacts:contact.clear()
 		return
 	# Turn the nose first. At a wall, fold the long neck to the side
 	# instead of letting the muzzle travel straight through the surface.
@@ -185,7 +199,7 @@ func pose(sk: Skeleton3D, skid := 0.0) -> void:
 	# first foot reaches a step. The next physics tick samples these XZs.
 	for i in 4:
 		_centers[i] = sk.get_bone_global_pose(_tips[i])*_local_centers[i]
-	if _height==Vector4.ZERO and _stride<=0.0 and _treads==Vector2.ZERO: return
+	if _height==Vector4.ZERO and _stride<=0.0 and _treads==Vector2.ZERO and not _contacts.any(func(c):return c.moving): return
 
 	var scale := maxf(.01,sk.global_basis.y.length())
 	var world := sk.global_transform
@@ -197,8 +211,16 @@ func pose(sk: Skeleton3D, skid := 0.0) -> void:
 	var beat := animator.current_animation_position/maxf(.01,animator.current_animation_length) if cycling else 0.0
 	var stance := .5 if cycling and animator.current_animation=="run" else .58
 	var correction := Vector4.ZERO
+	var visible_contacts:=_valid
 	for i in 4:
 		if not (_valid & (1<<i)): continue
+		var plane:=_planes[i]
+		if _contacts[i].moving:
+			var live:Dictionary=_contacts[i].read()
+			if live.is_empty() or live.normal.y<=.87:
+				visible_contacts &= ~(1<<i)
+				continue
+			plane=live.plane
 		var tip := sk.get_bone_global_pose(_tips[i])
 		var low := INF
 		var gap := INF
@@ -206,8 +228,8 @@ func pose(sk: Skeleton3D, skid := 0.0) -> void:
 		for local in _soles[i]:
 			var point := world*(tip*local)
 			low = minf(low,point.y)
-			if _planes[i].normal.y>.87:
-				gap = minf(gap,_planes[i].distance_to(point)/_planes[i].normal.y)
+			if plane.normal.y>.87:
+				gap = minf(gap,plane.distance_to(point)/plane.normal.y)
 			if _treads!=Vector2.ZERO:
 				to_edge = minf(to_edge,_riser.distance_to(point)/scale)
 		var floor_at := _height[i]
@@ -231,7 +253,7 @@ func pose(sk: Skeleton3D, skid := 0.0) -> void:
 		pelvis.origin += up*drop
 		sk.set_bone_global_pose(_hips,pelvis)
 	for i in 4:
-		if _valid & (1<<i):
+		if visible_contacts & (1<<i):
 			var lift := clampf(correction[i]-drop,-REACH,.16)
 			if absf(lift)>.0002:
 				_place(sk,_legs[i],up*lift)
@@ -267,3 +289,4 @@ func _place(sk: Skeleton3D, leg: Vector3i, offset: Vector3) -> void:
 	sk.set_bone_global_pose(leg.x,hip)
 	sk.set_bone_global_pose(leg.y,knee)
 	sk.set_bone_global_pose(leg.z,ankle)
+
