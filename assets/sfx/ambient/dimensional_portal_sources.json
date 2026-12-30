@@ -1,0 +1,49 @@
+{
+  "origin": "All four clips are original procedural nonmusical sound effects authored for this game; no third-party source audio or music used. Reproducible script tools/audio/build_dimensional_portal_audio.py synthesizes every sample with deterministic seeds. Runtime 48kHz mono Ogg Vorbis for native spatial playback.",
+  "outputs": [
+    {
+      "file": "portal_dimensional_bed.ogg",
+      "sha256": "ba7128020b915b29446c2c1b2838850b8c9a8c0ac6eeaf274cb384a348355c8f",
+      "duration_sec": 32.0,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -27.08,
+      "peak_dbfs": -13.02,
+      "loop_seam_delta_db_relative_to_rms": -19.1,
+      "processing": "32s cyclic original air/electrical hiss and faint inharmonic resonance; loop runtime enabled. No recording or musical content."
+    },
+    {
+      "file": "portal_dimensional_crackle_01.ogg",
+      "sha256": "210d09abf556770e3dce8690a742a23715f6d0a1757ba249ef0d21ce25228901",
+      "duration_sec": 0.4573,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -33.23,
+      "peak_dbfs": -11.01,
+      "loop_seam_delta_db_relative_to_rms": null,
+      "processing": "Sparse short electrical static arc, original procedural effect; one-shot."
+    },
+    {
+      "file": "portal_dimensional_crackle_02.ogg",
+      "sha256": "4ea3eef5688f840c3273cdc978b94a7200b71e717a67bb15fd5354e899886d31",
+      "duration_sec": 0.5507,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -32.39,
+      "peak_dbfs": -11.0,
+      "loop_seam_delta_db_relative_to_rms": null,
+      "processing": "Independent short electrical static arc, original procedural effect; one-shot."
+    },
+    {
+      "file": "portal_dimensional_crossing.ogg",
+      "sha256": "7aa04ca5cbd83d3043c35ff1656eaaf745322aa3cb439abb580d49cb5b052dd0",
+      "duration_sec": 0.9173,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -26.08,
+      "peak_dbfs": -10.44,
+      "loop_seam_delta_db_relative_to_rms": null,
+      "processing": "Brief inward air sweep/contact/feathered tail. Original nonmusic successful crossing cue; one-shot."
+    }
+  ]
+}
