@@ -2061,14 +2061,14 @@ func _sync_police()->void:
 		for node in nodes:
 			if not is_instance_valid(node) or not node.has_method("police_network_key"):continue
 			var key:String=node.police_network_key()
-			if not key in ["hub_patrol","ridge_patrol","ridge_yard","ridge_counter","two_spoons"]:continue
+			if not key in ["hub_patrol","ridge_patrol","ridge_yard","ridge_counter","two_spoons","city_road_patrol"]:continue
 			if node.police_network_anchor().distance_to(pl.pet.global_position)<=65.:
 				rows[key]=node.police_network_state()
 		rpc_id(id,"_police_snapshot",snapshots,rows)
 
 @rpc("authority","unreliable")
 func _police_snapshot(stamp:int, rows:Dictionary)->void:
-	if not is_guest() or stamp<=_police_revision or rows.size()>5:return
+	if not is_guest() or stamp<=_police_revision or rows.size()>6:return
 	_police_revision=stamp
 	for node in get_tree().get_nodes_in_group(&"lan_police_state"):
 		if not is_instance_valid(node) or not node.has_method("police_network_key"):continue

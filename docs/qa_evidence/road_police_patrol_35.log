@@ -1,0 +1,54 @@
+Native scoped city fixture: exit 0
+ok native resident route CityRoadPatrol
+ROAD PATROL NATIVE CityRoadPatrol candidate=0 total=80.7979888916016 points=229
+ok authentic crew and rolling wagon
+ok orthonormal nonmirrored crew
+ok wagon and draft separated
+ok orthonormal nonmirrored crew
+ok wagon and draft separated
+ok orthonormal nonmirrored crew
+ok wagon and draft separated
+ok orthonormal nonmirrored crew
+ok wagon and draft separated
+ok orthonormal nonmirrored crew
+ok wagon and draft separated
+ok orthonormal nonmirrored crew
+ok wagon and draft separated
+ok orthonormal nonmirrored crew
+ok wagon and draft separated
+ok orthonormal nonmirrored crew
+ok wagon and draft separated
+ok orthonormal nonmirrored crew
+ok wagon and draft separated
+ok orthonormal nonmirrored crew
+ok wagon and draft separated
+ok orthonormal nonmirrored crew
+ok wagon and draft separated
+ok orthonormal nonmirrored crew
+ok wagon and draft separated
+ok orthonormal nonmirrored crew
+ok wagon and draft separated
+ok orthonormal nonmirrored crew
+ok wagon and draft separated
+ok orthonormal nonmirrored crew
+ok wagon and draft separated
+ok orthonormal nonmirrored crew
+ok wagon and draft separated
+ok far cleanup
+ROAD SCOPED 0 bad
+WARNING: 414 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+ERROR: 1 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.
+ERROR: 1 RID allocations of type 'N13RendererDummy15MaterialStorage11DummyShaderE' were leaked at exit.
+ERROR: 205 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+ERROR: 205 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+
+Native targeted survey: exit 0
+SADDLE AUTHENTIC BUILDER SaddleLand
+NO CLEAR ROAD saddle tried 315
+CITY AUTHENTIC BUILDER CityLand
+CLEAR ROAD city {"grade":0.204828246521418,"offset":-0.6,"pair":[1,4.8],"points":[[117.893707275391,47.7000007629395,-337.390502929688],[115.518707275391,47.9137496948242,-336.963012695312],[113.143707275391,48.127498626709,-336.535522460938],[110.768707275391,48.3412475585938,-336.108001708984],[108.393707275391,48.5550003051758,-335.680511474609],[106.125,48.6749992370605,-335.600006103516],[103.75,48.7700004577637,-335.600006103516],[101.375,48.8649978637695,-335.600006103516],[99.0,48.9599990844727,-335.600006103516],[97.0224151611328,49.0,-335.930694580078],[95.0274124145508,49.0,-336.548187255859],[93.0324096679688,49.0,-337.165679931641],[91.0374145507812,49.0,-337.783172607422],[88.9550476074219,49.0175018310547,-338.456176757812],[86.6750411987305,49.064998626709,-339.239929199219],[84.3950424194336,49.1124992370605,-340.023651123047],[82.1150436401367,49.1599998474121,-340.807403564453]],"radius":1.15,"samples":229,"tries":52}
+
+Native Hoofway survey: exit 0
+SADDLE AUTHENTIC BUILDER SaddleLand
+NO CLEAR ROAD saddle_hoofway tried 315

@@ -1,0 +1,7 @@
+# Existing-road police population, Dec 30
+The owner asked to populate roads without moving scenery or adjusting the world. One scenic city patrol was added. No world geometry, assets, road mesh, terrain, scenery, shops, or existing patrol placements are modified. The city circuit runs from the East Gate toward the markets on the original road; it does not cross the steep stone bridge. Existing ridge and hub patrols remain. The new controller uses the original repaired rolling wagon, yak and badge-wearing driver, yielding to nearby players, with proximity wake/cleanup and bounded terrain/clearance probes before admitting the route. No duplicate named shopkeeper/service.
+ 
+## Evidence
+- Original built city collision survey: radius 1.15 m two-lane capsule, 229 stations, no blockers, max sampled grade 0.204828, 80.79799 m loop. Original Saddle and Hoofway 315 attempts each rejected; no scenery changes to make them fit.
+- Native headless scoped actual City builder with actual project autoloads: 35 positive checks, zero bad, exit 0; authentic crew/rolling wagon, 16 sample transforms (nonmirrored bases and wagon/draft separation), far cleanup. Godot dummy renderer reported resource leaks on exit only. No script errors. Full Main survey timed out; no full-world, live LAN peer or device playtest claim.
+- Existing host-authoritative police state has one extra whitelisted city key and one additional row slot; packet structure/version unchanged. No new client requests.
