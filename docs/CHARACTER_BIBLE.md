@@ -187,6 +187,8 @@ The owner uploaded five original character concept images and confirmed these ar
 - Long the Dragon (Long The Dragon.jpg)
 - She the Snake (She the Snake.jpg)
 
+**Doors, and what's behind them (owner, Dec 30, about 17:45 CST, to Claude):** "There should be doors. I don't have concepts to the other side other than that where you get new characters for the hard work. It should be a demented version of Alice in wonderland." So: Wonderland has **doors**, the new characters are got **on the other side of them**, for the hard work, and everything there is Alice in Wonderland gone wrong, not a pretty storybook. What the other side looks like is Claude's to design. The five doors are in [wonderland.md](wonderland.md); which beast opens which, and who's behind which, is still open.
+
 The original concept images remain in the owner's project Drive folder. Keep them as visual masters; no placeholder models. Exact beast-to-door/section/character assignments, key delivery or other proof gating, puzzles, movesets, character selection, persistence, contributor/co-op rules, and models remain to be designed or provided. Do not invent those details, grant characters automatically at beast defeat, or change existing roster slots. Claude owns Wonderland world/placement; Dot owns quest/reward integration and coordinates with Astra on eventual rig/motion. [Wonderland handoff](WONDERLAND_ENTRANCE_AND_ART_PLAN.md).
 
 ## The monks of the Monk Forest, and the meditating Stiffles (owner, Dec 30)
