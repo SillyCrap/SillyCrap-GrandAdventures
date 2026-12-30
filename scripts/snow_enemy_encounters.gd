@@ -811,7 +811,17 @@ func _exclude_actors() -> Array[RID]:
 	return out
 
 func _ground(at: Vector3, max_rise := 2.0, walkable := true) -> Dictionary:
-	var q := PhysicsRayQueryParameters3D.create(at+Vector3.UP*max_rise,at-Vector3.UP*max_rise,1,_exclude_actors())
+	var exclusions:=_exclude_actors()
+	# Jinx is a real moving body on layer one. Floor rays must not see its
+	# own capsule instead of the original terrain (especially paw probes).
+	# Exclude only the current service-owned actor from terrain rays; ordinary
+	# physical body collision, hit receipts and all static support checks stay.
+	var jinx_service=main.get_node_or_null("JinxEncounterService") if is_instance_valid(main) else null
+	if is_instance_valid(jinx_service) and jinx_service.get_script()!=null and jinx_service.get_script().resource_path=="res://scripts/world/jinx_encounter_service.gd":
+		var jinx=jinx_service.actor
+		if is_instance_valid(jinx) and jinx is CollisionObject3D and jinx.get_script()!=null and jinx.get_script().resource_path=="res://scripts/world/jinx_encounter.gd" and jinx.get_parent()==jinx_service:
+			exclusions.append(jinx.get_rid())
+	var q := PhysicsRayQueryParameters3D.create(at+Vector3.UP*max_rise,at-Vector3.UP*max_rise,1,exclusions)
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if hit.is_empty(): return {}
 	# Both unbaked and actual baked world structure: high/Ground or

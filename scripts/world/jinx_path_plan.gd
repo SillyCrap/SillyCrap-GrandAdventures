@@ -22,6 +22,18 @@ static func choose(space:PhysicsDirectSpaceState3D,at:Vector3,travel:Vector3,bou
    for sign_:float in [1.,-1.]:
     var begin:=at+forward*ahead+side*cross*sign_
     var end:=at+forward*ahead-side*cross*sign_
+    # Plan each endpoint on the actual grade. A projected flat plane at the
+    # mover's original height rejected a physically valid sloping road even
+    # though every native footprint was continuous. Reject large height jumps
+    # and retain all original per-point/sweep tests.
+    var hit_a:Variant=ground.call(begin)
+    var hit_b:Variant=ground.call(end)
+    if not hit_a is Dictionary or not hit_b is Dictionary or hit_a.is_empty() or hit_b.is_empty():continue
+    if not hit_a.get("position") is Vector3 or not hit_b.get("position") is Vector3:continue
+    if not hit_a.position.is_finite() or not hit_b.position.is_finite():continue
+    var rise_limit:=.65*sqrt(ahead*ahead+cross*cross)
+    if absf(hit_a.position.y-at.y)>rise_limit or absf(hit_b.position.y-at.y)>rise_limit:continue
+    begin=hit_a.position;end=hit_b.position
     var path:=certify(space,begin,end,bounds,ground,allowed,exclude,radius,height)
     if not path.is_empty():return {"points":path,"forward":forward,"speed":SPEED,"bounds":bounds}
  return {}

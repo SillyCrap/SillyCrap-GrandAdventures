@@ -693,7 +693,7 @@ func _ready() -> void:
 	add_child(preload("res://scripts/snow_enemy_encounters.gd").new().setup(self))
 	add_child(preload("res://scripts/rare_gold_director.gd").new().setup(self))
 	# Jinx is fail-closed until the owner-supplied, verified animated asset is enabled.
-	if FileAccess.file_exists("res://assets/models/folk/jinx/jinx_manifest.json") and ResourceLoader.exists("res://assets/models/folk/jinx/jinx.glb"):
+	if FileAccess.file_exists("res://assets/models/folk/jinx/jinx_sprite_manifest.json") or (FileAccess.file_exists("res://assets/models/folk/jinx/jinx_manifest.json") and ResourceLoader.exists("res://assets/models/folk/jinx/jinx.glb")):
 		load("res://scripts/world/jinx_encounter_service.gd").install(self)
 	# Dedicated one-off story director; local chapter authority stays separate
 	# from the reusable snow zones and never enrolls at ordinary world boot.

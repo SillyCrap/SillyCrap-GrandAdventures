@@ -1,0 +1,15 @@
+{
+  "enabled": true,
+  "texture": "res://assets/models/folk/jinx/jinx_run_sprite.webp",
+  "source_sha256": "8284a3c111aaabaefebb76d1b6e864e9af667fb12cc620d8ee43046fb4d4518f",
+  "visual": "directional_sprite",
+  "width": 1920,
+  "height": 2048,
+  "columns": 4,
+  "rows": 8,
+  "frame_hz": 8,
+  "radius": 0.19,
+  "height_m": 0.56,
+  "foot_offset": 0,
+  "cel_shading_verified": true
+}
