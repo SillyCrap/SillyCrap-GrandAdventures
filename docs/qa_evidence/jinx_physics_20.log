@@ -1,0 +1,24 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+JINX PHYSICS PASS breakable production config rejects missing fragment geometry
+JINX PHYSICS PASS metal anchor refuses ceramic-style fracture setup
+JINX PHYSICS PASS three material profiles and real rigid bodies built
+JINX PHYSICS PASS actual native mass differentiation
+JINX PHYSICS PASS real continuous collision enabled
+JINX PHYSICS PASS actual physical contact events, no repeated impact
+JINX PHYSICS PASS gravity-driven falling speed and measured incoming kinetic energy
+IMPACTS { "piano": [{ "kind": "piano", "speed": 17.0131416320801, "mass": 120.0, "energy": 17366.819291593, "at": (30.5, 1.495, 39.5), "broke": true }], "anchor": [{ "kind": "anchor", "speed": 17.0131397247314, "mass": 160.0, "energy": 23155.7538634588, "at": (40.5, 1.495, 39.5), "broke": false }], "pot": [{ "kind": "pot", "speed": 19.3635158538818, "mass": 6.0, "energy": 1124.8372386706, "at": (49.5, -0.005, 40.5), "broke": true }], "soft": [{ "kind": "piano", "speed": 2.98752808570862, "mass": 120.0, "energy": 535.519443773868, "at": (59.5, -0.004515, 40.5), "broke": false }] } pieces 4/0/4/0
+JINX PHYSICS PASS material-specific break only after sufficiently energetic impacts
+JINX PHYSICS PASS only actual intended collider triggers personal hit, not another actor or ground
+JINX PHYSICS PASS physical impact point is true global contact, not shifted by actor origin
+JINX PHYSICS PASS real native debris for wood and clay; metal remains intact
+JINX PHYSICS PASS fracture preserves real mass budget
+JINX PHYSICS PASS settle/timeout hands one cleanup batch per actual drop
+JINX PHYSICS PASS cleanup rejects unrelated body or another drop
+JINX PHYSICS PASS rat cleanup interface collects one owned debris piece
+JINX PHYSICS PASS rat cleanup interface collects one owned debris piece
+JINX PHYSICS PASS rat cleanup interface collects one owned debris piece
+JINX PHYSICS PASS rat cleanup interface collects one owned debris piece
+JINX PHYSICS PASS intact heavy object explicitly collectible
+JINX PHYSICS PASS owned cleanup leaves unrelated world objects untouched
+JINX PHYSICS QA 20/20
