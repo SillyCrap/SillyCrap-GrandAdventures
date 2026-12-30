@@ -282,6 +282,8 @@ const CHEEKS_GROUND_CONTACT := preload("res://scripts/visual/cheeks_ground_conta
 var _cheeks_ground_contact: CHEEKS_GROUND_CONTACT
 const CHEF_GROUND_CONTACT := preload("res://scripts/visual/chef_ground_contact.gd")
 var _chef_ground_contact: CHEF_GROUND_CONTACT
+const ALF_GROUND_CONTACT := preload("res://scripts/visual/alf_ground_contact.gd")
+var _alf_ground_contact: ALF_GROUND_CONTACT
 var _casey_dust: SmokePlume
 
 var _carl_jump: SkeletonModifier3D
@@ -678,6 +680,13 @@ func _ready() -> void:
 		elif who == "larry":
 			preload("res://scripts/props/scarf_cloth.gd").attach(self, model, sk)
 		face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(get_instance_id() % 71) * 0.075, who, self)
+		if who=="alf":
+			var alf_contact:=ALF_GROUND_CONTACT.new()
+			if alf_contact.setup(sk,anim):
+				_alf_ground_contact=alf_contact
+				alf_contact.name="AlfGroundContact"
+				sk.add_child(alf_contact)
+			else:alf_contact.free()
 		if who == "stiffles":
 			preload("res://scripts/visual/stiffles_expression.gd").attach(sk, self)
 		elif who == "larry":
@@ -1308,6 +1317,7 @@ func _physics_process(dt: float) -> void:
 	if is_instance_valid(_ram_ground_contact):_ram_ground_contact.begin_tick()
 	if is_instance_valid(_cheeks_ground_contact):_cheeks_ground_contact.begin_tick()
 	if is_instance_valid(_chef_ground_contact):_chef_ground_contact.begin_tick()
+	if is_instance_valid(_alf_ground_contact):_alf_ground_contact.begin_tick()
 	cosmetic_wearable.auto_update(self,dt)
 	if is_instance_valid(_casey_overdrive):
 		# Only a fresh support check may keep the hoof solve active this tick.
@@ -1755,6 +1765,7 @@ func _physics_process(dt: float) -> void:
 		if is_instance_valid(_ram_ground_contact):_ram_contact_step(inp,dt)
 		if is_instance_valid(_cheeks_ground_contact):_cheeks_contact_step(inp,dt)
 		if is_instance_valid(_chef_ground_contact):_chef_contact_step(inp,dt)
+		if is_instance_valid(_alf_ground_contact):_alf_contact_step(inp,dt)
 
 
 ## Only Gomez's verified free-paw ordinary locomotion is enrolled.
@@ -1860,6 +1871,26 @@ func _chef_contact_step(inp:Dictionary,dt:float)->void:
 	for id in cosmetic_wearable._requested:
 		if preload("res://scripts/cosmetic_wardrobe.gd").CATALOG.get(id,{}).get("slot","")=="feet":ordinary=false;break
 	_chef_ground_contact.physics_sample(self,dt,ordinary)
+
+
+## Alf ordinary four-hoof contact follows his authored toe curl; guitar remains authoritative.
+func _alf_contact_step(inp:Dictionary,dt:float)->void:
+	var eating:bool=face_pose and face_pose.action in ["chew","spicy"] and face_pose.action_age<face_pose.action_length
+	var ordinary:bool=controlled and not menu_input_blocked and can_return_to_checkpoint() and is_on_floor() \
+		and power.is_empty() and moves.clip.is_empty() and cur_anim in ["idle","walk","run"] \
+		and not celebrating and not dozing and not eating and not pancake and fidget.is_empty() \
+		and not winding and charging<=0.0 and butt<=0.0 and glide<=0.0 and not scooting \
+		and squish_t<=0.0 and sliding<=0.0 and shoved_t<=0.0 and land_t<=0.0 \
+		and not (rig and rig.ragdolling) and not _on_ride_surface(self) \
+		and not inp.get("jump",false) and not inp.get("action",false) and not inp.get("action_held",false) \
+		and not inp.get("signature",false) and not inp.get("interact",false)
+	# Guitar owns all four hoof poses and its temporarily fitted skin.
+	# Wait until its native blend fully restores ordinary source geometry.
+	ordinary=ordinary and guitar_time<=0.0 and (not is_instance_valid(guitar_visual) or \
+		(guitar_visual.play_weight<=.0001 and not guitar_visual.patched))
+	for id in cosmetic_wearable._requested:
+		if preload("res://scripts/cosmetic_wardrobe.gd").CATALOG.get(id,{}).get("slot","")=="feet":ordinary=false;break
+	_alf_ground_contact.physics_sample(self,dt,ordinary)
 
 
 func _cancel_walter_flight() -> void:
