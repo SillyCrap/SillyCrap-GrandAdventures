@@ -1,0 +1,2 @@
+extends Node
+func note(_root,_i):return 196.

@@ -1,0 +1,76 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS exact 89 catalogue, stable unique IDs and stock
+PASS all original 87 IDs and ordering
+PASS all original 87 catalogue rows exactly unchanged
+PASS under-served heroes have 7 cosmetics each
+PASS distinct SKU proper slot and price spires_alf_peace_pick_wrap
+PASS actual active vendor and authored region spires_alf_peace_pick_wrap
+PASS imported real staged GLB spires_alf_peace_pick_wrap
+PASS one actual fitted independent-slot asset spires_alf_peace_pick_wrap
+PASS real GLB geometry alf_spires_peace_pick_wrap.glb
+PASS distinct SKU proper slot and price spires_gomez_evidence_notebook
+PASS actual active vendor and authored region spires_gomez_evidence_notebook
+PASS imported real staged GLB spires_gomez_evidence_notebook
+PASS one actual fitted independent-slot asset spires_gomez_evidence_notebook
+PASS real GLB geometry gomez_spires_evidence_notebook.glb
+PASS real stock ledger configuration
+PASS one actual shared seller for both new SKUs
+PASS wrong character denied
+PASS not-owned free toggle denied
+PASS hidden seller denies
+PASS absent seller denies
+PASS wallet owner mismatch denied
+PASS out of counter range denied
+PASS private near stock projection
+PASS no other character rows
+PASS failed debit restores real stock
+PASS actual Alf purchase 3g
+PASS actual Gomez purchase 3g
+PASS auto-equipped by owner
+PASS other seat ownership denied
+PASS no duplicate purchase/debit
+PASS free removal
+PASS free re-equip anywhere
+PASS remove previous anklets leaves pick case and wrap
+PASS re-equip previous anklets leaves pick case and wrap
+PASS remove previous magnifier leaves tackle pouch and notebook
+PASS re-equip previous magnifier leaves tackle pouch and notebook
+PASS remove previous pick case leaves anklets and wrap
+PASS re-equip pick case independent
+PASS remove previous tackle pouch leaves magnifier and notebook
+PASS re-equip tackle pouch independent
+PASS exact same-build projection validation
+PASS older catalogue rejects new projection (no mixed-build claim)
+PASS remote visual filter wrong character duplicate hands
+PASS Gomez remote visual filter duplicate hands/waist and opposite hero
+PASS owner sold-out stays personal
+PASS other owner sees own stock
+PASS ownership save roundtrip
+PASS fit save roundtrip
+PASS old saves preserve original ownership, new items unowned
+PASS old multi-slot fit preserved
+PASS Gomez legacy fit co-equips new hands and retains old neck/waist
+PASS new hands co-equips old feet, waist and lotus earring, old ownership retained
+PASS old stock ledger configured
+PASS old actual Spires stock purchase
+PASS production old-stock migration preserves quantity
+PASS migration preserves actual Juniper whole-shop theft deadline
+PASS new SKU initial stock
+PASS both new SKUs respect same Juniper closure
+PASS whole-shop theft blocks both character purchases
+PASS other actual location remains open
+PASS both new SKUs share one active shop
+PASS real theft deadline reopens new item
+PASS ordinary map purchase 0
+PASS ordinary map purchase 1
+PASS ordinary map purchase 2
+PASS ordinary map purchase 3
+PASS ordinary map stock spent
+PASS ordinary maps restock
+PASS new Alf wrap theft closes Gomez notebook and entire Spires counter
+PASS same-counter ordinary good blocked during theft
+PASS cutscene mutation blocked
+PASS puppet cannot mutate
+PASS guest cannot run local authority
+NATIVE WAVE22 CHECKS 73 PASS 0 FAIL

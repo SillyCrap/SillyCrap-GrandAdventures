@@ -1,0 +1,74 @@
+extends Node
+const WEAR=preload("res://scripts/cosmetic_wearable.gd")
+const HERO=preload("res://review/hero_adapter.gd")
+const ID="spires_gomez_evidence_notebook"
+const FIT=[Vector3(-.106,.040,.042),Vector3(.165,.040,-.025)]
+const BONES=["foot.L","foot.R"]
+var fails:=0
+var checks:=0
+var clearance:Array[float]=[INF,INF]
+func _ready()->void:_run.call_deferred()
+func check(ok:bool,msg:String)->void:
+	checks+=1;fails+=0 if ok else 1;print("PASS " if ok else "FAIL ",msg)
+func _run()->void:
+	var world:=Node3D.new();get_tree().root.add_child(world)
+	var env:=Environment.new();env.background_mode=Environment.BG_COLOR;env.background_color=Color("#26323a");env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.ambient_light_color=Color("#e0d8cf");env.ambient_light_energy=.62
+	var w:=WorldEnvironment.new();w.environment=env;world.add_child(w)
+	var sun:=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-35,-30,0);sun.light_energy=1.35;world.add_child(sun)
+	var key:=OmniLight3D.new();key.position=Vector3(-1.5,1.7,2.2);key.omni_range=7.;key.light_energy=1.8;key.light_color=Color("#ffe4c0");world.add_child(key)
+	var fill:=OmniLight3D.new();fill.position=Vector3(1.5,1.1,1.2);fill.omni_range=5.;fill.light_energy=.9;fill.light_color=Color("#bcd5ef");world.add_child(fill)
+	var camera:=Camera3D.new();world.add_child(camera);camera.make_current();camera.fov=34.
+	var actor=HERO.new();world.add_child(actor)
+	if not actor.load_exact("gomez"):push_error("Exact Gomez import failed");get_tree().quit(1);return
+	await get_tree().process_frame
+	var sk:Skeleton3D=actor._find_skeleton(actor.model);sk.reset_bone_poses()
+
+	var ap:AnimationPlayer=actor.model.find_children("*","AnimationPlayer",true,false)[0]
+	print("ANIMS ",ap.get_animation_list())
+	check(sk.find_bone("forearm.R")>=0 and sk.find_bone("paw_digits.R")>=0 and sk.find_bone("paw_digits.L")>=0 and sk.find_bone("wrist.R")>=0,"original independent wrist and gesture joints")
+	var wear=WEAR.new();check(wear.mount(actor,ID),"native production wearable mount")
+	if wear._mounts.size()!=1:get_tree().quit(1);return
+	var mount:BoneAttachment3D=wear._mounts[0]
+	check(mount.bone_idx==sk.find_bone("forearm.R") and mount.find_children("*","CollisionObject3D",true,false).is_empty(),"outer right sleeve only, no collider")
+	var gear:MeshInstance3D=mount.find_children("*","MeshInstance3D",true,false)[0]
+	var materials:=0;var tris:=0
+	for i in gear.mesh.get_surface_count():
+		var m=gear.mesh.surface_get_material(i)
+		if m is StandardMaterial3D and m.albedo_texture and m.normal_enabled and m.normal_texture and m.roughness_texture:materials+=1
+		tris+=int(gear.mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX].size()/3)
+	check(materials==6 and materials==gear.mesh.get_surface_count(),"all six active native PBR map sets")
+	check(tris>1000 and tris<5500,"bounded indexed triangles "+str(tris))
+	check(wear.mount(actor,"bog_detective_magnifier") and wear.mount(actor,"bog_tackle_pouch"),"actual existing magnifier and tackle pouch concurrently")
+	check(wear._mounts.size()==3,"independent forearm, chest, hips")
+	await get_tree().process_frame
+
+	var out:=OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else ""
+	for row in [["rest_book","",0.,Vector3(.72,.76,1.55),Vector3(0,.53,.06)],["arm_book","",0.,Vector3(.95,.62,.73),Vector3(.30,.49,.09)],["opposing","",0.,Vector3(-.5,.76,1.55),Vector3(0,.53,.06)],["act","act",.26,Vector3(.72,.76,1.55),Vector3(0,.53,.06)],["special","special",.40,Vector3(.72,.76,1.55),Vector3(0,.53,.06)],["walk","walk",.3,Vector3(.72,.76,1.55),Vector3(0,.53,.06)],["run","run",.42,Vector3(.72,.76,1.55),Vector3(0,.53,.06)],["crouch","crouch",.25,Vector3(.72,.76,1.55),Vector3(0,.53,.06)],["air","air",.25,Vector3(.72,.76,1.55),Vector3(0,.53,.06)],["fidget","fidget",.46,Vector3(.72,.76,1.55),Vector3(0,.53,.06)],["idle","idle",.5,Vector3(.72,.76,1.55),Vector3(0,.53,.06)]]:
+		ap.stop();sk.reset_bone_poses()
+		if row[1]!="":ap.play(row[1]);ap.seek(minf(row[2],ap.get_animation(row[1]).length),true);ap.advance(0.);ap.pause()
+		sk.force_update_all_bone_transforms()
+		camera.look_at_from_position(row[3],row[4])
+		for n in 5:await get_tree().process_frame
+		var tip=sk.to_global(sk.get_bone_global_pose(sk.find_bone("paw_digits.L")).origin)
+		var finger=sk.to_global(sk.get_bone_global_pose(sk.find_bone("paw_digits.R")).origin)
+		var pocket=sk.to_global(sk.get_bone_global_pose(sk.find_bone("wrist.R")).origin)
+		var near_tip:=INF;var near_finger:=INF;var near_pocket:=INF
+		for i in gear.mesh.get_surface_count():
+			var verts:PackedVector3Array=gear.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+			for vert in verts:
+				var p:Vector3=gear.to_global(vert)
+				near_tip=minf(near_tip,p.distance_to(tip));near_finger=minf(near_finger,p.distance_to(finger));near_pocket=minf(near_pocket,p.distance_to(pocket))
+		print("GAP ",row[0]," left_digits ",near_tip," right_digits ",near_finger," wrist ",near_pocket)
+		check(gear.global_transform.is_finite() and near_tip>.065 and near_finger>.045 and near_pocket>.015,"notebook clear of right wrist and paw digits on both sides "+str(row[0]))
+
+		for n in 5:await get_tree().process_frame
+		if out!="" and DisplayServer.get_name()!="headless":
+			await RenderingServer.frame_post_draw
+			get_tree().root.get_texture().get_image().save_jpg(out+"/"+row[0]+".jpg",.95)
+			if row[0]=="arm_book":
+				for i in gear.mesh.get_surface_count():gear.mesh.surface_get_material(i).normal_enabled=false
+				for n in 5:await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_tree().root.get_texture().get_image().save_jpg(out+"/arm_book_normals_off.jpg",.95)
+				for i in gear.mesh.get_surface_count():gear.mesh.surface_get_material(i).normal_enabled=true
+	wear.clear();world.queue_free();await get_tree().process_frame;print("GOMEZ NOTEBOOK SUMMARY ",checks-fails,"/",checks);get_tree().quit(1 if fails else 0)

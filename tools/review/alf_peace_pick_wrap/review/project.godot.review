@@ -1,0 +1,15 @@
+config_version=5
+[application]
+config/name="Alf native visual fixture"
+run/main_scene="res://review/fit.tscn"
+[display]
+window/size/viewport_width=1000
+window/size/viewport_height=720
+window/size/window_width_override=1000
+window/size/window_height_override=720
+[rendering]
+renderer/rendering_method="gl_compatibility"
+[autoload]
+Game="*res://review/game_stub.gd"
+Sfx="*res://review/sfx_stub.gd"
+Synth="*res://review/synth_stub.gd"

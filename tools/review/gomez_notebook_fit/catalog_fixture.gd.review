@@ -1,0 +1,4 @@
+extends RefCounted
+const DIR="res://assets/models/cosmetics/"
+const CATALOG={"spires_gomez_evidence_notebook":{"character":"gomez","slot":"hands","fit":[["gomez_spires_evidence_notebook.glb","forearm.R",Vector3(.337,.505,.079)]]},"bog_detective_magnifier":{"character":"gomez","slot":"neck","fit":[["gomez_bog_detective_magnifier.glb","chest",Vector3(-.133,.592,.140)]]},"bog_tackle_pouch":{"character":"gomez","slot":"waist","fit":[["gomez_bog_tackle_pouch.glb","hips",Vector3(.224,.355,-.105)]]}}
+static func visual_ids(_a,_b)->Array:return []

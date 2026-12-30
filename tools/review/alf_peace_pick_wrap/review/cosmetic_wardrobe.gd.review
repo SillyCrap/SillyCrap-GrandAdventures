@@ -1,0 +1,4 @@
+extends RefCounted
+const DIR:="res://assets/models/cosmetics/"
+const CATALOG:={"spires_alf_peace_pick_wrap":{"character":"alf","fit":[["alf_spires_peace_pick_wrap.glb","frontlower.R",Vector3(.073,.204,.070)]]},"bog_festival_anklets":{"character":"alf","fit":[["alf_bog_festival_anklet_left.glb","frontlower.L",Vector3(-.066,.146,.118)],["alf_bog_festival_anklet_right.glb","frontlower.R",Vector3(.065,.146,.074)]]}}
+static func visual_ids(_id,_who):return []

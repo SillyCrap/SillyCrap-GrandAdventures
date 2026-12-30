@@ -1,0 +1,52 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+AABB [P: (-0.256267, 0.0, -0.389482), S: (0.512534, 1.0, 0.778965)] fit (0.0, 0.0, 0.0)
+PASS exact current Alf cast hide/coat installer
+PASS existing weighted original rig and coat driver
+PASS exact authored original action and sit clips
+PASS actual native wrist wrap mount
+PASS actual native right forelimb
+PASS exact right forelimb rest fit
+PASS one optimized mesh
+PASS six authored materials
+PASS active normal map 0
+PASS nonflat normal map 0
+PASS active normal map 1
+PASS nonflat normal map 1
+PASS active normal map 2
+PASS nonflat normal map 2
+PASS active normal map 3
+PASS nonflat normal map 3
+PASS active normal map 4
+PASS nonflat normal map 4
+PASS active normal map 5
+PASS nonflat normal map 5
+PASS actual existing Festival Anklets concurrent native fits
+PASS three attachments independent two slots
+REST WRIST/ANKLET GAP 0.02009402215481
+PASS actual rest right bracelet separated above existing lower anklet
+PASS attached actual idle
+PASS attached actual walk
+PASS attached actual run
+PASS attached actual crouch
+PASS attached actual jump
+PASS attached actual fidget
+PASS attached actual sit
+PASS attached actual act
+PASS attached actual special
+PASS actual authored clip moved forelimb attachment
+PASS actual current Alf guitar installer
+PASS real inverted guitar draw and pose active
+ACTUAL STRUM SOCKET GAP 0 0.15302729606628
+PASS visible bracelet does not cover strumming socket 0
+ACTUAL STRUM SOCKET GAP 1 0.1473360657692
+PASS visible bracelet does not cover strumming socket 1
+ACTUAL STRUM SOCKET GAP 2 0.15778520703316
+PASS visible bracelet does not cover strumming socket 2
+PASS actual inverted performance retains three wardrobe attachments
+PASS actual original guitar put-away restores sculpt
+PASS clean wardrobe removal
+NATIVE CHECKS 41

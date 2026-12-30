@@ -1,0 +1,36 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+ANIMS ["act", "air", "crouch", "fidget", "idle", "run", "special", "walk"]
+PASS original independent wrist and gesture joints
+PASS native production wearable mount
+PASS outer right sleeve only, no collider
+PASS all six active native PBR map sets
+PASS bounded indexed triangles 2440
+PASS actual existing magnifier and tackle pouch concurrently
+PASS independent forearm, chest, hips
+GAP rest_book left_digits 0.36608475446701 right_digits 0.10906092077494 wrist 0.08910186588764
+PASS notebook clear of right wrist and paw digits on both sides rest_book
+GAP arm_book left_digits 0.36608475446701 right_digits 0.10906092077494 wrist 0.08910186588764
+PASS notebook clear of right wrist and paw digits on both sides arm_book
+GAP opposing left_digits 0.36608475446701 right_digits 0.10906092077494 wrist 0.08910186588764
+PASS notebook clear of right wrist and paw digits on both sides opposing
+GAP act left_digits 0.35256069898605 right_digits 0.11084084957838 wrist 0.0891018807888
+PASS notebook clear of right wrist and paw digits on both sides act
+GAP special left_digits 0.54139637947083 right_digits 0.1090609356761 wrist 0.08910189568996
+PASS notebook clear of right wrist and paw digits on both sides special
+GAP walk left_digits 0.2489173412323 right_digits 0.10906092822552 wrist 0.08910186588764
+PASS notebook clear of right wrist and paw digits on both sides walk
+GAP run left_digits 0.25815662741661 right_digits 0.10906095057726 wrist 0.08910188823938
+PASS notebook clear of right wrist and paw digits on both sides run
+GAP crouch left_digits 0.35442194342613 right_digits 0.10906095057726 wrist 0.0891018807888
+PASS notebook clear of right wrist and paw digits on both sides crouch
+GAP air left_digits 0.76896226406097 right_digits 0.1090609356761 wrist 0.08910191804171
+PASS notebook clear of right wrist and paw digits on both sides air
+GAP fidget left_digits 0.19841079413891 right_digits 0.10906089842319 wrist 0.08910186588764
+PASS notebook clear of right wrist and paw digits on both sides fidget
+GAP idle left_digits 0.08334995806217 right_digits 0.10906092822552 wrist 0.0891018807888
+PASS notebook clear of right wrist and paw digits on both sides idle
+GOMEZ NOTEBOOK SUMMARY 18/18

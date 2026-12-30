@@ -1,0 +1,3 @@
+extends RefCounted
+class_name Folk
+static func voice(_name:String)->AudioStream:return null

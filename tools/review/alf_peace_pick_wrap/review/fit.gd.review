@@ -1,0 +1,130 @@
+extends Node
+const Cast:=preload("res://scripts/visual/cast_material_motion.gd")
+const GuitarPerf:=preload("res://scripts/props/alf_performance.gd")
+const Toon:=preload("res://scripts/anime.gd")
+const W:=preload("res://scripts/cosmetic_wearable.gd")
+var checks:=0
+func verify(v:bool,label:String):
+	if not v:push_error("FAIL "+label);get_tree().quit(1);return
+	checks+=1;print("PASS ",label)
+class Actor extends CharacterBody3D:
+	var model:Node3D
+	var anim:AnimationPlayer
+	var see_through:=0.
+	func _find_skeleton(root:Node)->Skeleton3D:
+		if root is Skeleton3D:return root
+		for c in root.get_children():
+			var sk:=_find_skeleton(c)
+			if sk:return sk
+		return null
+	func _aabb(n:Node,xf:Transform3D,acc:Array,top:=false):
+		var t:=xf
+		if n is Node3D and not top:t=xf*n.transform
+		if n is MeshInstance3D:
+			var b:AABB=t*n.get_aabb()
+			acc[0]=b if acc[0]==null else (acc[0] as AABB).merge(b)
+		for c in n.get_children():_aabb(c,t,acc)
+	func fit():
+		var acc:Array=[null];_aabb(model,Transform3D.IDENTITY,acc,true)
+		var a:AABB=acc[0];model.position=Vector3(-(a.position.x+a.size.x*.5),-a.position.y,-(a.position.z+a.size.z*.5))
+		print("AABB ",a," fit ",model.position)
+func _ready():run.call_deferred()
+func snap(camera:Camera3D,pos:Vector3,target:Vector3,name_:String):
+	camera.look_at_from_position(pos,target)
+	for n in 4:await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_tree().root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[0]+"/"+name_+".png")
+func run():
+	var world:=Node3D.new();get_tree().root.add_child(world)
+	var env:=Environment.new();env.background_mode=Environment.BG_COLOR;env.background_color=Color("#27323e");env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.ambient_light_color=Color("#b8cae1");env.ambient_light_energy=.55
+	var w:=WorldEnvironment.new();w.environment=env;world.add_child(w)
+	var sun:=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-39,-25,0);sun.light_energy=1.4;world.add_child(sun)
+	var key:=OmniLight3D.new();key.position=Vector3(-2,2,3);key.omni_range=8;key.light_energy=1.8;key.light_color=Color("#ffdbae");world.add_child(key)
+	var fill:=OmniLight3D.new();fill.position=Vector3(2,1,-2);fill.omni_range=6;fill.light_energy=1.;world.add_child(fill)
+	var camera:=Camera3D.new();world.add_child(camera);camera.make_current();camera.fov=32.
+	var actor:=Actor.new();world.add_child(actor);actor.model=(load("res://assets/models/folk/alf.glb") as PackedScene).instantiate()
+	actor.fit()
+	var install:=Cast.install(actor.model,actor,"alf");verify(install,"exact current Alf cast hide/coat installer")
+	Toon.toonify(actor.model)
+	actor.add_child(actor.model)
+	actor.anim=actor.model.find_children("*","AnimationPlayer",true,false)[0]
+	await get_tree().process_frame
+	var rig:=actor._find_skeleton(actor.model)
+	verify(is_instance_valid(rig) and rig.has_node("CastMaterials"),"existing weighted original rig and coat driver")
+	var player:=actor.anim
+	verify(player.has_animation("act") and player.has_animation("special") and player.has_animation("sit"),"exact authored original action and sit clips")
+	var wear:=W.new()
+	verify(wear.mount(actor,"spires_alf_peace_pick_wrap"),"actual native wrist wrap mount")
+	var attach:BoneAttachment3D=wear._mounts[0]
+	verify(attach.bone_idx==rig.find_bone("frontlower.R"),"actual native right forelimb")
+	var anchor:Node3D=attach.get_child(0)
+	await get_tree().process_frame
+	verify(anchor.global_position.distance_to(actor.model.to_global(Vector3(.073,.204,.070)))<.005,"exact right forelimb rest fit")
+	var geom:=attach.find_children("*","MeshInstance3D",true,false)
+	verify(geom.size()==1,"one optimized mesh")
+	var mats:Array[StandardMaterial3D]=[]
+	for g in geom:
+		var mesh:Mesh=g.mesh
+		verify(mesh.get_surface_count()==6,"six authored materials")
+		for j in mesh.get_surface_count():
+			var m:StandardMaterial3D=mesh.surface_get_material(j)
+			verify(m.normal_enabled and m.normal_texture!=null and m.normal_scale>0.,"active normal map "+str(j))
+			var im:=m.normal_texture.get_image()
+			var low:=1.;var high:=0.
+			for y in range(0,im.get_height(),8):
+				for x in range(0,im.get_width(),8):
+					var c:=im.get_pixel(x,y);low=minf(low,c.r);high=maxf(high,c.r)
+			verify(high-low>.003,"nonflat normal map "+str(j))
+			mats.append(m)
+	verify(wear.mount(actor,"bog_festival_anklets"),"actual existing Festival Anklets concurrent native fits")
+	verify(wear._mounts.size()==3,"three attachments independent two slots")
+	var wrap_geo:MeshInstance3D=geom[0]
+	var right_anklet_geo:MeshInstance3D=wear._mounts[2].find_children("*","MeshInstance3D",true,false)[0]
+	# Same native rest coordinate axes: conservative AABB gap, not merely distinct labels.
+	await get_tree().process_frame
+	var wb:=wrap_geo.global_transform*wrap_geo.get_aabb()
+	var ab:=right_anklet_geo.global_transform*right_anklet_geo.get_aabb()
+	print("REST WRIST/ANKLET GAP ",wb.position.y-(ab.position.y+ab.size.y))
+	verify(wb.position.y>ab.position.y+ab.size.y+.005,"actual rest right bracelet separated above existing lower anklet")
+	await snap(camera,Vector3(0,.58,2.05),Vector3(0,.52,0),"rest-front")
+	await snap(camera,Vector3(1.7,.7,1.4),Vector3(0,.52,0),"rest-right")
+	await snap(camera,Vector3(.43,.42,.86),Vector3(.075,.20,.085),"wrap-detail-normal")
+	for m in mats:m.normal_enabled=false
+	await snap(camera,Vector3(.43,.42,.86),Vector3(.075,.20,.085),"wrap-detail-flat")
+	for m in mats:m.normal_enabled=true
+	var before:Transform3D=anchor.global_transform
+	for row in [["idle",.4,"idle"],["walk",.24,"walk"],["run",.54,"run"],["crouch",.4,"crouch"],["air",.42,"jump"],["fidget",.5,"fidget"],["sit",.5,"sit"],["act",.5,"act"],["special",.51,"special"]]:
+		var clip:String=row[0];player.play(clip);player.seek(player.get_animation(clip).length*float(row[1]),true);player.pause()
+		await snap(camera,Vector3(1.4,.66,1.7),Vector3(0,.52,0),row[2])
+		verify(is_instance_valid(anchor) and attach.get_parent()==rig,"attached actual "+str(row[2]))
+	verify(not anchor.global_transform.is_equal_approx(before),"actual authored clip moved forelimb attachment")
+	# Native original performance (silent fixture; no call to Tune.cue).
+	player.play("idle");player.seek(player.get_animation("idle").length*.3,true);player.pause()
+	var perf:=GuitarPerf.make_for(actor,actor.model)
+	verify(is_instance_valid(perf),"actual current Alf guitar installer")
+	for j in 40:
+		perf.tick(true,.016)
+		await get_tree().process_frame
+	verify(perf.patched and perf.play_weight>.99 and perf.prop.visible and perf.pose.active,"real inverted guitar draw and pose active")
+	for i in 3:
+		if i>0:
+			perf.tap_note()
+			for j in 12:
+				perf.tick(true,.016)
+				await get_tree().process_frame
+		var target:Vector3=perf.prop.to_global(Vector3(-.034,0,.064))
+		# Conservative actual world AABB to actual strumming socket gap.
+		var box_:AABB=wrap_geo.global_transform*wrap_geo.get_aabb()
+		var q:=Vector3(clampf(target.x,box_.position.x,box_.end.x),clampf(target.y,box_.position.y,box_.end.y),clampf(target.z,box_.position.z,box_.end.z))
+		print("ACTUAL STRUM SOCKET GAP ",i," ",target.distance_to(q))
+		verify(target.distance_to(q)>.010,"visible bracelet does not cover strumming socket "+str(i))
+		await snap(camera,[Vector3(0,.65,2.1),Vector3(-1.65,.79,1.6),Vector3(1.65,.79,1.6)][i],Vector3(0,.58,0),"guitar-"+str(i))
+	verify(is_instance_valid(anchor) and is_instance_valid(wear._mounts[1]) and is_instance_valid(wear._mounts[2]),"actual inverted performance retains three wardrobe attachments")
+	for j in 32:
+		perf.tick(false,.016)
+		await get_tree().process_frame
+	verify(not perf.patched and not perf.prop.visible,"actual original guitar put-away restores sculpt")
+	wear.clear();await get_tree().process_frame
+	verify(not is_instance_valid(attach),"clean wardrobe removal")
+	print("NATIVE CHECKS ",checks)
+	get_tree().quit()

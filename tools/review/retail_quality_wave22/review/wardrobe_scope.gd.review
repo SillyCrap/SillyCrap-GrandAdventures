@@ -1,0 +1,173 @@
+extends SceneTree
+const W:=preload("res://scripts/cosmetic_wardrobe.gd")
+const OLD:=preload("res://scripts/old_cosmetic_wardrobe.gd")
+const S:=preload("res://scripts/shop_stock.gd")
+const R:=preload("res://scripts/shop_site_registry.gd")
+const PLAN:=preload("res://scripts/high_lake_market_plan.gd")
+const FolkAdapter:=preload("res://review/folk_ledger_adapter.gd")
+const ALF:="spires_alf_peace_pick_wrap"
+const PICK_CASE:="spires_pick_case"
+const ANKLETS:="bog_festival_anklets"
+const GOMEZ:="spires_gomez_evidence_notebook"
+const POUCH:="bog_tackle_pouch"
+const MAGNIFIER:="bog_detective_magnifier"
+const TASSEL:="bog_mushroom_tassel"
+const EARRING:="bog_lotus_earring"
+const ALF_STOCK:="Juniper::"+ALF
+const GOMEZ_STOCK:="Juniper::"+GOMEZ
+class Hero extends Node3D:
+	var who:String
+	var owner_slot:int
+	var controlled:=true
+	var puppet:=false
+	var fainted:=false
+	var roster_dormant:=false
+	var bubble_visit
+	var frozen:=false
+	var death_active:=false
+class Keeper extends Node3D:
+	var hidden_for_player:=false
+class World extends Node3D:
+	var guest:=false
+	var in_cutscene:=false
+	var folk:Node
+	var players:Dictionary={}
+	func player(i:int):return players.get(i)
+	func is_playing():return true
+class Wallet extends RefCounted:
+	var gold:Dictionary={1:10,2:10,3:0,4:10,5:10}
+	func wallet_owner(p):return p.owner_slot
+	func spend_gold(cost:int,slot:int)->bool:
+		if gold[slot]<cost:return false
+		gold[slot]-=cost;return true
+var checks:=0
+var fails:=0
+func check(v:bool,label:String):
+	if v:checks+=1;print("PASS ",label)
+	else:fails+=1;printerr("FAIL ",label)
+func _initialize():run.call_deferred()
+func stock_fixture(rows:Dictionary)->Dictionary:
+	var out:=rows.duplicate(true)
+	# Real ordinary stock keys from authored plan and actual Folk SKU schema.
+	out["Pipkin::market_pickle"]={"shop":"Pipkin","item":"market_pickle","price":2,"capacity":4,"restock":180.,"stealable":true}
+	out["Juniper::market_slush"]={"shop":"Juniper","item":"market_slush","price":1,"capacity":6,"restock":180.,"stealable":true}
+	out["Mittens McSpool::market_wrap"]={"shop":"Mittens McSpool","item":"market_wrap","price":2,"capacity":4,"restock":180.,"stealable":true}
+	out["Wrong-Way Ren::market_map"]={"shop":"Wrong-Way Ren","item":"market_map","price":2,"capacity":4,"restock":180.,"stealable":false}
+	return out
+func make_hero(world:World,slot:int,who:String,at:Vector3)->Hero:
+	var h:=Hero.new();h.who=who;h.owner_slot=slot;world.add_child(h);h.position=at;world.players[slot]={"pet":h,"leaving":false};return h
+func add_keeper(world:World,seller:String)->Keeper:
+	var k:=Keeper.new();world.folk.add_child(k);k.position=PLAN.RELOCATED[seller].seller;world.folk.by_name[seller]=k;return k
+func row_for(rows:Array,id:String)->Array:
+	for row in rows:
+		if row[0]==id:return row
+	return []
+func run():
+	var w:=W.new();w.restore({"1":{"owned":[ANKLETS,PICK_CASE],"equipped":{"alf":{"feet":ANKLETS,"waist":PICK_CASE}}},"2":{"owned":[MAGNIFIER,POUCH],"equipped":{"gomez":{"neck":MAGNIFIER,"waist":POUCH}}}});var g:=Wallet.new();var world:=World.new();root.add_child(world)
+	var folk:=FolkAdapter.new();world.add_child(folk);world.folk=folk
+	check(W.IDS.size()==89 and W.CATALOG.size()==89 and W.stock_rows().size()==89,"exact 89 catalogue, stable unique IDs and stock")
+	check(W.IDS.slice(0,87)==OLD.IDS,"all original 87 IDs and ordering")
+	var unchanged:=true
+	for id in OLD.IDS:
+		if W.CATALOG[id]!=OLD.CATALOG[id]:unchanged=false
+	check(unchanged,"all original 87 catalogue rows exactly unchanged")
+	check(W.character_ids("alf").size()==7 and W.character_ids("gomez").size()==7,"under-served heroes have 7 cosmetics each")
+	for id in [ALF,GOMEZ]:
+		var d:Dictionary=W.CATALOG[id]
+		check(d.slot=="hands" and d.price==3,"distinct SKU proper slot and price "+id)
+		check(W.display_vendor(d.vendor)==d.vendor and d.vendor=="Juniper" and PLAN.RELOCATED[d.vendor].region==d.region,"actual active vendor and authored region "+id)
+		check(W.assets_present(id),"imported real staged GLB "+id)
+		check(d.assets.size()==1 and d.fit.size()==1,"one actual fitted independent-slot asset "+id)
+		for filename in d.assets:
+			var packed:PackedScene=load(W.DIR+filename)
+			var asset:Node3D=packed.instantiate();root.add_child(asset)
+			var meshes:=asset.find_children("*","MeshInstance3D",true,false)
+			check(not meshes.is_empty(),"real GLB geometry "+filename)
+			asset.free()
+	folk.rows=stock_fixture(W.stock_rows())
+	check(folk.shop_stock.configure(folk.rows,7,0),"real stock ledger configuration")
+	var p:=add_keeper(world,"Juniper")
+	check(world.folk.by_name.size()==1,"one actual shared seller for both new SKUs")
+	var h1:=make_hero(world,1,"alf",PLAN.RELOCATED.Juniper.customer)
+	var h2:=make_hero(world,2,"gomez",PLAN.RELOCATED.Juniper.customer)
+	var h3:=make_hero(world,3,"alf",PLAN.RELOCATED.Juniper.customer)
+	var h4:=make_hero(world,4,"alf",PLAN.RELOCATED.Juniper.customer)
+	var h5:=make_hero(world,5,"gomez",PLAN.RELOCATED.Juniper.customer)
+	check(w.request(world,g,1,GOMEZ,"buy")=="unavailable" and g.gold[1]==10,"wrong character denied")
+	check(w.request(world,g,1,ALF,"toggle")=="unavailable","not-owned free toggle denied")
+	p.hidden_for_player=true;check(w.request(world,g,1,ALF,"buy")=="too_far","hidden seller denies")
+	p.hidden_for_player=false;world.folk.by_name.erase("Juniper")
+	check(w.request(world,g,1,ALF,"buy")=="too_far","absent seller denies")
+	world.folk.by_name["Juniper"]=p
+	h1.owner_slot=4;check(w.request(world,g,1,ALF,"buy")=="unavailable","wallet owner mismatch denied")
+	h1.owner_slot=1;h1.position+=Vector3(0,0,20)
+	check(w.request(world,g,1,ALF,"buy")=="too_far","out of counter range denied")
+	h1.position=PLAN.RELOCATED.Juniper.customer
+	var initial:=w.projection(world,1)
+	check(row_for(initial,ALF)==[ALF,false,false,true,3,"",0],"private near stock projection")
+	check(row_for(initial,GOMEZ).is_empty() and W.validate_view(initial,{}),"no other character rows")
+	check(w.request(world,g,3,ALF,"buy")=="no_gold" and folk.shop_stock.status(ALF_STOCK).quantity==3,"failed debit restores real stock")
+	check(w.request(world,g,1,ALF,"buy")=="ok" and g.gold[1]==7 and w.owns(1,ALF) and folk.shop_stock.status(ALF_STOCK).quantity==2,"actual Alf purchase 3g")
+	check(w.request(world,g,2,GOMEZ,"buy")=="ok" and g.gold[2]==7 and w.owns(2,GOMEZ),"actual Gomez purchase 3g")
+	check(w.equipped_ids(1,"alf")==[ANKLETS,PICK_CASE,ALF] and w.equipped_ids(2,"gomez")==[MAGNIFIER,POUCH,GOMEZ],"auto-equipped by owner")
+	check(not w.owns(4,ALF) and not w.owns(5,GOMEZ),"other seat ownership denied")
+	check(w.request(world,g,1,ALF,"buy")=="already_owned" and g.gold[1]==7,"no duplicate purchase/debit")
+	check(w.request(world,g,1,ALF,"toggle")=="ok" and w.equipped_ids(1,"alf")==[ANKLETS,PICK_CASE] and g.gold[1]==7,"free removal")
+	h1.position+=Vector3(0,0,20)
+	check(w.request(world,g,1,ALF,"toggle")=="ok" and w.equipped_ids(1,"alf")==[ANKLETS,PICK_CASE,ALF] and g.gold[1]==7,"free re-equip anywhere")
+	h1.position=PLAN.RELOCATED.Juniper.customer
+	check(w.request(world,g,1,ANKLETS,"toggle")=="ok" and w.equipped_ids(1,"alf")==[PICK_CASE,ALF] and g.gold[1]==7,"remove previous anklets leaves pick case and wrap")
+	check(w.request(world,g,1,ANKLETS,"toggle")=="ok" and w.equipped_ids(1,"alf")==[ANKLETS,PICK_CASE,ALF] and g.gold[1]==7,"re-equip previous anklets leaves pick case and wrap")
+	check(w.request(world,g,2,MAGNIFIER,"toggle")=="ok" and w.equipped_ids(2,"gomez")==[POUCH,GOMEZ] and g.gold[2]==7,"remove previous magnifier leaves tackle pouch and notebook")
+	check(w.request(world,g,2,MAGNIFIER,"toggle")=="ok" and w.equipped_ids(2,"gomez")==[MAGNIFIER,POUCH,GOMEZ] and g.gold[2]==7,"re-equip previous magnifier leaves tackle pouch and notebook")
+	check(w.request(world,g,1,PICK_CASE,"toggle")=="ok" and w.equipped_ids(1,"alf")==[ANKLETS,ALF],"remove previous pick case leaves anklets and wrap")
+	check(w.request(world,g,1,PICK_CASE,"toggle")=="ok" and w.equipped_ids(1,"alf")==[ANKLETS,PICK_CASE,ALF],"re-equip pick case independent")
+	check(w.request(world,g,2,POUCH,"toggle")=="ok" and w.equipped_ids(2,"gomez")==[MAGNIFIER,GOMEZ],"remove previous tackle pouch leaves magnifier and notebook")
+	check(w.request(world,g,2,POUCH,"toggle")=="ok" and w.equipped_ids(2,"gomez")==[MAGNIFIER,POUCH,GOMEZ],"re-equip tackle pouch independent")
+	var views:=w.worn(world)
+	check(W.validate_view(w.projection(world,1),views) and W.validate_view(w.projection(world,2),views),"exact same-build projection validation")
+	check(not OLD.validate_view(w.projection(world,1),views),"older catalogue rejects new projection (no mixed-build claim)")
+	check(W.visual_ids([ALF,GOMEZ,ALF,ANKLETS,PICK_CASE,"bog_champion_buckle"],"alf")==[ALF,ANKLETS,PICK_CASE],"remote visual filter wrong character duplicate hands")
+	check(W.visual_ids([GOMEZ,ALF,GOMEZ,MAGNIFIER,"bog_honey_apron",POUCH],"gomez")==[GOMEZ,MAGNIFIER,POUCH],"Gomez remote visual filter duplicate hands/waist and opposite hero")
+	check(row_for(w.projection(world,1),ALF)==[ALF,true,true,false,0,"",0],"owner sold-out stays personal")
+	check(row_for(w.projection(world,4),ALF)==[ALF,false,false,true,2,"",0],"other owner sees own stock")
+	var saved:=w.to_save();var restored:=W.new();restored.restore(saved)
+	check(restored.owns(1,ALF) and restored.owns(2,GOMEZ) and not restored.owns(2,ALF),"ownership save roundtrip")
+	check(restored.equipped_ids(1,"alf")==[ANKLETS,PICK_CASE,ALF] and restored.equipped_ids(2,"gomez")==[MAGNIFIER,POUCH,GOMEZ],"fit save roundtrip")
+	var legacy:=OLD.new()
+	legacy.restore({"1":{"owned":[ANKLETS,EARRING,PICK_CASE],"equipped":{"alf":{"feet":ANKLETS,"head":EARRING,"waist":PICK_CASE}}}})
+	var upgraded:=W.new();upgraded.restore(legacy.to_save())
+	check(upgraded.owns(1,ANKLETS) and upgraded.owns(1,EARRING) and not upgraded.owns(1,ALF) and not upgraded.owns(1,GOMEZ),"old saves preserve original ownership, new items unowned")
+	check(upgraded.equipped_ids(1,"alf")==[EARRING,ANKLETS,PICK_CASE],"old multi-slot fit preserved")
+	var upgraded_gomez:=W.new();upgraded_gomez.restore({"2":{"owned":[MAGNIFIER,POUCH],"equipped":{"gomez":{"neck":MAGNIFIER,"waist":POUCH}}}})
+	check(upgraded_gomez.request(world,g,2,GOMEZ,"buy")=="ok" and upgraded_gomez.equipped_ids(2,"gomez")==[MAGNIFIER,POUCH,GOMEZ] and upgraded_gomez.owns(2,MAGNIFIER),"Gomez legacy fit co-equips new hands and retains old neck/waist")
+	check(upgraded.request(world,g,1,ALF,"buy")=="ok" and upgraded.equipped_ids(1,"alf")==[EARRING,ANKLETS,PICK_CASE,ALF] and upgraded.owns(1,ANKLETS),"new hands co-equips old feet, waist and lotus earring, old ownership retained")
+	# Exact old native ledger + one real whole-shop theft, then production migration method.
+	var old_stock:=S.new();check(old_stock.configure(stock_fixture(OLD.stock_rows()),7,0),"old stock ledger configured")
+	check(old_stock.purchase("Juniper::spires_pick_case",1,true,true,func(_cost,_seat):return true)=="ok","old actual Spires stock purchase")
+	old_stock._empty("Juniper::market_slush","thief") # seed real theft outcome through native stock method
+	for i in 35:old_stock.advance(1.,true,true)
+	var before:=old_stock.to_save();folk.restore_shop_stock(before)
+	check(folk.fallback_calls==0 and folk.shop_stock.status("Juniper::spires_pick_case").quantity==2,"production old-stock migration preserves quantity")
+	check(folk.shop_stock.status("Juniper::market_slush").cause=="thief" and R.closed_seconds(folk.shop_stock,"Juniper")==145,"migration preserves actual Juniper whole-shop theft deadline")
+	check(folk.shop_stock.status(ALF_STOCK).quantity==3 and folk.shop_stock.status(GOMEZ_STOCK).quantity==3,"new SKU initial stock")
+	check(row_for(w.projection(world,5),GOMEZ)==[GOMEZ,false,false,true,0,"thief",145] and row_for(w.projection(world,4),ALF)==[ALF,false,false,true,0,"thief",145],"both new SKUs respect same Juniper closure")
+	check(w.request(world,g,5,GOMEZ,"buy")=="sold_out" and g.gold[5]==10 and w.request(world,g,4,ALF,"buy")=="sold_out" and g.gold[4]==10,"whole-shop theft blocks both character purchases")
+	check(R.closed_seconds(folk.shop_stock,"Pipkin")==0 and folk.shop_stock.purchase("Pipkin::market_pickle",1,true,true,func(_cost,_seat):return true)=="ok","other actual location remains open")
+	check(R.active_seller("Juniper")=="Juniper" and R.active_seller(W.CATALOG[ALF].vendor)==R.active_seller(W.CATALOG[GOMEZ].vendor),"both new SKUs share one active shop")
+	for i in 145:folk.shop_stock.advance(1.,true,true)
+	check(R.closed_seconds(folk.shop_stock,"Juniper")==0 and w.request(world,g,5,GOMEZ,"buy")=="ok" and w.request(world,g,4,ALF,"buy")=="ok","real theft deadline reopens new item")
+	# Ordinary maps restock normally and do not permanently own a wardrobe item.
+	for i in 4:check(folk.shop_stock.purchase("Wrong-Way Ren::market_map",1,true,true,func(_cost,_seat):return true)=="ok","ordinary map purchase "+str(i))
+	check(folk.shop_stock.status("Wrong-Way Ren::market_map").cause=="sold_out","ordinary map stock spent")
+	for i in 180:folk.shop_stock.advance(1.,true,true)
+	check(folk.shop_stock.status("Wrong-Way Ren::market_map").quantity==4,"ordinary maps restock")
+	folk.shop_stock._empty(ALF_STOCK,"thief")
+	check(R.closed_seconds(folk.shop_stock,"Juniper")==180 and R.availability(folk.shop_stock,"Juniper",GOMEZ_STOCK).cause=="thief","new Alf wrap theft closes Gomez notebook and entire Spires counter")
+	check(folk.shop_stock.purchase("Juniper::market_slush",1,true,true,func(_cost,_seat):return true)=="sold_out","same-counter ordinary good blocked during theft")
+	world.in_cutscene=true;check(w.request(world,g,1,ALF,"toggle")=="unavailable","cutscene mutation blocked")
+	world.in_cutscene=false;h1.puppet=true;check(w.request(world,g,1,ALF,"toggle")=="unavailable","puppet cannot mutate")
+	h1.puppet=false;world.guest=true;check(w.request(world,g,1,ALF,"toggle")=="unavailable","guest cannot run local authority")
+	world.guest=false;world.free()
+	print("NATIVE WAVE22 CHECKS ",checks," PASS ",fails," FAIL")
+	quit(1 if fails else 0)
