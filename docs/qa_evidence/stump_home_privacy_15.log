@@ -1,0 +1,18 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS Walter cannot enter house
+PASS outsider cannot enter wooded track
+PASS private mouth denied
+PASS kids may enter
+PASS kids may cross
+PASS public bog remains allowed
+PASS public seam outside crack allowed
+PASS outside endpoints cannot skip private crossing
+PASS public route remains allowed
+PASS all altitude private air blocked
+PASS flight crossing blocked even if endpoints outside
+PASS tangent at edge blocked
+PASS hull margin prevents clipping inside
+PASS normal flight outside margin remains allowed
+PASS ordinary eastern flight remains allowed
+HOME PRIVACY SUMMARY 15/15

@@ -17,6 +17,7 @@ const FLOCKS := [   # centre of the loop, radii (x, z), height, speed (rad/s), b
 	[Vector3(-120, 0, -40), Vector2(40, 90), 48.0, 0.05, 6],
 ]
 const AIR_ROUTE=preload("res://scripts/world/walter_air_routes.gd")
+const HOME_PRIVACY=preload("res://scripts/world/stump_privacy.gd")
 var authored_routes:=false
 const SKY_INTEREST=preload("res://scripts/world/sky_point_interest.gd")
 const SKY_REVEAL=preload("res://scripts/world/sky_cloud_reveal.gd")
@@ -154,7 +155,8 @@ func _step(dt: float) -> void:
 			# Stable logical point IDs and animation seeds never depend on camera.
 			# Only actual visible points occupy the submitted MultiMesh prefix.
 			if survey and not preview:_point_visible[k]=SKY_INTEREST.any_view(views,to_global(at),_bird_draw_radius+4.,500.)
-			if preview or (_point_visible[k] and size>0.):
+			var world_at := to_global(at) if is_inside_tree() else at
+			if HOME_PRIVACY.air_allowed(world_at, _bird_draw_radius) and (preview or (_point_visible[k] and size>0.)):
 				bird_low=bird_low.min(at);bird_high=bird_high.max(at)
 				penguins.multimesh.set_instance_transform(drawn,Transform3D(b.scaled(Vector3.ONE*size),at))
 				penguins.multimesh.set_instance_custom_data(drawn,_bird_data[k])
@@ -165,7 +167,7 @@ func _step(dt: float) -> void:
 			birds[k] = at
 			k += 1
 		if not preview:
-			if formation_drawn>0 and not f.get("was_visible",false) and t>=float(f.get("next_reveal",0.)):
+			if formation_drawn>0 and HOME_PRIVACY.air_allowed(to_global(lead),6.) and not f.get("was_visible",false) and t>=float(f.get("next_reveal",0.)):
 				if is_instance_valid(SKY_REVEAL.put(self,views,to_global(lead),6.)):f.next_reveal=t+5.
 			f.was_visible=formation_drawn>0
 	penguins.multimesh.visible_instance_count=drawn
@@ -216,6 +218,7 @@ func straggle(at = null, slide = null) -> bool:
 		if main == null or main.players.is_empty():
 			return false
 		var who: Node3D = main.players[randi() % main.players.size()].pet
+		if not HOME_PRIVACY.air_allowed(who.global_position,16.):return false
 		if authored_routes and not AIR_ROUTE.allowed(who.global_position,16.):return false
 		var from := birds[_tail_bird()] as Vector3
 		var flat := Vector3(who.global_position.x - from.x, 0, who.global_position.z - from.z).normalized()
@@ -240,10 +243,12 @@ func straggle(at = null, slide = null) -> bool:
 			if gap<nearest:nearest=gap;k=tail
 			index+=int(f.n)
 		if nearest>180. or not AIR_ROUTE.allowed_segment(to_global(birds[k]),at,16.):return false # no distant cross-mountain or sanctuary pursuit
+	# The home restriction applies to both authored and legacy route modes.
+	if not HOME_PRIVACY.air_segment_allowed(to_global(birds[k]),at,16.):return false
 	out_k = k
 	var n := Node3D.new(); n.name = "Straggler"
 	add_child(n)
-	n.global_position = birds[k]
+	n.global_position = to_global(birds[k])
 	var low := MeshInstance3D.new(); low.mesh = penguin_mesh(); low.material_override = penguins.material_override
 	low.scale = Vector3.ONE * 2.2
 	n.add_child(low)
@@ -320,7 +325,7 @@ func _straggler(dt: float) -> void:
 	var e := straggler
 	var n: Node3D = e.node
 	if e.stage != "fly":
-		if authored_routes and not AIR_ROUTE.allowed(n.global_position+e.vel*dt):
+		if not HOME_PRIVACY.air_segment_allowed(n.global_position,n.global_position+e.vel*dt,12.) or (authored_routes and not AIR_ROUTE.allowed(n.global_position+e.vel*dt)):
 			straggler={};n.queue_free();rejoin=2.;return
 		_straggler_visual(e,_main(),dt)
 		_sliding(e, n, dt)
@@ -365,6 +370,8 @@ func _straggler(dt: float) -> void:
 		if e.full:
 			e.full.rotation.z = sin(t * 24.0) * 0.4
 	var proposed:Vector3=n.global_position+e.vel*dt
+	if not HOME_PRIVACY.air_segment_allowed(n.global_position,proposed,12.):
+		straggler={};n.queue_free();rejoin=2.;return
 	if authored_routes:
 		if not AIR_ROUTE.allowed(proposed):
 			straggler={};n.queue_free();rejoin=2.;return

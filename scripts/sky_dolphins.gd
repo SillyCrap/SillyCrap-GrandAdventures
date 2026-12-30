@@ -7,6 +7,7 @@ class_name SkyDolphins
 
 const SKY_INTEREST=preload("res://scripts/world/sky_point_interest.gd")
 const SKY_REVEAL=preload("res://scripts/world/sky_cloud_reveal.gd")
+const HOME_PRIVACY=preload("res://scripts/world/stump_privacy.gd")
 const MODELS := ["res://assets/models/sky/dolphin_seraphic.glb", "res://assets/models/sky/dolphin_angelwing.glb"]
 const SCALE := 20.0                 # the models are 1 m tall, ~1.4 m long: this makes them ~28 m long
 const HIGH := 110.0                 # cruising height above the town
@@ -111,7 +112,7 @@ func _visual_tick()->void:
 		var resident:=is_instance_valid(e.body)
 		var radius:float=float(e.visual_scale)*1.6+(12.0 if resident else 5.0)
 		var at:Vector3=e.node.global_position+Vector3.UP*float(e.vertical)*.5
-		if SKY_INTEREST.any_view(views,at,radius,780.0 if resident else 670.0):
+		if HOME_PRIVACY.air_allowed(at,float(e.visual_scale)*1.6) and SKY_INTEREST.any_view(views,at,radius,780.0 if resident else 670.0):
 			_mount_whale(e)
 			if not resident and is_instance_valid(e.body):SKY_REVEAL.put(e.node,views,at,float(e.visual_scale)*1.2)
 		else:_release_whale(e)
@@ -146,6 +147,7 @@ func _far_step(dt: float) -> void:
 		p.y += e.lift
 		var w: Node3D = e.node
 		w.position = p
+		w.visible=HOME_PRIVACY.air_allowed(w.global_position,float(e.visual_scale)*1.6)
 		# Use the model's nose direction, not the wrapper's reversed +Z.
 		# The pod closes a bow and eases out of it instead of holding a fixed roll.
 		var bank := direction * (0.16 + 0.11 * sin(angle * 2.0 + float(pod.lift_phase))) + rise * 0.036
@@ -230,6 +232,11 @@ func _step(dt: float) -> void:
 		var ahead := centre + Vector3(cos(e.a + e.dir * 0.02) * r.x, alt, sin(e.a + e.dir * 0.02) * r.y)
 		var prev := w.global_position if w.is_inside_tree() else at
 		w.position = at
+		w.visible=HOME_PRIVACY.air_allowed(w.global_position,float(e.visual_scale)*1.6)
+		if not w.visible:
+			# No ambient creature, rain, steam or shadow over the hidden wood.
+			e.steam.emitting=false;e.rain.emitting=false;e.shadow.visible=false
+			continue
 		var fwd := (ahead - at).normalized()
 		if fwd.length() > 0.5:
 			var b := Basis.looking_at(fwd, Vector3.UP)

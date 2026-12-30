@@ -8,6 +8,7 @@ class_name Flock
 const COUNT := 18
 const SKY_INTEREST=preload("res://scripts/world/sky_point_interest.gd")
 const SKY_REVEAL=preload("res://scripts/world/sky_cloud_reveal.gd")
+const HOME_PRIVACY=preload("res://scripts/world/stump_privacy.gd")
 var birds: Array = []               # {node, vel, crash_at (Vector3 or null), gone}
 var centre := Vector3.ZERO
 var flight_floor:=NAN
@@ -114,7 +115,7 @@ func _release_bird(n:Node3D)->void:
 
 func _wake_flock()->void:
 	for e:Dictionary in birds:
-		if e.node.get_child_count()==0:_bird(e.node)
+		if e.node.get_child_count()==0 and HOME_PRIVACY.air_allowed(e.node.global_position,3.):_bird(e.node)
 	_visual_active=true
 	_penguin=null
 
@@ -138,7 +139,7 @@ func _refresh_visual_points()->void:
 		var n:Node3D=e.node
 		var resident:=n.get_child_count()>0
 		var near:=SKY_INTEREST.any_near(host,n.global_position,24.)
-		var wanted:bool=e.gone<=0. and (near or SKY_INTEREST.any_view(views,n.global_position,9. if resident else 4.,180. if resident else 150.))
+		var wanted:bool=e.gone<=0. and HOME_PRIVACY.air_allowed(n.global_position,3.) and (near or SKY_INTEREST.any_view(views,n.global_position,9. if resident else 4.,180. if resident else 150.))
 		if wanted:
 			if not resident:
 				_bird(n)
@@ -196,7 +197,8 @@ func _process(dt: float) -> void:
 			e.gone -= dt
 			if e.gone <= 0.0:
 				n.visible = true
-				n.position = goal + Vector3(randf_range(-15, 15), randf_range(4, 8), randf_range(-15, 15))
+				var arrival := goal + Vector3(randf_range(-15, 15), randf_range(4, 8), randf_range(-15, 15))
+				n.position = arrival if HOME_PRIVACY.air_allowed(to_global(arrival),3.) else centre
 			continue
 		var v: Vector3 = e.vel
 		if e.crash_at != null:                                    # off course, heading for something solid
@@ -230,6 +232,13 @@ func _process(dt: float) -> void:
 			if v.length() < 3.0:
 				v = v.normalized() * 3.0
 		var proposed:Vector3=n.position+v*dt
+		if not HOME_PRIVACY.air_segment_allowed(n.global_position,to_global(proposed),3.):
+			# A village bird never follows a crash target into the wood.
+			e.crash_at=null
+			if not HOME_PRIVACY.air_allowed(n.global_position,3.):
+				n.position=centre
+			e.vel=(centre-n.position).normalized()*5.
+			continue
 		if is_finite(flight_floor):
 			if e.crash_at!=null:
 				var q:=PhysicsRayQueryParameters3D.create(to_global(n.position),to_global(proposed),1)
@@ -285,6 +294,7 @@ func divert() -> bool:
 	var e: Dictionary = free[randi() % free.size()]
 	var tgt = targets[randi() % targets.size()]
 	var at: Vector3 = tgt.global_position + Vector3(0, 1.0, 0) if tgt is Node3D else tgt
+	if not HOME_PRIVACY.air_segment_allowed(e.node.global_position,at,3.):return false
 	e.crash_at = at
 	return true
 

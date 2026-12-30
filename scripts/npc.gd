@@ -12,6 +12,8 @@ const FARM_CAPER := preload("res://scripts/farm_cat_caper.gd")
 const TOWN_WALK := preload("res://scripts/town_walk_style.gd")
 const ALF_GUITAR := preload("res://scripts/props/alf_performance.gd")
 const TOWN_COMBAT := preload("res://scripts/townfolk_combat.gd")
+const HOME_PRIVACY := preload("res://scripts/world/stump_privacy.gd")
+var _home_privacy_last_safe := Vector3.INF
 const QUEEN_ULTRA_COLOR := "res://assets/models/folk/queenbee_ultra_albedo.png"
 const QUEEN_ULTRA_FINISH := "res://assets/models/folk/queenbee_ultra_roughness.png"
 
@@ -547,11 +549,43 @@ func _tracks() -> void:
 
 const STREAM_HOST=preload("res://scripts/world/world_stream_host_candidate.gd")
 
+func _home_privacy_margin() -> float:
+	return maxf(.35, height * .35)
+
+
+func _home_privacy_can_move(at: Vector3) -> bool:
+	return HOME_PRIVACY.foot_segment_allowed(role, global_position, at, _home_privacy_margin())
+
+
+func _home_privacy_can_snapshot(at: Vector3) -> bool:
+	# The host can legitimately relocate an actor between two public places.
+	# Only the short interpolated snapshots imply an actual traversed segment.
+	return HOME_PRIVACY.foot_allowed(role,at,_home_privacy_margin()) and (global_position.distance_to(at)>=6. or _home_privacy_can_move(at))
+
+
+## Do not let knockback, a stale guest pose, or a step-up bypass the private
+## wood. Return only to this actor's own known valid point, never a player.
+func _home_privacy_recover() -> bool:
+	if HOME_PRIVACY.foot_allowed(role, global_position, _home_privacy_margin()):
+		_home_privacy_last_safe = global_position
+		return false
+	var safe := _home_privacy_last_safe
+	if not safe.is_finite() or not HOME_PRIVACY.foot_allowed(role, safe, _home_privacy_margin()):
+		safe = home + Vector3.UP * .05
+	if safe.is_finite() and HOME_PRIVACY.foot_allowed(role, safe, _home_privacy_margin()):
+		global_position = safe
+		reset_physics_interpolation()
+	velocity = Vector3.ZERO
+	return true
+
+
 func _physics_process(dt: float) -> void:
+	if _home_privacy_recover():
+		return
 	if stream_visual and not has_visual():
 		clock+=dt
 		if puppet:
-			if net_pos!=Vector3.INF:global_position=net_pos
+			if net_pos!=Vector3.INF and HOME_PRIVACY.foot_allowed(role,net_pos,_home_privacy_margin()):global_position=net_pos
 			return
 		if role=="ratkid" and extra.get("hide_seek_mode","")=="return":
 			# No rig/body is resident or visible; let this child's logical
@@ -560,14 +594,14 @@ func _physics_process(dt: float) -> void:
 			velocity=Vector3.ZERO
 			hide_seek_clear()
 			state="idle"
-		if is_instance_valid(riding):
+		if is_instance_valid(riding) and _home_privacy_can_move(riding.global_position):
 			global_position=riding.global_position
 			facing=riding.global_rotation.y+extra.get("ride_yaw",0.0)
 		return
 	if is_instance_valid(STREAM_HOST.active) and not puppet and not hidden_for_player and not STREAM_HOST.motion(self,velocity*dt,maxf(.46,height*.35),height):return
 	clock += dt
 	if puppet:
-		if net_pos != Vector3.INF:
+		if net_pos != Vector3.INF and _home_privacy_can_snapshot(net_pos):
 			global_position = global_position.lerp(net_pos, minf(1.0, dt * 12.0)) if global_position.distance_to(net_pos) < 6.0 else net_pos
 			model_root.rotation.y = lerp_angle(model_root.rotation.y, facing, minf(1.0, dt * 10.0))
 			if _brock_patrol and is_instance_valid(alt) and not net_anim.is_empty():
@@ -589,7 +623,7 @@ func _physics_process(dt: float) -> void:
 	if role=="farm_cat" and FARM_CAPER.exclusive(self,dt):
 		return
 	if riding != null:
-		if is_instance_valid(riding):
+		if is_instance_valid(riding) and _home_privacy_can_move(riding.global_position):
 			global_position = riding.global_position
 			facing = riding.global_rotation.y + extra.get("ride_yaw", 0.0)
 			velocity = Vector3.ZERO
@@ -652,12 +686,18 @@ func _physics_process(dt: float) -> void:
 	else:
 		velocity.y -= g * dt
 	var was_air := not is_on_floor()
+	if not _home_privacy_can_move(global_position + velocity * dt):
+		# Stop horizontal travel at the boundary; keep ordinary gravity.
+		velocity.x = 0.
+		velocity.z = 0.
 	if is_instance_valid(STREAM_HOST.active) and not STREAM_HOST.motion(self,velocity*dt,maxf(.46,height*.35),height):return
 	move_and_slide()
 	if not was_air and state != "flung" and gait != "hover" and is_on_wall():            # (as fast as they mean to go: stopped dead against a step, they'd never be quick enough to be let up it)
 		_step_rise += STEP_UP.over(self, Vector2(want.x, want.z), clampf(height * 0.28, 0.12, 1.0), dt)
 	_step_rise = maxf(0.0, _step_rise - dt * 1.8)
 	_unstuck()
+	if _home_privacy_recover():
+		return
 	_tracks()
 	if was_air and is_on_floor() and velocity.y <= 0.0:
 		squash = 0.25
@@ -1101,7 +1141,11 @@ func _chatter() -> void:
 
 
 func _pets() -> Array:
-	return folk.pets() if folk else []
+	if not folk:
+		return []
+	# Do not pursue or react to players inside the private wood. The kids
+	# retain their own existing pursuit/hide-and-seek behavior.
+	return folk.pets().filter(func(p): return HOME_PRIVACY.foot_allowed(role,p.global_position))
 
 
 func _nearest_pet(radius: float, only := []) -> Node3D:
