@@ -21,9 +21,14 @@ static func nearby(main,pet) -> Array:
 		if WARDROBE.CATALOG.has(item.item):continue
 		var npc=folk.by_name.get(RETAIL.active_seller(item.shop))
 		var d:float=INF
-		if BOG_RETAIL.SITES.has(item.shop) and BOG_RETAIL.near(main,pet,item.shop,RANGE):
+		if BOG_RETAIL.SITES.has(item.shop):
+			# A streamed counter alone is scenery until its authentic seller
+			# mounts. Never use a by-name imitation or bypass the height gate.
+			if not BOG_RETAIL.near(main,pet,item.shop,RANGE):continue
+			npc=BOG_RETAIL.find_active_actor(main)
+			if not is_instance_valid(npc) or not npc.visible or npc.hidden_for_player or not folk.is_active_counter(npc,item.item):continue
 			d=BOG_RETAIL.SITES[BOG_RETAIL.active_seller(item.shop)].counter.distance_to(pet.global_position)
-		elif is_instance_valid(npc) and npc.is_inside_tree() and npc.visible and not npc.hidden_for_player:
+		elif is_instance_valid(npc) and npc.is_inside_tree() and npc.visible and not npc.hidden_for_player and folk.is_active_counter(npc,item.item):
 			d=npc.global_position.distance_to(pet.global_position)
 		if d>RANGE:continue
 		var state:Dictionary=RETAIL.availability(ledger,item.shop,key)
