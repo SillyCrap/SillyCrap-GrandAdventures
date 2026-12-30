@@ -1,0 +1,175 @@
+{
+  "origin": "All source audio is original CC0 lossless recordings. Cart roll/brake are honest assembled rail/wheeled Foley, not field recordings of a minecart. Bridge creaks are genuine rope and oak, not an entire bridge recording. No music/speech intentionally included.",
+  "sources": {
+    "s0900.flac": {
+      "title": "Passage of a train #1",
+      "description": "Train passing before me. He is small. He passes slowly as it stops nearby.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/train-passes-s0900.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/0900.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "f43fe0edbaa6ee07a05b0f05ec05b5dab5a9d583cf9a86f4a00c0191d57d4e3c",
+      "source_format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 2,
+        "bits_per_sample": 0,
+        "duration": "20.848042",
+        "bits_per_raw_sample": "16"
+      }
+    },
+    "s0092.wav": {
+      "title": "Metro, Paris #2",
+      "description": "Rolling, slow and stop.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/metro-paris-2-s0092.html",
+      "download": "https://bigsoundbank.com/UPLOAD/bwf-en/0092.wav",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "836e8bbd1b6300ea8c77af8f133da1f8454e28b3c103121485e129da0f96bbc3",
+      "source_format": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "48000",
+        "channels": 2,
+        "bits_per_sample": 16,
+        "duration": "54.441187"
+      }
+    },
+    "s2517.flac": {
+      "title": "Squeaky wheelbarrow #2",
+      "description": "The squeaking of an rolling wheelbarrow.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/squeaky-wheelbarrow-2-s2517.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/2517.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "cba6edb0a7f867fb7e9d252dc3440fc0930b92c5dcf8eb605e0c2c3e44f94cfe",
+      "source_format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 0,
+        "duration": "19.774458",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "s3420.flac": {
+      "title": "Rope #1",
+      "description": "Creaking of a rope recorded in a treetop adventure course.",
+      "author": "Joseph SARDIN &amp; Axeline T.",
+      "page": "https://bigsoundbank.com/rope-1-s3420.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/3420.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "eec0977dca30242a01fba9ffb6924d60695c32bbbb5b139d50e2487357e44457",
+      "source_format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 0,
+        "duration": "1.030583",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "s3424.flac": {
+      "title": "Rope #5",
+      "description": "Creaking of a rope recorded in a treetop adventure course.",
+      "author": "Joseph SARDIN &amp; Axeline T.",
+      "page": "https://bigsoundbank.com/rope-5-s3424.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/3424.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "9d95da59ada0891b39e8a8946de4a8449263bf0d8973cc131af4df1ace6cbcc1",
+      "source_format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 0,
+        "duration": "0.293521",
+        "bits_per_raw_sample": "24"
+      }
+    },
+    "s3055.flac": {
+      "title": "Squeaking parquet #5",
+      "description": "A creaking of an oak floor.",
+      "author": "Joseph SARDIN",
+      "page": "https://bigsoundbank.com/squeaking-parquet-5-s3055.html",
+      "download": "https://bigsoundbank.com/UPLOAD/flac/3055.flac",
+      "license": "CC0-1.0",
+      "license_page": "https://bigsoundbank.com/licenses.html",
+      "sha256": "9fc293d0161f9b9a6f26031b0837e8ee6438164da3c65d674f9d847efdcf87bb",
+      "source_format": {
+        "codec_name": "flac",
+        "sample_rate": "48000",
+        "channels": 1,
+        "bits_per_sample": 0,
+        "duration": "0.961625",
+        "bits_per_raw_sample": "24"
+      }
+    }
+  },
+  "outputs": [
+    {
+      "file": "minecart_wheel_loop.ogg",
+      "sha256": "2b1a0c2f1dcd23285576e940033b1db76ba5119142ea34abc576f5acb923a074",
+      "duration_sec": 2.4,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -26.05,
+      "peak_dbfs": -13.64,
+      "sources": [
+        "s0900.flac",
+        "s2517.flac"
+      ],
+      "processing": "Constructed cart wheel sound from real small train passing slowly and actual squeaky rolling wheelbarrow. Rail 2.4s (6.0\u20138.8s source) dominates, wheelbarrow 32% RMS (3.0\u20135.8s source), .4s overlap crossfade; filtered and peak-capped. Not a literal minecart recording.",
+      "loop": true,
+      "loop_seam_delta_percentile": 86.62
+    },
+    {
+      "file": "minecart_brake.ogg",
+      "sha256": "b22ed66973cc168760b3198d282ed40dfbf2c2f8fce2d89f49078c4d86066030",
+      "duration_sec": 0.7473,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -27.99,
+      "peak_dbfs": -14.78,
+      "sources": [
+        "s0092.wav",
+        "s2517.flac"
+      ],
+      "processing": "Actual Paris metro slowdown/stop (46.55\u201347.30s), with a quiet rolling wheel squeak (5.12\u20135.87s) and decaying tail. Constructed cart braking proxy, not literal minecart brake.",
+      "loop": false
+    },
+    {
+      "file": "rope_bridge_creak_01.ogg",
+      "sha256": "807cfd78493c303b2a07a6845f99be1a6baaade771cf9e047a163dba207a3dd1",
+      "duration_sec": 0.6093,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -29.35,
+      "peak_dbfs": -10.29,
+      "sources": [
+        "s3420.flac",
+        "s3055.flac"
+      ],
+      "processing": "Real creaking rope from treetop adventure course (0.223\u20130.813s) with 28% RMS genuine oak board strain (0.38\u20130.97s). Single close-contact creak, smooth transient compression keeps quiet friction audible.",
+      "loop": false
+    },
+    {
+      "file": "rope_bridge_creak_02.ogg",
+      "sha256": "b382c116b079b5635698ca3aa1b32b86e11fc1e9a1c4c2a0745350b0cdac5cbd",
+      "duration_sec": 0.2973,
+      "sample_rate": 48000,
+      "channels": 1,
+      "rms_dbfs": -31.39,
+      "peak_dbfs": -10.25,
+      "sources": [
+        "s3424.flac",
+        "s3055.flac"
+      ],
+      "processing": "Real creaking rope from treetop adventure course (0.04\u20130.34s) with 28% RMS genuine oak board strain (0.345\u20130.645s). Single close-contact creak, smooth transient compression keeps quiet friction audible.",
+      "loop": false
+    }
+  ]
+}
