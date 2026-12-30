@@ -1,6 +1,7 @@
 extends Node
 ## Physical, host-authoritative Marty quest and first actual residue survey.
 ## Existing workbook/capture device are deliberately separate from Tarot.
+const PORTAL_AUDIO=preload("res://scripts/ambient/portal_soundscape.gd")
 const STATE=preload("res://scripts/story/marty_disturbance_state.gd")
 const GUIDE=preload("res://scripts/rider_waite_guide_plan.gd")
 const ACTOR_SCRIPT="res://scripts/rider_waite_guides_actor.gd"
@@ -251,6 +252,14 @@ func _update_trace(dt:float)->void:
 	_trace=ART.new().build()
 	main.level.add_child(_trace)
 	_trace.global_position=_trace_at
+	if not main.guest:PORTAL_AUDIO.track(main,_trace,Vector3.UP*.43,true,_audio_surface)
+
+func _audio_surface(slot:int,p:Node3D)->bool:
+	if not is_instance_valid(_trace) or not _host_playing() or not is_instance_valid(mirror) or not mirror.campaign_available() or not mirror.active.is_empty():return false
+	var pet:=p as Pet
+	if not is_instance_valid(pet) or not SEATS.eligible(main,pet) or SEATS.owner(main,pet)!=slot:return false
+	var row:Dictionary=Game.marty_disturbance.row(slot)
+	return row.stage!=STATE.STAGE_UNACCEPTED and row.has_talisman and STATE.TRACE_ID not in row.stabilized_ids
 
 func _clear_trace()->void:
 	if is_instance_valid(_trace):_trace.queue_free()

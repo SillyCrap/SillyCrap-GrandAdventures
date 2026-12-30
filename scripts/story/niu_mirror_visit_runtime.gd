@@ -9,6 +9,7 @@ const SURVEY=preload("res://scripts/world/niu_hu_site_survey.gd")
 const REVIEW_ORIGIN=Vector3(1800.,50.,1800.)
 const TRACE=Vector2(-26.,-12.)
 const PRIVATE_LAYERS=preload("res://scripts/props/lantern_air.gd")
+const PORTAL_AUDIO=preload("res://scripts/ambient/portal_soundscape.gd")
 const TEAR=preload("res://scripts/story/marty_disturbance_trace.gd")
 const SHADER="""
 shader_type canvas_item;
@@ -258,7 +259,11 @@ func activate_device(p:Pet,slot:int,trace_at:Vector3)->bool:
 	p.set_meta("niu_mirror_review",true)
 	_exit_tear=TEAR.new().build();_exit_tear.name="MirrorReturnTear";_exit_tear.position=room.to_local(dest.at)-Vector3.UP*.065
 	room.add_child(_exit_tear);room._fx.append(_exit_tear);room._apply_review_layer(_exit_tear)
+	if _campaign_visit():PORTAL_AUDIO.track(main,_exit_tear,Vector3.UP*.43,false,_audio_return)
 	_begin("enter",p);return true
+
+func _audio_return(slot:int,p:Node3D)->bool:
+	return _campaign_visit() and slot==int(active.get("slot",0)) and owns(p as Pet) and _phase==""
 
 func _begin(direction:String,p:Pet)->void:
 	if _phase!="" or not owns(p):return
@@ -369,7 +374,10 @@ func _physics_process(dt:float)->void:
 		p.frozen=_resume_frozen
 		if is_instance_valid(_overlay):_overlay.queue_free()
 		_overlay=null
-		if _phase=="exit":_clear()
+		if _phase=="exit":
+			if _campaign_visit():PORTAL_AUDIO.crossing(main,p)
+			_clear()
 		else:
 			_phase=""
 			if _battle_enabled() and not _mount_battle(p):_kettle(p)
+			elif _campaign_visit():PORTAL_AUDIO.crossing(main,p)

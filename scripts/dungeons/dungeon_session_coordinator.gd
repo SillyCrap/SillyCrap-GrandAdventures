@@ -2,6 +2,7 @@ extends Node
 ## Host-only coordinator for approved DungeonCatalog entries.
 ## Empty canonical catalog stays inert. No public RPC, arbitrary client pose,
 ## direct award, saved checkpoint write, or speculative scene placement.
+const PORTAL_AUDIO:=preload("res://scripts/ambient/portal_soundscape.gd")
 const CATALOG:=preload("res://scripts/dungeons/dungeon_catalog.gd")
 const POLICY:=preload("res://scripts/dungeons/dungeon_entry_policy.gd")
 const CONTROLLER:=preload("res://scripts/dungeons/dungeon_portal_controller.gd")
@@ -95,7 +96,25 @@ func adopt_reviewed_mount(dungeon:String,surface:Node3D,room:Node3D)->bool:
 		controller.unmount_if_clear(dungeon);return false
 	_mounted[dungeon]={"surface":surface,"room":room,"gate":gate,"exit":exit,"entry":entry,"opening":site.get("aperture",Vector2(2.4,3.2)),"owned_room":false}
 	_room_phase[dungeon]=0.
+	if not _review:
+		var aperture:Vector2=_mounted[dungeon].opening
+		var offset:=Vector3.UP*(aperture.y*.5+.10)
+		PORTAL_AUDIO.track(_main,gate,offset,true,_audible_portal.bind(dungeon,false))
+		PORTAL_AUDIO.track(_main,exit,offset,false,_audible_portal.bind(dungeon,true))
 	return true
+
+## The same authoritative seat eligibility and occupied-room membership
+## govern the portal field, without requesting/consuming a native input edge.
+func _audible_portal(slot:int,actor:Node3D,dungeon:String,inside:bool)->bool:
+	if _review or not _host() or not _mounted.has(dungeon) or POLICY.local_actor(_main,slot)!=actor:return false
+	var runtime:=get_parent()
+	if not is_instance_valid(runtime) or not runtime.has_method("network_ready") or not runtime.network_ready() or not runtime.sites.has(dungeon):return false
+	var row:Dictionary=controller.visits.active_visit(slot)
+	if not controller.visits.pending_visit(slot).is_empty():return false
+	if inside:return not row.is_empty() and str(row.dungeon)==dungeon
+	if not row.is_empty():return false
+	if _shared(dungeon):return controller.shared_admission_allowed(dungeon,slot,actor as CharacterBody3D)
+	return not _owners.has(dungeon) or int(_owners[dungeon])==slot
 
 ## Explicit vetted shared-room opt-in only after real native mount. Existing
 ## one-seat behavior remains default for all other rooms.
@@ -200,6 +219,7 @@ func route_press(actor:CharacterBody3D,inp:Dictionary)->Dictionary:
 					result.transitioned=true
 					return _consume(actor,inp,result,"Dungeon encounter unavailable")
 			else:_release_visit(target,slot)
+			if not _review:PORTAL_AUDIO.crossing(_main,actor)
 			result.transitioned=true
 			return _consume(actor,inp,result,"Entered "+CATALOG.display_name_for(target) if entering else "Returned to the exact surface pad")
 		if actor.global_position.distance_to(from)<.05 and _game.checkpoint_for(slot).is_equal_approx(tx.surface_checkpoint):

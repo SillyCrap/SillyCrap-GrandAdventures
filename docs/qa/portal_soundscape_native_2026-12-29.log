@@ -1,0 +1,25 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual selected local device listener, not remote
+PASS single shared director and deduped approved anchors
+PASS nearest eligible anchor; denied/private/distant portal ignored
+PASS real OGG bed loops on native 3D emitter
+PASS position exactly mounted portal + aperture offset, local distance
+PASS bounded one bed/one sparse crackle player
+PASS actual original crackle plays locally at source
+PASS already playing detail cannot double
+PASS ordinary lease stops on private realm transition
+PASS only allowed real private exit source
+PASS queued portal retirement immediate silence
+PASS ordinary portal resumes only after leaving private realm
+PASS cutscene gate stops portal field
+PASS menu gate
+PASS Bubble World isolation
+PASS ordinary anchors never leak to dimensional realm
+PASS no invented guest audio lease
+PASS guest cannot play unreplicated crossing cue
+PASS non-listening remote seat cannot emit crossing
+PASS committed local arrival hook plays actual crossing clip
+PASS crossing anchored to destination; no global bass/UI cue
+PASS far portal does not lease
+PORTAL_SOUNDSCAPE_NATIVE 22/22
