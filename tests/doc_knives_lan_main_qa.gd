@@ -144,7 +144,8 @@ func host()->void:
 	if not check(await wait_for(func():return main.player(2)!=null and net.dungeon_wire.peers.size()==1,180.),"actual authenticated remote seat"):await end(2);return
 	var p2=main.player(2).pet;var cp2:Vector3=game.checkpoint_for(2)
 	check(net.dungeon_lan_room_enabled("hall_of_mirrors") and net.dungeon_lan_room_enabled(ID),"Hall stays enabled alongside candidate Knives")
-	for id:String in ["cauldron_of_reincarnation","dragon_kings_vault","weaver_maidens_loom"]:check(not net.dungeon_lan_room_enabled(id),"unverified room remains LAN-gated: "+id)
+	check(net.dungeon_lan_room_enabled("cauldron_of_reincarnation"),"Cauldron candidate keeps prior rooms valid")
+	for id:String in ["dragon_kings_vault","weaver_maidens_loom"]:check(not net.dungeon_lan_room_enabled(id),"unverified room remains LAN-gated: "+id)
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://docs/asset-audits/knives-site-native-mounted-route.json"))
 	var route:Array=[]
 	for strp:String in data.route:route.append(vec(strp))

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Actual production NetCoop/ENet protocol check without heavy resident
-## worlds. The full campaign runner separately uses real same15 Main/Pets.
+## worlds. The full campaign runner separately uses real current-build Main/Pets.
 class Host extends Node3D:
 	var players:Array=[]
 	var hud
@@ -20,9 +20,9 @@ func run()->void:
 	var dir:=OS.get_environment("DUNGEON_LAN_SYNC")
 	var hosting:=OS.get_environment("DUNGEON_LAN_ROLE")=="host"
 	var legacy:=OS.get_environment("DUNGEON_LAN_OLD_PROTOCOL")
-	if legacy!="15":legacy="14"
+	if legacy not in ["15","16"]:legacy="14"
 	var host:=Host.new();host.name="Main";root.add_child(host)
-	var path:="res://scripts/net_coop.gd" if hosting else ("res://tests/old15_knives_net_fixture.gd" if legacy=="15" else "res://tests/old14_dungeon_net_fixture.gd")
+	var path:="res://scripts/net_coop.gd" if hosting else ("res://tests/old16_cauldron_net_fixture.gd" if legacy=="16" else ("res://tests/old15_knives_net_fixture.gd" if legacy=="15" else "res://tests/old14_dungeon_net_fixture.gd"))
 	var net=load(path).new().setup(host)
 	host.add_child(net)
 	await process_frame;await process_frame
