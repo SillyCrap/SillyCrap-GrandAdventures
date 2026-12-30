@@ -1,0 +1,31 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+AMBIENCE PASS authored anchor hut
+AMBIENCE PASS actual imported native bed and detail hut
+AMBIENCE PASS authored anchor bog
+AMBIENCE PASS actual imported native bed and detail bog
+AMBIENCE PASS authored anchor cave
+AMBIENCE PASS actual imported native bed and detail cave
+AMBIENCE PASS authored anchor dock
+AMBIENCE PASS actual imported native bed and detail dock
+AMBIENCE PASS authored anchor lantern
+AMBIENCE PASS actual imported native bed and detail lantern
+AMBIENCE PASS vertical separation prevents cave and dock leaking
+AMBIENCE PASS distant area not in batch
+AMBIENCE PASS title/no active adventure has no regional audio
+AMBIENCE PASS two independent local regions, remote dock excluded
+AMBIENCE PASS real local 3D loop players and inherited volume bus
+AMBIENCE PASS quiet nominal volume and user audio setting preserved
+AMBIENCE PASS inside hut dampens only applicable source
+AMBIENCE PASS actual sparse quiet spatial one-shot with long randomized cadence
+AMBIENCE PASS same anchor dedupe, old region fades out
+AMBIENCE PASS menus retire local sources
+AMBIENCE PASS guest local presentation remains independent of authority
+AMBIENCE PASS actual global cinematic lease stops all new environmental beds
+AMBIENCE PASS dock and Lantern native sources wake only when present
+AMBIENCE PASS actual opening local actor camera token suppresses ambience
+AMBIENCE PASS bubble-world and dormant roster not treated as local listener
+AMBIENCE PASS active source present before world teardown
+AMBIENCE PASS director and every remaining owned audio node freed
+AMBIENCE PASS native bed/detail stream ownership released after mixer drain
+REGIONAL AMBIENCE QA 28/28

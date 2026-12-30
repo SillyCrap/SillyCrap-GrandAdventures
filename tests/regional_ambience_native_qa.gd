@@ -26,7 +26,7 @@ func ck(x:bool,label:String)->void:
 func _initialize():call_deferred("run")
 func hero(h,at:Vector3,slot:int,remote:=false):
  var p:=Hero.new();h.add_child(p);p.global_position=at
- h.players.append({"slot":slot,"remote":remote,"leaving":false,"pet":p})
+ h.players.append({"slot":slot,"remote":remote,"leaving":false,"pet":p,"cam":null,"vp":null})
  return p
 func tick(d,secs:float)->void:
  d._process(secs)
@@ -88,13 +88,13 @@ func run():
  # deliberately advances gameplay without consuming real audio time.
  a.bubble_visit=false
  await tick(director,.3)
- ck(director.leases.size()==1 and director.get_child_count()==2,"active source present before world teardown")
+ ck(director.leases.size()==1 and director.get_node_or_null("DockSoundscape")!=null and director.get_children().filter(func(n):return n is AudioStreamPlayer3D).size()==2,"active source present before world teardown")
  var owner_ref:WeakRef=weakref(director)
  var owned_nodes: Array[WeakRef]=[]
  var owned_streams:Array[WeakRef]=[]
  for node in director.get_children():
   owned_nodes.append(weakref(node))
-  owned_streams.append(weakref(node.stream))
+  if node is AudioStreamPlayer3D and node.stream!=null:owned_streams.append(weakref(node.stream))
  h.queue_free()
  await process_frame
  await process_frame

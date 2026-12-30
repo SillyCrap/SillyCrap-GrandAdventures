@@ -1,0 +1,29 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+DOCK AUDIO PASS actual OGG dock_bed.ogg
+DOCK AUDIO PASS actual OGG dock_detail.ogg
+DOCK AUDIO PASS actual OGG rope_bridge_creak_01.ogg
+DOCK AUDIO PASS actual OGG rope_bridge_creak_02.ogg
+DOCK AUDIO PASS actual OGG contact_wood_metal_01.ogg
+DOCK AUDIO PASS title no audio
+DOCK AUDIO PASS same dock local-seat dedupe and actual looping playback
+DOCK AUDIO PASS user Ambience mix unchanged
+DOCK AUDIO PASS boat initially docked is not an event
+DOCK AUDIO PASS follows actual moving island offset
+DOCK AUDIO PASS actual departure rope once
+DOCK AUDIO PASS no repeated departure
+DOCK AUDIO PASS switch region releases old bed
+DOCK AUDIO PASS genuine closing approach rope cue
+DOCK AUDIO PASS custody-held endpoint does not invent arrival
+DOCK AUDIO PASS actual changed stop contact, no duplicate bell
+DOCK AUDIO PASS cinematic drops all audio and consumes departure silently
+DOCK AUDIO PASS no replay after cinematic
+DOCK AUDIO PASS menus and remote-only listening silent
+DOCK AUDIO PASS cold streamed port excluded; other port independent
+DOCK AUDIO PASS resident Gloom and Bear simultaneously
+DOCK AUDIO PASS vertical deck separation and bubble world
+DOCK AUDIO PASS private dungeon lease cannot wake dock
+DOCK AUDIO PASS private mirror lease cannot wake dock
+DOCK AUDIO PASS active before teardown
+DOCK AUDIO PASS all real audio nodes freed
+DOCK AUDIO QA 26/26
