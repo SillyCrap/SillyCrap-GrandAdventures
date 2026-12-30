@@ -1,0 +1,4 @@
+extends RefCounted
+const DIR="res://assets/models/cosmetics/"
+const CATALOG={"lantern_chef_emergency_takeout_pack":{"character":"cat_frantic","slot":"back","fit":[["chef_lantern_emergency_takeout_pack.glb","chest",Vector3(.055,.470,-.185)]]},"jade_chef_kitchen_crash_clogs":{"character":"cat_frantic","slot":"feet","fit":[["chef_jade_kitchen_clog_left.glb","foot.L",Vector3(-.106,.040,.042)],["chef_jade_kitchen_clog_right.glb","foot.R",Vector3(.165,.040,-.025)]]},"lantern_chef_dinner_bell":{"character":"cat_frantic","slot":"neck","fit":[["chef_lantern_dinner_bell.glb","chest",Vector3(.175,.435,.205)]]},"lantern_pass_chef_spice_rack":{"character":"cat_frantic","slot":"waist","fit":[["chef_lantern_pass_spice_rack.glb","hips",Vector3(.024,.272,.312)]]}}
+static func visual_ids(_a,_b)->Array:return []

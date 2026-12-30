@@ -1,0 +1,95 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS exact 91 catalogue, stable unique IDs and stock
+PASS all original 89 IDs and ordering
+PASS all original 89 catalogue rows exactly unchanged
+PASS exact thirteen roster characters represented
+PASS seven distinct catalogue SKUs for stiffles
+PASS seven distinct catalogue SKUs for larry
+PASS seven distinct catalogue SKUs for walter
+PASS seven distinct catalogue SKUs for ralph
+PASS seven distinct catalogue SKUs for belton
+PASS seven distinct catalogue SKUs for cheeks
+PASS seven distinct catalogue SKUs for ram
+PASS seven distinct catalogue SKUs for alf
+PASS seven distinct catalogue SKUs for casey
+PASS seven distinct catalogue SKUs for gomez
+PASS seven distinct catalogue SKUs for carl
+PASS seven distinct catalogue SKUs for cat_frantic
+PASS seven distinct catalogue SKUs for super_slug
+PASS balanced initial roster milestone 13 x 7 = 91
+PASS distinct SKU proper slot and price jade_slug_victory_sweatband
+PASS actual active vendor and authored region jade_slug_victory_sweatband
+PASS imported real staged GLB jade_slug_victory_sweatband
+PASS actual fitted independent-slot asset jade_slug_victory_sweatband
+PASS real GLB geometry slug_jade_victory_sweatband.glb
+PASS distinct SKU proper slot and price lantern_chef_emergency_takeout_pack
+PASS actual active vendor and authored region lantern_chef_emergency_takeout_pack
+PASS imported real staged GLB lantern_chef_emergency_takeout_pack
+PASS actual fitted independent-slot asset lantern_chef_emergency_takeout_pack
+PASS real GLB geometry chef_lantern_emergency_takeout_pack.glb
+PASS real stock ledger configuration
+PASS wrong character denied
+PASS not-owned free toggle denied
+PASS hidden seller denies
+PASS absent seller denies
+PASS wallet owner mismatch denied
+PASS out of counter range denied
+PASS private near stock projection
+PASS no other character rows
+PASS failed debit restores real stock
+PASS actual Slug purchase 3g
+PASS actual Chef purchase 3g
+PASS auto-equipped by owner
+PASS other seat ownership denied
+PASS no duplicate purchase/debit
+PASS free removal
+PASS free re-equip anywhere
+PASS remove previous flask leaves medal and sweatband
+PASS re-equip previous flask leaves medal and sweatband
+PASS remove previous spice rack leaves bell and pack
+PASS re-equip previous rack leaves bell and pack
+PASS remove previous medal leaves waist and sweatband/pack
+PASS re-equip medal independent
+PASS remove previous bell leaves waist and sweatband/pack
+PASS re-equip bell independent
+PASS remove existing ankle pair leaves new sweatband + waist neck
+PASS re-equip existing ankle pair
+PASS remove existing clog pair leaves new takeout pack + waist neck
+PASS re-equip existing clog pair
+PASS exact same-build projection validation
+PASS older catalogue rejects new projection (no mixed-build claim)
+PASS remote visual filter wrong character duplicate hands/waist
+PASS Chef remote visual filter duplicate back/waist and opposite hero
+PASS owner sold-out stays personal
+PASS other owner sees own stock
+PASS ownership save roundtrip
+PASS fit save roundtrip
+PASS old saves preserve original ownership, new items unowned
+PASS old multi-slot fit preserved
+PASS Chef legacy back fit replaced while old soup crock owned
+PASS existing Soup Crock freely replaces new back pack only
+PASS new pack freely replaces old Soup Crock only
+PASS new hands co-equips old waist, neck and crown, old ownership retained
+PASS old stock ledger configured
+PASS old ordinary purchase
+PASS production old-stock migration preserves quantity
+PASS migration preserves whole-shop theft deadline
+PASS new SKU initial stock
+PASS new SKU respects existing whole-shop closure
+PASS whole-shop theft blocks new item
+PASS other location remains open
+PASS one shop identity alias
+PASS real theft deadline reopens new item
+PASS ordinary map purchase 0
+PASS ordinary map purchase 1
+PASS ordinary map purchase 2
+PASS ordinary map purchase 3
+PASS ordinary map stock spent
+PASS ordinary maps restock
+PASS new pack stock participates in existing whole Lantern Town closure
+PASS same-counter ordinary good blocked during theft
+PASS cutscene mutation blocked
+PASS puppet cannot mutate
+PASS guest cannot run local authority
+NATIVE WAVE23 CHECKS 92 PASS 0 FAIL

@@ -1,0 +1,38 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+PASS actual native Honey Slap library
+ANIMS ["act", "air", "crouch", "fidget", "idle", "moves/cat_pounce_l", "moves/cat_pounce_r", "moves/honey_slap", "run", "special", "walk"]
+PASS original independent wrist and gesture joints
+PASS native production wearable mount
+PASS chest back only, no collider
+PASS all five active native PBR map sets
+PASS bounded indexed triangles 892
+PASS actual rack and bell concurrently
+PASS actual existing paired clogs concurrently
+PASS independent front bell, back carton, hips and feet
+GAP rest_pack left_digits 0.39695754647255 right_digits 0.4557039141655 wrist 0.36893048882484
+PASS pack clear of right wrist and both paw digits rest_pack
+GAP back_pack left_digits 0.39695754647255 right_digits 0.4557039141655 wrist 0.36893048882484
+PASS pack clear of right wrist and both paw digits back_pack
+GAP opposing left_digits 0.39695754647255 right_digits 0.4557039141655 wrist 0.36893048882484
+PASS pack clear of right wrist and both paw digits opposing
+GAP slap_windup left_digits 0.39741548895836 right_digits 0.43145957589149 wrist 0.35438001155853
+PASS pack clear of right wrist and both paw digits slap_windup
+GAP slap_contact left_digits 0.39741551876068 right_digits 0.39391404390335 wrist 0.35287725925446
+PASS pack clear of right wrist and both paw digits slap_contact
+GAP walk left_digits 0.41259869933128 right_digits 0.49033734202385 wrist 0.39813116192818
+PASS pack clear of right wrist and both paw digits walk
+GAP run left_digits 0.43667039275169 right_digits 0.48856076598167 wrist 0.39836928248405
+PASS pack clear of right wrist and both paw digits run
+GAP crouch left_digits 0.34437936544418 right_digits 0.45706969499588 wrist 0.36594134569168
+PASS pack clear of right wrist and both paw digits crouch
+GAP air left_digits 0.35053625702858 right_digits 0.41296121478081 wrist 0.33907979726791
+PASS pack clear of right wrist and both paw digits air
+GAP slap_recovery left_digits 0.39741551876068 right_digits 0.45604091882706 wrist 0.36908406019211
+PASS pack clear of right wrist and both paw digits slap_recovery
+GAP idle left_digits 0.39483416080475 right_digits 0.4614751636982 wrist 0.37347838282585
+PASS pack clear of right wrist and both paw digits idle
+CHEF TAKEOUT PACK SUMMARY 20/20

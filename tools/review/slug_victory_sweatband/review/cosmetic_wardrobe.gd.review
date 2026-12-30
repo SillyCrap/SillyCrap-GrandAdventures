@@ -1,0 +1,4 @@
+extends RefCounted
+const DIR:="res://assets/models/cosmetics/"
+const CATALOG:={"cloud_dock_slug_emergency_milk_flask":{"character":"super_slug","fit":[["slug_cloud_dock_emergency_milk_flask.glb","pelvis",Vector3(-.19,.36,.295)]]},"wind_bell_slug_try_medal":{"character":"super_slug","fit":[["slug_wind_bell_try_medal.glb","chest",Vector3(-.015,.57,.275)]]},"cloud_dock_slug_backup_flight_anklets":{"character":"super_slug","fit":[["slug_cloud_dock_flight_anklet_left.glb","foot.L",Vector3(-.211,.091,.088)],["slug_cloud_dock_flight_anklet_right.glb","foot.R",Vector3(.062,.095,.153)]]},"jade_slug_victory_sweatband":{"character":"super_slug","fit":[["slug_jade_victory_sweatband.glb","forearm.R",Vector3(.149,.380,.253)]]}}
+static func visual_ids(_id,_who):return []
