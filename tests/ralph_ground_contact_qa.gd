@@ -32,6 +32,8 @@ var swing_after:=0.0
 var max_link:=0.0
 var min_pole:=1.0
 var antenna:=0.0
+var max_contact_tilt:=0.0
+var moving_receipts:=0
 var roots:=0.0
 var vels:=0.0
 func _initialize():call_deferred("run")
@@ -79,8 +81,7 @@ func run()->void:
 			var amount:=clampf(t/.6,0.,1.)
 			var tilt:=.12*sin(t*1.15)*amount
 			var rise:=.025*sin(t*.9)*amount
-			deck_a.rotation.z=tilt;deck_b.rotation.z=tilt
-			deck_a.position.y=rise;deck_b.position.y=rise
+			deck_a.transform=Transform3D(Basis(Vector3.BACK,tilt),Vector3(0,rise,0));deck_b.transform=Transform3D(Basis(Vector3.BACK,tilt),Vector3(5,rise,0))
 		await physics_frame
 		for p in [a,b]:
 			var contact:C=p.get_meta("contact")
@@ -100,8 +101,9 @@ func run()->void:
 		measuring=tick>45
 		if mode=="moving" and tick%90==0:print("bodies ",tick," ",a.global_position," ",b.global_position," floor ",a.is_on_floor()," ",b.is_on_floor())
 	measuring=false
-	print("pose ",mode," samples ",samples," solved ",solved," contact ",contact_frames," stance error ",before_error," -> ",after_error," swing contact ",swing_before," -> ",swing_after," link ",max_link," pole ",min_pole," ankle ",antenna," body ",roots," vel ",vels)
+	print("pose ",mode," tilt ",max_contact_tilt," moving_receipts ",moving_receipts," samples ",samples," solved ",solved," contact ",contact_frames," stance error ",before_error," -> ",after_error," swing contact ",swing_before," -> ",swing_after," link ",max_link," pole ",min_pole," ankle ",antenna," body ",roots," vel ",vels)
 	check(contact_frames>200 and a.is_on_floor() and b.is_on_floor(),"authenticated real grounded deck samples")
+	if mode=="moving":check(max_contact_tilt>.08 and moving_receipts>400,"actual moving deck contact normal tilt verified")
 	check(solved>100,"automatic visual foot corrections across paired hop blends")
 	check(after_error<before_error*.8,"actual webbed sole measured stance clearance improved")
 	check(swing_after<=swing_before+.02,"paired visual swing not pulled below source")
@@ -120,6 +122,8 @@ func measure()->void:
 		var x:Dictionary=ada._leases[side].read()
 		var y:Dictionary=adb._leases[side].read()
 		if x.is_empty() or y.is_empty():continue
+		max_contact_tilt=maxf(max_contact_tilt,acos(clampf(x.normal.y,-1.,1.)))
+		if ada._leases[side].moving:moving_receipts+=1
 		var aplane:Plane=x.plane;var bplane:Plane=y.plane
 		var g0:=INF;var g1:=INF
 		for i in ada._samples[side].size():
