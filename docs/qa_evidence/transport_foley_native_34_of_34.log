@@ -1,0 +1,92 @@
+SOURCE 14/14 exact original route/pose/control/network/bridge visual intact, continuous guest and deck support gates
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (11 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[   8% ] [90m[1mupdate_scripts_classes[22m | RopeBridge[39m[0m
+[  16% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  25% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  33% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  41% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  50% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  58% ] [90m[1mupdate_scripts_classes[22m | Mats[39m[0m
+[  66% ] [90m[1mupdate_scripts_classes[22m | Pet[39m[0m
+[  75% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  83% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Started Scanning actions... (4 steps)[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | minecart_brake.ogg[39m[0m
+[  20% ] [90m[1m_update_scan_actions[22m | minecart_wheel_loop.ogg[39m[0m
+[  40% ] [90m[1m_update_scan_actions[22m | rope_bridge_creak_01.ogg[39m[0m
+[  60% ] [90m[1m_update_scan_actions[22m | rope_bridge_creak_02.ogg[39m[0m
+[92m[ DONE ][39m [1m_update_scan_actions[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (4 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  20% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  40% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  60% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing pre-reimport operations...[39m[0m
+[   0% ] [90m[1mreimport[22m | minecart_brake.ogg[39m[0m
+[  20% ] [90m[1mreimport[22m | minecart_wheel_loop.ogg[39m[0m
+[  40% ] [90m[1mreimport[22m | rope_bridge_creak_01.ogg[39m[0m
+[  60% ] [90m[1mreimport[22m | rope_bridge_creak_02.ogg[39m[0m
+[  80% ] [90m[1mreimport[22m | Finalizing Asset Import...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (4 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing post-reimport operations...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS first actual local output camera excludes remote seat
+PASS actual imported OGG minecart_wheel_loop
+PASS actual imported OGG minecart_brake
+PASS actual imported OGG rope_bridge_creak_01
+PASS actual imported OGG rope_bridge_creak_02
+PASS audio attached at real axle on original moving platform
+PASS idle platform no wheel or brake
+PASS real original and audio cart route/arrival states and poses identical
+PASS actual wheel loop speed-dependent gain/pitch
+PASS native looping spatial wheel with normal SFX settings
+PASS genuine deceleration/arrival then immediate stationary silence
+PASS idle stop cannot repeat brake
+PASS real reverse trip loops from same wagon
+PASS cutscene immediately silences loop
+PASS local menu cannot reserve wheel sound
+PASS private dungeon listener isolated
+PASS real moving local cart recovers normal sound after gate
+PASS initial authoritative guest position snap has no sound
+PASS actual received guest interpolation gives local wheel loop
+PASS actual received speed decrease gives one brake
+PASS stale unchanged pose stops loop and emits no extra brake
+PASS guest far snap to stop never emits false arrival
+PASS maximum three nearest rolling loops across device
+PASS native grounded feet supported by real bridge collider
+PASS host puppet cannot masquerade as real load even with stale floor flag
+PASS first actual weighted deck load produces one local creak
+PASS stationary supported load is not a repetitious per-step creak
+PASS moving real weight produces just one additional sparse creak at interval
+PASS other nearby floor is not the bridge's actual deck
+PASS non-bridge support cannot creak
+PASS guest grounded visual foot needs real support and host cannot treat puppet as load
+PASS airborne guest pose cannot creak
+PASS cutscene gate no private bridge audio
+PASS all one-shot transport cues quiet spatial positive pitch
+TRANSPORT_FOLEY 34/34

@@ -5,6 +5,7 @@ extends Node3D
 
 const FINISH := preload("res://scripts/jade_worksite_finishes.gd")
 const CONTACT := preload("res://scripts/jade_wheel_contact.gd")
+const FOLEY := preload("res://scripts/ambient/rail_bridge_foley.gd")
 const SEAT_Y := 0.68
 # A horizontal funicular cabin needs clearance over the rising rail, not
 # merely at its centre. Keep its floor level and articulate the suspension.
@@ -38,6 +39,7 @@ var _visit_wait := 0.0
 var _fetching := false
 var _guest_sample: Array = []
 var _wheel_contact: Node3D
+var _rail_audio: Node3D
 var _contact_idle := .85
 var _last_contact_riders := 0
 
@@ -88,6 +90,10 @@ func build(route: PackedVector3Array, station_a: Vector3 = Vector3.INF, station_
 	_wagon()
 	express_profile()
 	_wheel_contact = CONTACT.new().configure(_cart, _wheels, .31, OS.has_feature("mobile") or Mats.handheld_materials_enabled())
+	_rail_audio=FOLEY.new()
+	_rail_audio.configure_cart()
+	_cart.add_child(_rail_audio)
+	_rail_audio.position=Vector3(0,.31,0)
 	_station_sign(station_a, 0)
 	_station_sign(station_b, 1)
 	_pose(0.0)
@@ -206,6 +212,8 @@ func _guest_tick(dt:float) -> void:
 	if absf(_distance-last)>.00001:
 		_pose(0.0 if absf(target-last)>catch_up else _distance-last)
 	_contact_tick(dt, _speed, (1.0 if current_stop==0 else -1.0) if is_traveling else 0.0, passenger_count)
+	# Only the received continuous pose supplies sound, not a join snap.
+	_rail_audio.cart_step(dt,_speed,is_traveling,absf(_distance-last),absf(target-last)>catch_up)
 
 
 func _physics_process(dt: float) -> void:
@@ -227,6 +235,7 @@ func _physics_process(dt: float) -> void:
 		_advance(dt, aboard)
 		return
 	_contact_tick(dt,0.0,0.0,passenger_count)
+	_rail_audio.cart_step(dt,0.,false,0.)
 	# Let the complete arriving party get off before serving another call.
 	if _locked_at_arrival:
 		for p: CharacterBody3D in aboard:
@@ -332,6 +341,7 @@ func _advance(dt: float, aboard: Array[CharacterBody3D]) -> void:
 	_pose(step * direction)
 	_contact_tick(dt,_speed,direction,aboard.size())
 	if left - step > 0.0005:
+		_rail_audio.cart_step(dt,_speed,true,step)
 		return
 	_distance = target
 	_pose(0.0)
@@ -342,6 +352,7 @@ func _advance(dt: float, aboard: Array[CharacterBody3D]) -> void:
 		pickup_trips += 1
 	_fetching = false
 	_speed = 0.0
+	_rail_audio.cart_step(dt,0.,false,step)
 	_incoming.clear()
 	for p: CharacterBody3D in aboard:
 		_incoming.append(p.get_instance_id())

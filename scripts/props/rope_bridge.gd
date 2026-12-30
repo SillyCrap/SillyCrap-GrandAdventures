@@ -4,6 +4,7 @@ class_name RopeBridge
 ## each end. Walk on it and it bounces under you (the planks dip where you are and ripple out); it creaks.
 ## Low (unseen) rails keep you from stepping off by accident, but a jump will take you over.
 
+const FOLEY:=preload("res://scripts/ambient/rail_bridge_foley.gd")
 const WIDTH := 1.8
 const PLANK := 0.34                  # each plank's length along the bridge
 var a := Vector3.ZERO
@@ -18,6 +19,8 @@ class Board:
 
 var planks: Array[Board] = []
 var body: StaticBody3D
+var _transport_audio: Node3D
+var _creak_poll:=0.
 static var _dressed_plank: ArrayMesh
 var bounce := 0.0                   # (tests) how much it's been bounced
 
@@ -119,6 +122,9 @@ func build(from: Vector3, to: Vector3, sag_ := 1.0, dressed := false, gates := t
 			cs.shape = bs
 			cs.transform = Transform3D(basis, mid + basis * (part[1] as Vector3))
 			body.add_child(cs)
+	_transport_audio=FOLEY.new()
+	_transport_audio.name="BridgeContactFoley"
+	add_child(_transport_audio)
 	return self
 
 
@@ -290,3 +296,59 @@ func _process(dt: float) -> void:
 		xf.origin += drift*board.arc
 		xf.origin.y += sin(tt*1.3 + board.t*6.0)*.015 - dip
 		board.deck.set_instance_transform(board.slot,xf)
+
+## Sound reads authentic physical support in physics time, independently of
+## the original visual board dip loop above. No collider or deck pose edits.
+func _deck_support(f:CharacterBody3D,guest:bool)->bool:
+	if not f.is_visible_in_tree() or ("roster_dormant" in f and f.get("roster_dormant")==true) or ("hidden_for_player" in f and f.get("hidden_for_player")==true):return false
+	# Guest visible puppet feet are presentation, not gameplay authority;
+	# they still need actual deck support and a non-airborne pose.
+	var puppet:bool="puppet" in f and f.get("puppet")==true
+	if puppet:
+		if not guest or absf(f.velocity.y)>=.45:return false
+	elif not f.is_on_floor():return false
+	var ray:=PhysicsRayQueryParameters3D.create(f.global_position+Vector3.UP*.18,f.global_position-Vector3.UP*.23,body.collision_layer,[f.get_rid()])
+	var hit:=get_world_3d().direct_space_state.intersect_ray(ray)
+	return not hit.is_empty() and hit.collider==body and hit.normal.y>.55 and absf(hit.position.y-f.global_position.y)<.17
+
+func _physics_process(dt:float)->void:
+	if not is_instance_valid(body) or not is_instance_valid(_transport_audio):return
+	_creak_poll+=dt
+	if _creak_poll<.12:return
+	var elapsed:=_creak_poll;_creak_poll=0.
+	var ear:=FOLEY.listener(self)
+	if not is_instance_valid(ear):
+		_transport_audio.bridge_step(elapsed,0.,Vector3.INF,Vector3.INF,sway,null);return
+	var ab:=Vector2(b.x-a.x,b.z-a.z)
+	var length_sq:=maxf(.0001,ab.length_squared())
+	var start:=Vector2(a.x,a.z)
+	var local_ear:=to_local(ear.global_position)
+	var ear_t:=clampf((Vector2(local_ear.x,local_ear.z)-start).dot(ab)/length_sq,0.,1.)
+	if ear.global_position.distance_squared_to(to_global(point(ear_t)))>FOLEY.BRIDGE_REACH*FOLEY.BRIDGE_REACH:
+		_transport_audio.bridge_step(elapsed,0.,Vector3.INF,Vector3.INF,sway,null);return
+	var main=get_tree().get_first_node_in_group(&"stiffles_graphics_host")
+	var guest:bool=is_instance_valid(main) and main.get("guest")==true
+	var weight_total:=0.
+	var supported:Dictionary={}
+	var centroid:=Vector3.ZERO
+	var closest:=Vector3.INF
+	var best:=INF
+	for group in [&"pet",&"folk"]:
+		for actor in get_tree().get_nodes_in_group(group):
+			if not actor is CharacterBody3D or supported.has(actor.get_instance_id()):continue
+			var local:=to_local(actor.global_position)
+			var offset:=Vector2(local.x,local.z)-start
+			var t:=offset.dot(ab)/length_sq
+			if t<0. or t>1. or (offset-ab*t).length_squared()>1.21:continue
+			if absf(local.y-point(t).y)>.42 or not _deck_support(actor,guest):continue
+			supported[actor.get_instance_id()]=true
+			# Same per-actor deck dip coefficient as the original visual, with
+			# less tension at the anchors; focus the sound at real loaded boards.
+			var weight:=.22*(.35+.65*sin(PI*t))
+			var at:=to_global(point(t))
+			weight_total+=weight;centroid+=at*weight
+			var d:=at.distance_squared_to(ear.global_position)
+			if d<best:best=d;closest=at
+	if weight_total>.001:centroid/=weight_total
+	else:centroid=Vector3.INF
+	_transport_audio.bridge_step(elapsed,minf(weight_total,.65),closest,centroid,sway,ear)
