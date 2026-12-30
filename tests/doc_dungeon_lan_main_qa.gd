@@ -193,7 +193,7 @@ func host()->void:
 	var game=root.get_node("Game")
 	var p1=main.player(1).pet
 	var cp1:Vector3=game.checkpoint_for(1)
-	if not check(net.host(),"real authenticated protocol15 resident host"):await end(2);return
+	if not check(net.host(),"real authenticated current-build resident host"):await end(2);return
 	mark("host_ready")
 	if not check(await wait_for(func():return main.player(2)!=null and net.dungeon_wire.peers.size()==1,180.),"actual remote player and resident dungeon capability"):await end(2);return
 	var p2=main.player(2).pet;var cp2:Vector3=game.checkpoint_for(2)

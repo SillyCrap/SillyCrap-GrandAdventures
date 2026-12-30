@@ -60,28 +60,32 @@ func run()->void:
 	runtime.set_physics_process(false)
 	for id:String in CATALOG.IDS:check(runtime.network_ready(id),"ordinary local existing room remains supported: "+id)
 	net.mode=1
-	for id:String in CATALOG.IDS:check(runtime.network_ready(id)==(id=="hall_of_mirrors"),"resident host admits only proven Hall: "+id)
+	for id:String in CATALOG.IDS:check(runtime.network_ready(id)==(id in ["hall_of_mirrors","mountain_of_knives"]),"resident host admits only proven Hall and Knives: "+id)
 	host.world_stream_decision.stream=true
 	check(not runtime.network_ready("hall_of_mirrors"),"streamed host fails closed")
 	host.world_stream_decision.stream=false
 	host.guest=true;check(not runtime.network_ready("hall_of_mirrors"),"guest cannot register host room");host.guest=false
-	var s:=floor_fixture("mountain_of_knives")
+	var s:=floor_fixture("cauldron_of_reincarnation")
 	await physics_frame;await physics_frame
-	check(not await runtime.register_site("mountain_of_knives",s,host,frame,resident,view,false) and mount_count==0,"already-hosting unsupported mount never starts")
+	check(not await runtime.register_site("cauldron_of_reincarnation",s,host,frame,resident,view,false) and mount_count==0,"already-hosting unsupported mount never starts")
 	net.mode=0
 	switch_during_mount=true
-	check(not await runtime.register_site("mountain_of_knives",s,host,frame,resident,view,false),"real local-to-network mode flip during asynchronous native room creation rejects unsupported Knives")
-	check(net.mode==1 and mount_count==1 and release_count==1 and runtime.sites.is_empty() and not is_instance_valid(runtime.session.room_for("mountain_of_knives")),"post-await actual native session unmounted and residency released, no unsupported room retained")
+	check(not await runtime.register_site("cauldron_of_reincarnation",s,host,frame,resident,view,false),"real local-to-network mode flip during asynchronous native room creation rejects unsupported Cauldron")
+	check(net.mode==1 and mount_count==1 and release_count==1 and runtime.sites.is_empty() and not is_instance_valid(runtime.session.room_for("cauldron_of_reincarnation")),"post-await actual native session unmounted and residency released, no unsupported room retained")
 	switch_during_mount=false;net.mode=0
-	check(await runtime.register_site("mountain_of_knives",s,host,frame,resident,view,false),"same exact native Knives fixture still mounts offline")
-	check(runtime.unmount("mountain_of_knives"),"local Knives unmount preserves existing path")
+	check(await runtime.register_site("cauldron_of_reincarnation",s,host,frame,resident,view,false),"same exact native Cauldron fixture still mounts offline")
+	check(runtime.unmount("cauldron_of_reincarnation"),"local Cauldron unmount preserves existing path")
 	var hall:=floor_fixture("hall_of_mirrors")
 	await physics_frame;await physics_frame;net.mode=1
 	check(await runtime.register_site("hall_of_mirrors",hall,host,frame,resident,view,false),"enabled Hall still registers under resident host policy")
 	check(runtime.unmount("hall_of_mirrors"),"enabled Hall actual native unmount")
+	var knives:=floor_fixture("mountain_of_knives")
+	await physics_frame;await physics_frame
+	check(await runtime.register_site("mountain_of_knives",knives,host,frame,resident,view,false),"new enabled Knives registers under resident host policy")
+	check(runtime.unmount("mountain_of_knives"),"new enabled Knives actual native unmount")
 	var owner=load("res://scripts/dungeons/dungeon_surface_owner.gd").new()
 	owner.main=host;host.add_child(owner);owner.set_physics_process(false)
-	owner.gates["mountain_of_knives"]=s;owner._attempted_near["mountain_of_knives"]=true
-	check(owner._residency("unmount",null,s.global_position,"mountain_of_knives") and not owner.gates.has("mountain_of_knives") and not owner._attempted_near.has("mountain_of_knives"),"native owner releasing unsupported mounted gate permits ordinary local re-discovery")
+	owner.gates["cauldron_of_reincarnation"]=s;owner._attempted_near["cauldron_of_reincarnation"]=true
+	check(owner._residency("unmount",null,s.global_position,"cauldron_of_reincarnation") and not owner.gates.has("cauldron_of_reincarnation") and not owner._attempted_near.has("cauldron_of_reincarnation"),"native owner releasing unsupported mounted gate permits ordinary local re-discovery")
 	print("DUNGEON LAN RACE RESULT ",pass_count,"/",pass_count+fail_count)
 	net.free();host.queue_free();await process_frame;quit(int(fail_count>0))

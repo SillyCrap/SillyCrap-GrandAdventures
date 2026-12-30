@@ -21,7 +21,10 @@ const UI_FEEDBACK := preload("res://scripts/ui_feedback.gd")
 # Private Jui inventory now includes dedicated tool states and Doc delivery.
 # Protocol14: new ordinary quest IDs in private accepted-job and compass allowlists.
 # Retains protocol13 canonical Niu Hu/Fengxi/Xianhe receipts; reject older versions before seat admission.
-const PROTO := 15 # authenticated resident dungeon lifecycle and actor-scope rows
+# Protocol 15 introduced resident dungeon scope rows. A Hall-only peer
+# would reject a newly advertised Knives surface/offer despite the same
+# codec schema, so do not silently admit mixed allowlist builds.
+const PROTO := 16 # Hall + verified Knives resident LAN admission
 const PROTOCOL_AUTH_TIMEOUT := 5.0
 var _protocol_verified:Dictionary={}
 const MAX_GUESTS := 4

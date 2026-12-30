@@ -4,6 +4,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 GODOT=${1:-godot}
+export DUNGEON_LAN_OLD_PROTOCOL=${DUNGEON_LAN_OLD_PROTOCOL:-14}
 TMP=$(mktemp -d)
 HOST=
 OLD=

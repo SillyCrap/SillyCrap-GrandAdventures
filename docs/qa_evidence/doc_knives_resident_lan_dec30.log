@@ -1,0 +1,211 @@
+Mountain of Knives resident LAN source evidence, Dec30 2026 CST
+Production: dungeon_lan_replication.gd d79e51f06fa6f5fac0b46645e279d87ba4777196; net_coop.gd bec6eafbcf70a3f1c6da041da1a1c6dffea5d56e.
+Native route 9/9 exit0, no SCRIPT ERROR. Route source 84951926bb58377000da5b06f8821e36fe9d152d.
+DUNGEON LAN local_route PASS actual resident native Main/Stiffles/Larry
+DUNGEON LAN local_route PASS native supported public-road start for Stiffles
+DUNGEON LAN local_route PASS actual current native Knives gate/landing mounts
+DUNGEON LAN local_route PASS actual Stiffles public-road native source route
+DUNGEON LAN local_route PASS actual Stiffles native original stair/corner aperture
+DUNGEON LAN local_route PASS native supported public-road start for Larry
+DUNGEON LAN local_route PASS actual current native Knives gate/landing mounts
+DUNGEON LAN local_route PASS actual Larry public-road native source route
+DUNGEON LAN local_route PASS actual Larry native original stair/corner aperture
+KNIVES CURRENT ROUTE RESULT 9/9
+
+ACTUAL SHARED CHALLENGE, supported LIGHT_WORLD=1, protocol16, test source 092a2e601455f63fff8088b1fce613f576a8c207 (before expected-disconnect marker repair). Host exit23, guest exit0. Sole host assertion failure AFTER actual private Doc delivery/access PASS, due to test harness checking empty peer set before guest_done marker; not a clean long exit. VM OOM 2→2.
+
+host
+DUNGEON LAN host PASS actual full resident Main/Pet startup
+DUNGEON LAN MEM host resident_start rss_kib=2824976 hwm_kib=2824976 nodes=78567 objects=148237 resources=3121 host_sites=0 visits=0 authored_room_roots=0 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN host PASS Knives actual same-build resident ENet host
+DUNGEON LAN host PASS actual authenticated remote seat
+DUNGEON LAN host PASS Hall stays enabled alongside candidate Knives
+DUNGEON LAN host PASS unverified room remains LAN-gated: cauldron_of_reincarnation
+DUNGEON LAN host PASS unverified room remains LAN-gated: dragon_kings_vault
+DUNGEON LAN host PASS unverified room remains LAN-gated: weaver_maidens_loom
+DUNGEON LAN host PASS actual native Knives site still mounts on current original terrain
+DUNGEON LAN host PASS actual guest mapped stick walks from validated exterior native pad into legal gate; full public approach separately surveyed and preflight ACK
+DUNGEON LAN MEM host knives_preflight rss_kib=3506088 hwm_kib=3544040 nodes=81022 objects=152893 resources=3514 host_sites=2 visits=0 authored_room_roots=2 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN host PASS actual remote B commits Knives native admission and reliable bind
+DUNGEON LAN host PASS authentic native guest arrival and unchanged ordinary host camera
+DUNGEON LAN host PASS actual outside seat receives hidden source return interest, not chamber pose
+DUNGEON LAN host PASS ordinary checkpoints unchanged on Knives entry
+DUNGEON LAN MEM host knives_first_entry rss_kib=3420836 hwm_kib=3544040 nodes=80053 objects=151299 resources=3500 host_sites=1 visits=1 authored_room_roots=1 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN host PASS actual remote movement to first native blade bridge edge
+DUNGEON LAN host PASS actual host walks verified native exterior pad to legal gate
+DUNGEON LAN host PASS actual host joins native Knives visitor group
+DUNGEON LAN host PASS host/guest authentic same Knives group
+DUNGEON LAN MEM host knives_shared_entry rss_kib=3501632 hwm_kib=3587544 nodes=79472 objects=150402 resources=3428 host_sites=1 visits=2 authored_room_roots=1 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN host PASS actual host timed blade crossing
+DUNGEON LAN host PASS host crossing does not award personal guest crossing
+KNIVES LAN ACTUAL GUARD 0 0 { "visit": "shared:mountain_of_knives:diyu_knives_western_ledge:18468527303884:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 2: 3, 1: 3 }, "failure": "" } at (0.000732, 0.000916, 19.58984)
+KNIVES LAN ACTUAL GUARD 0 120 { "visit": "shared:mountain_of_knives:diyu_knives_western_ledge:18468527303884:1", "active": true, "started": true, "complete": false, "defeated": 0, "required": 2, "health": { 2: 3, 1: 3 }, "failure": "" } at (-2.074219, 0.000916, 20.42871)
+DUNGEON LAN host PASS actual first refuge guardian defeated with normal native attack/footwork
+DUNGEON LAN host PASS host clears guest first refuge path
+DUNGEON LAN host PASS guest's own body completed native timed blade crossing and earned separate flag
+DUNGEON LAN host PASS guest crosses into original refuge
+DUNGEON LAN host PASS host actual timed wind crossing
+DUNGEON LAN host PASS host second crossing does not credit waiting guest
+DUNGEON LAN host PASS native shared door physically opens after host crossings
+KNIVES LAN ACTUAL GUARD 1 0 { "visit": "shared:mountain_of_knives:diyu_knives_western_ledge:18468527303884:1", "active": true, "started": true, "complete": false, "defeated": 1, "required": 2, "health": { 2: 3, 1: 3 }, "failure": "" } at (0.000732, 0.000916, 39.28735)
+KNIVES LAN ACTUAL GUARD 1 120 { "visit": "shared:mountain_of_knives:diyu_knives_western_ledge:18468527303884:1", "active": true, "started": true, "complete": false, "defeated": 1, "required": 2, "health": { 2: 3, 1: 3 }, "failure": "" } at (2.478027, 0.000916, 40.08228)
+DUNGEON LAN host PASS actual second native shrine guardian defeated through attacks
+DUNGEON LAN host PASS group completion grants neither wallet automatic Jade Fan
+DUNGEON LAN host PASS host leaves native fan/guest route clear
+DUNGEON LAN host PASS guest physically approaches native wind bridge
+DUNGEON LAN host PASS guest personally completes timed wind crossing
+DUNGEON LAN host PASS remote real player grounded in actual native Fan pickup range and LOS
+DUNGEON LAN host PASS guest mapped B earns real Jade Fan and private receipt
+DUNGEON LAN host PASS other contributor host no phantom tool
+DUNGEON LAN host PASS repeat guest pickup cannot mint
+DUNGEON LAN MEM host knives_fan_receipt rss_kib=3604944 hwm_kib=3604944 nodes=79252 objects=150174 resources=3364 host_sites=1 visits=2 authored_room_roots=1 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN host PASS remote timed reverse wind and blade bridges and actual exit aperture
+DUNGEON LAN host PASS guest mapped B returns through actual native exit
+DUNGEON LAN host PASS actual original pad not ordinary kettle; actor lease restored
+DUNGEON LAN host PASS no new checkpoint; personal Jade Fan persists
+DUNGEON LAN MEM host knives_remote_return rss_kib=3647144 hwm_kib=3647144 nodes=80052 objects=151567 resources=3386 host_sites=2 visits=1 authored_room_roots=2 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN host PASS actual remote native courtyard walk beside Doc
+DUNGEON LAN host PASS actual authenticated personal Jade Fan delivery at Doc
+DUNGEON LAN host PASS only actual delivering guest has workshop access
+DUNGEON LAN MEM host knives_doc rss_kib=3718456 hwm_kib=3718456 nodes=79691 objects=150891 resources=3430 host_sites=1 visits=1 authored_room_roots=1 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN host FAIL guest ends real completed trial without lingering LAN seat
+DUNGEON LAN host RESULT 42/43
+
+guest
+DUNGEON LAN guest PASS actual full resident Main/Pet startup
+DUNGEON LAN MEM guest resident_start rss_kib=2801652 hwm_kib=2801652 nodes=78561 objects=148225 resources=3113 host_sites=0 visits=0 authored_room_roots=0 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN guest PASS actual native Knives guest connect
+DUNGEON LAN guest PASS authenticated actual guest Pet
+DUNGEON LAN guest PASS authentic native Knives guest preflight source
+DUNGEON LAN guest PASS original native gate rendered without gameplay authority
+DUNGEON LAN guest PASS actual guest controls approach rendered legal Knives aperture
+DUNGEON LAN guest PASS authentic private Knives reliable bind
+DUNGEON LAN guest PASS native guest encounter presentation only
+DUNGEON LAN guest PASS actual guest room camera and body lease
+DUNGEON LAN guest PASS native guest Knives geometry collision/puzzle authority disabled
+DUNGEON LAN MEM guest knives_first_entry rss_kib=3313028 hwm_kib=3324260 nodes=79464 objects=150143 resources=3364 host_sites=0 visits=0 authored_room_roots=1 replica_gates=1 guest_actor_leases=1
+DUNGEON LAN guest PASS guest actual controls reach native first blade start
+DUNGEON LAN guest PASS same group host actual body layer visible
+DUNGEON LAN MEM guest knives_shared_entry rss_kib=3313044 hwm_kib=3324260 nodes=78890 objects=149174 resources=3248 host_sites=0 visits=0 authored_room_roots=1 replica_gates=1 guest_actor_leases=2
+DUNGEON LAN guest PASS host blade crossing appears shared but guest personally uncredited
+DUNGEON LAN guest PASS actual guest sees native replicated blade warning then safe window
+DUNGEON LAN guest PASS actual native moving blade visual responds to replicated phase
+DUNGEON LAN guest PASS real mapped guest stick crosses native blade bridge in host window
+DUNGEON LAN guest PASS actual per-guest first crossing flag arrives without other-seat credit
+DUNGEON LAN guest PASS actual native first refuge movement
+DUNGEON LAN guest PASS shared wind/guard completion visible, own traversal still required
+DUNGEON LAN guest PASS actual native wind bridge approach
+DUNGEON LAN guest PASS guest sees real replicated wind warning and safe window
+DUNGEON LAN guest PASS guest actual controls cross native wind bridge
+DUNGEON LAN guest PASS own personal second crossing and actual raised door replicated
+DUNGEON LAN guest PASS actual native guest shrine/fan approach using real mapped movement
+DUNGEON LAN guest PASS guest receives authentic personal Jade Fan receipt/inventory
+DUNGEON LAN MEM guest knives_fan_receipt rss_kib=3418732 hwm_kib=3418732 nodes=78937 objects=149306 resources=3248 host_sites=0 visits=0 authored_room_roots=1 replica_gates=1 guest_actor_leases=2
+DUNGEON LAN guest PASS repeat physical pickup cannot mint
+DUNGEON LAN guest PASS actual guest reverse wind safe crossing and refuge
+DUNGEON LAN guest PASS actual guest reverse blade safe crossing to original exit
+DUNGEON LAN guest PASS reliable exact guest native return clears room
+DUNGEON LAN guest PASS guest camera and body lease exactly restored
+DUNGEON LAN MEM guest knives_remote_return rss_kib=3417864 hwm_kib=3418364 nodes=79003 objects=149399 resources=3248 host_sites=0 visits=0 authored_room_roots=1 replica_gates=1 guest_actor_leases=0
+DUNGEON LAN guest PASS actual guest movement to Doc in Mansion courtyard
+DUNGEON LAN guest PASS actual private guest projection confirms Doc reach
+DUNGEON LAN guest PASS guest sends actual personal tool deliver request
+DUNGEON LAN guest PASS actual guest sees owned Jade Fan delivered
+DUNGEON LAN MEM guest knives_doc rss_kib=3227132 hwm_kib=3438460 nodes=78611 objects=148854 resources=3334 host_sites=0 visits=0 authored_room_roots=0 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN guest PASS host observes private delivery before guest disconnect
+DUNGEON LAN guest PASS disconnect clears guest native room and visual lease
+DUNGEON LAN MEM guest immediate_disconnect_reset rss_kib=3227144 hwm_kib=3438460 nodes=49 objects=148879 resources=3334 host_sites=0 visits=0 authored_room_roots=0 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN guest RESULT 36/36
+
+SCOPED NATIVE POLICY/RACE (exit0)
+DUNGEON LAN RACE PASS actual production runtime and native session constructed
+DUNGEON LAN RACE PASS ordinary local existing room remains supported: hall_of_mirrors
+DUNGEON LAN RACE PASS ordinary local existing room remains supported: mountain_of_knives
+DUNGEON LAN RACE PASS ordinary local existing room remains supported: cauldron_of_reincarnation
+DUNGEON LAN RACE PASS ordinary local existing room remains supported: dragon_kings_vault
+DUNGEON LAN RACE PASS ordinary local existing room remains supported: weaver_maidens_loom
+DUNGEON LAN RACE PASS resident host admits only proven Hall and Knives: hall_of_mirrors
+DUNGEON LAN RACE PASS resident host admits only proven Hall and Knives: mountain_of_knives
+DUNGEON LAN RACE PASS resident host admits only proven Hall and Knives: cauldron_of_reincarnation
+DUNGEON LAN RACE PASS resident host admits only proven Hall and Knives: dragon_kings_vault
+DUNGEON LAN RACE PASS resident host admits only proven Hall and Knives: weaver_maidens_loom
+DUNGEON LAN RACE PASS streamed host fails closed
+DUNGEON LAN RACE PASS guest cannot register host room
+DUNGEON LAN RACE PASS already-hosting unsupported mount never starts
+DUNGEON LAN RACE PASS real local-to-network mode flip during asynchronous native room creation rejects unsupported Cauldron
+DUNGEON LAN RACE PASS post-await actual native session unmounted and residency released, no unsupported room retained
+DUNGEON LAN RACE PASS same exact native Cauldron fixture still mounts offline
+DUNGEON LAN RACE PASS local Cauldron unmount preserves existing path
+DUNGEON LAN RACE PASS enabled Hall still registers under resident host policy
+DUNGEON LAN RACE PASS enabled Hall actual native unmount
+DUNGEON LAN RACE PASS new enabled Knives registers under resident host policy
+DUNGEON LAN RACE PASS new enabled Knives actual native unmount
+DUNGEON LAN RACE PASS native owner releasing unsupported mounted gate permits ordinary local re-discovery
+DUNGEON LAN RACE RESULT 23/23
+
+ACTUAL OLD TOKEN ENET (old15 exit0; old14 exit0; both refused before seat)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+LAN OLD TOKEN HOST PASSold15 never authenticated or assigned a seat: true
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+LAN OLD TOKEN CLIENT PASSexact old15 native ENet sent/rejected/no seat: true/true/true newer host challenge seen=false status=The host disconnected before welcome. Make sure both devices use the same build.
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+LAN OLD TOKEN HOST PASSold14 never authenticated or assigned a seat: true
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+LAN OLD TOKEN CLIENT PASSexact old14 native ENet sent/rejected/no seat: true/true/true newer host challenge seen=false status=The host disconnected before welcome. Make sure both devices use the same build.
+
+FRESH FINAL ACTUAL INDEPENDENT HALL/KNIVES ENET PEER LOSS, supported LIGHT_WORLD=1, protocol16. Final fixture cb1251c92f195c38e57dbdc6f573aa94ab8b504e. Host exit0; guest exit0; zero SCRIPT ERROR; VM OOM2→2.
+
+host
+DUNGEON LAN host PASS actual full resident Main/Pet startup
+DUNGEON LAN MEM host resident_start rss_kib=2802560 hwm_kib=2802560 nodes=78566 objects=148241 resources=3121 host_sites=0 visits=0 authored_room_roots=0 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN host PASS Knives actual same-build resident ENet host
+DUNGEON LAN host PASS actual authenticated remote seat
+DUNGEON LAN host PASS Hall stays enabled alongside candidate Knives
+DUNGEON LAN host PASS unverified room remains LAN-gated: cauldron_of_reincarnation
+DUNGEON LAN host PASS unverified room remains LAN-gated: dragon_kings_vault
+DUNGEON LAN host PASS unverified room remains LAN-gated: weaver_maidens_loom
+DUNGEON LAN host PASS actual native Knives site still mounts on current original terrain
+DUNGEON LAN host PASS actual guest mapped stick walks from validated exterior native pad into legal gate; full public approach separately surveyed and preflight ACK
+DUNGEON LAN MEM host knives_preflight rss_kib=3509896 hwm_kib=3560180 nodes=81016 objects=152888 resources=3522 host_sites=2 visits=0 authored_room_roots=2 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN host PASS actual remote B commits Knives native admission and reliable bind
+DUNGEON LAN host PASS authentic native guest arrival and unchanged ordinary host camera
+DUNGEON LAN host PASS actual outside seat receives hidden source return interest, not chamber pose
+DUNGEON LAN host PASS ordinary checkpoints unchanged on Knives entry
+DUNGEON LAN MEM host knives_first_entry rss_kib=3423084 hwm_kib=3560180 nodes=80930 objects=152755 resources=3503 host_sites=2 visits=1 authored_room_roots=2 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN host PASS actual remote movement to first native blade bridge edge
+DUNGEON LAN host PASS same protocol16 resident host mounts native Hall alongside occupied Knives
+DUNGEON LAN host PASS actual local host mapped native Hall gate approach
+DUNGEON LAN host PASS actual host enters original separate Hall while guest remains Knives
+DUNGEON LAN host PASS native independent room identity and actual Hall mask
+DUNGEON LAN host PASS actual different-room guest wire hides host Hall body and private coordinates
+DUNGEON LAN MEM host knives_and_hall_independent rss_kib=3512480 hwm_kib=3598792 nodes=80104 objects=151545 resources=3387 host_sites=2 visits=2 authored_room_roots=2 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN host PASS guest confirms separate private room retains only own body lease
+DUNGEON LAN host PASS actual occupied Knives peer loss clears only native remote visitor
+DUNGEON LAN host PASS host retains separate Hall and original checkpoint after Knives disconnect
+DUNGEON LAN MEM host knives_disconnect_cleanup rss_kib=3512488 hwm_kib=3598792 nodes=80027 objects=151408 resources=3382 host_sites=2 visits=1 authored_room_roots=2 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN host RESULT 22/22
+
+guest
+DUNGEON LAN guest PASS actual full resident Main/Pet startup
+DUNGEON LAN MEM guest resident_start rss_kib=2824220 hwm_kib=2824220 nodes=78575 objects=148234 resources=3123 host_sites=0 visits=0 authored_room_roots=0 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN guest PASS actual native Knives guest connect
+DUNGEON LAN guest PASS authenticated actual guest Pet
+DUNGEON LAN guest PASS authentic native Knives guest preflight source
+DUNGEON LAN guest PASS original native gate rendered without gameplay authority
+DUNGEON LAN guest PASS actual guest controls approach rendered legal Knives aperture
+DUNGEON LAN guest PASS authentic private Knives reliable bind
+DUNGEON LAN guest PASS native guest encounter presentation only
+DUNGEON LAN guest PASS actual guest room camera and body lease
+DUNGEON LAN guest PASS native guest Knives geometry collision/puzzle authority disabled
+DUNGEON LAN MEM guest knives_first_entry rss_kib=3329804 hwm_kib=3343964 nodes=79485 objects=150204 resources=3364 host_sites=0 visits=0 authored_room_roots=1 replica_gates=1 guest_actor_leases=1
+DUNGEON LAN guest PASS guest actual controls reach native first blade start
+DUNGEON LAN guest PASS guest separate native Knives remains isolated while host occupies Hall
+DUNGEON LAN guest PASS different-room host body hidden in actual guest snapshot
+DUNGEON LAN MEM guest knives_and_hall_independent rss_kib=3329824 hwm_kib=3343964 nodes=79115 objects=149618 resources=3266 host_sites=0 visits=0 authored_room_roots=1 replica_gates=1 guest_actor_leases=1
+DUNGEON LAN guest PASS disconnect clears guest native room and visual lease
+DUNGEON LAN MEM guest immediate_disconnect_reset rss_kib=3329836 hwm_kib=3343964 nodes=49 objects=149624 resources=3266 host_sites=0 visits=0 authored_room_roots=1 replica_gates=0 guest_actor_leases=0
+DUNGEON LAN guest RESULT 14/14
