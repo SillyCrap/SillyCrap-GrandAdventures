@@ -2,6 +2,7 @@ extends RefCounted
 ## A tall waterfall: anything a river goes over that's higher than TALL gets one by itself (features/water.gd). It leaps clear of the rock, comes
 ## apart into clumps on the way down, and stands in its own mist. Metres. On its own, anywhere: LongFall.make(Vector3 lip, y_foot, way, wide).
 
+const WATERFALL_AUDIO := preload("res://scripts/ambient/waterfall_soundscape.gd")
 const FINE := preload("res://scripts/visual/how_fine.gd")
 const PARTICLE_REST := preload("res://scripts/visual/decorative_particle_rest.gd")
 const TALL := 8.0
@@ -22,7 +23,10 @@ static func make(lip: Vector3, foot: float, way: Vector2, wide: float, out := -1
 	var sheets := FINE.swap(3, 2) as int
 	for k in sheets:
 		var m := MeshInstance3D.new(); m.name = "Sheet%d" % k; m.mesh = _sheet(high, way, wide * (1.0 - 0.10 * k), out * (1.0 - 0.13 * k), k); m.material_override = _paint(); m.sorting_offset = -0.6 * k; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.extra_cull_margin = 2.0; top.add_child(m)
-	var at := Vector3(way.x * out, -high, way.y * out); _mist(top, at, high, wide); return top
+	var at := Vector3(way.x * out, -high, way.y * out); _mist(top, at, high, wide)
+	# Actual native foot of a tall water curtain, not every small rapid.
+	if high>=TALL:WATERFALL_AUDIO.mark(top,at+Vector3.UP*.20,wide,high)
+	return top
 
 
 static var _water: ShaderMaterial

@@ -28,7 +28,9 @@ func setup(host:Node)->Node3D:
  name="RegionalAmbience"
  process_mode=Node.PROCESS_MODE_ALWAYS
  _rng.randomize()
- add_child(preload("res://scripts/ambient/liquid_soundscape.gd").new().setup(host))
+ var liquid=preload("res://scripts/ambient/liquid_soundscape.gd").new().setup(host)
+ add_child(liquid)
+ add_child(preload("res://scripts/ambient/waterfall_soundscape.gd").new().setup(liquid))
  return self
 
 # Conservative local land bounds; cave uses its native passage shape.

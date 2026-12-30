@@ -1,0 +1,37 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS listener follows first local, not remote seat
+PASS menu suppresses local liquid leases
+PASS scene gate suppresses new ambience
+PASS bubble does not wake ordinary-world sources
+PASS actual dungeon lease excludes ordinary-world sources
+PASS native private-realm actor lease excludes ordinary-world sources: niu_mirror_review
+PASS native private-realm actor lease excludes ordinary-world sources: fengxi_mirror_review
+PASS native private-realm actor lease excludes ordinary-world sources: xianhe_mirror_review
+PASS native private-realm actor lease excludes ordinary-world sources: dev_encounter_practice
+PASS native water + honey surfaces; invisible-alpha and frozen water rejected
+PASS strict cap of three nearest physical surfaces
+PASS honey mesh audible from genuine transformed vertex
+PASS honey source exact transformed vertex
+PASS distant seat has no sources
+PASS three real imported looping AudioStreamPlayer3D voices
+PASS native OGG player is looping
+PASS physical emitter, distance, bus routing
+PASS stationary ambient source not Doppler
+PASS native OGG player is looping
+PASS physical emitter, distance, bus routing
+PASS stationary ambient source not Doppler
+PASS native OGG player is looping
+PASS physical emitter, distance, bus routing
+PASS stationary ambient source not Doppler
+PASS actual static wall occludes line of sound
+PASS clear route does not muffle
+PASS existing bounded SFX pool
+PASS recorded gravel contact plays
+PASS gravel native local placement
+PASS recorded snow contact plays
+PASS missing tactile clip fails safely for fallback
+PASS invalid source rejected
+PASS immediate scene teardown stops liquid voices
+PASS no leaked or duplicate 3D emitters
+LIQUID_SOUNDSCAPE_NATIVE 34/34

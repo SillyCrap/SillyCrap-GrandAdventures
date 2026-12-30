@@ -2,6 +2,7 @@ extends Node3D
 ## Physical environmental liquid sources. The normal Godot listener and output
 ## device handle panning/speakers; these are not virtual surround or music beds.
 ## Only quiet supplemental water and honey sources are owned here.
+const WATERFALL := preload("res://scripts/ambient/waterfall_soundscape.gd")
 const DIR := "res://assets/sfx/ambient/"
 const MAX_VOICES := 3
 const POLL := .5
@@ -48,7 +49,7 @@ func listener()->Node3D:
 ## A sampled vertex, not a guessed AABB centre. Sparse fixed world anchors are
 ## kept by spatial cell; the nearest source for any one surface is selected.
 ## Don't emit from ice, buried transparent shore rims, or waterfall curtains
-## which already carry their own author sounds.
+## whose genuine plunge has its own roar or authored WaterFx sound.
 static func sample(surface: MeshInstance3D, kind: String)->Array[Vector3]:
 	var out: Array[Vector3] = []
 	if not is_instance_valid(surface) or not surface.mesh: return out
@@ -107,6 +108,7 @@ func _discover()->void:
 ## surface, no doubling just because another split-screen seat approaches it.
 func wanted(ear:Vector3)->Dictionary:
 	var rows: Array=[]
+	var plunges:=WATERFALL.plunge_points(get_tree(),ear,get_world_3d())
 	for id in anchors:
 		var item: Dictionary=anchors[id]
 		var mesh:Node3D=item.node.get_ref()
@@ -114,6 +116,7 @@ func wanted(ear:Vector3)->Dictionary:
 		var closest:=Vector3.INF
 		var d:=REACH*REACH
 		for pos:Vector3 in item.points:
+			if item.kind!="honey" and WATERFALL.at_plunge(plunges,pos):continue
 			var dd:=pos.distance_squared_to(ear)
 			if dd<d:
 				d=dd; closest=pos
@@ -122,7 +125,7 @@ func wanted(ear:Vector3)->Dictionary:
 		# drag a playing source with the camera or induce artificial Doppler.
 		if leases.has(id):
 			var previous:Vector3=leases[id].at
-			if previous.distance_to(ear)<sqrt(d)+6.0 and previous.distance_to(ear)<REACH:
+			if previous.distance_to(ear)<sqrt(d)+6.0 and previous.distance_to(ear)<REACH and (item.kind=="honey" or not WATERFALL.at_plunge(plunges,previous)):
 				closest=previous
 		rows.append({"id":id,"at":closest,"kind":item.kind,"dist":d})
 	rows.sort_custom(func(a,b):return a.dist<b.dist)

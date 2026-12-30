@@ -1,4 +1,5 @@
 extends Node3D
+const WATERFALL_AUDIO := preload("res://scripts/ambient/waterfall_soundscape.gd")
 const LAND := preload("res://scripts/high_lake_landform.gd")
 const WATER := preload("res://shaders/high_lake_water.gdshader")
 const UPWELL := Vector2(-48.0,-813.0)
@@ -127,14 +128,12 @@ func _cascade() -> void:
 	brighter.render_priority=-1
 	fall_surface.material_override=brighter
 	var landing: Vector3=LAND.FLOW[5]
-	var fall:=WaterFx.splash(self,landing+Vector3.UP*.05,2.65,"water",Vector3(.62,0,.78),true)
+	var fall:=WaterFx.splash(self,landing+Vector3.UP*.05,2.65,"water",Vector3(.62,0,.78),false)
 	fall.get_node("Droplets").amount=32
 	fall.get_node("Mist").amount=16
-	for node in fall.get_children():
-		if node is AudioStreamPlayer3D:
-			node.volume_db=-13.0
-			node.max_distance=82.0
-			node.unit_size=6.5
+	# One real upper plunge source replaces the old quieter WaterFx loop.
+	# The overlapping Grand Falls mist is still visual-only.
+	WATERFALL_AUDIO.mark(self,landing+Vector3.UP*.20,8.15,LAND.FLOW[2].y-landing.y)
 	var lip:=WaterFx.current_spray(self,widest_lip+Vector3.UP*.02,1.54,Vector3(.7,0,.69),1.48)
 	lip.amount=8
 	var ledge: Vector3=LAND.FLOW[4]
@@ -151,6 +150,7 @@ func _lower_falls_finish() -> void:
 	_lower_slate_sill(root)
 	var toe:Vector3=LAND.LOWER_TOE
 	var splash:=WaterFx.splash(root,toe+Vector3(1.11,.03,0),8.8,"water",Vector3.RIGHT,false)
+	WATERFALL_AUDIO.mark(root,toe+Vector3.UP*.20,LAND.LOWER_WIDTH*2.0,LAND.LOWER_CREST.y-toe.y)
 	var drops:=splash.get_node("Droplets") as CPUParticles3D
 	drops.amount=23
 	drops.emission_box_extents=Vector3(.71,.11,3.85)
