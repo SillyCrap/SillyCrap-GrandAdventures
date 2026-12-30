@@ -1857,12 +1857,13 @@ func _layout(instant: bool) -> void:
 			tw.tween_property(pl.view, "size", r.size, LAYOUT_TIME)
 
 
-## Sound comes to the first player's view (everyone shares the speakers; the first player's camera "hears").
+## Each device has one physical output listener: the first active local seat.
+## A remote host seat is a camera for presentation, never our listener.
 func _listen() -> void:
 	var first := true
 	for pl in players:
-		pl.vp.audio_listener_enable_3d = first and not pl.leaving
-		if first and not pl.leaving:
+		pl.vp.audio_listener_enable_3d = first and not pl.leaving and not pl.remote
+		if pl.vp.audio_listener_enable_3d:
 			first = false
 
 

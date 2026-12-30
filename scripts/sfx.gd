@@ -8,6 +8,7 @@ extends Node
 
 const DIR := "res://assets/sfx/"
 var streams := {}               # name -> [AudioStream, ...]
+var contact_streams := {}       # explicit recorded tactile variants, loaded once
 var pool: Array[AudioStreamPlayer3D] = []
 var next := 0
 var sub: AudioStreamPlayer
@@ -115,6 +116,27 @@ func loop_at(name_: String, parent: Node3D, db := -6.0) -> AudioStreamPlayer3D:
 		else:
 			p.autoplay = true                                          # (starts once it's in the world)
 	return p
+
+
+## Quiet recorded material contact; borrow the same bounded 3D voice pool.
+## Returns false for missing assets so native contact can keep its old cue.
+func play_contact(name_: String, at: Vector3, db := -12.0, pitch := 1.0) -> bool:
+	if not at.is_finite():
+		return false
+	if not contact_streams.has(name_):
+		var variants: Array[AudioStream] = []
+		for i in range(1,3):
+			var path := DIR+"ambient/contact_%s_%02d.ogg" % [name_,i]
+			if ResourceLoader.exists(path):
+				var clip := load(path) as AudioStream
+				if clip: variants.append(clip)
+		contact_streams[name_] = variants
+	var choices: Array = contact_streams[name_]
+	if choices.is_empty(): return false
+	played.append("contact_"+name_)
+	if played.size()>40: played.pop_front()
+	play_stream(choices.pick_random(),at,db,pitch,"SFX",16.0,1.5)
+	return true
 
 
 ## Play [name_] at [at]. [bass] 0..1 adds a rumble on the Sub bus too.

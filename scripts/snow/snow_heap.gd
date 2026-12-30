@@ -197,7 +197,9 @@ func _throw(where: Vector3, many: int, hard: float, way: Vector3, tall: float) -
 	for i in mini(many, 14): bits.throw(where + Vector3(randf_range(-0.2, 0.2) * tall, 0.1, randf_range(-0.2, 0.2) * tall), (way * 1.2 + Vector3(randf_range(-0.8, 0.8), randf_range(0.6, 1.5), randf_range(-0.8, 0.8))) * hard, Vector3(1, 0.85, 1) * randf_range(0.05, 0.13) * clampf(tall, 0.7, 1.8), Color(0.74, 0.76, 0.80), "snow", 6.0)
 	var fx := get_tree().get_first_node_in_group("snowfx"); var sfx := get_tree().root.get_node_or_null("Sfx")
 	if fx: fx.puff(where, clampf(hard * 0.3, 0.3, 1.4), way)
-	if sfx: sfx.play("snow_step", where, -10.0 + minf(hard * 2.0, 7.0), randf_range(0.6, 0.85))
+	if sfx:
+		if not sfx.has_method("play_contact") or not sfx.play_contact("snow",where,-11.0+minf(hard*1.2,4.0),randf_range(.88,1.06)):
+			sfx.play("snow_step", where, -10.0 + minf(hard * 2.0, 7.0), randf_range(0.6, 0.85))
 
 
 ## Something's hit it (stomps, rams): it goes everywhere.

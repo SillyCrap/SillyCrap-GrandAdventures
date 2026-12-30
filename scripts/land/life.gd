@@ -4,7 +4,7 @@ extends Node
 ##
 ##   poke(where, which way)      sets a tree swinging, from anywhere
 ##   swipe(tree, where, which way)   a punch at whatever grows there
-##   under(tree, where)          what's underfoot: {} off the land, or {"snow", "mud", "wet", "green", "road", "land", "things"}
+##   under(tree, where)          what's underfoot: {} off the land, or {"snow", "mud", "wet", "green", "road", "scree", "land", "things"}
 ##   A pet's meta "underfoot" says how fast it can go there (pet.gd), and is_on(p) whether the land's looking after its footprints.
 
 const TREAD := preload("res://scripts/land/tread.gd")
@@ -65,7 +65,7 @@ static func _under_things(where:Vector3,things:Array)->Dictionary:
 		var here: Vector3 = t.to_local(where); var g = t.land.g
 		if not g.box().has_point(Vector2(here.x, here.z)) or absf(here.y - g.height(here.x, here.z)) > 1.6: continue
 		var out := {"land": t.land, "things": t, "y": t.to_global(Vector3(here.x, g.height(here.x, here.z), here.z)).y}
-		for l in ["snow", "mud", "wet", "green", "road"]: out[l] = g.read(g.layer(l), here.x, here.z)
+		for l in ["snow", "mud", "wet", "green", "road", "scree"]: out[l] = g.read(g.layer(l), here.x, here.z)
 		return out
 	return {}
 
@@ -183,7 +183,11 @@ func _tread(p: CharacterBody3D, tall: float, dt: float, things:Array) -> void:
 	elif u.snow > 0.3:
 		if sfx: sfx.play("snow_step", foot, -14.0 if flat.length() < 4.0 else -8.0, clampf(1.5 - tall * 0.35, 0.7, 1.3))
 		if fx and flat.length() > 4.0: fx.puff(foot, 0.4, -Vector3(ahead.x, 0, ahead.y))
-	elif sfx and flat.length() > 1.0: sfx.play("snow_step", foot, -21.0, 1.7)
+	elif sfx and flat.length() > 1.0:
+		# Actual scree under the hoof, not every dry surface or a second step.
+		var gravel:bool = u.scree > .40 and u.green < .45
+		if not gravel or not sfx.has_method("play_contact") or not sfx.play_contact("gravel",foot,-10.0 if flat.length()<4.0 else -8.0,randf_range(.92,1.08)):
+			sfx.play("snow_step", foot, -21.0, 1.7)
 
 
 func _splat(p: Node3D, where: Vector3, many: int, hard: float) -> void:

@@ -8,6 +8,8 @@ var _mesh: MeshInstance3D
 var _ball: SphereShape3D
 var _hit := {}
 var _still := 0.0
+var _grow_sound_wait := 0.0
+var _grown_since_sound := 0.0
 const BIGGEST := 1.15
 
 
@@ -34,9 +36,19 @@ func _physics_process(dt: float) -> void:
 			elif "squash" in p: p.squash = 0.4
 			if size < tall * 0.35: smash(); return
 	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * (size + 0.12), 1, [get_rid()])) if v.length() > 0.25 else {}
+	_grow_sound_wait=maxf(0.0,_grow_sound_wait-dt)
 	if not hit.is_empty():
 		var snowy := _snow(hit.position, v, dt)
-		if snowy > 0.2 and size < BIGGEST: _grow(size + v.length() * dt * snowy * 0.030 * (1.0 - size / BIGGEST * 0.7))
+		if snowy > 0.2 and size < BIGGEST:
+			var before:=size
+			_grow(size + v.length() * dt * snowy * 0.030 * (1.0 - size / BIGGEST * 0.7))
+			# Only audible when actual new snow is gathered, not per physics frame.
+			_grown_since_sound+=size-before
+			if _grown_since_sound>=.035 and _grow_sound_wait<=0.0:
+				_grown_since_sound=0.0
+				_grow_sound_wait=1.2
+				var sfx:=get_node_or_null("/root/Sfx")
+				if sfx and sfx.has_method("play_contact"):sfx.play_contact("snow",hit.position,-11.0,randf_range(.88,1.0))
 	_still = _still + dt if v.length() < 0.15 else 0.0
 	if _still > 90.0 or at.y < -400.0: queue_free()
 
@@ -60,7 +72,9 @@ func smash(_charged := false) -> bool:
 	for i in many: var way := Vector3(randf_range(-1, 1), randf_range(-0.2, 1.1), randf_range(-1, 1)); bits.throw(global_position + way * size * 0.6, linear_velocity * 0.35 + way * (1.2 + size * 2.0), Vector3(1, 0.8, 1) * size * randf_range(0.16, 0.42), Color(0.75, 0.77, 0.81), "snow", 9.0)
 	var fx := get_tree().get_first_node_in_group("snowfx"); var sfx := get_tree().root.get_node_or_null("Sfx")
 	if fx: fx.puff(global_position, 0.6 + size)
-	if sfx: sfx.play("snow_step", global_position, -4.0 + size * 5.0, lerpf(0.9, 0.5, size))
+	if sfx:
+		if not sfx.has_method("play_contact") or not sfx.play_contact("snow",global_position,-11.0+size*4.0,lerpf(1.04,.82,size)):
+			sfx.play("snow_step", global_position, -4.0 + size * 5.0, lerpf(0.9, 0.5, size))
 	if size > 0.3: load("res://scripts/snow/snow.gd").fall(self, global_position, 4.2 * size * size * size * 0.6)
 	queue_free(); return true
 

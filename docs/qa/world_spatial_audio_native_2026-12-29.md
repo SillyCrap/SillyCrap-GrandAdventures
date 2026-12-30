@@ -1,0 +1,15 @@
+# World spatial audio: first native pass
+
+Source base: `fd224ed` (all six edited preimages reverified on main `748015414e6bb737ffd4615be68ddcbdda236326`).
+Assets are the CC0-derived mono recordings added in `25b8021834cb29e67c1264c0610bdc2489bda6ea`, with separate attribution and regeneration source.
+
+## Behavior
+- Each device selects its first non-remote, non-leaving camera as the existing single 3D listener. The device/driver controls stereo or multi-channel output. This does not claim binaural virtualization, speaker detection or 5.1/7.1 hardware certification.
+- The new liquid layer samples actual transformed vertices of visible, non-frozen native liquid meshes, including the Honey Bog basin, native land lakes/rivers, High Lake and the named meltwater race. It avoids the existing cascade/roar emitters and leaves authored outdoor, weather, cave, music and dialogue sound unchanged. One source per surface, at most three concurrent new loop players. Fixed anchors use native inverse-distance attenuation and stationary-source Doppler disable. Selection polls every 0.5 s; source discovery every 8 s; only selected active sources use a bounded physics ray against mask 1.
+- Static walls can attenuate/muffle this liquid layer only, not dialogue or global buses. This is a deliberately light occlusion approximation, not simulated reverberation or acoustic propagation. Existing cave audio remains in place.
+- The actual normal scene camera, menu, Bubble World state, dungeon seat visit (including pending lease), and Niu Hu/Fengxi/Xianhe private actor metadata gate the ordinary-world layer; the developer practice lease is gated too. New ordinary-world sources do not appear in those private sessions.
+- Dry native land with actual scree uses recorded gravel at its existing footstep cadence, rather than adding another step. Snow heap clods/snowball impact replace rather than overlay the old generic snow cue. Real snowball growth can produce a quiet crunch at a bounded cadence after accumulating actual growth. Missing recorded clips retain existing sound where an old cue was present. All tactile cues borrow the existing bounded 32-voice pool.
+- Nominal source levels: -11 dB quiet water/honey, -15 dB faster water, with native distance roll-off and Ambience bus; recorded tactile cues typically -8 to -11 dB with local 16 m reach. Sparse honey pops are heard only nearby. Actual volume should still be judged by ear on device.
+
+## Verification boundary
+`tests/liquid_soundscape_qa.gd` ran on Godot 4.8 stable with the actual new soundscape, actual Sfx autoload, actual voice scene gate and imported recorded OGGs, synthetic test meshes and a real static physics wall. **34/34 checks passed**, with no errors, warnings or teardown leaks. The fixture tests the real camera/lease interfaces using controlled host/actor representatives, not a full live LAN game. Source callsite edits were checked against production preimages; no full-world traversal or live terrain/contact gameplay, Android device playback, speaker layout measurement or real surround hardware validation was performed. See the adjacent native log.
