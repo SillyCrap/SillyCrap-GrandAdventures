@@ -22,6 +22,31 @@ var _last_reach := -1.0
 var _wanted := {}
 var _pending := {}
 var _maps_ready := false
+var _prepared_kinds:=0
+var _prefetch_catalog:=false
+const CATALOG_LEAD:=32.0
+
+## A far region's near-only grass/fern/reed/pebble meshes have no
+## collision or distant silhouette. Their original placements still use
+## the same native tile workers; defer only these render resources.
+func _prepare_kind()->void:
+	if _prepared_kinds>=kinds.size():return
+	var k:Dictionary=kinds[_prepared_kinds]
+	k["_mesh"]=DRESS.meshes(land,k)
+	k["_plain"]=DRESS.meshes(land,k,true) if k.has("plain") else []
+	k["_paint"]=DRESS.material(land,k)
+	_prepared_kinds+=1
+
+func _prepare_catalog()->void:
+	while _prepared_kinds<kinds.size():_prepare_kind()
+	_prefetch_catalog=false
+
+func _near_catalog(centers:Array[Vector2i],box:Rect2)->bool:
+	var area:=box.grow(_reach+CATALOG_LEAD)
+	for c in centers:
+		if area.has_point((Vector2(c)+Vector2(.5,.5))*SIDE):return true
+	return false
+
 
 
 func _ready() -> void:
@@ -30,9 +55,8 @@ func _ready() -> void:
 		k["far"] = FINE.reach(k.get("far", 40.0))
 		k["swap"] = FINE.swap(k.get("swap", 0.0))
 		_reach = maxf(_reach, k.far)
-		k["_mesh"] = DRESS.meshes(land, k)
-		k["_plain"] = DRESS.meshes(land, k, true) if k.has("plain") else []
-		k["_paint"] = DRESS.material(land, k)
+	# Desktop and non-plain quality retain original eager allocation.
+	if not FINE.lite or not FINE.plain_materials():_prepare_catalog()
 
 
 func _exit_tree() -> void:
@@ -47,6 +71,7 @@ func _exit_tree() -> void:
 
 
 func _process(dt: float) -> void:
+	if _prefetch_catalog and _prepared_kinds<kinds.size():_prepare_kind()
 	_t += dt
 	if _t > 0.25: _t = 0.0; _look()
 	if _jobs.is_empty():
@@ -72,11 +97,17 @@ func _look() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam:
 		_add_center(centers, cam.global_position)
+	var host=get_tree().root.get_node_or_null("Main")
+	if is_instance_valid(host) and "players" in host:
+		for view in load("res://scripts/world/sky_point_interest.gd").cameras(host):_add_center(centers,view.global_position)
 	var box: Rect2 = land.g.box()
 	# The footprint depends on local tile coordinates, not sub-tile motion.
 	# Terrain readiness is separate and must still be polled while stationary.
 	if centers != _centers or box != _last_box or _reach != _last_reach:
 		_replan(centers, box)
+	if _prepared_kinds<kinds.size():
+		if not FINE.lite or not FINE.plain_materials():_prepare_catalog()
+		else:_prefetch_catalog=_near_catalog(centers,box)
 	var slots := 24 - _jobs.size()
 	if slots <= 0 or _pending.is_empty():
 		return
@@ -84,6 +115,9 @@ func _look() -> void:
 	for c in _pending:
 		if _terrain_ready(c):
 			order.append(c)
+	# Finish any remaining original resources before the first ready tile,
+	# including an abrupt saved/teleport arrival. No worker observes mutation.
+	if not order.is_empty() and _prepared_kinds<kinds.size():_prepare_catalog()
 	# layer() creates a missing map. Create these on the owner thread before
 	# several strew() workers could reach the same missing channel.
 	if not _maps_ready and not order.is_empty() and not kinds.is_empty():
@@ -170,6 +204,7 @@ func _lay(c: Vector2i, made: Array) -> void:
 
 
 func fill(at: Vector3) -> void:
+	if _prepared_kinds<kinds.size():_prepare_catalog()
 	_last_reach = -1.0 # include manually filled tiles in the next retirement pass
 	var here := to_local(at); var c := Vector2i(floori(here.x / SIDE), floori(here.z / SIDE)); var r := ceili(_reach / SIDE)
 	for z in range(-r, r + 1):
