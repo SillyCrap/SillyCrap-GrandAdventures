@@ -1,0 +1,18 @@
+# Exact ordinary slope scatter CPU retention (Dec 31)
+
+The source resource keeps raw authored scatter rows only until complete ordinary publication. Android export (not source tooling) may then compact each original kind separately in process memory, after the original `Things` and `Lawn` are present and all authored per-kind publication counts match. The compressor proves its internal exact round-trip before replacing source data and only accepts meaningful savings. A transparent `strewn` getter restores the identical Variant arrays on any later source inspection, rebuild or signed candidate preparation. Existing scene, collision, original source masters, source path, gameplay owner and signed cache admission unchanged. No physical chunk eviction or unsigned streaming activated.
+
+A reused high resource previously appended original Bee Bowl rows again and reapplied its already-cut meshes. The ordinary preparation now removes only its prior appended tail, avoids recutting the exact same already-installed cut and generates the original per-quality Bowl group once. First high prep is byte-identical to independent original `ours(); press(); trees()` for source rows, heights and every near/plain mesh surface array. Subsequent original scene native records, shape registration and LOD signatures are identical to the first build, and quality change still yields the known 327 lite/818 full append digests. No source file writes or scenery edits.
+
+Native Godot 4.8, after complete ordinary native slope publication:
+
+| Scope | Things / registered shapes | Retained traced allocation reduction | Source serialized / packed | Pack / restore |
+|---|---:|---:|---:|---:|
+| Lower | 6,805 / 3,635 | 1,345,789 B | 1,078,596 / 443,143 B | 12.0 / 8.2 ms |
+| High | 21,258 / 6,427 | 3,976,586 B | 3,365,252 / 1,493,402 B | 29.7 / 14.7 ms |
+
+Sampled transient allocations +1.35MB lower/+4.92MB high, no increased traced process maximum in the QA run. A conservative prior-peak headroom guard plus 64MiB OS available-memory floor means actual mobile may retain raw rows instead (high in particular can skip when its previous startup peak has little headroom). The lower genuine post-build sample had 4.8MB headroom with ~2.8MB conservative requirement; high genuine isolated sample only 4.84MB against ~6.49MB conservative requirement, so do not claim unconditional high activation or physical device savings. Native QA explicit source helper ran after a scene-digest snapshot (which increases traced headroom). This is modest CPU residency, not a workaround for Android process kills or GPU memory claims.
+
+Run `godot --headless --path . --script res://tests/slope_scatter_retention_qa.gd -- lower` and `... -- high`. Final native scoped full slope checks 11/11 low, 14/14 high; source data, full ordinary LOD/interaction signatures, shape count/order/types/transforms, five distinct physical ground probes on each slope, repeated source/rebuild and quality-dependent append. No whole MountainLevel, actual five-character device or LAN playtest claimed.
+
+Separate preexisting owner observation: Weaver's exact special snow-tread source flag is false in both lite and full because all three original target poses are absent in the current raw authored high resource (nearest original loose drift/bank at 33.15–41.56m from the former targets, before any `ours` filtering or Bee Bowl cut); Dragon's exact high-lake flag remains true in the tested lite publication. Native compaction/rebuild preserves these prior flags unchanged. The Weaver geometry/route should be reviewed against Claude's latest source independently, without guessing new tread targets or altering the world here.
