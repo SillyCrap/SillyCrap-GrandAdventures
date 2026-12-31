@@ -3,6 +3,14 @@ extends RefCounted
 ## jump settings. Only the exact model owns its strikes and evasions.
 ## Each entry is [clip, seconds, cooldown]. Air travel and held/context
 ## specials stay with their original controllers.
+const CONTEXT := preload("res://scripts/combat/strike_context.gd")
+# Extra deliberate combat-only chord, built from each hero’s actual rig.
+const HERO_ATTACK := {
+	"stiffles": ["hoof_jab", .52, .78, "FR_hoof"],
+	"larry": ["mule_kick", .66, .94, "BR_hoof"],
+}
+const BUFFER_TIME := .55
+const BUFFER_PHASE := .52
 const ATTACK := {
 	"carl": ["double_buck", .65, .83],
 	"belton": ["rising_cross", .48, .62],
@@ -31,8 +39,8 @@ const EVADE := {
 }
 # Keep to three short lines on a compact split-screen character card.
 const GUIDE := {
-	"stiffles": "Tap X to headbutt ice\nHold X to charge\nRB · Lazy backskip",
-	"larry": "Hold X to butt-scoot\nTap X for fart flight\nRB · Side shuffle",
+	"stiffles": "Tap X to headbutt ice\nHold X to charge\nRB · Dodge; hold RB + X · Hoof jab",
+	"larry": "Hold X to butt-scoot\nTap X for fart flight\nRB · Dodge; hold RB + X · Mule kick",
 	"carl": "X · Kick behind you\nA twice · Backflip\nRB · Haunch swerve",
 	"belton": "X · Rising cross\nRB · Bob and weave",
 	"alf": "Still X · Calm with guitar\nMoving X · Hoof sweep\nRB · Two-step retreat",
@@ -66,18 +74,28 @@ var sweep_live := false
 var contacts := {}
 var _sphere: SphereShape3D
 var _query: PhysicsShapeQueryParameters3D
+var buffered := ""
+var buffered_until := -1.
+var _last_hero_contact := Vector3.INF
 
 func install(who: String, player: AnimationPlayer) -> void:
 	if player and EVADE.has(who) and who != "super_slug":
 		var moves := load("res://animations/moves/%s.res" % who) as AnimationLibrary
 		if moves:
 			player.add_animation_library(&"moves",moves)
+	if player and HERO_ATTACK.has(who):
+		var hero_lib:=load("res://animations/combat/%s.res"%who) as AnimationLibrary
+		if hero_lib:player.add_animation_library(&"combat",hero_lib)
 
-func clear(reset := false) -> void:
+func clear(reset := false, preserve_buffer := false) -> void:
 	clip = ""
 	sweep_live = false
 	evading = false
 	contacts.clear()
+	_last_hero_contact=Vector3.INF
+	if reset or not preserve_buffer:
+		buffered=""
+		buffered_until=-1.
 	if reset:
 		next_attack = -1.0
 		next_dodge = -1.0
@@ -114,37 +132,96 @@ func attack(p, unmounted := false) -> void:
 	p._snow_ram_begin("roster")
 	p._fx("whoosh",-12.0, .82 if p.who == "ram" else 1.18)
 
+func _hero_allowed(p,grounded:bool)->bool:
+	return grounded and HERO_ATTACK.has(p.who) and allowed(p) and p.power.is_empty() and p.power_t>=next_attack and p._larry_pose.is_empty() and not p.checkpoint_strike and p.anim and p.anim.has_animation("combat/"+HERO_ATTACK[p.who][0]) and CONTEXT.admitted(p)
+
+func _hero_start(p)->void:
+	var data:Array=HERO_ATTACK[p.who]
+	_start(p,data,false)
+	clip="combat/"+data[0]
+	p._snow_ram_begin("roster")
+	p._fx("whoosh",-12.0,1.12 if p.who=="stiffles" else .88)
+
+func _buffer(p,kind:String)->void:
+	# One fresh edge, no hold-repeat or input-driven damage shortcut.
+	if buffered!="" or not CONTEXT.admitted(p):return
+	var ready:float=next_dodge if kind=="dodge" else next_attack
+	if ready-p.power_t>BUFFER_TIME:return
+	buffered=kind
+	buffered_until=p.power_t+BUFFER_TIME
+
 ## Called before velocity integration. A stationary special always owns
 ## its button, even on cooldown. Never spend the same edge twice.
 func steer(p, inp: Dictionary, grounded: bool, dt: float) -> void:
 	var who: String = p.who
-	if not EVADE.has(who):
-		return
-	var pressed := bool(inp.get("signature",false))
 	var moving := (inp.move as Vector3).length_squared() > .0225
-	if who in STILL_SPECIAL and not moving:
-		pressed = false
-	if pressed:
-		inp.signature = false
-	if clip.is_empty() and not pressed:
+	var pressed := bool(inp.get("signature",false))
+	var strike := bool(inp.get("action",false))
+	var chord := HERO_ATTACK.has(who) and (pressed or bool(inp.get("signature_held",false))) and strike
+	# Context and original specials retain priority. Explicit two-button
+	# combat chord only starts a native grounded hero strike.
+	if clip.is_empty() and chord and not inp.jump and not inp.interact and _hero_allowed(p,grounded):
+		_hero_start(p)
+		inp.signature=false;inp.action=false;inp.action_held=false
 		return
-	if not allowed(p) or (not grounded and who != "super_slug") or inp.jump \
-			or inp.interact or p.checkpoint_strike or p._casey_arc >= 0.0 \
+	# Larry's separately authored native sidestep may queue the chord
+	# without his ordinary action aborting that existing animation.
+	if clip.is_empty() and chord and who=="larry" and p._larry_pose.begins_with("larry_dodge") and not inp.jump and not inp.interact and grounded and allowed(p) and p.power.is_empty() and CONTEXT.admitted(p):
+		_buffer(p,"hero")
+		if buffered=="hero":
+			inp.signature=false;inp.action=false;inp.action_held=false
+			return
+	if not EVADE.has(who) and clip.is_empty() and buffered.is_empty():
+		return # Larry's ordinary sidestep/scoot controller remains authoritative
+	if who in STILL_SPECIAL and not moving and not chord:
+		pressed = false
+	if pressed and EVADE.has(who):inp.signature=false # preserve original moving-RB ownership even when blocked
+	if buffered!="" and (p.power_t>buffered_until or not CONTEXT.admitted(p)):
+		buffered="";buffered_until=-1.
+	if clip.is_empty() and not pressed and buffered.is_empty():
+		return
+	if not allowed(p) or (not grounded and who != "super_slug") or inp.jump or inp.interact or p.checkpoint_strike or p._casey_arc >= 0.0 \
 			or (who == "casey" and is_instance_valid(p._casey_bottle) and not p._casey_bottle.trick.is_empty()) \
 			or (who == "cheeks" and (is_finite(p._cheeks_honk_fire) or p.power_t < maxf(
 				float(p.get_meta("cheeks_honk_pose_until",-1.0)),float(p.get_meta("drill_pose_until",-1.0))))) \
-			or (who == "super_slug" and (p.model.swig > 0 or p.power_t < p._snow_slug_ram_until)):
+			or (who == "super_slug" and (p.model.swig > 0. or p.power_t < p._snow_slug_ram_until)):
 		clear()
 		return
 	if not clip.is_empty():
 		elapsed += dt
+		# Late anticipation/recovery accepts exactly one next deliberate
+		# input, retaining existing cooldown and hit/guard windows.
+		if (phase()>=BUFFER_PHASE or (chord and evading)) and buffered.is_empty():
+			if chord and p.power.is_empty():
+				_buffer(p,"hero")
+				if buffered=="hero":inp.action_held=false
+			elif pressed and EVADE.has(who) and not strike and not inp.action_held:_buffer(p,"dodge")
+			elif strike and ATTACK.has(who) and not pressed and p.power!="gloves":_buffer(p,"strike")
 		if elapsed >= duration:
-			clear()
+			clear(false,true)
 		else:
 			inp.signature = false
 			inp.action = false
 			return
-	if not pressed or inp.action or inp.action_held or p.power_t < next_dodge:
+	# Replay buffered action only when the same context remains valid,
+	# normal movement is safe, and the original cooldown has elapsed.
+	if clip.is_empty() and buffered!="":
+		var kind:=buffered
+		if kind=="hero" and _hero_allowed(p,grounded):
+			_hero_start(p);inp.signature=false;inp.action=false;inp.action_held=false
+			return
+		if kind=="strike" and p.power_t>=next_attack:
+			buffered="";buffered_until=-1.;inp.action=true;inp.signature=false
+			return # Pet._moves routes the original character-specific strike
+		if kind=="dodge" and p.power_t>=next_dodge:
+			buffered="";buffered_until=-1.
+			pressed=EVADE.has(who) and (who not in STILL_SPECIAL or moving)
+			if pressed:inp.signature=true;inp.action=false;inp.action_held=false
+		elif buffered!="":
+			return
+	if pressed and EVADE.has(who):
+		inp.signature=false
+	if not pressed or not EVADE.has(who) or inp.action or inp.action_held or p.power_t < next_dodge:
 		return
 	var lateral: float = inp.move.dot(Vector3(p.facing.z,0,-p.facing.x))
 	side = signf(lateral) if absf(lateral) > .12 else -side
@@ -179,6 +256,8 @@ func target() -> Vector3:
 		"moves/belly_skid": return heading*7.3*sin(PI*pow(t,.77))
 		"moves/web_spring": return heading*6.2*arc*arc
 		"moves/honey_slap": return heading*2.2*early
+		"combat/hoof_jab": return heading*2.55*early
+		"combat/mule_kick": return -heading*1.9*early
 	return Vector3.ZERO
 
 ## World-space swept contacts. Each limb has its own active interval and
@@ -192,7 +271,18 @@ func contact(p) -> void:
 	var angle := 0.0
 	var radius := .39
 	var force := 1.0
+	var hero_strike:=clip.begins_with("combat/")
+	var hoof_at:=Vector3.INF
 	match clip:
+		"combat/hoof_jab","combat/mule_kick":
+			if t<.24 or t>.60 or not p.rig or not is_instance_valid(p.rig.sk) or not p.anim or p.anim.assigned_animation!=clip:return
+			var id:int=p.rig.sk.find_bone(HERO_ATTACK[p.who][3])
+			if id<0:return
+			hoof_at=p.rig.sk.to_global(p.rig.sk.get_bone_global_pose(id).origin)
+			angle=0. if clip=="combat/hoof_jab" else PI
+			elevation=clampf(hoof_at.y-p.global_position.y,.1,1.1)
+			radius=.39 if clip=="combat/hoof_jab" else .43
+			force=1.10 if clip=="combat/hoof_jab" else 1.28
 		"moves/double_buck":
 			if t < .28 or t > .60: return
 			angle = PI + lerpf(-.16,.16,inverse_lerp(.28,.60,t))
@@ -257,7 +347,10 @@ func contact(p) -> void:
 		_query.exclude = [p.get_rid()]
 	var dir := heading.rotated(Vector3.UP,angle)
 	var origin: Vector3 = p.global_position + Vector3.UP*elevation
-	var at := origin + dir*reach
+	var at := hoof_at if hero_strike else origin + dir*reach
+	# Use the actual animated weighted hoof position, not a guessed
+	# generic reach sphere; sweep between consecutive physics samples.
+	if hero_strike and (not at.is_finite() or at.distance_to(p.global_position)>2.0):return
 	_query.transform = Transform3D(Basis.IDENTITY,at)
 	_sphere.radius = radius
 	if not contacts.has(&"started"):
@@ -266,7 +359,14 @@ func contact(p) -> void:
 		p._fx("whoosh",-10.0,1.10)
 	var space: PhysicsDirectSpaceState3D = p.get_world_3d().direct_space_state
 	sweep_live = true
-	for hit in space.intersect_shape(_query,16):
+	var hits:=space.intersect_shape(_query,16)
+	if hero_strike:
+		if _last_hero_contact.is_finite() and _last_hero_contact.distance_to(at)<.65:
+			for k in range(1,3):
+				_query.transform=Transform3D(Basis.IDENTITY,_last_hero_contact.lerp(at,float(k)/3.))
+				hits.append_array(space.intersect_shape(_query,8))
+		_last_hero_contact=at
+	for hit in hits:
 		var obj = hit.collider
 		if not is_instance_valid(obj) or contacts.has(hit.rid) or not obj.is_visible_in_tree():
 			continue

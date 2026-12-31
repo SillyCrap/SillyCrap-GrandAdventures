@@ -24,7 +24,7 @@ const UI_FEEDBACK := preload("res://scripts/ui_feedback.gd")
 # Protocol 15 introduced resident dungeon scope rows. A Hall-only peer
 # would reject a newly advertised Knives surface/offer despite the same
 # codec schema, so do not silently admit mixed allowlist builds.
-const PROTO := 22 # Authenticated per-seat combat camera interest and incoming PvP presentation
+const PROTO := 23 # Per-seat combat camera interest, incoming PvP and held combat chord
 const PROTOCOL_AUTH_TIMEOUT := 5.0
 var _protocol_verified:Dictionary={}
 const MAX_GUESTS := 4
@@ -500,7 +500,7 @@ func _spicy_state(stamp:int,rows:Array)->void:
 	if _dungeon_authority() and DUNGEON_WIRE.resident(main):spicy_wire.apply(self,stamp,rows)
 
 func _neutral_input() -> Dictionary:
-	return {"move":Vector3.ZERO,"hold":false,"action_held":false,"sprint":false}
+	return {"move":Vector3.ZERO,"hold":false,"action_held":false,"signature_held":false,"sprint":false}
 
 
 func _clear_remote_input(pl) -> void:
@@ -541,7 +541,7 @@ func _on_peer_gone(id: int) -> void:
 
 ## (on the host) A guest's controls: the stick and camera, and how many presses so far.
 @rpc("any_peer", "unreliable_ordered")
-func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_actions: int, sprint: bool, n_interactions: int, n_signatures: int, blocked: bool, spicy_ray:Vector3=Vector3.ZERO) -> void:
+func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_actions: int, sprint: bool, n_interactions: int, n_signatures: int, blocked: bool, spicy_ray:Vector3=Vector3.ZERO, signature_held:=false) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if mode != Mode.HOST or not guests.has(id):
 		return
@@ -567,7 +567,7 @@ func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_a
 	if blocked or (main.has_method("dungeon_has_visit") and main.dungeon_has_visit(g.slot) and not dungeon_combat_peer_ready(g.slot,pl.pet)) or pl.pet.has_meta("opening_lan_hold") or pl.pet.has_meta("mansion_entry_cinematic") or pl.pet.has_meta(&"two_spoons_custody") or (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(g.slot)):
 		_clear_remote_input(pl)
 		return
-	var f := {"move": Vector3(mx, 0, mz).limit_length(1.0), "hold": hold, "action_held": held, "sprint": sprint}
+	var f := {"move": Vector3(mx, 0, mz).limit_length(1.0), "hold": hold, "action_held": held, "signature_held":signature_held,"sprint": sprint}
 	for edge in fresh:
 		if fresh[edge] or pl.pet.forced.get(edge,false):
 			f[edge] = true
@@ -1293,7 +1293,7 @@ func _send_input() -> void:
 	var right := Vector3(cos(yaw), 0, -sin(yaw))
 	var sprinting := Input.is_action_pressed("p1_sprint") or TouchControls.active
 	var m := (right * v.x - fwd * v.y) * (1.0 if sprinting else Pet.WALK)
-	rpc_id(1, "_input_from", m.x, m.z, Input.is_action_pressed("p1_jump"), Input.is_action_pressed("p1_action"), jumps, actions, sprinting, interactions, signatures, false,_spicy_guest_ray(pl))
+	rpc_id(1, "_input_from", m.x, m.z, Input.is_action_pressed("p1_jump"), Input.is_action_pressed("p1_action"), jumps, actions, sprinting, interactions, signatures, false,_spicy_guest_ray(pl),Input.is_action_pressed("p1_signature"))
 
 
 ## Seat-private consent response; only the host's current pending

@@ -942,13 +942,13 @@ func _read_input() -> Dictionary:
 	# ownership as local actions; never let a confirm edge become an attack.
 	if menu_input_blocked:
 		for edge in ["jump","action","interact","signature"]:forced.erase(edge)
-		return {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false, "interact": false,"signature":false,"sprint":false}
+		return {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false, "interact": false,"signature":false,"signature_held":false,"sprint":false}
 	if not forced.is_empty():
 		var f := forced.duplicate()
 		forced.erase("jump"); forced.erase("action"); forced.erase("interact"); forced.erase("signature")      # presses are one-shot; move and hold stay
 		return {"move": f.get("move", Vector3.ZERO), "jump": f.get("jump", false), "hold": f.get("hold", f.get("jump", false)),
 			"action": f.get("action", false), "action_held": f.get("action_held", f.get("action", false)),
-			"interact": f.get("interact", false), "signature": f.get("signature", false),
+			"interact": f.get("interact", false), "signature": f.get("signature", false), "signature_held": f.get("signature_held",f.get("signature",false)),
 			"sprint": f.get("sprint",false)}
 	if not controlled:
 		return _follow()
@@ -965,6 +965,7 @@ func _read_input() -> Dictionary:
 		"hold": Input.is_action_pressed(prefix + "jump"),
 		"action": Input.is_action_just_pressed(prefix + "action"),
 		"signature": Input.is_action_just_pressed(prefix + "signature"),
+		"signature_held": Input.is_action_pressed(prefix + "signature"),
 		"action_held": Input.is_action_pressed(prefix + "action"),
 		"interact": Input.is_action_just_pressed(prefix + "interact"),
 	}

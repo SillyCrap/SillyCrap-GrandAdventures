@@ -174,7 +174,7 @@ func run():
 		check(director.remaining_hits(EAST,2)==2,"remote seat loses one authoritative hit")
 		check(not director.accept_enemy_strike(eye,p,Vector3.LEFT,.7),"host hit cooldown prevents repeat")
 		mark("ramready")
-		check(await wait_for(func():return p.forced.get("action",false)),"guest input edge reaches authoritative Pet")
+		check(await wait_for(func():return p.forced.get("action",false) and p.forced.get("signature_held",false)),"guest X edge plus held Dodge reaches authoritative Pet")
 		# Scope the actual Pet contact dispatch, then reject repeat epoch.
 		p.facing=Vector3.RIGHT;p._snow_ram_begin("charge");p.charging=1.
 		var old:int=eye.life;p._hit_folk(eye,12.)
@@ -275,9 +275,9 @@ func run():
 		check(attacker.char_name=="Stiffles" and attacker.puppet and board.player(1).pet.combat_contact_serial==1,"guest receives exact other player and no fabricated hits")
 		mark("pvp_contact_seen")
 		check(await wait_for(func():return exists("ramready")),"host awaited remote action")
-		Input.action_press("p1_action");await process_frame;await process_frame;Input.action_release("p1_action")
+		Input.action_press("p1_signature");await create_timer(.12).timeout;Input.action_press("p1_action");await process_frame;await process_frame;Input.action_release("p1_action")
 		check(await wait_for(func():return exists("hit") and actors.any(func(a):return a.life==2 and a.anim.assigned_animation=="hit")),"guest sees real damage and stagger clip")
-		mark("hitseen")
+		mark("hitseen");Input.action_release("p1_signature")
 		var actor_ids:Array=net._snow_replicas.keys()
 		var previous_instance_ids:Array=actors.map(func(a):return a.get_instance_id())
 		check(await wait_for(func():return exists("shoulder")),"host crossed former encounter edge")
