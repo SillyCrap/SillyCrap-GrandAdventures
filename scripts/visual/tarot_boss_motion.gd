@@ -82,18 +82,22 @@ func _moldfang(t:float, gather:float, roar:float, recoil:float, fold:float, guar
 	var guard:=smoothstep(0.,.32,_at)*(1.-smoothstep(1.07,1.49,_at)) if guarding else 0.
 	var impact:=fold*_beat(t,.52,.68,.84)
 	var slump:=fold*smoothstep(.42,.83,t)
-	var drop:=.17*fold+.034*impact+.066*gather+.044*guard
+	# The rear hem is weighted across both legs. Drive the collapse through
+	# the spine and shoulders once the cloth reaches the floor.
+	var heave:=_beat(t,.58,.73,.96)*fold
+	var drop:=.033*fold+.007*impact+.035*gather+.029*guard
 	_shift=Vector3(-.033*fold,-drop,-.65*drop)
 	_feet()
-	_turn("Spine",.20*gather-.16*roar-.21*recoil+.13*guard+.51*fold,.12*roar,-.15*fold)
-	_turn("Chest",.19*gather-.16*roar+.23*slump+.10*impact,-.24*recoil-.17*fold)
+	_turn("Spine",.20*gather-.16*roar-.21*recoil+.13*guard+.64*fold,.12*roar,-.15*fold)
+	_turn("Chest",.19*gather-.16*roar+.29*slump+.13*impact,-.24*recoil-.17*fold)
 	_turn("Neck",.17*slump-.12*recoil-.08*guard)
 	_turn("Head",.27*slump-.12*roar+.14*impact,.20*recoil,.13*roar)
 	_turn("Jaw",.44*roar+.30*recoil+.11*fold)
-	_turn("SporePack",.24*impact-.12*roar,.15*sin(9.*t)*roar,-.20*recoil)
+	_turn("SporePack",.24*impact-.12*roar-.23*heave,.15*sin(9.*t)*roar,-.20*recoil+.26*heave)
 	for sign_:float in [-1.,1.]:
 		var side:=".L" if sign_>0. else ".R"
-		_turn("Ear"+side,.32*recoil+.24*slump,0.,-sign_*(.38*roar+.16*impact))
+		var flop:=_beat(t,.45,.66+sign_*.05,.96)*fold
+		_turn("Ear"+side,.32*recoil+.24*slump+.26*flop,0.,-sign_*(.38*roar+.19*flop))
 		_turn("UpperArm"+side,-.56*guard-.43*roar+.31*fold,-sign_*.41*guard,sign_*(.21*roar+.27*recoil))
 		_turn("Forearm"+side,-.67*guard-.35*gather-.63*slump,-sign_*.29*guard,sign_*.16*fold)
 		_turn("Hand"+side,.22*guard+.33*slump)
@@ -130,8 +134,9 @@ func _serpent(t:float, gather:float, roar:float, recoil:float, fold:float) -> vo
 	_turn("Waist",.33*fold-.18*recoil,-.29*roar)
 	_turn("Chest",.22*gather-.17*roar+.35*fold,.24*recoil)
 	_turn("Head",-.16*roar+.42*fold,-.12*recoil,.17*roar)
-	_turn("Jaw",.36*roar+.22*recoil)
-	_turn("Tongue",-.26*roar,.27*roar*sin(22.*t))
+	var gasp:=_beat(t,.18,.40,.83)*fold
+	_turn("Jaw",.36*roar+.22*recoil+.37*gasp)
+	_turn("Tongue",-.26*roar-.25*gasp,.27*(roar+gasp)*sin(22.*t))
 	for sign_:float in [-1.,1.]:
 		var side:=".L" if sign_>0. else ".R"
 		_turn("UpperArm"+side,.21*fold,0.,sign_*(.67*roar-.17*fold))
@@ -142,7 +147,12 @@ func _serpent(t:float, gather:float, roar:float, recoil:float, fold:float) -> vo
 			var ripple:=sin(t*TAU*1.6-.8*n+sign_*.25)
 			_turn(tag,.29*fold+.17*ripple*roar,sign_*.23*roar,-sign_*(.33*roar-.22*fold))
 			_turn(tag+"Head",.38*fold-.12*ripple*roar,-sign_*.18*roar)
-			if n<=3:_turn(tag+"Jaw",(.28+.22*ripple)*roar+.22*recoil)
+			if n<=3:
+				# The outer snakes clutch last. Let their jaws close one by
+				# one as the queen goes limp, with the two sides out of time.
+				var delay:=.32+.085*n+.045*sign_
+				var snap:=_beat(t,delay-.16,delay,delay+.24)*fold
+				_turn(tag+"Jaw",(.28+.22*ripple)*roar+.22*recoil+.43*snap)
 
 func _wasp(t:float, gather:float, roar:float) -> void:
 	# Wind all four arms in, then open in opposing pairs. The abdomen
