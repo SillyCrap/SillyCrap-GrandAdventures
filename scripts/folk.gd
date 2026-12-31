@@ -580,7 +580,7 @@ func install_dock_folk(ridge:Node)->void:
 	_guest_new_roster(start)
 
 func install_canyon_folk(canyon:Node)->void:
-	if not is_instance_valid(canyon) or by_name.has("Head Judge"):return
+	if not is_instance_valid(canyon) or not canyon.is_resident() or by_name.has("Head Judge"):return
 	var start:=all.size()
 	load("res://scripts/world/canyon_folk.gd").build(self,canyon)
 	_guest_new_roster(start)

@@ -596,6 +596,7 @@ func _ready() -> void:
 	if is_instance_valid(sky_city):excluded_harbor_sites.append_array(sky_city.cold_checkpoint_sites())
 	if is_instance_valid(level.ridge):excluded_harbor_sites.append_array(level.ridge.cold_checkpoint_sites())
 	if is_instance_valid(level.farm):excluded_harbor_sites.append_array(level.farm.cold_checkpoint_sites())
+	if is_instance_valid(level.canyon):excluded_harbor_sites.append_array(level.canyon.cold_checkpoint_sites())
 	preload("res://scripts/upper_route_checkpoints.gd").install(level,[],excluded_harbor_sites)
 	add_child(bubble_world)
 	bubble_world.setup(self)

@@ -26,6 +26,122 @@ static var _ice: ShaderMaterial
 var made := {}
 var over: Array[PackedVector3Array] = []      # the two wide bridges: the middle of each, from the south
 
+# Only ordinary local startup (including all verified saved seat centres)
+# can defer this one coupled settlement. Never unload collision under a player.
+# Keep the entire original chasm bridge/needle/bank group together. All
+# sculpted solids, canyon terrain and save-keyed gameplay items stay resident.
+const SETTLEMENT_SITES := ["chasm_settlements", "chasm_north_bank", "chasm_bell_tower"]
+const SETTLEMENT_BOUNDS := Rect2(-45.0, -151.0, 90.0, 62.0)
+const SETTLEMENT_LEAD := 185.0
+const VISTA_PATH := "res://assets/land/canyon_settlement_mobile_vista.res"
+const VISTA_SCHEMA := 1
+const VISTA_SHA := "e01b3a8d39f50b3819aa0b5d3887215ace3893be7aced7b0badac390d4c18b27"
+const VISTA_MIN_DRAW := 145.0
+const LOWER := preload("res://scripts/world/lower_slopes.gd")
+var _resident:=false
+var _building:=false
+var _poll:=0.0
+var _level:Node
+var _vista:Node3D
+
+static func point_near(at:Vector3)->bool:
+	# Ignore height deliberately: a flying seat or a seat below the chasm
+	# is conservative interest, never a reason to defer physical support.
+	return at.is_finite() and SETTLEMENT_BOUNDS.grow(SETTLEMENT_LEAD).has_point(Vector2(at.x,at.z))
+
+static func vista_identity()->Dictionary:
+	var land=LAND.land()
+	var shape=FileAccess.get_sha256(AT+"needle_solid.res")
+	var lower=FileAccess.get_sha256(LOWER.FILE)
+	if shape.length()!=64 or lower.length()!=64:return {}
+	var h:=HashingContext.new();h.start(HashingContext.HASH_SHA256)
+	h.update(var_to_bytes([land.g.w,land.g.d,land.g.from,land.g.step,land.g.h]))
+	return {"schema":VISTA_SCHEMA,"lower":lower,"needle":shape,"land":h.finish().hex_encode(),"lite":FINE.lite,"plain":FINE.plain_materials()}
+
+func _load_vista()->Node3D:
+	# The optional vista is an actual extraction of the original settlement
+	# far meshes, never a substitute for collision or gameplay. Any missing,
+	# changed or wrong-quality source means the ordinary eager build.
+	if not FINE.lite or not FINE.plain_materials() or not ResourceLoader.exists(VISTA_PATH):return null
+	if FileAccess.get_sha256(VISTA_PATH)!=VISTA_SHA:return null
+	var scene=ResourceLoader.load(VISTA_PATH,"PackedScene")
+	if not scene is PackedScene:return null
+	var instance=scene.instantiate()
+	if not instance is Node3D:
+		instance.free();return null
+	var vista:Node3D=instance
+	if vista.get_script()!=null:
+		vista.free();return null
+	for child in vista.get_children():
+		if (not child is MeshInstance3D and not child is MultiMeshInstance3D) or child.get_child_count()!=0 or child.get_script()!=null:
+			vista.free();return null
+	var expected:=vista_identity()
+	if expected.is_empty() or vista.get_meta("identity",{})!=expected or vista.get_child_count()==0:
+		vista.free();return null
+	return vista
+
+static func may_defer(interest:Dictionary)->bool:
+	if not interest.get("fresh_local",false) and not interest.get("ordinary_continue",false):return false
+	var points:Variant=interest.get("points")
+	if not points is PackedVector3Array and not points is Array:return false
+	if points.is_empty():return false
+	for at in points:
+		if not at is Vector3 or not at.is_finite() or point_near(at):return false
+	return true
+
+func is_resident()->bool:return _resident
+func cold_checkpoint_sites()->Array:return [] if _resident else SETTLEMENT_SITES.duplicate()
+
+func prepare(level:Node,interest:Dictionary)->Node3D:
+	if not may_defer(interest):return build(level)
+	_vista=_load_vista()
+	if not is_instance_valid(_vista):return build(level)
+	_level=level
+	name="IceCanyon"
+	var earth:Node3D=LAND.land().build()
+	earth.name="CanyonLand";add_child(earth)
+	add_child(load("res://scripts/world/chasm_river.gd").new().build())
+	_sculpted()
+	_odds() # Includes cave log and the known map/gold access scenery.
+	_game(level) # Ice state and all original pot/nugget names remain eager.
+	add_child(_vista)
+	return self
+
+func _settlement(live:bool)->void:
+	_bridges()
+	NEEDLE.build(self,live)
+	BANKS.build(self,live)
+	_resident=true
+
+func _process(dt:float)->void:
+	if _resident or _building or not is_instance_valid(_level):return
+	_poll-=dt
+	if _poll>0.0:return
+	_poll=0.2
+	var host=get_tree().root.get_node_or_null("Main")
+	if not is_instance_valid(host) or not host.is_playing():return
+	if not FINE.lite or not FINE.plain_materials():
+		_building=true;_hydrate.call_deferred(host);return
+	for pet in host.all_pets():
+		if is_instance_valid(pet) and not pet.roster_dormant and point_near(pet.global_position):
+			_building=true
+			_hydrate.call_deferred(host)
+			return
+
+func _hydrate(host:Node)->void:
+	if not is_instance_valid(host) or not is_instance_valid(_level) or not is_inside_tree():return
+	if not _resident:
+		# One synchronous publication of all connected supports; no physics
+		# frame can observe a half-built bridge/needle/banks group.
+		_settlement(true)
+		_level.bridge=made.get("YurtBridge")
+		if is_instance_valid(_vista):
+			remove_child(_vista);_vista.queue_free();_vista=null
+	await load("res://scripts/upper_route_checkpoints.gd").install(_level,SETTLEMENT_SITES)
+	if not is_instance_valid(host) or not is_inside_tree():return
+	if is_instance_valid(host.folk):host.folk.install_canyon_folk(self)
+	_building=false
+
 
 static func on(p: Vector2, up := 0.0) -> Vector3: return Vector3(p.x, LAND.ground_y(p.x, p.y) + up, p.y)
 static func ground(x: float, z: float) -> float: return LAND.ground_y(x, z)
@@ -45,8 +161,7 @@ func build(level: Node, live := true) -> Node3D:
 	name = "IceCanyon"
 	if live: var earth: Node3D = LAND.land().build(); earth.name = "CanyonLand"; add_child(earth)
 	if live: add_child(load("res://scripts/world/chasm_river.gd").new().build())
-	_sculpted(); _bridges()
-	NEEDLE.build(self, live); BANKS.build(self, live); _odds()
+	_sculpted(); _settlement(live); _odds()
 	if live: _game(level)
 	return self
 
@@ -54,7 +169,7 @@ func build(level: Node, live := true) -> Node3D:
 ## What there is to break, move and find. The level's own names for it stay (level.ice, level.bridge, level.boulder, level.pillar_treat), and every pot keeps the name the save knows it by.
 func _game(level: Node) -> void:
 	var ice_ := IceBlock.new().build(LAND.GATE + Vector3.UP * 1.80, Vector3(5.9, 3.7, 1.4)); ice_.rotation.y = atan2(LAND.THROUGH.x, LAND.THROUGH.y); add_child(ice_); level.ice = ice_
-	level.bridge = made["YurtBridge"]
+	level.bridge = made.get("YurtBridge")
 	var stone := Boulder.new().build(Vector3(10.7, LAND.HIGH - 0.10, -57.3), 3.3, rock(), level.snow_mat, 2); stone.name = "CaveBoulder"; add_child(stone); level.boulder = stone
 	for q in POTS: add_child(HoneyPot.new().build(q[0], q[1]))
 	level.pillar_treat = GoldNugget.new().build(Vector3(9.4, 8.9, -118.0)); add_child(level.pillar_treat)

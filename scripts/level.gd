@@ -96,7 +96,7 @@ func _construction_steps(streamed:Dictionary) -> Array:
 		["base paths and town extension", _build_base_paths],
 		["terrain heightfield and render cells", _build_terrain.bind(streamed)],
 		["Lantern Town", _build_lantern.bind(streamed)],
-		["Ice Canyon and Chasm Settlements", _build_canyon],
+		["Ice Canyon and Chasm Settlements", _build_canyon.bind(streamed.get("spawn_interest",{}))],
 		["Two Falls Camp", _build_falls],
 		["river and grove", _build_river],
 		["farm terraces", _build_farm.bind(streamed.get("spawn_interest",{}))],
@@ -165,8 +165,8 @@ func _build_lantern(streamed:Dictionary) -> void:
 	_town(streamed.get("building_options",{}))
 
 
-func _build_canyon() -> void:
-	canyon = preload("res://scripts/world/canyon_place.gd").new().build(self); add_child(canyon)
+func _build_canyon(interest:Dictionary={}) -> void:
+	canyon = preload("res://scripts/world/canyon_place.gd").new().prepare(self,interest); add_child(canyon)
 
 
 func _build_falls() -> void:

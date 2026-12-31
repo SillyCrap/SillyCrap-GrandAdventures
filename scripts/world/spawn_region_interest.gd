@@ -42,6 +42,7 @@ const PORT_ANCHORS:=[
 static func select(decision:Dictionary,request:Dictionary,enabled:bool,game=null,ordinary_mobile_continue:=false)->Dictionary:
  if not enabled:return {}
  var points:=PackedVector3Array()
+ var fresh_local:=false
  if decision.get("stream",false):
   for row in decision.get("positions",[]):
    if not row is Dictionary or not row.get("at") is Vector3 or not row.at.is_finite():return {}
@@ -53,10 +54,11 @@ static func select(decision:Dictionary,request:Dictionary,enabled:bool,game=null
  elif request.get("kind","")=="adventure" and request.get("data",{}).get("fresh",false) and not request.get("data",{}).get("host",false):
   # Authentic fresh-game home source, not a guessed player save location.
   points.append(load("res://scripts/world/stump_home.gd").FIRE)
+  fresh_local=true
  elif ordinary_mobile_continue:
   return ordinary_continue_interest(request,game)
  if points.is_empty():return {}
- return {"schema":1,"points":points}
+ return {"schema":1,"points":points,"fresh_local":fresh_local}
 
 # The ordinary Android fallback was eagerly assembling every unrelated
 # harbor/dock/farm/city for a Continue while New deferred them. Inspect all

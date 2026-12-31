@@ -8,7 +8,7 @@ static func request(main:Node,at:Vector3)->bool:
  var level=main.level
  if not is_instance_valid(level):return false
  var ready:=true
- for region in [level.farm,level.ridge,level.high.get_node_or_null("Three Lantern City")]:
+ for region in [level.farm,level.ridge,level.canyon,level.high.get_node_or_null("Three Lantern City")]:
   if not is_instance_valid(region) or not region.point_near(at):continue
   if region._building:ready=false
   elif not region.is_resident():
