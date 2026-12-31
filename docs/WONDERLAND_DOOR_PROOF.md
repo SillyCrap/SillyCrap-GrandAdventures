@@ -26,7 +26,7 @@ Pause → Settings → Extras → Cheat Codes → Enable for This Session (Playe
 
 `scripts/story/wonderland_door_proof.gd` exposes `has_door_proof(main,pet,door_id)` on authoritative live Main using actual controlled Pet identity. `scripts/world/wonder_doors.gd` calls it after a knock and as players come near opened doors. The separate `earned_door_proof(main,pet,door_id)` excludes temporary keys and is the only eligible gate for eventual room reward logic. A test-open stays-open door is held for any occupant's safe exit, then re-locks when the test evidence and occupants are gone; genuine earned ownership can promote an active preview. Friends may follow someone through a physically open door and always exit, but room attendance alone never awards them a character. An eventual host-owned room completion grant must still verify the exact actor, earned door proof, puzzle completion, actual supplied character model and roster rules. Guest door replication and full scene admission are separate work.
 
-Wonderland's location stays secret. Claude is building the room geometry; at the integration baseline only red, chess and gate were instantiated. Cage and mouth remain unavailable until their genuine rooms exist. No placeholder models.
+Wonderland's location stays secret. Claude is building the room geometry; red, chess, gate and cage have their rooms (Dec 31). The mouth remains unavailable until its genuine room exists. No placeholder models.
 
 ## Test scope
 

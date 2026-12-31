@@ -33,6 +33,17 @@ static func inside(at: Vector3) -> bool:
 	var p := at - HERE; return p.y > -4.0 and p.y < 103.0 and (p.y < 82.0 and p.x > -62.0 and p.x < 50.0 and absf(p.z) < 42.0 or Vector2(p.x, p.z).length() < 9.0)
 
 
+## Has that fallen out of the bottom of it (or the side)? The court's a long way down, and so's the way to it: that isn't falling out.
+func lost(at: Vector3) -> bool:
+	var p := at - global_position; if not p.is_finite(): return true
+	if doors and doors.where(at + Vector3.UP * 0.3) != "": return false
+	return p.y > 105.0 or absf(p.x) > 120.0 or absf(p.z) > 145.0 or p.y < 1.5 and (p.y < -14.0 or Vector2(p.x + 4.5, p.z).length() > 4.7)
+
+
+## Whose lamps light what's there: the ravine's, or one of the rooms'. (Neither shines into the other. Anybody going through a door has to change layers with it.)
+func lit_by(at: Vector3) -> int: return load("res://scripts/world/wonder_room.gd").LAYER if doors and doors.where(at + Vector3.UP * 0.3) != "" else LAYER
+
+
 ## What the air's like down here: thick, and the green of something that's been left standing. You can see that there's a wall over there; you can't see what's on it.
 const MIST := Color(0.255, 0.315, 0.275); const GLOOM := 0.46
 static func air() -> Environment:

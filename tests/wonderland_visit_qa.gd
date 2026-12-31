@@ -46,7 +46,7 @@ func run():
  if not result.is_empty():
   print("EARLY FAIL");quit(1);return
  var session=main.get_node("DevelopmentSession");var visit=session.wonderland_visit;var w=visit.realm
- check(w.global_position==Vector3(-100,0,-641) and w.doors.doors.keys()==["red","chess","gate"],"actual exact realm and three built doors")
+ check(w.global_position==Vector3(-100,0,-641) and w.doors.doors.keys()==["red","chess","gate","cage"],"actual exact realm and four built doors")
  check(visit.owns(p) and not visit.owns(q) and session.has_visitors(),"one owner-only active test lease")
  check(q.global_position.distance_to(other)<.3 and main.player(2).cam.cam.cull_mask==other_mask,"other local seat untouched")
  check(main.player(1).cam.cam.cull_mask==12 and main.player(1).cam.cam.environment==w.air(),"only visitor sees original Wonderland environment")
@@ -56,7 +56,7 @@ func run():
  check(not main.play_as(main.player(1),"Stiffles"),"normal character swap cannot leak private visit")
  # Actual authored door controller and actual room meshes. Scoped approach
  # tests deliberately place the actor at each door; not a route playthrough.
- for id in ["red","chess","gate"]:
+ for id in ["red","chess","gate","cage"]:
   var d=w.doors.doors[id]
   p.global_position=d.at();p.velocity=Vector3.ZERO
   w.doors._answered(d,p)
@@ -66,7 +66,9 @@ func run():
   w.doors.set_process(false);d.set_process(false)
   room.process_mode=Node.PROCESS_MODE_DISABLED
  # Force an isolated fall outside authored bounds: lease recovers on slab.
- p.global_position=w.global_position+Vector3(0,0,0)
+ # (0,0,0) is inside the court now, and the court is below the ravine floor.
+ check(not w.lost(w.global_position+Vector3(0,-12,0)) and not w.lost(w.global_position+Vector3(-4.5,-2,0)),"the court and the cage's well are not a fall")
+ p.global_position=w.global_position+Vector3(40,-3,30)
  for i in 3:await physics_frame
  check(not p.death_active and p.global_position.distance_to(visit.landing)<2.0,"nonlethal scoped recover uses slab, not checkpoint")
  check(game.checkpoint==cp_before and JSON.stringify(game.wallet_save())==key_before,"no checkpoint, key or wallet mutation")

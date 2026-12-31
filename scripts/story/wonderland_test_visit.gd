@@ -17,6 +17,7 @@ var old_environment: Environment
 var old_mask: int
 var old_layers := {}
 var slot := 0
+var lit := 0
 
 func active() -> bool:
 	return is_instance_valid(realm) and slot>0
@@ -99,6 +100,15 @@ func environment_for(p:Pet) -> Environment:
 	if not id.is_empty() and realm.doors.rooms.has(id):return realm.doors.rooms[id].breath()
 	return realm.air()
 
+# The ravine's lamps and the rooms' don't shine into each other, so the visitor
+# belongs to whichever they're in. Anything put on since is remembered too.
+func _light(by: int) -> void:
+	if by==lit:return
+	lit=by
+	for v in actor.find_children("*","GeometryInstance3D",true,false):
+		if not old_layers.has(v.get_instance_id()):old_layers[v.get_instance_id()]=v.layers
+		v.layers=by
+
 func return_now() -> void:
 	if not active():return
 	var p:=actor
@@ -116,7 +126,7 @@ func return_now() -> void:
 	if is_instance_valid(p):
 		if p.has_meta(META):p.remove_meta(META)
 		if p.has_meta("dev_encounter_practice"):p.remove_meta("dev_encounter_practice")
-	actor=null;seat=null;slot=0
+	actor=null;seat=null;slot=0;lit=0
 	if is_instance_valid(realm):
 		realm.queue_free()
 		remove_child(realm)
@@ -126,9 +136,10 @@ func _physics_process(_dt:float)->void:
 	if not active():return
 	if not owns(actor):
 		return_now();return
-	var local:=actor.global_position-realm.global_position
+	_light(realm.lit_by(actor.global_position))
 	# Realm fall recovery is deliberately nonlethal, no checkpoint or save.
-	# Bounds include all three authored rooms and the shaft.
-	if not local.is_finite() or local.y < 1.5 or local.y>105.0 or absf(local.x)>120.0 or absf(local.z)>145.0:
+	# The realm knows its own bounds: the court lies below the ravine's floor,
+	# and so does the well the cage goes down.
+	if realm.lost(actor.global_position):
 		session._move(seat,landing,Vector3.FORWARD)
 		actor.reset_physics_interpolation()

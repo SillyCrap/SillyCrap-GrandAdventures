@@ -338,7 +338,7 @@ class CageDoor extends Door:
 	const HUNG := 23.7; const RIM := 13.23; const SILL := 4.88; const AXIS := Vector3(-4.5, 0, 0); const R := 1.72; const LID := 5.95; const BALL := Vector3(-6.78, 10.05, -1.60); const FAST := 3.6
 	const SHUT_UP := 0.0; const AT_RIM := -2.7489; const AT_DOCK := 0.3927                                              # (which way it's turned, so that its door's square to the world: pets' boxes don't turn)
 	var room_: Node3D; var y := HUNG; var turned := 0.0; var deep := 0.0; var phase := "hung"; var ajar := 0.0; var trips := 0; var low := -7.12; var leaf: Node3D; var ball: Ball; var lid: StaticBody3D; var broken := false
-	var _gap: CollisionShape3D; var _tongue: Node3D; var _plate: CollisionShape3D; var _on := 0.0; var _just := false; var _v := 0.0; var _links: Links; var _ball_links: Links; var _ladder: Node3D; var _loose := -1.0; var _where := 0; var _shoo := 0.0; var _clank := 0.0; var _planks := []; var _lamp: OmniLight3D; var _swung := Vector2.ZERO; var _swing_v := Vector2.ZERO; var _lantern: Node3D
+	var _gap: CollisionShape3D; var _tongue: Node3D; var _plate: CollisionShape3D; var _on := 0.0; var _just := false; var _v := 0.0; var _links: Links; var _ball_links: Links; var _ladder: Node3D; var _loose := -1.0; var _where := 0; var _shoo := 0.0; var _off := false; var _clank := 0.0; var _planks := []; var _lamp: OmniLight3D; var _swung := Vector2.ZERO; var _swing_v := Vector2.ZERO; var _lantern: Node3D
 	func setup(w: Node3D) -> void: super.setup(w); _voice.position = Vector3(0, -17.0, 0)                                # (whoever it is, they're down the hole)
 	func _make(w: Node3D) -> void:
 		id = "cage"; stays = true; secs = 5.4; rest = Transform3D(Basis.IDENTITY, Vector3(AXIS.x, HUNG, 0)); middle = BALL - rest.origin; process_physics_priority = -40; low = load("res://scripts/world/wonder_court.gd").DOCK + SILL
@@ -369,19 +369,28 @@ class CageDoor extends Door:
 	func clack() -> void: super.clack(); LIFE.sfx(self, "bell", -6.0, 0.4); _loose = 0.0
 	func _landed(shut: bool) -> void: if not shut: LIFE.sfx(self, "thud", 0.0, 0.5); LIFE.sfx(self, "bell", -10.0, 0.6); phase = "rim"; _just = false
 	func _swing(_t: float) -> Transform3D: return rest.affine_inverse() * _now()
+	## It doesn't stop being a lift halfway down because somebody's put their key away: it's up under the slab again before it's shut.
+	func _process(dt: float) -> void:
+		if phase != "hung": wide = true
+		super._process(dt)
 	func _now() -> Transform3D: return Transform3D(Basis(Vector3.UP, turned), Vector3(AXIS.x, y, 0))
 	func at_floor() -> float: return y - SILL
 	## Is that one in it?
 	func riding(p: Node3D) -> bool: var v: Vector3 = p.global_position - (get_parent() as Node3D).global_position - Vector3(AXIS.x, y, 0); return Vector2(v.x, v.z).length() < R + 0.05 and v.y > -SILL - 0.45 and v.y < -0.4
 	func _physics_process(dt: float) -> void:
 		var home: Vector3 = (get_parent() as Node3D).global_position; var was := y; var pets := LIFE.pets(self); var aboard := pets.filter(riding); if room_ == null and of.rooms.has("cage"): room_ = of.rooms.cage; room_.set("lift_", self)
-		if phase == "hung" and open > 0.0: var k := open * open * (3.0 - 2.0 * open); y = lerpf(HUNG, RIM, k); turned = lerpf(SHUT_UP, AT_RIM, k)
-		var stood := phase == "rim" or phase == "dock"; ajar = move_toward(ajar, 1.0 if stood and _on < 1.25 else 0.0, dt * (1.1 if stood and _on < 1.25 else 4.5)); leaf.rotation.y = 1.95 * smoothstep(0.0, 1.0, ajar); _tongue.rotation.x = -PI / 2 * (1.0 - smoothstep(0.1, 1.0, ajar)); _gap.disabled = ajar > 0.35; _plate.disabled = ajar < 0.9
+		if phase == "hung": var k := open * open * (3.0 - 2.0 * open); y = lerpf(HUNG, RIM, k); turned = lerpf(SHUT_UP, AT_RIM, k)
+		# nobody's key, nobody in it, nobody left down there: up it goes, and it wants asking again
+		if phase == "rim" and not unlocked and _on < 1.25 and aboard.is_empty() and not _anybody(pets): _off = true
+		elif _off and (phase != "rim" or unlocked or not aboard.is_empty()): _off = false
+		if _off and ajar <= 0.0: _off = false; phase = "hung"; LIFE.sfx(self, "bell", -8.0, 0.6)
+		var stood := (phase == "rim" or phase == "dock") and not _off; ajar = move_toward(ajar, 1.0 if stood and _on < 1.25 else 0.0, dt * (1.1 if stood and _on < 1.25 else 4.5)); leaf.rotation.y = 1.95 * smoothstep(0.0, 1.0, ajar); _tongue.rotation.x = -PI / 2 * (1.0 - smoothstep(0.1, 1.0, ajar)); _gap.disabled = ajar > 0.35; _plate.disabled = ajar < 0.9
 		if stood and ajar >= 0.99 or _on >= 1.25: _wait_for(dt, pets, aboard, home)
 		if phase == "down" or phase == "up": _go(dt, pets, home)
 		_catch(pets, home); if absf(y - was) > 0.0: _links.hang(y + 0.1, 25.5); var up := minf(BALL.y + HUNG - y, 24.6); ball.lift(up); _ball_links.hang(up + 0.50, 25.5); _clank -= absf(y - was); if _clank <= 0.0: _clank = 1.1; LIFE.sfx(self, "tap", -9.0, randf_range(0.42, 0.55), -1.0)
 		_shade(); _tidy(dt); _swing_v += (-_swung * 11.0 - _swing_v * 0.9 + Vector2(sin(trips * 2.0 + y * 1.7), cos(y * 1.3)) * absf(y - was) / maxf(dt, 0.001) * 0.35) * dt; if shook > 0.5: _swing_v += Vector2(0.5, 0.3) * dt * 6.0
 		_swung += _swing_v * dt; _lantern.rotation = Vector3(_swung.x, 0, _swung.y)
+	func _anybody(pets: Array) -> bool: return room_ != null and pets.any(func(p): return room_.inside(p.global_position + Vector3.UP * 0.3))
 	func _wait_for(dt: float, pets: Array, aboard: Array, home: Vector3) -> void:
 		if _on >= 1.25:                                                 # (it's shutting)
 			if ajar <= 0.0: _on = 0.0; phase = "down" if phase == "rim" else "up"; _v = 0.0; LIFE.sfx(self, "bell", -4.0, 0.7); LIFE.sfx(self, "thud", 0.0, 1.1)
@@ -394,7 +403,7 @@ class CageDoor extends Door:
 			elif out < 3.0 and Vector3(v.x, 0, v.z).normalized().dot(way) > 0.72: doorway = true
 		if not aboard.is_empty(): _on = _on + dt if middle_ and not doorway and not _just else 0.0
 		else:                                                           # empty: is there anybody at the other end who'd like it?
-			var called := false
+			var called := phase == "dock" and not unlocked and not _anybody(pets)
 			for p in pets:
 				var v: Vector3 = p.global_position - home; if doorway: break
 				if phase == "rim": called = called or room_ != null and v.y < load("res://scripts/world/wonder_court.gd").HIGH and Vector2(v.x - AXIS.x, v.z).length() < 4.6
@@ -424,7 +433,7 @@ class CageDoor extends Door:
 			if (_planks[0][0] as Node3D).position.y < -16.0: lid.visible = false
 	## Whose light it's in: up here, or down there.
 	func _shade() -> void:
-		var now := 1 if at_floor() < 3.4 else 0; if now == _where: return
+		var now := 1 if at_floor() < 4.7 else 0; if now == _where: return
 		_where = now; for v in find_children("*", "VisualInstance3D", true, false): v.layers = 1 << 3 if now else of.place.LAYER; if v is Light3D: v.light_cull_mask = v.layers
 
 
