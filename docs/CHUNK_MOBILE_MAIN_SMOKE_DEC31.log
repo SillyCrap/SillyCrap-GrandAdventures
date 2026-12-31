@@ -1,0 +1,69 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+STARTUP_PROFILE startup 0.005ms
+STARTUP_PROFILE title_shell 6260.513ms
+STARTUP_PROFILE title_visible 6755.410ms
+PASS actual selected title interactive
+PASS actual fresh named adventure picker
+STARTUP_PROFILE build_start 6807.865ms
+ANDROID STARTUP Beginning adventure engine_static_bytes=333526732
+ANDROID STARTUP Preparing terrain streaming engine_static_bytes=333526732
+ANDROID STARTUP Building base paths and town extension engine_static_bytes=333537796
+ANDROID STARTUP Building terrain heightfield and render cells engine_static_bytes=358578814
+ANDROID STARTUP Building Lantern Town engine_static_bytes=451618093
+ANDROID STARTUP Building Ice Canyon and Chasm Settlements engine_static_bytes=554782357
+ANDROID STARTUP Building Two Falls Camp engine_static_bytes=611826947
+ANDROID STARTUP Building river and grove engine_static_bytes=658017728
+ANDROID STARTUP Building farm terraces engine_static_bytes=659264713
+ANDROID STARTUP Building shrine and ridge engine_static_bytes=659890982
+ANDROID STARTUP Building Jade Valley, queen cave and Honey Bog engine_static_bytes=668039824
+ANDROID STARTUP Building hollow and goat shrine engine_static_bytes=1106859752
+ANDROID STARTUP Building high mountain and towns engine_static_bytes=1132274035
+ANDROID STARTUP Building mansion, docks, club and mine engine_static_bytes=1641896642
+ANDROID STARTUP Building gloom and honey route engine_static_bytes=1733652205
+ANDROID STARTUP Building local passenger route shell engine_static_bytes=1775279409
+ANDROID STARTUP Building stump home and boundary engine_static_bytes=1792371434
+ANDROID STARTUP Building plaza details and paths engine_static_bytes=1835996518
+ANDROID STARTUP Building authored honey pots engine_static_bytes=1836137866
+ANDROID STARTUP Building trail markets engine_static_bytes=1836275079
+ANDROID STARTUP Building distant mountain ranges engine_static_bytes=1839561999
+ANDROID STARTUP Building eastern valley scenery engine_static_bytes=1843131489
+ANDROID STARTUP Building eastern outlook cards and range detail engine_static_bytes=1856091133
+ANDROID STARTUP Building distant volcano engine_static_bytes=1856202313
+ANDROID STARTUP Building Bear Peak backdrop engine_static_bytes=1857644829
+ANDROID STARTUP Building valley backdrop floor engine_static_bytes=1859062249
+ANDROID STARTUP Building water contact setup engine_static_bytes=1859067813
+ANDROID STARTUP Building camera collision walls engine_static_bytes=1859217435
+ANDROID STARTUP Optimizing world geometry engine_static_bytes=1866430059
+STARTUP_PROFILE detached_build_done 159355.317ms
+STARTUP_PROFILE registration_start 159355.949ms
+ANDROID STARTUP Registering mountain scene engine_static_bytes=1864358731
+ANDROID STARTUP Creating initial heroes engine_static_bytes=2084694060
+ANDROID STARTUP Creating town residents engine_static_bytes=2091384365
+ANDROID STARTUP Decorating roads and settlements engine_static_bytes=2112496880
+ANDROID STARTUP Setting up cast and quest actors engine_static_bytes=2122619940
+STARTUP_PROFILE world_ready 177331.951ms
+STARTUP_PROFILE build_count=1 phases={ "startup": 0.005, "title_shell": 6260.513, "title_visible": 6755.41, "build_start": 6807.865, "detached_build_done": 159355.317, "registration_start": 159355.949, "world_ready": 177331.951 }
+ANDROID STARTUP First gameplay frames engine_static_bytes=2195335004
+PASS actual cold mobile-budget Main reached gameplay
+PASS ordinary selected fresh-local startup, no unsigned streaming
+PASS exact one world build
+PASS actual Canyon coupled settlement stays cold with authentic vista
+PASS all unrelated passenger regions remain cold
+PASS real mobile-lite/plain profile retained
+PASS real full slope terrain/Things present
+PASS native source launch retains inspection rows as designed
+PASS actual local seat 2 created with view
+PASS actual local seat 3 created with view
+PASS actual local seat 4 created with view
+PASS actual local seat 5 created with view
+PASS five actual home seats leave distant Canyon cold
+ANDROID STARTUP Ready engine_static_bytes=2274770562
+PASS actual fifth seat wakes complete Canyon region
+PASS Canyon bridge and original coupled supports restore
+PASS original saved gameplay objects unchanged after wake
+PASS actual five surveyed restore pads SouthBankSurveyFire
+PASS actual five surveyed restore pads NorthBankSurveyFire
+PASS actual five surveyed restore pads ChasmBellTowerFire
+PASS real startup guard reports Ready after gameplay frames
+WHOLE MAIN MOBILE SMOKE 22/22 elapsed_ms=232849 static=2509599611 peak=2563751870.0 nodes=71773.0
+EXIT 0 PEAK_RSS_KB=2694988
