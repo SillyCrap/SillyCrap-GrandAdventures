@@ -1,0 +1,111 @@
+BASELINE (pre-change):
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SCRIPT ERROR: Invalid call. Nonexistent 'int' constructor.
+          at: restore (res://scripts/quest_compass.gd:143)
+          GDScript backtrace (most recent call first):
+              [0] restore (res://scripts/quest_compass.gd:143)
+              [1] load_into (res://scripts/save_game.gd:282)
+              [2] run (res://tests/save_compass_guard_qa.gd:46)
+COMPASS SAVE FAIL refuse malformed credited {  } before mutation
+SCRIPT ERROR: Invalid call. Nonexistent 'int' constructor.
+          at: restore (res://scripts/quest_compass.gd:143)
+          GDScript backtrace (most recent call first):
+              [0] restore (res://scripts/quest_compass.gd:143)
+              [1] load_into (res://scripts/save_game.gd:282)
+              [2] run (res://tests/save_compass_guard_qa.gd:46)
+COMPASS SAVE FAIL refuse malformed credited [] before mutation
+COMPASS SAVE FAIL refuse malformed credited 3 before mutation
+COMPASS SAVE FAIL refuse malformed credited true before mutation
+COMPASS SAVE FAIL refuse malformed credited 0.5 before mutation
+COMPASS SAVE FAIL refuse malformed credited 100000000000000000000.0 before mutation
+SCRIPT ERROR: Invalid call. Nonexistent 'int' constructor.
+          at: restore (res://scripts/quest_compass.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] restore (res://scripts/quest_compass.gd:168)
+              [1] load_into (res://scripts/save_game.gd:282)
+              [2] run (res://tests/save_compass_guard_qa.gd:46)
+COMPASS SAVE FAIL refuse malformed stock {  } before mutation
+SCRIPT ERROR: Invalid call. Nonexistent 'int' constructor.
+          at: restore (res://scripts/quest_compass.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] restore (res://scripts/quest_compass.gd:168)
+              [1] load_into (res://scripts/save_game.gd:282)
+              [2] run (res://tests/save_compass_guard_qa.gd:46)
+COMPASS SAVE FAIL refuse malformed stock [] before mutation
+COMPASS SAVE FAIL refuse malformed stock 3 before mutation
+COMPASS SAVE FAIL refuse malformed stock true before mutation
+COMPASS SAVE FAIL refuse malformed stock 0.5 before mutation
+COMPASS SAVE FAIL refuse malformed stock 100000000000000000000.0 before mutation
+COMPASS SAVE PASS legacy paid inventory remains primary-seat only
+COMPASS SAVE PASS valid independent paid stock restores
+COMPASS SAVE PASS missing compass inventory backward compatible
+COMPASS SAVE QA 3/15
+
+FIXED:
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+COMPASS SAVE PASS refuse malformed credited {  } before mutation
+COMPASS SAVE PASS refuse malformed credited [] before mutation
+COMPASS SAVE PASS refuse malformed credited 3 before mutation
+COMPASS SAVE PASS refuse malformed credited true before mutation
+COMPASS SAVE PASS refuse malformed credited 0.5 before mutation
+COMPASS SAVE PASS refuse malformed credited 100000000000000000000.0 before mutation
+COMPASS SAVE PASS refuse malformed stock {  } before mutation
+COMPASS SAVE PASS refuse malformed stock [] before mutation
+COMPASS SAVE PASS refuse malformed stock 3 before mutation
+COMPASS SAVE PASS refuse malformed stock true before mutation
+COMPASS SAVE PASS refuse malformed stock 0.5 before mutation
+COMPASS SAVE PASS refuse malformed stock 100000000000000000000.0 before mutation
+COMPASS SAVE PASS legacy paid inventory remains primary-seat only
+COMPASS SAVE PASS valid independent paid stock restores
+COMPASS SAVE PASS missing compass inventory backward compatible
+COMPASS SAVE QA 15/15
+
+ROOT REGRESSION:
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SAVE PAYLOAD PASS malformed currency rejects load
+SAVE PAYLOAD PASS failed load does not mutate discovered map
+SAVE PAYLOAD PASS failed load preserves both seat wallets
+SAVE PAYLOAD PASS failed load leaves original disk bytes untouched
+SAVE PAYLOAD PASS actual named slot selected
+SAVE PAYLOAD PASS malformed named progress rejected
+SAVE PAYLOAD PASS named refusal preserves in-memory progress
+SAVE PAYLOAD PASS named refusal preserves original disk bytes
+SAVE PAYLOAD PASS reject invalid gold type/value []
+SAVE PAYLOAD PASS reject invalid gold type/value {  }
+SAVE PAYLOAD PASS reject invalid gold type/value 5
+SAVE PAYLOAD PASS reject invalid gold type/value true
+SAVE PAYLOAD PASS reject invalid gold type/value 0.5
+SAVE PAYLOAD PASS reject invalid gold type/value 100000000000000000000.0
+SAVE PAYLOAD PASS reject invalid honey type/value []
+SAVE PAYLOAD PASS reject invalid honey type/value {  }
+SAVE PAYLOAD PASS reject invalid honey type/value 5
+SAVE PAYLOAD PASS reject invalid honey type/value true
+SAVE PAYLOAD PASS reject invalid honey type/value 0.5
+SAVE PAYLOAD PASS reject invalid honey type/value 100000000000000000000.0
+SAVE PAYLOAD PASS reject invalid story_map_scraps type/value []
+SAVE PAYLOAD PASS reject invalid story_map_scraps type/value {  }
+SAVE PAYLOAD PASS reject invalid story_map_scraps type/value 5
+SAVE PAYLOAD PASS reject invalid story_map_scraps type/value true
+SAVE PAYLOAD PASS reject invalid story_map_scraps type/value 0.5
+SAVE PAYLOAD PASS reject invalid story_map_scraps type/value 100000000000000000000.0
+SAVE PAYLOAD PASS reject invalid rocco_bell_quest type/value []
+SAVE PAYLOAD PASS reject invalid rocco_bell_quest type/value {  }
+SAVE PAYLOAD PASS reject invalid rocco_bell_quest type/value 5
+SAVE PAYLOAD PASS reject invalid rocco_bell_quest type/value true
+SAVE PAYLOAD PASS reject invalid rocco_bell_quest type/value 0.5
+SAVE PAYLOAD PASS reject invalid rocco_bell_quest type/value 100000000000000000000.0
+SAVE PAYLOAD PASS legacy selected independently
+SAVE PAYLOAD PASS malformed legacy save refuses before map mutation
+SAVE PAYLOAD PASS legacy refusal preserves disk bytes
+SAVE PAYLOAD PASS valid minimal legacy payload restores via actual loader
+SAVE PAYLOAD PASS legacy wallet migrates to primary seat
+SAVE PAYLOAD PASS valid payload restores map
+SAVE PAYLOAD PASS separate fresh named slot selected
+SAVE PAYLOAD PASS actual named-slot writer accepts valid current state
+SAVE PAYLOAD PASS named slot current writer roundtrip retains separate wallets
+SAVE PAYLOAD PASS named roundtrip retains discovered map
+SAVE PAYLOAD PASS saving another adventure never rewrites unreadable named save
+SAVE PAYLOAD QA 43/43

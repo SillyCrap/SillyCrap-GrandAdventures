@@ -240,8 +240,8 @@ static func save(main, path := "") -> bool:
 ## JSON syntax alone does not establish valid progress: reject a malformed
 ## counter before changing map, quest, collectible or wallet state.
 ## Absent fields remain compatible with older saves.
-static func _valid_root_counters(data: Dictionary) -> bool:
-	for key in ["gold", "honey", "story_map_scraps", "rocco_bell_quest"]:
+static func _valid_integer_fields(data: Dictionary, keys: Array) -> bool:
+	for key in keys:
 		if not data.has(key):
 			continue
 		var value: Variant = data[key]
@@ -253,6 +253,23 @@ static func _valid_root_counters(data: Dictionary) -> bool:
 	return true
 
 
+static func _valid_root_counters(data: Dictionary) -> bool:
+	return _valid_integer_fields(data, ["gold", "honey", "story_map_scraps", "rocco_bell_quest"])
+
+
+## QuestCompass restores its legacy credit mask and shared stock using direct
+## integer conversions. A bad nested value otherwise interrupts its restore
+## after clearing paid inventory while the outer load reports success.
+static func _valid_compass_counters(data: Dictionary) -> bool:
+	var inventory = data.get("quest_compass_inventory")
+	if not inventory is Dictionary or not (inventory.has("stock") or inventory.has("stocks")):
+		return true
+	var fields := ["credited"]
+	if not (inventory.has("stocks") and inventory.get("stocks") is Dictionary):
+		fields.append("stock")
+	return _valid_integer_fields(inventory, fields)
+
+
 ## Put a saved adventure back into a freshly built level. Returns true if there was one.
 static func load_into(main, path := "") -> bool:
 	var data: Variant
@@ -262,7 +279,7 @@ static func load_into(main, path := "") -> bool:
 		data = _read_json(SAVE)
 	else:
 		data = _slot_record(_active_slot).get("progress")
-	if not data is Dictionary or not _valid_root_counters(data):
+	if not data is Dictionary or not _valid_root_counters(data) or not _valid_compass_counters(data):
 		return false
 	var g = main.get_node("/root/Game")
 	var golden = main.level.get_node_or_null("GoldenHoneyRoute")
