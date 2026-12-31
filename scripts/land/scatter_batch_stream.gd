@@ -89,6 +89,9 @@ func configure(land, sown: Dictionary, terrain: Node3D, all: Array) -> bool:
 			var key:=String(k.name)+":"+str(i)
 			staged[key]={"kind":k,"source":q,"bounds":bounds,"physical_bounds":physical_bounds,"deps":deps,"state":BatchState.MISSING,
 				"proxy":null,"frame":-1,"shape_count":0,"retries":0,"retry_at":0.}
+	return _index_rows(staged)
+
+func _index_rows(staged:Dictionary)->bool:
 	_rows=staged
 	for key in _rows:
 		var box:AABB=_rows[key].bounds
@@ -252,12 +255,17 @@ func _paint(k:Dictionary)->Material:
 	return _paints[k.name]
 
 
+func _source_row(key:String)->Array:
+	return _rows[key].source
+
 func _make_proxy(key:String)->void:
 	var row:Dictionary=_rows[key]
 	if row.state!=BatchState.MISSING or is_instance_valid(row.proxy):return
+	var source:=_source_row(key)
+	if source.is_empty():row.state=BatchState.FAILED;return
 	var holder:=Node3D.new();holder.name="ScatterFar"
 	add_child(holder,true)
-	DRESS.put_far_proxy(_land,holder,row.kind,row.source,_paint(row.kind),row.bounds)
+	DRESS.put_far_proxy(_land,holder,row.kind,source,_paint(row.kind),row.bounds)
 	row.proxy=holder
 	_retire_visual_index(key)
 
@@ -265,9 +273,11 @@ func _make_proxy(key:String)->void:
 func _publish(key:String, detached:=false)->void:
 	var row:Dictionary=_rows[key]
 	if row.state!=BatchState.MISSING:return
+	var source:=_source_row(key)
+	if source.is_empty():row.state=BatchState.FAILED;return
 	var holder:=Node3D.new();holder.name="ScatterBatch";holder.set_meta("scatter_batch_id",key)
 	add_child(holder,true)
-	DRESS.put_batch(_land,holder,_things,row.kind,row.source,_paint(row.kind),row.bounds)
+	DRESS.put_batch(_land,holder,_things,row.kind,source,_paint(row.kind),row.bounds)
 	if is_instance_valid(row.proxy):row.proxy.hide();row.proxy.queue_free();row.proxy=null
 	row.shape_count=_things._next_shape_index
 	row.state=BatchState.PREPARED if detached else BatchState.ATTACHED
