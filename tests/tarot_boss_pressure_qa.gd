@@ -199,14 +199,23 @@ func rig(card:int) -> void:
 			check(actor.visible and effect.visible,"boss remains present in shaft")
 			check(effect.petals.instance_count==24 and effect.petals.mesh.get_surface_count()==1,"single shared lotus mesh")
 			check(effect.crest.position.y>2.8 and effect.crest.position.y<3.6,"card starts at the halo")
+		if frame==86:
+			check(effect.air.visible and effect.refraction.get_shader_parameter("pressure")<-.30,"inward suction")
+			check(effect.robes[0].emission.g>effect.robes[0].emission.r*3.,"jade silhouette")
 		if frame==94:
 			height=sk.get_bone_global_pose(head).origin.y
 			check(not effect.robes.is_empty() and effect.robes[0].albedo_color.a<.4,"local material dissolve")
-		if frame==103:check(not actor.visible and effect.visible and t>=Reward.DROP,"cloud hands off to the card")
+		if frame==103:
+			check(not actor.visible and effect.visible and t<Reward.DROP,"departure gets its own beat")
+			check(effect.air.visible and effect.refraction.get_shader_parameter("pressure")>.85,"outward air pulse")
+		if frame==115:
+			check(t>=Reward.DROP and effect.refraction.get_shader_parameter("front")>.65,"card follows the wave")
+		if frame==124:
+			check(effect.refraction.get_shader_parameter("pressure")<.1,"refraction has settled")
 	check(slump<base-.30 and height>base+2.65,"head buckles then rises")
 	check(lowest>=-.005 and fastest<deg_to_rad(29.),"floor and joint velocity")
 	check(swing>.09,"rig-specific secondary motion")
-	check(not actor.visible and not effect.visible and not effect.is_processing(),"effect cleanly rests")
+	check(not actor.visible and not effect.visible and not effect.is_processing() and not effect.air.visible,"effect cleanly rests")
 	print("Card ",card," head Y ",base," -> ",slump," -> ",height,", min Y ",lowest,", max step degrees ",rad_to_deg(fastest),", ankle error ",feet)
 	effect.free()
 	actor.free()

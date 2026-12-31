@@ -86,7 +86,7 @@ func _halo(center: Vector2, r: float, strength: float) -> void:
 			Color(1.0,.73,.30,.21*strength*flicker))
 		_gradient_wedge(center,a,.018,r*.21,r*.92,Color(1.0,.92,.61,.32*strength*flicker))
 	draw_arc(center,r*.68,0.0,TAU,80,Color(.99,.74,.38,.42*strength),1.2,true)
-	draw_arc(center,r*.63,0.0,TAU,80,Color(.99,.80,.48,.19*strength),1.0,true)
+	draw_arc(center,r*.63,0.0,TAU,80,Color(.27,1.,.64,.45*strength),1.0,true)
 	for i in range(12):
 		var a := TAU*float(i)/12.0-elapsed*.135
 		var p := center + Vector2.from_angle(a)*r*(.77+.07*sin(i*5.3))
@@ -197,7 +197,7 @@ func _opening(t:float, span:float, alpha:float) -> void:
 	# Narrow shafts stretch downward from the opening, in seat coordinates.
 	for i in range(-5,6):
 		var a:=top.angle_to_point(size*.5)+i*.12+.023*sin(1.9*t+.71*i)
-		_gradient_wedge(top,a,.055,.028*span,size.y*.92,Color(1.,.81,.45,.13*alpha))
+		_gradient_wedge(top,a,.055,.028*span,size.y*.92,Color(.12,1.,.58,.17*alpha))
 		_gradient_wedge(top,a+.009,.017,.028*span,size.y*.79,Color(1.,.95,.78,.23*alpha))
 	_halo(top,.49*span,alpha)
 	for side:float in [-1.,1.]:
@@ -206,9 +206,9 @@ func _opening(t:float, span:float, alpha:float) -> void:
 			var center:=top+Vector2(side*x,.044+.028*sin(i*1.7+t*.85+side))*span
 			var radius:=span*(.10+.041*sin(i*2.3+side))
 			var r:=Vector2(radius*1.61,radius*1.08)
-			draw_texture_rect(mist,Rect2(center-r,r*2.),false,Color(.64,.53,.81,.78*alpha))
+			draw_texture_rect(mist,Rect2(center-r,r*2.),false,Color(.08,.72,.44,.80*alpha))
 			center.y-=radius*.36
-			draw_texture_rect(mist,Rect2(center-r,r*2.),false,Color(1.,.94,.81,alpha))
+			draw_texture_rect(mist,Rect2(center-r,r*2.),false,Color(.89,1.,.89,alpha))
 	for i in 18:
 		var u:=fposmod(t*.4+.618*i,1.)
 		var x:=sin(i*13.8+u*1.7)*span*(.18+.24*u)
@@ -246,7 +246,7 @@ func _draw() -> void:
 				if j==0:
 					draw_circle(tip,min_dim*.007,Color(1.,.98,.81,shine),true,-1.,true)
 				else:
-					draw_line(prev,tip,Color(1.,.82,.47,.82*shine),maxf(1.,min_dim*.004),true)
+					draw_line(prev,tip,Color(.24,1.,.63,.94*shine),maxf(1.,min_dim*.004),true)
 				prev=tip
 	var r:=min_dim*.425
 	_halo(mid,r,opacity)
