@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cenr0e3plq78k"
-path="res://.godot/imported/g3d_crab_trap_crab-trap_body_basecolor.jpg-030d5d16cc8ce26572b7064bdb548417.ctex"
+path.bptc="res://.godot/imported/g3d_crab_trap_crab-trap_body_basecolor.jpg-030d5d16cc8ce26572b7064bdb548417.bptc.ctex"
+path.astc="res://.godot/imported/g3d_crab_trap_crab-trap_body_basecolor.jpg-030d5d16cc8ce26572b7064bdb548417.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d9a98249cec81ba76d74e1f4ee605e37"
@@ -14,13 +16,13 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/building_parts/yard/g3d_crab_trap_crab-trap_body_basecolor.jpg"
-dest_files=["res://.godot/imported/g3d_crab_trap_crab-trap_body_basecolor.jpg-030d5d16cc8ce26572b7064bdb548417.ctex"]
+dest_files=["res://.godot/imported/g3d_crab_trap_crab-trap_body_basecolor.jpg-030d5d16cc8ce26572b7064bdb548417.bptc.ctex", "res://.godot/imported/g3d_crab_trap_crab-trap_body_basecolor.jpg-030d5d16cc8ce26572b7064bdb548417.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
-compress/high_quality_mode=0
+compress/mode=2
+compress/high_quality=true
+compress/high_quality_mode=1
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

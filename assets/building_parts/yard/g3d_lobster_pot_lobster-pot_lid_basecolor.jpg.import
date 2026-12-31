@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dpvh58145s5xr"
-path="res://.godot/imported/g3d_lobster_pot_lobster-pot_lid_basecolor.jpg-0808b0aebad13292ecfebce6d244d5d6.ctex"
+path.bptc="res://.godot/imported/g3d_lobster_pot_lobster-pot_lid_basecolor.jpg-0808b0aebad13292ecfebce6d244d5d6.bptc.ctex"
+path.astc="res://.godot/imported/g3d_lobster_pot_lobster-pot_lid_basecolor.jpg-0808b0aebad13292ecfebce6d244d5d6.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3030606cfdca8d5b60b7ca9650681f4f"
@@ -14,13 +16,13 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/building_parts/yard/g3d_lobster_pot_lobster-pot_lid_basecolor.jpg"
-dest_files=["res://.godot/imported/g3d_lobster_pot_lobster-pot_lid_basecolor.jpg-0808b0aebad13292ecfebce6d244d5d6.ctex"]
+dest_files=["res://.godot/imported/g3d_lobster_pot_lobster-pot_lid_basecolor.jpg-0808b0aebad13292ecfebce6d244d5d6.bptc.ctex", "res://.godot/imported/g3d_lobster_pot_lobster-pot_lid_basecolor.jpg-0808b0aebad13292ecfebce6d244d5d6.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
-compress/high_quality_mode=0
+compress/mode=2
+compress/high_quality=true
+compress/high_quality_mode=1
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
