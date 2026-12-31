@@ -116,6 +116,7 @@ func _setup_native(main_:Node,p:Pet,slot:int,lease_:RefCounted,authority:Callabl
 	_ring_material=StandardMaterial3D.new();_ring_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;_ring_material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	_ring_material.albedo_color=Color(.27,.95,.58,.45);_ring_material.emission_enabled=true;_ring_material.emission=Color(.25,.9,.58);_ring.material_override=_ring_material
 	add_child(_ring);_ring.visible=false
+	preload("res://scripts/visual/beast_follow_through.gd").attach(skeleton,anim,"niu_hu_crushing_chasm",roles)
 	active=true;add_to_group("niu_native_battle_body_check");return true
 
 func _authority(p:Node,token:RefCounted)->bool:

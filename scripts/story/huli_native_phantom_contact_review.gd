@@ -121,6 +121,7 @@ func setup_review(owner_scope:Node,ground:StaticBody3D,p:Pet,slot:int,token:RefC
   var cue=MeshInstance3D.new();cue.name="OriginalWeightedFoxCue%d"%i;cue.mesh=sphere
   var mat=StandardMaterial3D.new();mat.albedo_color=Color("#80f6b9") if i==0 else Color("#bd65f2");mat.emission_enabled=true;mat.emission=mat.albedo_color;mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
   cue.material_override=mat;cue.visible=false;add_child(cue);_cues.append(cue)
+ preload("res://scripts/visual/beast_follow_through.gd").attach(sk,anim,"phantom_blizzard_fox",roles)
  active=true;return true
 func _valid_roles(rows:Variant)->bool:
  if not rows is Dictionary or rows.size()!=5:return false

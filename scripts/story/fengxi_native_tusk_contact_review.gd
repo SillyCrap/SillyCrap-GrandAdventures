@@ -127,6 +127,7 @@ func _setup_body(owner_scope:Node,site:Node3D,p:Pet,slot:int,token:RefCounted,ve
 		var n=MeshInstance3D.new();n.name="ActualNativeTuskTelegraph%d"%i;n.mesh=sphere
 		var mat=StandardMaterial3D.new();mat.albedo_color=Color("#aa58e6") if i==0 else Color("#77edb3");mat.emission_enabled=true;mat.emission=mat.albedo_color;mat.emission_energy_multiplier=1.2;mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 		n.material_override=mat;n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;n.visible=false;add_child(n);_cue.append(n)
+	preload("res://scripts/visual/beast_follow_through.gd").attach(sk,anim,"tusker_boar_demon_fengxi",roles)
 	active=true;add_to_group("fengxi_native_battle_body_check");return true
 
 func _valid_roles(rows:Variant)->bool:

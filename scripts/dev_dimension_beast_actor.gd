@@ -126,6 +126,7 @@ func setup(main_: Node, pet: Pet, beast_id: String, health: int = 3) -> bool:
 		library.remove_animation(local_key); library.add_animation(local_key,clip_copy)
 	for library_key: StringName in private_libraries:
 		anim.remove_animation_library(library_key); anim.add_animation_library(library_key,private_libraries[library_key])
+	preload("res://scripts/visual/beast_follow_through.gd").preview(skeleton,anim,row,THUNDERHORN_EVENTS)
 	anim.animation_finished.connect(_finished)
 	_refresh_label()
 	return true

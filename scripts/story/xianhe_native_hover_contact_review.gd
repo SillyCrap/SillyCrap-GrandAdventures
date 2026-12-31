@@ -100,6 +100,7 @@ func setup_review(owner_scope:Node,ground:StaticBody3D,p:Pet,slot:int,token:RefC
   var cue=MeshInstance3D.new();cue.name="OriginalWeightedAnatomicalCue%d"%i;cue.mesh=sphere
   var mat=StandardMaterial3D.new();mat.albedo_color=Color("#80f6b9") if i==0 else Color("#bd65f2");mat.emission_enabled=true;mat.emission=mat.albedo_color;mat.emission_energy_multiplier=1.1;mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
   cue.material_override=mat;cue.visible=false;cue.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(cue);_cues.append(cue)
+ preload("res://scripts/visual/beast_follow_through.gd").attach(sk,anim,"shadow_wing_crane_xianhe",roles)
  active=true;return true
 ## Default remains the exact isolated native laboratory floor. A separate
 ## subclass may authenticate its exact copied review-only source deck;
