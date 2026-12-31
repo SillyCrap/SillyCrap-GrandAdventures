@@ -16,6 +16,7 @@ class Level:
 	var high:Node3D
 	var campfires:Array=[]
 	var mine
+	func get_node_or_null(_path):return null # scoped fixture has no mansion
 class Seat:
 	var slot:int
 	var pet:Node3D
@@ -168,14 +169,14 @@ func run():
 		# narrow boundary in normal metre-sized backsteps.
 		var saved_at:Vector3=p.global_position
 		var p1=board.player(1).pet
-		p1.global_position=Vector3(140.,.025,-260.)
+		p1.global_position=Vector3(300.,.025,-260.)
 		var edge:float=director.zones[EAST].stretch.bounds.end.x
 		var ids:Array=pack.map(func(a):return a.get_instance_id())
-		for x in range(int(saved_at.x),int(edge)+5):
+		for x in range(int(saved_at.x),int(edge)+20):
 			p.global_position=Vector3(float(x),.025,saved_at.z)
 			await physics_frame
 			director._physics_process(1./60.)
-		check(p.global_position.x>edge+1. and director.zones[EAST].active and director.zones[EAST].occupants.has(2),"actual guest backs outside old spawn rectangle while same pack stays active")
+		check(p.global_position.x>edge+14. and director.zones[EAST].active and director.zones[EAST].occupants.has(2),"actual guest backs >14m beyond old rectangle while same pack stays active")
 		check(director.pack_for(EAST).map(func(a):return a.get_instance_id())==ids and eye.life==old-1 and director.remaining_hits(EAST,2)==2,"same pack, enemy damage and per-seat injuries persist through backing")
 		check(director.closest_target(EAST,eye.global_position)==p,"enemy can acquire retreating guest beyond old rectangle")
 		# Native physical chase across the former edge remains admitted

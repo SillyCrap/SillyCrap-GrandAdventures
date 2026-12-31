@@ -85,7 +85,9 @@ func enter(d,p: Node3D) -> void:
 	await physics_frame
 
 func outside(d,p: Node3D) -> void:
-	await step(d,p,Vector3(74.,.025,-247.))
+	await step(d,p,Vector3(1000.,.025,1000.))
+	if d.zones.values().any(func(g):return g.active):
+		for i in 14:d._physics_process(.1)
 
 func staging(d)->Vector3:
 	var data:Dictionary=d.selected_stretch(EAST)
@@ -420,7 +422,7 @@ func run() -> void:
 	check(return2 and p2.global_position.is_equal_approx(game.checkpoint_spawn_for(2)) and spawns==[1,1] and p2.controlled and p.global_position.is_equal_approx(game.checkpoint_spawn_for(1)),"P2 actual independent checkpoint respawn")
 	d._physics_process(.016)
 	await outside(d,p2)
-	check(not d.zones[EAST].active and d.pack_for(EAST).is_empty() and game.snow_zone_ready(EAST),"last incomplete exit immediately resets whole pack")
+	check(not d.zones[EAST].active and d.pack_for(EAST).is_empty() and game.snow_zone_ready(EAST),"last genuine far departure resets whole pack after grace")
 	# Leave mid attempt never lowers scaling; next attempt uses new roster count.
 	main.players.pop_back();p2.queue_free()
 	await enter(d,p)

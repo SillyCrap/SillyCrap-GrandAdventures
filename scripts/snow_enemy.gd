@@ -1392,7 +1392,9 @@ func _physics_process(dt: float) -> void:
     if clock<ready_at and d.length()<4.2:
      aim=_pressure_move(d,dt)
     else:
-     aim=d.normalized()*pace*(1.32 if buff_kind=="honey" else 1.)
+     var heading:Vector3=controller.pursuit_direction(self,target,d) if controller.has_method("pursuit_direction") else d
+     aim=heading.normalized()*pace*(1.32 if buff_kind=="honey" else 1.)
+     if heading.length_squared()>.01:mesh_root.rotation.y=lerp_angle(mesh_root.rotation.y,atan2(heading.x,heading.z),minf(1.,dt*9.))
      if not controller.safe_movement(self,aim):aim=_pressure_move(d,dt)
      else:_play("run" if aim.length()>2.5 else "walk")
    elif clock>=ready_at:

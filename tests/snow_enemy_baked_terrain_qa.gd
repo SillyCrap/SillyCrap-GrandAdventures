@@ -111,7 +111,9 @@ func checkpoints(main)->void:
 		var n:=Node3D.new();main.add_child(n);n.position=at;main.level.campfires.append(n)
 
 func outside_all(d,p)->void:
-	await frame(d,p,Vector3(-60.,50.,-300.))
+	await frame(d,p,Vector3(1000.,50.,1000.))
+	if d.zones.values().any(func(g):return g.active):
+		for i in 14:d._physics_process(.1)
 
 func enter_stretch(d,p,id:String,data:Dictionary,direction:int)->bool:
 	var axis:Vector2=data.axis.normalized()*float(direction)

@@ -77,9 +77,10 @@ func run()->void:
  if old.size()!=3:quit(1);return
  await create_timer(2.).timeout
  check(old.all(func(a):return is_instance_valid(a) and a.emerge_left==0.),"authentic rigs completed real emergence")
- p.global_position=Vector3(0.,50.,-220.)
+ p.global_position=Vector3(1000.,50.,1000.)
  await physics_frame;d._physics_process(1./60.)
- check(d.pack_for(id).is_empty() and not d.zones[id].active and game.snow_zone_ready(id),"incomplete attempt resets immediately without awarding clear")
+ for i in 14:d._physics_process(.1)
+ check(d.pack_for(id).is_empty() and not d.zones[id].active and game.snow_zone_ready(id),"genuine far departure plus grace resets incomplete attempt without awarding clear")
  check(old.all(func(a):return is_instance_valid(a) and a.burrow_left>0. and not a.is_in_group("snow_ambush_enemy")),"all three old actors start harmless retreat")
  check(not d.accept_enemy_strike(old[0],p,Vector3.RIGHT,1.),"retreat cannot strike a player")
  await physics_frame;await physics_frame

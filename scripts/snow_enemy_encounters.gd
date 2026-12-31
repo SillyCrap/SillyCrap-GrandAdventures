@@ -72,8 +72,15 @@ const LAKE_PUBLIC_KEYS:=["ridge_south_east","ridge_south_turn","ridge_manor_publ
 const EXIT_MARGIN := 1.0
 # Spawn/roll boundaries stay narrow. An already active pack gets a bounded
 # fighting shoulder so a normal backstep, roll or knockback cannot erase it.
-const COMBAT_MARGIN := 10.0
-const COMBAT_TARGET_RADIUS := 28.0
+const COMBAT_MARGIN := 34.0
+const COMBAT_TARGET_RADIUS := 60.0
+# Physical combat eligibility is deliberately different from attempt lifetime.
+# Keep live pack identity and injuries through safe detours, brief unavailable
+# support, jumps, menus, and long backsteps. Never use the camera distance.
+const RESIDENCY_RELEASE_RADIUS := 96.0
+const RESIDENCY_GRACE := 1.25
+const RESIDENCY_HEIGHT := 44.0
+const LOCAL_PACK_BUDGET_RADIUS := 24.0
 const CHECKPOINT_BUFFER := 15.0
 const HIT_INTERVAL := 1.0
 const MAX_PACK_SIZE := 5
@@ -134,7 +141,7 @@ func setup(main_: Node3D, qa_seed: int = -1, qa_force_chance := false) -> Node3D
 	var camper:=LOWLAND.actual_camper_windows(main)
 	if not camper.is_empty():available_stretches[LOWLAND.CAMP_KEY]=camper
 	for id in available_stretches:
-		zones[id] = {"occupants": {}, "pack": [], "retreating": [], "health": {}, "hit_after": {}, "attack_after": {}, "active": false, "max_players": 0,
+		zones[id] = {"occupants": {}, "residents": {}, "pack": [], "retreating": [], "health": {}, "hit_after": {}, "attack_after": {}, "active": false, "max_players": 0,
 			"stretch": {}, "last_stretch": "", "selection_started": false, "selection_order": [], "pending_rearm": false,
 			"selection_tries":0,"retry_at":0.0,"interest_at":0.0,"selection_rolls":0,"entry_rolls":0,"last_chance":0.0,"last_roll":-1.0,"diagnostic":"awaiting_first_play"}
 	return self
@@ -236,6 +243,17 @@ func _combat_bounds(id:String) -> Rect2:
 	var box:Rect2=group.stretch.bounds
 	return box.grow(COMBAT_MARGIN if group.active else -.35)
 
+func _tactical_bounds(id:String)->Rect2:
+	return zones[id].stretch.bounds
+
+func _target_radius(_id:String)->float:
+	return COMBAT_TARGET_RADIUS
+
+# Ordinary mountain terrain uses short native local steering. Opening
+# chapter overrides the heading using its already authored street network.
+func pursuit_direction(_actor:Node3D,_target:Node3D,direct:Vector3)->Vector3:
+	return direct
+
 func _combat_point_safe(id:String,at:Vector3) -> bool:
 	var data:Dictionary=zones[id].stretch
 	var uv:=Vector2(at.x,at.z)
@@ -292,6 +310,81 @@ func _physically_present(p: Node3D, id: String, was_inside: bool) -> bool:
 	var hit := _ground(at,4.0,false)
 	return not hit.is_empty() and absf(at.y-hit.position.y)<=3.5
 
+## No camera, input-readiness, raycast or safe-zone requirement in residency.
+## They are all still mandatory at the actual damage/attack entry points.
+func _lifetime_actor(p:Node3D)->bool:
+	if not is_instance_valid(p) or p.roster_dormant or p.puppet or not p.global_position.is_finite():return false
+	if ("death_active" in p and p.death_active) or ("fainted" in p and p.fainted) or ("bubble_visit" in p and p.bubble_visit):return false
+	for key in ["dungeon_visual_lease","niu_mirror_review","fengxi_mirror_review","xianhe_mirror_review","dev_encounter_practice","dolphin_ride","jade_cart_ride","jade_incline_ride"]:
+		if p.has_meta(key):return false
+	if p.has_method("_wonderland_test_visit") and is_instance_valid(p._wonderland_test_visit()):return false
+	return true
+
+func _residency_radius(_id:String)->float:
+	return RESIDENCY_RELEASE_RADIUS
+
+func _lifetime_near(id:String,at:Vector3)->bool:
+	var group:Dictionary=zones[id]
+	var radius:=_residency_radius(id)
+	# Anchor to actual living enemies and the original encounter, not to
+	# an animated camera, stream chunk, last attack or newly chosen route.
+	for a in group.pack:
+		if not is_instance_valid(a) or a.life<=0:continue
+		var delta:Vector3=at-a.global_position
+		if absf(delta.y)<=RESIDENCY_HEIGHT and Vector2(delta.x,delta.z).length_squared()<=radius*radius:return true
+	return false
+
+func _watch_checkpoint(p:Node3D)->void:
+	if p.has_signal("respawned"):
+		var cb:=_checkpoint_returned.bind(p)
+		if not p.is_connected("respawned",cb):p.connect("respawned",cb)
+
+func _checkpoint_returned(p:Node3D)->void:
+	var slot:=_seat(p)
+	if slot<=0:return
+	for id in zones:
+		var group:Dictionary=zones[id]
+		if not group.active:continue
+		var residents:Dictionary=group.get("residents",{})
+		if not residents.has(slot) and not group.health.has(slot):continue
+		_clear_slot_injury_feedback(id,slot,p)
+		group.health.erase(slot);group.hit_after.erase(slot)
+		if group.has("attack_after"):group.attack_after.erase(slot)
+		residents.erase(slot);group.residents=residents
+		group.occupants.erase(slot)
+
+## Maintain attempt lifetime per authoritative seat. Only actual encounter
+## occupants enroll; a distant spectator/remote puppet cannot pin a pack.
+## Menu/frozen/unready inputs do not heal. Death/checkpoint or a departing
+## seat does clear that seat; the remaining party retains the pack.
+func _update_residents(id:String,current:Dictionary,before:Dictionary)->bool:
+	var group:Dictionary=zones[id]
+	var old:Dictionary=group.get("residents",{})
+	var live:Dictionary={}
+	for slot in current:
+		var row:Dictionary=current[slot]
+		var p:Node3D=row.pet
+		if not row.get("lifetime",false):continue
+		var entry:Dictionary=old.get(slot,{})
+		var same:bool=not entry.is_empty() and entry.get("seat")==row.get("seat")
+		var enrolled:bool=group.occupants.has(slot) or same or (before.get(slot)==p and group.health.has(slot))
+		if not enrolled:continue
+		if not same and not entry.is_empty(): # seat reused after departure
+			_clear_slot_injury_feedback(id,slot,entry.get("pet"))
+			group.health.erase(slot);group.hit_after.erase(slot)
+			if group.has("attack_after"):group.attack_after.erase(slot)
+		var near:=_lifetime_near(id,row.at)
+		var seen:=clock if near or group.occupants.has(slot) else float(entry.get("seen",-INF))
+		if seen<clock-RESIDENCY_GRACE:continue
+		live[slot]={"pet":p,"seat":row.get("seat"),"seen":seen}
+	for slot in group.health.keys():
+		if live.has(slot):continue
+		_clear_slot_injury_feedback(id,slot,old.get(slot,{}).get("pet",before.get(slot)))
+		group.health.erase(slot);group.hit_after.erase(slot)
+		if group.has("attack_after"):group.attack_after.erase(slot)
+	group.residents=live
+	return not live.is_empty()
+
 func _physics_process(dt: float) -> void:
 	if not is_instance_valid(main) or not is_instance_valid(high): return
 	if not _playing():
@@ -310,9 +403,11 @@ func _physics_process(dt: float) -> void:
 	for seat in main.players:
 		if seat.leaving or (seat.remote and (main.net == null or main.net.mode != 1)) or not is_instance_valid(seat.pet): continue
 		if lazy_host!=null and STREAM_SEATS.actor(main,seat)==null:continue
+		if seat.remote and main.net.has_method("quest_remote_owner") and not main.net.quest_remote_owner(seat.slot,seat.pet):continue
 		var p: Node3D = seat.pet
-		current[seat.slot] = {"pet": p, "at": p.global_position,
-			"eligible": is_local_player(p)}
+		_watch_checkpoint(p)
+		current[seat.slot] = {"pet": p, "seat":seat, "at": p.global_position,
+			"eligible": is_local_player(p), "lifetime":_lifetime_actor(p)}
 	var warm_near := false
 	for id in zones:
 		var group: Dictionary = zones[id]
@@ -385,7 +480,7 @@ func _physics_process(dt: float) -> void:
 		var entry: Node3D = null
 		for slot in current:
 			var p: Node3D = current[slot].pet
-			if not _physically_present(p, id, before.has(slot)): continue
+			if not current[slot].lifetime or not _physically_present(p,id,before.has(slot) or group.get("residents",{}).has(slot)):continue
 			occupants[slot] = p
 			if before.has(slot): continue
 			# New/replaced/loaded/teleported seats are never a boundary crossing.
@@ -398,20 +493,18 @@ func _physics_process(dt: float) -> void:
 			# If multiple seats enter on the same sample, deterministic lowest seat.
 			if entry == null or slot < _seat(entry): entry = p
 		group.occupants = occupants
-		for slot in group.health.keys():
-			if not occupants.has(slot):
-				_clear_slot_injury_feedback(id,slot,before.get(slot))
-				group.health.erase(slot)
-				group.hit_after.erase(slot)
-				if group.has("attack_after"):group.attack_after.erase(slot)
-		if occupants.is_empty():
-			if group.active: _retreat_attempt(id)
-			continue
 		if group.active:
+			# Combat authorization is narrow; the *encounter's lifetime* is
+			# deliberately generous. Losing a single support ray, crossing
+			# a safety edge, or taking a long dodge never heals or respawns.
+			if not _update_residents(id,current,before):
+				_retreat_attempt(id)
+				continue
 			_scale_pack(id)
 			_tick_contest(id)
 			for slot in occupants:
 				if not group.health.has(slot): group.health[slot] = 3
+		elif occupants.is_empty():continue
 		# Rearming while another player is still inside never spawns under them.
 		elif before.is_empty() and entry != null and Game.snow_zone_ready(id) and not group.pending_rearm:
 			# Once per genuine fresh traversal. A missed roll never rerolls
@@ -426,7 +519,7 @@ func _physics_process(dt: float) -> void:
 				_spawn(id, entry)
 			else:
 				group.diagnostic="entry_chance_skipped"
-	ENEMY.prefetch_for(self,warm_near)
+	ENEMY.prefetch_for(self,warm_near or zones.values().any(func(g):return g.active))
 	previous = current
 
 ## The rare contest is a new temporary local berry, never a world
@@ -520,7 +613,7 @@ func _pack_budget_full(id:String)->bool:
 	for other in zones:
 		if other==id or not zones[other].active or zones[other].stretch.is_empty():continue
 		total+=1
-		if region.grow(COMBAT_MARGIN*2.+4.).intersects(zones[other].stretch.bounds):local+=1
+		if region.grow(LOCAL_PACK_BUDGET_RADIUS).intersects(zones[other].stretch.bounds):local+=1
 	return local>=2 or total>=mini(6,2*_roster_count())
 
 
@@ -585,6 +678,7 @@ func _end_attempt(id: String, bury: bool) -> void:
 	group.max_players = 0
 	_clear_group_injury_feedback(id)
 	group.health.clear()
+	group.residents={}
 	group.hit_after.clear()
 	if group.has("attack_after"):group.attack_after.clear()
 	if not group.stretch.is_empty() and not group.pending_rearm:group.diagnostic="selected_waiting_for_entry"
@@ -605,6 +699,7 @@ func actor_defeated(actor: Node3D) -> void:
 	zones[id].pending_rearm = true
 	_clear_group_injury_feedback(id)
 	zones[id].health.clear()
+	zones[id].residents={}
 	zones[id].hit_after.clear()
 	if zones[id].has("attack_after"):zones[id].attack_after.clear()
 	Game.snow_zone_cleared(id)
@@ -781,7 +876,7 @@ func safe_evasion(actor:Node3D,direction:Vector3,travel:float) -> bool:
 
 func closest_target(id: String, at: Vector3) -> Node3D:
 	var best: Node3D = null
-	var distance := COMBAT_TARGET_RADIUS
+	var distance := _target_radius(id)
 	if not zones.has(id) or not zones[id].active: return null
 	for slot in zones[id].occupants:
 		var p: Node3D = zones[id].occupants[slot]
@@ -901,7 +996,7 @@ func safe_tactical_movement(actor:Node3D,aim:Vector3)->bool:
 	if not _belongs(actor,actor.zone_id) or aim.length_squared()<.01:return false
 	var data:Dictionary=zones[actor.zone_id].stretch
 	if data.is_empty():return false
-	var road:Rect2=data.bounds
+	var road:Rect2=_tactical_bounds(actor.zone_id)
 	var at:=Vector2(actor.global_position.x,actor.global_position.z)
 	var ahead3:Vector3=actor.global_position+aim.normalized()*.70
 	var ahead:=Vector2(ahead3.x,ahead3.z)
@@ -1247,6 +1342,7 @@ func _spawn(id: String, player: Node3D) -> bool:
 	group.attack_after={}
 	group.power_decided=false
 	group.power_due=clock+3.4
+	group.residents={}
 	for slot in group.occupants:group.health[slot]=3
 	for i in pack_size(data):
 		var enemy:=ENEMY.new().build(self,id,picked[i],pack_commander(data,i),group.max_players)
