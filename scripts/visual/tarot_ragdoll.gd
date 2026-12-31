@@ -1,0 +1,140 @@
+extends RefCounted
+## Bake a constrained, gravity-driven ragdoll into the local AnimationLibrary.
+## The native collapse drives the hips and planted legs. Free joints integrate
+## in model space, including acceleration from moving parents and the lift.
+## Both sides of a network fight can seek the same fall without spawning
+## gameplay physics bodies or streaming every joint.
+const STEP := 1.0/40.0
+const LIFT := 1.12
+const CLOUD := 2.48
+const DURATION := 3.20
+const HEIGHT := 3.35
+
+class Link:
+	var parent: int
+	var rest: Transform3D
+	var lever := Vector3.ZERO
+	var limit := 0.
+	var clearance := .052
+	var tip := Vector3.ZERO
+	var prior := Vector3.ZERO
+	var previous_swing := Quaternion.IDENTITY
+	var world: Transform3D
+	var rotation := -1
+	var translation := -1
+	var out_rot := -1
+	var out_pos := -1
+
+	func solve(pose:Transform3D, t:float) -> Transform3D:
+		var aim := pose.basis*lever
+		var length := aim.length()
+		var anchor := pose.origin
+		if t==0.:
+			tip=anchor+aim
+			# Final impact throws the far side back harder than the near side.
+			prior=tip-Vector3(tip.x*.75,1.55+.4*tip.x,-1.25)*STEP
+			return pose
+		var v := (tip-prior)*.945
+		var predicted := tip+v+Vector3.DOWN*9.81*STEP*STEP
+		var dir := anchor.direction_to(predicted)
+		var from := aim/length
+		if dir.is_zero_approx():dir=from
+		# Keep the joint length fixed at floor contact, with a small bounce
+		# and friction along the floor. Clamp flexion to the anatomical cone.
+		var floor_y := clampf((clearance-anchor.y)/length,-1.,1.)
+		var grounded := dir.y<floor_y
+		if grounded:
+			var side := dir.slide(Vector3.UP).normalized()
+			if side.is_zero_approx():side=Vector3.BACK
+			dir=side*sqrt(maxf(0.,1.-floor_y*floor_y))+Vector3.UP*floor_y
+		var swing := Quaternion(from,dir)
+		var angle := swing.get_angle()
+		var cone := limit*smoothstep(0.,.15,t)
+		var weight := minf(.98,cone/maxf(.00001,angle))
+		var delta := Quaternion.IDENTITY.slerp(swing,weight)
+		# Bound angular speed on short levers when their parent changes direction.
+		var turn:=previous_swing.angle_to(delta)
+		if turn>.26:delta=previous_swing.slerp(delta,.26/turn)
+		previous_swing=delta
+		pose.basis=Basis(delta)*pose.basis
+		prior=tip
+		tip=anchor+pose.basis*lever
+		if grounded:
+			prior=tip-(tip-prior).slide(Vector3.UP)*.46+Vector3.UP*minf(0.,v.y)*.19
+		return pose
+
+static func _limit(bone:String) -> float:
+	if "Arm." in bone or "Forearm." in bone:return .84
+	if "Hand." in bone:return 1.14
+	if bone in ["Head","Neck"]:return .31
+	if bone in ["Spine","Abdomen","Thorax"]:return .32
+	if bone.begins_with("Wing"):return .50 if "Root" in bone else .28
+	if bone.begins_with("Serpent") and not bone.ends_with("Jaw"):return .43
+	if bone.begins_with("Antenna") or bone.begins_with("Ear"):return .52
+	if bone.begins_with("Tail") or bone.begins_with("Abdomen"):return .24
+	if bone=="SporePack":return .29
+	return 0.
+
+static func _track(clip:Animation, path:NodePath, type:Animation.TrackType) -> int:
+	var i:=clip.add_track(type)
+	clip.track_set_path(i,path)
+	return i
+
+static func bake(sk:Skeleton3D, path:NodePath, source:Animation) -> Animation:
+	var clip:=Animation.new()
+	clip.resource_name="Ascension"
+	clip.length=DURATION
+	var links:Array[Link]=[]
+	# Skeleton IDs need not be topologically ordered.
+	var order:=sk.get_parentless_bones()
+	links.resize(sk.get_bone_count())
+	for n in sk.get_bone_count():
+		var i:=order[n]
+		var children:=sk.get_bone_children(i)
+		order.append_array(children)
+		var link:=Link.new()
+		links[i]=link
+		link.parent=sk.get_bone_parent(i)
+		link.rest=sk.get_bone_rest(i)
+		var bone:=String(sk.get_bone_name(i))
+		var track:=NodePath(str(path)+":"+bone)
+		link.rotation=source.find_track(track,Animation.TYPE_ROTATION_3D)
+		link.translation=source.find_track(track,Animation.TYPE_POSITION_3D)
+		link.limit=_limit(bone)
+		if "Forearm." in bone:link.clearance=.108
+		if link.limit>0.:
+			if not children.is_empty():link.lever=sk.get_bone_rest(children[0]).origin
+			if link.lever.length()<.035:
+				# A leaf still has mass past the last joint.
+				var outward:=sk.get_bone_global_rest(i).origin-sk.get_bone_global_rest(link.parent).origin
+				link.lever=sk.get_bone_global_rest(i).basis.inverse()*outward.normalized()*.13
+			if link.lever.is_zero_approx():link.limit=0.
+		if link.rotation>=0 or link.limit>0. or link.parent<0:
+			link.out_rot=_track(clip,track,Animation.TYPE_ROTATION_3D)
+		if link.translation>=0 or link.parent<0:
+			link.out_pos=_track(clip,track,Animation.TYPE_POSITION_3D)
+	for frame in roundi(DURATION/STEP)+1:
+		var t:=frame*STEP
+		var lift:=smoothstep(LIFT,CLOUD,t)
+		# Release the bent knees gradually as the light carries the body.
+		var phase:=minf(1.,t/1.05)
+		var release:=.72*smoothstep(LIFT,2.34,t)
+		var at:=phase*source.length
+		for i in order:
+			var link:=links[i]
+			var local:=link.rest
+			if link.rotation>=0:local.basis=Basis(source.rotation_track_interpolate(link.rotation,at))
+			if link.translation>=0:local.origin=source.position_track_interpolate(link.translation,at)
+			if release>0.:local=local.interpolate_with(link.rest,release)
+			if link.parent<0:
+				var arc:=sin(PI*lift)
+				local.origin+=Vector3(.12*arc,lift*HEIGHT,.06*arc)
+				local.basis=Basis(Vector3.UP,lift*1.45)*local.basis
+			var parent:=links[link.parent].world if link.parent>=0 else Transform3D.IDENTITY
+			link.world=parent*local
+			if link.limit>0.:
+				link.world=link.solve(link.world,t)
+				local.basis=parent.basis.inverse()*link.world.basis
+			if link.out_rot>=0:clip.rotation_track_insert_key(link.out_rot,t,local.basis.get_rotation_quaternion())
+			if link.out_pos>=0:clip.position_track_insert_key(link.out_pos,t,local.origin)
+	return clip

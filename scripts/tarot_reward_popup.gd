@@ -2,7 +2,8 @@ extends Control
 ## Pure seat-local presentation. The authoritative award and save happen before
 ## this is called; this node never mutates inventory, time, input or a camera.
 const DECK := preload("res://assets/ui/tarot/deck.gd")
-const LIFE := 4.35
+const DROP := preload("res://scripts/visual/tarot_ascension.gd").REVEAL
+const LIFE := DROP+4.65
 const NODE_NAME := "TarotRewardPopup"
 var card_id := -999
 var card_title := ""
@@ -114,6 +115,8 @@ func _shine(quad: PackedVector2Array, location: float, alpha: float) -> void:
 		var uv := _clip_band(_clip_band(bounds,location+offset-.013,true),location+offset+.013,false)
 		if uv.size()<3:continue
 		for k in range(uv.size()):uv[k]=_uv_to_card(quad,uv[k])
+		# At a corner the moving band can collapse to a line in a small seat.
+		if Geometry2D.triangulate_polygon(uv).is_empty():continue
 		draw_colored_polygon(uv,Color(1.0,.96,.78,alpha*(1.0-absf(float(i)-4.0)/5.0)))
 
 func _caption(label: String, x: float, y: float, font_size: int, max_width: float, color: Color) -> void:
@@ -125,22 +128,58 @@ func _caption(label: String, x: float, y: float, font_size: int, max_width: floa
 	draw_string_outline(font,p,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,4,Color(.09,.035,.025,color.a*.96))
 	draw_string(font,p,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,color)
 
+# Begin in the break between two clouds, then slow to a readable hover.
+# Use the live seat rect at every frame, even during split-screen changes.
+func _card_center(t:float) -> Vector2:
+	var span:=minf(size.x,size.y)
+	var descent:=smoothstep(0.,1.95,t)
+	var drift:=sin(TAU*descent)*(1.-descent)*span*.076
+	var float_y:=.009*span*sin((t-1.95)*2.35)*smoothstep(1.70,2.25,t)
+	return Vector2(size.x*.5+drift,lerpf(-.17*span,size.y*.5-.042*span,descent)+float_y)
+
+func _opening(t:float, span:float, alpha:float) -> void:
+	var top:=Vector2(size.x*.5,-.065*span)
+	var gap:=smoothstep(-.40,.66,t)
+	# Narrow shafts stretch downward from the opening, in seat coordinates.
+	for i in range(-5,6):
+		var a:=PI*.5+i*.12+.023*sin(1.9*t+.71*i)
+		_gradient_wedge(top,a,.055,.028*span,size.y*.92,Color(1.,.81,.45,.13*alpha))
+		_gradient_wedge(top,a+.009,.017,.028*span,size.y*.79,Color(1.,.95,.78,.23*alpha))
+	_halo(top,.49*span,alpha)
+	for side:float in [-1.,1.]:
+		for i in 6:
+			var x:=.05+.112*i+.16*gap
+			var center:=top+Vector2(side*x,.044+.028*sin(i*1.7+t*.85+side))*span
+			var radius:=span*(.10+.041*sin(i*2.3+side))
+			for j in range(7,0,-1):
+				var fade:=float(j)/7.
+				draw_circle(center,radius*(.52+.76*fade),Color(1.,.91,.73,.105*alpha),true,-1.,true)
+	for i in 18:
+		var u:=fposmod(t*.4+.618*i,1.)
+		var x:=sin(i*13.8+u*1.7)*span*(.18+.24*u)
+		var point:=top+Vector2(x,u*size.y*.81)
+		var h:=maxf(1.,span*.006)*sin(PI*u)
+		draw_line(point-Vector2(0,h),point+Vector2(0,h),Color(1.,.97,.70,alpha*.75),1.4,true)
+
 func _draw() -> void:
 	if face == null or back == null or size.x<20.0 or size.y<20.0:return
-	var min_dim := minf(size.x,size.y)
-	var reveal := smoothstep(0.0,.42,elapsed)
-	var fade := 1.0-smoothstep(3.65,LIFE,elapsed)
-	var opacity := reveal*fade
-	var settle := smoothstep(.23,1.37,elapsed)
-	var angle := PI+TAU*1.5*settle
-	# Start on back, make one and a half rotations, settle facing front.
-	var angle_final := TAU*2.0
-	if elapsed>=1.37:angle=angle_final+sin((elapsed-1.37)*2.4)*.055*(1.0-smoothstep(2.9,3.75,elapsed))
-	var tilt := (-.15+.15*settle)+sin(elapsed*2.5)*.014
-	var mid := size*.5+Vector2(0.0,-min_dim*.042 + (1.0-reveal)*min_dim*.08+sin(elapsed*2.3)*min_dim*.009)
-	var r := min_dim*.425
+	var t:=elapsed-DROP
+	if t<-.62:return
+	var min_dim:=minf(size.x,size.y)
+	var glow:=smoothstep(-.62,.05,t)*(1.-smoothstep(1.33,2.64,t))
+	if glow>0.:_opening(t,min_dim,glow)
+	if t<=0.:return
+	var reveal:=smoothstep(0.,.58,t)
+	var opacity:=reveal*(1.-smoothstep(LIFE-.76,LIFE,elapsed))
+	var settle:=smoothstep(.20,1.90,t)
+	# The original back emerges first. One and a half turns reveal the face.
+	var angle:=PI+TAU*1.5*settle
+	if t>=1.90:angle+=sin((t-1.90)*2.4)*.055*(1.-smoothstep(3.15,4.1,t))
+	var tilt:=(-.15+.15*settle)+sin(t*2.5)*.014
+	var mid:=_card_center(t)
+	var r:=min_dim*.425
 	_halo(mid,r,opacity)
-	var h := min_dim*.59*(.74+.26*reveal)
+	var h:=min_dim*.59*(.49+.51*smoothstep(.0,1.94,t))
 	var card_size := Vector2(h*float(face.get_width())/face.get_height(),h)
 	var poly := _card_polygon(mid,card_size,angle,tilt)
 	var shadow := PackedVector2Array()
@@ -150,9 +189,9 @@ func _draw() -> void:
 	draw_polygon(poly,PackedColorArray([Color(1,1,1,opacity)]),PackedVector2Array([Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]),texture)
 	var rim := poly.duplicate(); rim.append(poly[0])
 	draw_polyline(rim,Color(1.0,.83,.42,.92*opacity),maxf(1.0,min_dim*.003),true)
-	if elapsed>=1.18:
-		var sweep := -0.24+fposmod(elapsed-1.18,1.85)/1.85*2.04
+	if t>=1.65:
+		var sweep := -0.24+fposmod(t-1.65,1.85)/1.85*2.04
 		_shine(poly,sweep,.32*opacity)
-	var caption_alpha := opacity*smoothstep(.70,1.45,elapsed)
+	var caption_alpha := opacity*smoothstep(1.5,2.03,t)
 	_caption("TAROT  •  %02d  •  ACQUIRED" % card_id,mid.x,mid.y+h*.5+min_dim*.050,maxi(9,int(min_dim*.034)),min_dim*.81,Color(1.0,.84,.49,caption_alpha))
 	_caption(card_title,mid.x,mid.y+h*.5+min_dim*.099,maxi(10,int(min_dim*.047)),min_dim*.81,Color(1.0,.96,.84,caption_alpha))

@@ -201,9 +201,20 @@ func boss_lost(boss:Node)->void:
 func boss_victory(boss:Node)->void:
 	if boss!=active_boss or not boss.seal_live():return
 	var reward:=load("res://scripts/tarot_reward_popup.gd") if ResourceLoader.exists("res://scripts/tarot_reward_popup.gd") else null
-	if reward and not _main().player(boss.slot).remote:reward.show_for(_main(),boss.slot,2)
-	_note(_main(),boss.slot,"Moldfang defeated! You found Tarot #2. Take it to Medusa in her Hollow.")
-	_guide_line(_main(),"Marty","That was a real dimensional beast! Take its next card to Medusa.")
+	var seat:int=boss.slot
+	var owner=_main().player(seat)
+	if reward:
+		# Give the genuine reveal room before Marty's directions. A remote
+		# owner receives the same popup through the private inventory update.
+		if owner.remote or reward.show_for(_main(),seat,2):
+			var winner:int=owner.pet.get_instance_id()
+			await get_tree().create_timer(reward.LIFE).timeout
+			var host:=_main()
+			if not is_instance_valid(host) or not host.is_playing():return
+			var current=host.player(seat)
+			if current==null or current.leaving or not is_instance_valid(current.pet) or current.pet.get_instance_id()!=winner:return
+	_note(_main(),seat,"Moldfang defeated! You found Tarot #2. Take it to Medusa in her Hollow.")
+	_guide_line(_main(),"Marty","Take the next card to Medusa.")
 
 func boss_finished(boss:Node)->void:
 	if boss!=active_boss:return

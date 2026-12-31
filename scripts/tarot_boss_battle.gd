@@ -5,6 +5,15 @@ extends RefCounted
 const WINDUP := "windup"
 const RECOVERY := "recovery"
 const DEFEATED := "defeated"
+const RALLY := "rally"
+const RALLY_TIME := .84
+# A pair followed by a deliberate opening. Late combinations get a
+# third beat. Each entry still gets a new warning and a locked target.
+const STRINGS := {
+	1: [[0,1], [0,1,1]],
+	2: [[1,0], [1,1,0]],
+	3: [[1,0], [0,1,0]]
+}
 const ATTACKS := {
 	1: [
 		{"id":"toxic_brew","motion":"Toxic_Brew_Preview","windup":1.25,"recovery":1.25,"pattern":"ground_pool","radius":2.65,"damage":16,"duration":4.1},
@@ -28,6 +37,11 @@ var _phase := ""
 var _time := 0.0
 var _attack_index := 0
 var _round := 0
+var _stage := 0
+var _beat := 0
+var _commit := {}
+var _last_attack := -1
+var _repeat := 0
 var _target := Vector2.ZERO
 var _facing := Vector2.RIGHT
 var _live := false
@@ -41,17 +55,47 @@ func configure(card: int) -> bool:
 	_time=0.0
 	_attack_index=0
 	_round=0
+	_stage=0
+	_beat=0
+	_commit={}
+	_last_attack=-1
+	_repeat=0
 	_live=true
 	_pools.clear()
 	return true
 
 func snapshot() -> Dictionary:
 	return {"card":_card,"health":_health,"max_health":_max_health,"phase":_phase,
-		"attack":_attack().get("id",""),"round":_round,"pools":_pools.duplicate(true)}
+		"stage":_stage,"attack":_attack().get("id",""),"round":_round,"pools":_pools.duplicate(true)}
 
 func _attack() -> Dictionary:
 	if not ATTACKS.has(_card): return {}
-	return ATTACKS[_card][_attack_index]
+	return ATTACKS[_card][_attack_index] if _commit.is_empty() else _commit
+
+func _start_beat(distance: float, watching: bool) -> void:
+	if _stage==0:
+		_commit=ATTACKS[_card][_attack_index]
+		return
+	var pattern: Array = STRINGS[_card][_stage-1]
+	_attack_index = pattern[_beat]
+	# Read the player's choice at commitment only. The Alchemist swats a
+	# close rush, the Serpent punishes a stare, the Wasp dives at a retreat.
+	match _card:
+		1:
+			_attack_index = 1 if distance<=3.35 else 0
+		2:
+			if _beat==0 and watching:_attack_index=0
+		3:
+			if _beat==0 and distance>3.8:_attack_index=1
+	if _attack_index==_last_attack and _repeat>=2:
+		_attack_index=1-_attack_index
+	_commit=ATTACKS[_card][_attack_index].duplicate()
+	var finish := _beat==pattern.size()-1
+	# Do not remove the dodge window or change attack reach and damage.
+	_commit.windup=maxf(.72,float(_commit.windup)*(.94 if _stage==1 else .85))
+	_commit.recovery=float(_commit.recovery)*(1.05 if finish else (.68 if _stage==1 else .51))
+	_beat=(_beat+1)%pattern.size()
+
 
 func receive_verified_hit(amount: float) -> bool:
 	if not _live or _phase==DEFEATED or not is_finite(amount) or amount<=0.0:
@@ -106,16 +150,34 @@ func step(delta: float, obs: Dictionary) -> Array[Dictionary]:
 	var player: Vector2=obs.player_pos
 	events.append_array(step_persistent(delta,obs))
 	if _phase=="idle":
+		# Never shorten an attack already shown. A heavy hit crossing both
+		# thresholds plays just the stronger flourish, without stacking locks.
+		var wanted := 2 if _health<=.30*_max_health else (1 if _health<=.60*_max_health else 0)
+		if wanted>_stage:
+			_stage=wanted
+			_beat=0
+			_phase=RALLY
+			_time=RALLY_TIME
+			events.append({"kind":"rally","stage":_stage,"duration":_time})
+			return events
+		var facing_now:Vector2=obs.player_facing
+		var watching:bool=obs.clear_sight and facing_now.normalized().dot(player.direction_to(boss))>.35
+		_start_beat(boss.distance_to(player),watching)
+		_repeat=_repeat+1 if _last_attack==_attack_index else 1
+		_last_attack=_attack_index
 		_phase=WINDUP
 		_time=float(_attack().windup)
 		_target=player
 		_facing=boss.direction_to(player)
 		events.append({"kind":"telegraph","attack":_attack().id,"motion":_attack().motion,
+			"stage":_stage,"windup":_attack().windup,"recovery":_attack().recovery,
 			"pattern":_attack().pattern,"target":_target,"direction":_facing,"radius":_attack().radius})
 		return events
 	_time-=delta
 	if _time>0.0001:return events
-	if _phase==WINDUP:
+	if _phase==RALLY:
+		_phase="idle"
+	elif _phase==WINDUP:
 		var attack:=_attack()
 		events.append({"kind":"resolve","attack":attack.id})
 		match attack.pattern:
@@ -137,6 +199,7 @@ func step(delta: float, obs: Dictionary) -> Array[Dictionary]:
 		_time=float(attack.recovery)
 	elif _phase==RECOVERY:
 		_round+=1
+		_commit={}
 		_attack_index=(_attack_index+1)%ATTACKS[_card].size()
 		_phase="idle"
 	return events

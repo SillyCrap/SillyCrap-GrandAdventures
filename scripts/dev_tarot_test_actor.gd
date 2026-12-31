@@ -3,6 +3,9 @@ extends CharacterBody3D
 ## battle timing. Does not call Game.tarot_progression, grant loot or save.
 const CATALOG := preload("res://scripts/tarot_boss_catalog.gd")
 const BATTLE := preload("res://scripts/tarot_boss_battle.gd")
+const MOTION := preload("res://scripts/visual/tarot_boss_motion.gd")
+const ASCENT := preload("res://scripts/visual/tarot_ascension.gd")
+var ascent:Node3D
 var card_id := 0
 var player: Pet
 var main: Node
@@ -27,6 +30,7 @@ const MOTION_CUES := {
 }
 var motion_clip: StringName
 var impact_pose := 0.
+var motion_recovery := 0.
 var motion_resolved := false
 var clip_paused := false
 var hit_popup: Label3D
@@ -54,6 +58,7 @@ func setup(owner: Node, player_slot: int, card: int, pet: Pet) -> bool:
 	add_child(model)
 	anim=_find_anim(model)
 	if anim==null: return false
+	MOTION.install(model,anim,card_id)
 	var bounds:=_bounds(model,Transform3D.IDENTITY)
 	if bounds.size.y<.25 or not bounds.position.is_finite() or not bounds.size.is_finite():return false
 	model.position.y-=bounds.position.y
@@ -109,7 +114,9 @@ func _begin_motion(attack: Dictionary) -> void:
 	if motion_clip.is_empty() or config.is_empty():return
 	var length:=anim.get_animation(motion_clip).length
 	impact_pose=clampf(float(MOTION_CUES.get(attack.attack,length*.5)),.05,length-.05)
-	_play(str(attack.motion),impact_pose/maxf(.05,float(config.windup)))
+	# Resolve and recover on the timings fixed when this attack was shown.
+	motion_recovery=float(attack.get("recovery",config.recovery))
+	_play(str(attack.motion),impact_pose/maxf(.05,float(attack.get("windup",config.windup))))
 	anim.seek(0.,true)
 
 func _resolve_motion(id: String) -> void:
@@ -119,7 +126,7 @@ func _resolve_motion(id: String) -> void:
 	# Snap only a sub-frame fractional error at the authoritative resolve.
 	# The animation and hit geometry remain on the same fixed aim.
 	anim.seek(impact_pose,true)
-	anim.speed_scale=(length-impact_pose)/maxf(.05,float(config.recovery))
+	anim.speed_scale=(length-impact_pose)/maxf(.05,motion_recovery)
 	motion_resolved=true
 
 func _hit_feedback(amount: int) -> void:
@@ -188,16 +195,25 @@ func accept_player_ram(source: Node3D, direction: Vector3, force: float, epoch: 
 	var before:float=battle.snapshot().health
 	defeated=_apply_verified_hit(_ram_damage(force))
 	_hit_feedback(roundi(before-float(battle.snapshot().health)))
-	if not defeated and battle.snapshot().phase=="idle" and _play("Stagger_Preview"):
+	if not defeated and stagger_left<=0. and battle.snapshot().phase=="idle" and _play("Stagger_Preview"):
 		stagger_left=anim.get_animation(_clip("Stagger_Preview")).length
 		approaching=false
 	if defeated:
-		# Native source collapse when available; old sources retain their
-		# authentic pose rather than pretending to have a fitted death rig.
-		if not _play("Defeat_Preview"):_play("Idle")
+		stagger_left=0.
+		if _play("Ascension"):_begin_ascent()
+		else:_play("Defeat_Preview")
+		set_deferred("collision_layer",0)
+		set_deferred("collision_mask",0)
 		_clear_markers()
 	_label()
 	return true
+
+func _begin_ascent() -> void:
+	if is_instance_valid(ascent):return
+	label.hide()
+	ascent=ASCENT.new()
+	add_child(ascent)
+	ascent.begin(model,anim)
 
 func _guard_contact(_source:Node3D,_direction:Vector3,_force:float)->bool:return false
 
@@ -238,6 +254,18 @@ func _cone_marker(point: Vector2,direction: Vector2,radius: float,duration: floa
 
 func _hazard_contact_allowed()->bool:return true
 
+func _age_markers(delta: float) -> void:
+	for i in range(markers.size()-1,-1,-1):
+		marker_times[i]-=delta
+		if marker_times[i]<=0.0:markers[i].queue_free();markers.remove_at(i);marker_times.remove_at(i)
+
+# Stagger and pursuit can interrupt the next swing, never an existing pool.
+func _ongoing(delta: float) -> void:
+	var b:=Vector2(global_position.x,global_position.z)
+	var p:=Vector2(player.global_position.x,player.global_position.z)
+	var obs:={"boss_pos":b,"player_pos":p,"player_facing":Vector2(player.facing.x,player.facing.z),"clear_sight":true,"ground_contact":_hazard_contact_allowed()}
+	for event in battle.step_persistent(minf(delta,.25),obs):_player_hit(event)
+
 func _physics_process(delta: float) -> void:
 	if battle==null:return
 	var suspended: bool=not _valid_player() or not _authority_context() or player.menu_input_blocked or (main.has_method("menu_for") and main.menu_for(slot)!=null)
@@ -247,9 +275,13 @@ func _physics_process(delta: float) -> void:
 	if clip_paused:
 		anim.play();clip_paused=false
 	_tick_hit_feedback(delta)
-	if defeated:return
+	if defeated:
+		if not anim.is_playing():label.show()
+		return
+	_age_markers(delta)
 	if stagger_left>0.:
 		stagger_left=maxf(0.,stagger_left-delta)
+		_ongoing(delta)
 		return
 	# Use the genuine new Wasp advance only between attacks. An authored
 	# clip can therefore be swapped without changing authority/telegraphs.
@@ -262,21 +294,19 @@ func _physics_process(delta: float) -> void:
 		var direction:=offset.normalized()
 		model.rotation.y=lerp_angle(model.rotation.y,atan2(direction.x,direction.z),minf(1.,delta*8.))
 		move_and_collide(direction*minf(offset.length()-4.1,delta*1.7))
+		_ongoing(delta)
 		return
 	approaching=false
-	for i in range(markers.size()-1,-1,-1):
-		marker_times[i]-=delta
-		if marker_times[i]<=0.0:markers[i].queue_free();markers.remove_at(i);marker_times.remove_at(i)
 	var b:=Vector2(global_position.x,global_position.z);var p:=Vector2(player.global_position.x,player.global_position.z)
 	if model and b.distance_to(p)>.01 and battle.snapshot().phase not in [BATTLE.WINDUP,BATTLE.RECOVERY]:model.rotation.y=atan2(p.x-b.x,p.y-b.y)
 	var events: Array[Dictionary]=battle.step(minf(delta,.25),{"boss_pos":b,"player_pos":p,"player_facing":Vector2(player.facing.x,player.facing.z),"clear_sight":_clear_sight(),"ground_contact":_hazard_contact_allowed()})
 	for e in events:
 		match e.kind:
+			"rally":
+				_play("LastStand" if e.stage==2 else "Rally")
 			"telegraph":
 				_begin_motion(e)
-				var windup:=1.7
-				for attack in BATTLE.ATTACKS[card_id]:
-					if attack.id==e.attack:windup=float(attack.windup)+.05;break
+				var windup:=float(e.windup)+.05
 				if e.pattern=="directed_lunge":_cone_marker(b,e.direction,e.radius,windup)
 				else:_marker(e.target if e.pattern=="ground_pool" else b,e.radius,windup,Color(1,.4,.15,.25))
 			"spawn_pool": _marker(e.position,e.radius,e.duration,Color(.55,.95,.12,.38))

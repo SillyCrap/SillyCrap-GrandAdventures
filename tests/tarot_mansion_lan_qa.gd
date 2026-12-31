@@ -185,7 +185,7 @@ func run():
 		check(saw_guard and saw_spores,"actual host combat guard and physical cloud")
 		mark("won")
 		check(await wait_for(func():return exists("reward_seen")),"guest private inventory and reward popup confirmed")
-		boss._physics_process(1.4);await physics_frame
+		boss._physics_process(boss.ASCENT.DURATION+.1);await physics_frame
 		check(await wait_for(func():return exists("removed")),"guest reliable actor removal")
 		check(await wait_for(func():return host.player(2)==null),"disconnect clears old remote seat")
 		mark("rejoin_now")

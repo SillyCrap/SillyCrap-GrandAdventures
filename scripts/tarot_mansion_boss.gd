@@ -69,8 +69,10 @@ func accept_player_ram(source:Node3D,direction:Vector3,force:float,epoch:int)->b
   if clean_hits%3==0 and elapsed>=guard_after:guard_pending=true
  if accepted and defeated and finished_at<0.:
   finished_at=elapsed
-  set_deferred("collision_layer",0);set_deferred("collision_mask",0)
-  _play("Idle")
+  # The base actor started the collapse at the verified last contact.
+  guard_pending=false
+  guard_age=-1.
+  if is_instance_valid(guard_mesh):guard_mesh.queue_free();guard_mesh=null
   director.boss_victory(self)
  return accepted
 
@@ -99,8 +101,8 @@ func _begin_guard()->void:
  guard_axis=(player.global_position-global_position).slide(Vector3.UP).normalized()
  if guard_axis.is_zero_approx():guard_axis=Vector3.BACK
  model.rotation.y=atan2(guard_axis.x,guard_axis.z)
- _play("Caustic_Fumigation_Preview")
- anim.seek(.19,true);anim.pause()
+ stagger_left=0.
+ _play("Brace")
  _build_guard_visual()
  _label()
 
@@ -239,25 +241,19 @@ func _physics_process(dt:float)->void:
   return
  if defeated:
   _tick_hit_feedback(dt)
-  # No authored defeat clip for this source: dissipate the authentic
-  # model rather than inventing another rig. Reward was settled at contact.
-  var fade:=clampf((elapsed-finished_at)/1.2,0.,1.)
-  if is_instance_valid(model):model.scale=base_model_scale*(1.-fade*.65)
-  if fade>=1.:director.boss_finished(self)
+  # The reward is already sealed. Let the cloud disperse before cleanup.
+  if elapsed-finished_at>=ASCENT.DURATION:director.boss_finished(self)
   return
  if not _valid_player() or player.menu_input_blocked:return
  if guard_age>=0.:
   _tick_hit_feedback(dt)
   # A committed Brew cloud still expires, physically hits once, and remains
   # visibly timed while the owner raises his separate shield.
-  for i in range(markers.size()-1,-1,-1):
-   marker_times[i]-=dt
-   if marker_times[i]<=0.:markers[i].queue_free();markers.remove_at(i);marker_times.remove_at(i)
-  var obs:Dictionary={"boss_pos":Vector2(global_position.x,global_position.z),"player_pos":Vector2(player.global_position.x,player.global_position.z),"player_facing":Vector2(player.facing.x,player.facing.z),"clear_sight":_clear_sight(),"ground_contact":_hazard_contact_allowed()}
-  for event in battle.step_persistent(minf(dt,.25),obs):_player_hit(event)
+  _age_markers(dt)
+  _ongoing(dt)
   if is_queued_for_deletion():return
  if _guard_step(dt):return
- if guard_pending and elapsed>=guard_after and battle.snapshot().phase!="windup":
+ if guard_pending and elapsed>=guard_after and battle.snapshot().phase not in [BATTLE.WINDUP,BATTLE.RALLY]:
   _begin_guard();return
  super._physics_process(dt)
 

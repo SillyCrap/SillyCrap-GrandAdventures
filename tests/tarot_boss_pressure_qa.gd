@@ -1,0 +1,176 @@
+extends SceneTree
+## Headless timing, imported skeletons, world effects and remote seeking.
+## The actual mansion collision and ownership suites cover the live seal.
+const Battle:=preload("res://scripts/tarot_boss_battle.gd")
+const Catalog:=preload("res://scripts/tarot_boss_catalog.gd")
+const Motion:=preload("res://scripts/visual/tarot_boss_motion.gd")
+const Light:=preload("res://scripts/visual/tarot_ascension.gd")
+const Reward:=preload("res://scripts/tarot_reward_popup.gd")
+const Replica:=preload("res://scripts/tarot_mansion_replica.gd")
+var passed:=0
+var failed:=0
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func check(ok:bool, what:String) -> void:
+	if ok:passed+=1
+	else:
+		failed+=1
+		push_error(what)
+
+func duel(card:int, fps:int) -> void:
+	var obs:={"boss_pos":Vector2.ZERO,"player_pos":Vector2(2.,0.),"player_facing":Vector2.LEFT,"clear_sight":true}
+	var battle:=Battle.new()
+	battle.configure(card)
+	var step:=1./fps
+	var stages:=[]
+	var attacks:=[]
+	var resolves:=0
+	var last:={}
+	var locked:=0
+	var opening:=0.
+	var hits:=0
+	var timings:=true
+	for frame in fps*29:
+		for e in battle.step(step,obs):
+			match e.kind:
+				"rally":
+					check(resolves==attacks.size(),"no rally during committed warning")
+					stages.append(e.stage)
+				"telegraph":
+					last=e
+					locked=frame
+					attacks.append(e.attack)
+					check(e.windup>=.72 and e.target==obs.player_pos,"reaction window and current target")
+					if attacks.size()==1:battle.receive_verified_hit(40.)
+					if attacks.size()==3:battle.receive_verified_hit(30.)
+					# Run behind the boss and turn away before the impact.
+					obs.player_pos=Vector2.RIGHT.rotated(deg_to_rad(100.*attacks.size()))*4.6
+					obs.player_facing=obs.player_pos.normalized()
+				"resolve":
+					resolves+=1
+					var duration:=(frame-locked)*step
+					if resolves==1:opening=duration
+					var phase:=int(last.stage)
+					var index:int=Battle.ATTACKS[card].find_custom(func(a):return a.id==e.attack)
+					var config:Dictionary=Battle.ATTACKS[card][index]
+					var wind:=maxf(.72,config.windup*[1.,.94,.85][phase])
+					var recovery:float=float(config.recovery)*[1.,.68,1.05,.51,.51,1.05,.51][resolves-1]
+					timings=timings and is_equal_approx(last.windup,wind) and is_equal_approx(last.recovery,recovery)
+					check(e.attack==last.attack and absf(duration-last.windup)<=step+.0001,"locked attack timing")
+				"player_hit_request":hits+=1
+		if resolves>=7:break
+	check(stages==[1,2] and resolves==7,"two phase changes at 60 and 30 percent")
+	check(absf(opening-Battle.ATTACKS[card][0].windup)<=step+.0001,"first warning survives threshold")
+	check(timings,"correct phase cadence and full recovery after each combination")
+	check(hits==0,"dodges and looking away work across phases")
+	for i in range(2,attacks.size()):
+		check(not (attacks[i-2]==attacks[i] and attacks[i-1]==attacks[i]),"no endless attack repeat")
+	check(battle.receive_verified_hit(30.) and not battle.receive_verified_hit(30.),"one terminal contact")
+	check(battle.step(step,obs).is_empty() and battle.snapshot().pools.is_empty(),"no hazards on ascent")
+
+func hazards() -> void:
+	var b:=Battle.new()
+	b.configure(1)
+	var obs:={"boss_pos":Vector2.ZERO,"player_pos":Vector2(2.,0.),"player_facing":Vector2.LEFT,"clear_sight":true}
+	b.step(0.,obs)
+	for i in 5:b.step(.25,obs)
+	obs.ground_contact=false
+	check(b.step_persistent(.1,obs).is_empty(),"no contact above the pool")
+	obs.ground_contact=true
+	var hits:=0
+	for i in 20:hits+=b.step_persistent(.25,obs).size()
+	check(hits==1 and b.snapshot().pools.is_empty(),"pool continues during guard and hits only once")
+	b.configure(1)
+	b.receive_verified_hit(71.)
+	var first:=b.step(.01,obs)
+	check(first.size()==1 and first[0].kind=="rally" and first[0].stage==2,"crossing both thresholds plays only one rally")
+
+func rig(card:int) -> void:
+	var actor:Node3D=load(Catalog.source_for(card).path).instantiate()
+	root.add_child(actor)
+	var sk:Skeleton3D=actor.find_children("*","Skeleton3D",true,false)[0]
+	var anim:AnimationPlayer=actor.find_children("*","AnimationPlayer",true,false)[0]
+	var original:=anim.get_animation_list()
+	Motion.install(actor,anim,card)
+	Motion.install(actor,anim,card)
+	for key in original:check(anim.has_animation(key),"preserved "+key)
+	for key in ["Duel/Rally","Duel/LastStand"]:
+		check(is_equal_approx(anim.get_animation(key).length,Battle.RALLY_TIME),"matching rally length")
+	var feet:=[]
+	if card==1:
+		for key in ["Duel/Brace","Duel/Rally","Duel/LastStand","Duel/Defeat_Preview"]:
+			anim.play(key)
+			var worst:=0.
+			for frame in 61:
+				anim.seek(anim.current_animation_length*frame/60.,true)
+				sk.force_update_all_bone_transforms()
+				for side in ["Foot.L","Foot.R"]:
+					var i:=sk.find_bone(side)
+					worst=maxf(worst,sk.get_bone_global_pose(i).origin.distance_to(sk.get_bone_global_rest(i).origin))
+			feet.append(worst)
+			check(worst<.004,"planted ankles "+key)
+	var head:=sk.find_bone("Head")
+	var base:=sk.get_bone_global_rest(head).origin.y
+	var lowest:=100.
+	var fastest:=0.
+	var last:={}
+	var height:=0.
+	var slump:=0.
+	var detail:=sk.find_bone(["","TailMid1","Serpent2.LHead","Wing2Root.L"][card])
+	var rest:=sk.get_bone_rest(detail).basis.get_rotation_quaternion()
+	var swing:=0.
+	anim.play("Duel/Ascension")
+	var effect:=Light.new()
+	root.add_child(effect)
+	effect.begin(actor,anim)
+	for frame in 129:
+		var t:=frame/40.
+		anim.seek(t,true)
+		sk.force_update_all_bone_transforms()
+		effect._process(0.)
+		for j in sk.get_bone_count():
+			var pt:=sk.get_bone_global_pose(j).origin
+			var q:=sk.get_bone_pose_rotation(j)
+			if not pt.is_finite() or not q.is_normalized():check(false,"invalid bone pose")
+			lowest=minf(lowest,pt.y)
+			if frame:fastest=maxf(fastest,q.angle_to(last[j]))
+			last[j]=q
+		if frame==40:slump=sk.get_bone_global_pose(head).origin.y
+		if frame<55:swing=maxf(swing,rest.angle_to(sk.get_bone_pose_rotation(detail)))
+		if frame==70:check(actor.visible and effect.visible,"boss remains present in shaft")
+		if frame==94:
+			height=sk.get_bone_global_pose(head).origin.y
+			check(not effect.robes.is_empty() and effect.robes[0].albedo_color.a<.4,"local material dissolve")
+		if frame==103:check(not actor.visible and effect.visible and t>=Reward.DROP,"cloud hands off to the card")
+	check(slump<base-.30 and height>base+2.65,"head buckles then rises")
+	check(lowest>=-.005 and fastest<deg_to_rad(29.),"floor and joint velocity")
+	check(swing>.09,"rig-specific secondary motion")
+	check(not actor.visible and not effect.visible and not effect.is_processing(),"effect cleanly rests")
+	print("Card ",card," head Y ",base," -> ",slump," -> ",height,", min Y ",lowest,", max step degrees ",rad_to_deg(fastest),", ankle error ",feet)
+	effect.free()
+	actor.free()
+
+func remote() -> void:
+	var actor:=Replica.new()
+	check(actor.setup_replica(),"replica source")
+	root.add_child(actor)
+	var row:=[8,1,Vector3.ZERO,0.,"Duel/Ascension",1.8,1.,true,Vector3.ONE,0.,-1,0.,-1.,Vector3.BACK,true,[],"",0.]
+	check(actor.apply_row(row,11) and not actor.apply_row(row,10),"late seek, no stale replay")
+	var effect=actor.ascent
+	check(is_instance_valid(effect) and effect.visible and actor.collision_layer==0,"spectator ascent is visual only")
+	row[5]=2.66
+	check(actor.apply_row(row,12) and actor.ascent==effect,"no duplicate light")
+	effect._process(0.)
+	check(not actor.model.visible and not actor.label.visible,"remote cloud handoff")
+	actor.free()
+
+func run() -> void:
+	for card in [1,2,3]:
+		for fps in [30,60,120]:duel(card,fps)
+		rig(card)
+	hazards()
+	remote()
+	print("TAROT PRESSURE ",passed,"/",passed+failed)
+	quit(1 if failed else 0)

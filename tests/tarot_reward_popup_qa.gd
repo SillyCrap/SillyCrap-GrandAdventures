@@ -59,13 +59,19 @@ func run() -> void:
 	expect(clipped.size()>=3 and Array(clipped).all(func(v):return v.x+v.y*.5>=.749),"shine clipped inside authentic card polygon")
 	# Exercise actual draw throughout normal lifetime; real clock rather than a
 	# mock setter, and remove an independently live view mid-presentation.
+	var top:Vector2=a._card_center(0.)
+	var mid:Vector2=a._card_center(.96)
+	var rest:Vector2=a._card_center(1.95)
+	expect(top.y<0. and top.y<mid.y and mid.y<rest.y and rest.distance_to(Vector2(170,128.24))<.02,"card descends from above the resized seat into a centered hover")
 	await create_timer(1.5).timeout
-	expect(is_instance_valid(a) and a.elapsed>1.3 and a.elapsed<2.0,"card lives through opening spin")
+	expect(is_instance_valid(a) and a.elapsed<POPUP.DROP,"seat reserved while the boss rises")
+	await create_timer(POPUP.DROP).timeout
+	expect(is_instance_valid(a) and a.elapsed>POPUP.DROP+1.3 and a.elapsed<POPUP.DROP+2.0,"card lives through descent and spin")
 	main.player(5).view.queue_free()
 	await process_frame
 	await process_frame
 	expect(not is_instance_valid(b),"seat teardown disposes its reward")
-	await create_timer(3.2).timeout
+	await create_timer(POPUP.LIFE-a.elapsed+.25).timeout
 	expect(not is_instance_valid(a),"reward disappears automatically")
 	expect(main.player(1).view.get_node_or_null("TarotRewardPopup")==null,"other seat remains untouched after expiry")
 	print("TOTAL ",checks-failures,"/",checks)

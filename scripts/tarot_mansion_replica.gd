@@ -11,6 +11,7 @@ func setup_replica()->bool:
  if model==null:return false
  add_child(model);anim=_find_anim(model)
  if anim==null:return false
+ MOTION.install(model,anim,1)
  var bounds:=_bounds(model,Transform3D.IDENTITY)
  if bounds.size.y<.25 or not bounds.size.is_finite():return false
  model.position.y-=bounds.position.y
@@ -52,7 +53,9 @@ func apply_row(row:Array,revision:int)->bool:
  defeated=row[14]
  label.text="MOLDFANG • Spore Rot Alchemist\n%d / 100"%int(row[9])
  if row[10]>=0:label.text+="    |    ♥ %d/3"%row[10]
- if defeated:label.text="MOLDFANG DEFEATED"
+ if defeated:
+  label.text="MOLDFANG DEFEATED"
+  if clip=="Duel/Ascension":_begin_ascent()
  hit_popup.text=row[16];hit_popup.modulate.a=clampf(float(row[17])/.27,0.,1.);hit_popup.visible=not row[16].is_empty() and row[17]>0.
  if row[11]>0.:
   if not is_instance_valid(rift):_rift()
