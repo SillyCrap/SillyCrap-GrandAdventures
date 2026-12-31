@@ -6,6 +6,8 @@
 
 **Owner, Dec 30, about 17:45 CST (to Claude).** "There should be doors. I don't have concepts to the other side other than that where you get new characters for the hard work. It should be a demented version of Alice in wonderland." Claude is building it now: the place chosen, the ravine and its five doors are in [wonderland.md](wonderland.md). Everything below is the older survey.
 
+**Owner, Dec 30, late (to Claude, after the first pictures).** "Make sure everything is errie here."
+
 **Planning only.** Read-only source scout pinned to main `e36cdfedc8a69a76f80594f5960d8fafdbd61bd6`. No Wonderland source, placement, terrain changes, activation, new flight power, key, unlock/reward assignment, checkpoint or release. Do not disclose hidden discovery coordinates in player-facing hints. The owner supplied the Wonderland reference: a fall through a vast hollow tree into an impossible forest ravine, floating stone islands, suspended lanterns/chains/ladders, inverted tea table, checkerboard doors, an eerie mouth tree and vivid crystals/jade-purple energy. These are visual and traversal targets, not a license to invent a completed campaign.
 
 ## First source survey after LAN work

@@ -109,9 +109,11 @@ def face_of(T, S):
     y0 = T.hollow[0]; z = np.arange(5.0, -2.0, -0.03); q = np.stack([z * 0, z * 0 + y0, z], 1); d = grown(q, *S[:7], 0.0)[0]; k = np.flatnonzero(d < 0); return float(z[k[0]])
 
 
-def keep(name, T, S, tiers, st=0.085):
-    lim = np.concatenate([q[0] for q in T.limbs]); lo = lim.min(0) - 1.0; hi = lim.max(0) + 1.0; lo[1] = -0.75; o = open(D + '/%s.bin' % name, 'wb'); t0 = time.time(); fn = lambda p: wood(p, T, S)
-    vol = Vol(volume(fn, lo, hi, st, 0.62, 5), lo, st); g = vol.v; g[0], g[-1], g[:, 0], g[:, -1], g[:, :, 0], g[:, :, -1] = 4, 4, 4, 4, 4, 4; v, f = vol.surface(); f = lone(f, len(v), 2000); v, f = tidy(v, f); hid = v[:, 1] < -0.45; f = f[~hid[f].all(1)]; print('  ', name, len(f), 'as sculpted', round(time.time() - t0, 1), 's', flush=True)
+def keep(name, T, S, tiers, st=0.085, fn=None, box=None, gone=None, mossy=None, near=0.62):
+    """[fn], [box], [gone], [mossy]: for what isn't a tree standing on the ground but is made of limbs all the same (sculpt_wonder.py): its own volume, how far it goes, which corners nobody'll see, how green."""
+    lim = np.concatenate([q[0] for q in T.limbs]); lo = lim.min(0) - 1.0; hi = lim.max(0) + 1.0; lo[1] = -0.75; o = open(D + '/%s.bin' % name, 'wb'); t0 = time.time(); fn = fn or (lambda p: wood(p, T, S))
+    if box is not None: lo, hi = np.array(box[0], float), np.array(box[1], float)
+    vol = Vol(volume(fn, lo, hi, st, near, 5), lo, st); g = vol.v; g[0], g[-1], g[:, 0], g[:, -1], g[:, :, 0], g[:, :, -1] = 4, 4, 4, 4, 4, 4; v, f = vol.surface(); f = lone(f, len(v), 2000); v, f = tidy(v, f); hid = gone(v) if gone else v[:, 1] < -0.45; f = f[~hid[f].all(1)]; print('  ', name, len(f), 'as sculpted', round(time.time() - t0, 1), 's', flush=True)
     for many, agg in tiers:
         p, i = fewer(v, f, many, agg); p, i = tidy(p, i); i = lone(i, len(p), 30); p, i = tidy(p, i); n, i = vol.out(p, i); seen = vol.open(p, n, (0.25, 0.6, 1.2, 2.4)); _, own, al, ro = grown(p.astype(np.float64), *S[:7], 0.0)
         # each triangle's bark is laid round one limb: where it goes over a seam, or on to another limb, its corners are its own
@@ -121,6 +123,7 @@ def keep(name, T, S, tiers, st=0.085):
         a3 = ang.reshape(-1, 3); a3 = np.where(a3 - a3[:, [0]] > np.pi, a3 - 2 * np.pi, a3); a3 = np.where(a3 - a3[:, [0]] < -np.pi, a3 + 2 * np.pi, a3); big = np.array([max(q[1][0], 0.08) for q in T.limbs]); round_ = np.maximum(1, np.round(big[which] * 2 * np.pi / 1.5)); u = (a3 / (2 * np.pi) * round_[:, None]).reshape(-1); w = along / 2.1
         key = np.stack([corner, np.round(u * 512).astype(int), np.round(w * 512).astype(int)], 1); uni, first, to = np.unique(key, axis=0, return_index=True, return_inverse=True); P, N, U, seen = p[uni[:, 0]], n[uni[:, 0]], np.stack([u[first], w[first]], 1), seen[uni[:, 0]]; i = to.reshape(-1, 3)
         w1 = noise(P.astype(np.float32), 0.45, 2, 19.0); w2 = noise(P.astype(np.float32), 1.6, 2, 29.0); low = smooth(6.5, 0.0, P[:, 1]); moss = np.clip(smooth(0.05, 0.75, N[:, 1] + 0.45 * w1 + 0.25 * w2) * (0.45 + 0.65 * low) + 0.75 * low * smooth(0.05, 0.5, w1 + 0.4 * w2 - 0.2 * N[:, 2]), 0, 1); inside = P[:, 0] * 0
+        if mossy: moss, inside = mossy(P, N, moss)
         if T.hollow: y0, a, b = T.hollow; inside = smooth(1.05, 0.8, np.sqrt((P[:, 0] / a) ** 2 + ((P[:, 1] - y0) / b) ** 2)) * smooth(0.05, -0.12, P[:, 2] - T.face) * smooth(-2.2, -1.9, P[:, 2] - T.face)
         put(o, P.astype(np.float32), N.astype(np.float32), np.stack([moss, seen, inside, np.clip(P[:, 1] / T.tall, 0, 1)], 1).astype(np.float32), U.astype(np.float32), i.astype(np.int32)); print('     ', many, len(P), len(i), 'moss', moss.mean().round(2), 'open', seen.mean().round(2), flush=True)
     o.close(); json.dump({"tips": T.tips, "hang": T.hang, "tall": T.tall, "mid": list(T.mid), "hollow": [0, T.hollow[0], T.face, T.hollow[1], T.hollow[2]] if T.hollow else []}, open(D + '/%s.json' % name, 'w'), default=float); print(name, round(time.time() - t0, 1), 's', len(T.tips), 'tips', flush=True)

@@ -2,7 +2,7 @@
 
 **State: being built (Claude, from Dec 30).** Nothing of it is in the game yet: no way in, nothing to find. What's on main so far is this page.
 
-What the owner asked for, in their own words: "an Alice in wonderland tree that takes you to its inside down world"; "There should be doors. I don't have concepts to the other side other than that where you get new characters for the hard work. It should be a demented version of Alice in wonderland." Their picture: [refs/wonderland-owner-concept.jpg](refs/wonderland-owner-concept.jpg). The five characters: [CHARACTER_BIBLE](CHARACTER_BIBLE.md#wonderland--five-unlockable-characters-owner-dec-30-14341436-cst).
+What the owner asked for, in their own words: "an Alice in wonderland tree that takes you to its inside down world"; "There should be doors. I don't have concepts to the other side other than that where you get new characters for the hard work. It should be a demented version of Alice in wonderland." And on Dec 30, late, when they'd seen the first pictures of it: "Make sure everything is errie here." Their picture: [refs/wonderland-owner-concept.jpg](refs/wonderland-owner-concept.jpg). The five characters: [CHARACTER_BIBLE](CHARACTER_BIBLE.md#wonderland--five-unlockable-characters-owner-dec-30-14341436-cst).
 
 *Where it is stays between us: no sign, no map pin, no line of the narrator's that gives it away.*
 
@@ -13,6 +13,8 @@ A bowl in the mountain north of Lantern Pass, behind the empty ledge up the way 
 The world really is under it. The hollow goes on down through the rock, through the tree's roots, through the ground, and comes out of the roof of a ravine about seventy metres further down. Nobody's moved anywhere: you fall, and you go on falling. One player going in changes nothing for the others.
 
 ## What it's like
+
+**Eerie, all of it** (the owner's rule for this place). Dim, with mist you can't see the end of; quiet enough that you hear what's there; and it notices you. What frightens you in here is never what's in front of you: it's that it was facing the other way a moment ago. So: nothing jumps out and nothing screams, but nothing's ever quite innocent either. Anything new that's put in here has to pass that: what does it do when you're not looking?
 
 Alice in Wonderland gone wrong. Not a storybook: things are the wrong size and the wrong way up, everybody's been at tea for far too long, and whatever smiles has too many teeth. It's a joke, but it isn't a nice one. Nothing in here kills you and nothing keeps you: you fall slowly, and there's always the teapot, which boils over and blows you back up the way you came.
 
