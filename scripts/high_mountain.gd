@@ -108,7 +108,7 @@ func build(level,streamed:Dictionary={},spawn_interest:Dictionary={}) -> HighMou
 	towns = ClimbTowns.new().build(level,self)                                      # the monastery, the Spires
 	add_child(towns)
 	add_child(load("res://scripts/world/saddle_place.gd").new().build(level, true, self))          # Lantern Pass and Wind-Bell Fortress, up on the saddle
-	add_child(load("res://scripts/world/monk_place.gd").new().build(level, true, self))            # and the monks' forest, under it
+	add_child(load("res://scripts/world/monk_place.gd").new().prepare(level, self, spawn_interest))            # and the monks' forest, under it
 	add_child(load("res://scripts/world/city_place.gd").new().prepare(self, spawn_interest))
 	load("res://scripts/road_police_patrol.gd").install(self,true)
 	add_child(preload("res://scripts/snowy_ridge_outpost.gd").new().build(self))

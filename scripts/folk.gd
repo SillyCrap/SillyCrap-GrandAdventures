@@ -600,7 +600,7 @@ func install_saddle_folk(saddle:Node)->void:
 
 ## The monks' forest: the five who've always walked it, and whoever else has sat down there since.
 func install_monk_folk(forest:Node)->void:
-	if not is_instance_valid(forest) or by_name.has("The Statue Champion"):return
+	if not is_instance_valid(forest) or not forest.is_resident() or by_name.has("The Statue Champion"):return
 	var start:=all.size()
 	load("res://scripts/world/monk_folk.gd").build(self,forest)
 	_guest_new_roster(start)
