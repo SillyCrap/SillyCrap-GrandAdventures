@@ -14,6 +14,7 @@ def init():
     import numpy as np
     import phonemizer
     import onnxruntime as ort
+    ort.disable_telemetry_events()
     from kokoro_onnx import Kokoro
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 2

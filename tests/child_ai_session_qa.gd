@@ -32,7 +32,23 @@ func run():
 		check(S.parse_reply(raw).is_empty(),"reject unsafe/invalid output")
 	check(S.parse_reply("Larry farts, he flies!").reply.contains("farts"),"safe silly family-friendly joke survives")
 	check(not s.system_for("secret path /data").contains("secret path") and s.system_for("Larry").contains("controlling Larry"),"only known character data in context")
+	check(s.system_for("Larry").contains("Umm") and s.system_for("Larry").contains("amused tag frequently"),"playful fillers and contextual emotion are part of the persona")
+	check(S.parse_reply('{"reply":"Umm... yeah! No way!","emotion":"surprised"}').emotion=="surprised","spontaneous filler and reaction preserve valid expression")
+	check(S.parse_reply("Hee! Larry is hilarious!").emotion=="amused","plain playful response triggers contextual giggle")
+	check(S.parse_reply("Wait, what?!").emotion=="surprised","plain surprised response drives expressive face")
 	s.clear();check(s.owner_slot==0 and s.messages().is_empty(),"leave wipes volatile memory")
+	var other=S.new()
+	other.bind_owner(1,404)
+	var one=other.begin("Hi", "daughter")
+	check(one>0 and one<=2147483647 and one!=s.generation,"different runtime gets a distinct positive Java int serial")
+	other.cancel()
+	S._serial_seed=2147483646
+	var limit=other.begin("Last before wrap", "daughter")
+	check(limit==2147483647,"maximum Java int serial valid")
+	other.cancel()
+	var wrapped=other.begin("After wrap", "daughter")
+	check(wrapped>0 and wrapped<2147483647 and other.accept_text(limit,"Obsolete").is_empty(),"wrap stays positive and rejects stale callback")
+	other=null
 	s=null
 	await process_frame
 	print("CHILD AI SESSION ",n-bad,"/",n)

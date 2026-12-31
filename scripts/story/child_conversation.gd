@@ -151,7 +151,7 @@ func _process(dt:float)->void:
 		if is_instance_valid(reply_player):reply_player.stop();reply_player.queue_free()
 		reply_player=null;reply_until=0.;reply_form="";status="Mic on • local only" if opted else "Mic off"
 		if ai_giggle_pending and now>=ai_giggle_after and not _narrator_busy() and _child_available() and child.has_method("_begin_giggle"):
-			if child._begin_giggle():ai_giggle_after=now+18.
+			if child._begin_giggle():ai_giggle_after=now+9.
 		ai_giggle_pending=false
 		_update_ui()
 	if not opted:return
@@ -354,7 +354,8 @@ func _ai_generated(serial:int,text:String,emotion:String,stream:AudioStreamWAV)-
 	response_count+=1;status=text;last_voice_result="Reply started"
 	caption.text=text;caption.show()
 	var expression:="quip" if emotion=="amused" else ("alert" if emotion in ["curious","surprised","annoyed"] else "smile")
-	if child.face_overlay:child.face_overlay.begin(expression,.60,minf(3.,reply_until-now))
+	var expression_strength:=.88 if emotion=="amused" else (.65 if emotion in ["excited","surprised","curious","annoyed"] else .60)
+	if child.face_overlay:child.face_overlay.begin(expression,expression_strength,minf(3.,reply_until-now))
 	ai_giggle_pending=emotion=="amused"
 	_update_ui()
 

@@ -140,6 +140,7 @@ public final class LocalVoiceEngine implements AutoCloseable {
             throw new IOException("phonemizer unavailable");
         if(!NativeG2P.initialize(pack.getAbsolutePath())) throw new IOException("phonemizer failed");
         env=OrtEnvironment.getEnvironment();
+        env.setTelemetry(false); // No runtime telemetry from the local dialogue experiment.
         try(OrtSession.SessionOptions options=new OrtSession.SessionOptions()) {
             options.setIntraOpNumThreads(2);
             options.setInterOpNumThreads(1);

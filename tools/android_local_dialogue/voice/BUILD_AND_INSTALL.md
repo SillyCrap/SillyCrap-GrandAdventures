@@ -23,7 +23,7 @@ component is GPL-3.0-or-later.
   ECJ compile + AAR zip process documented below.
 - AAR contains only Java classes, 1.3 MB ARM64 native G2P, licenses/notice.
   It does not contain model data or the large ONNX Runtime dependency.
-- Current AAR SHA256: 8450136150eb1e5d9490ccc3a154927c84492905eee4cd4e8912377724b20ba7.
+- Current AAR SHA256: ec5d5c040b5affd2adda8cac30fbba426cde9723480fc0f8c99d2dfece33a608.
 - Maven official ONNX 1.32.0 AAR SHA256:
   8e8dbb412ed4939675a157702f0c1e3621b436a645af7f7244536ac20bfad628.
 
@@ -120,3 +120,5 @@ count. Both pack preparation and Java SAF importer enforce this manifest.
 No data or compiled GPL binary needs to be checked into the primary repo:
 build the optional experimental AAR only after appropriate licensing review,
 and separately provide corresponding source and notices to recipients.
+
+The local voice provider explicitly disables ORT runtime telemetry before model session creation; the Android Java API was compiled against the pinned ORT jar after this change. Repackaged the same previously verified ARM64 JNI + notices. Physical network and device verification remain pending.
