@@ -3,6 +3,7 @@ extends Node3D
 ## The existing trail, Honey Bog boardwalk, and playable Brock/Moo Shu remain
 ## unchanged. The parked wagon and local attendant serve the counter's paid gag.
 const ASSET := "res://assets/scenery/two_spoons/"
+const TEXTURE_LOD := preload("res://scripts/two_spoons_texture_lod.gd")
 const SITE := Vector3(-162.0,-31.15,-40.0)
 const APPROACH := [
 	Vector2(-152.0,-41.5),Vector2(-154.1,-41.85),Vector2(-156.5,-41.54),
@@ -24,7 +25,11 @@ static func install(level: Node3D, ground: Node) -> Node3D:
 		asset_path = ASSET+"station_pumps_rebuilt.gltf"
 	if not ResourceLoader.exists(asset_path):
 		asset_path = ASSET+"station.glb"
-	var scene := load(asset_path) as PackedScene
+	var manager:=level.get_node_or_null("PhotoVistaResidency")
+	var stream_textures:=asset_path==TEXTURE_LOD.FULL_SCENE and TEXTURE_LOD.available(manager)
+	var scene := load(TEXTURE_LOD.FAR_SCENE if stream_textures else asset_path) as PackedScene
+	if scene==null and stream_textures:
+		stream_textures=false;scene=load(asset_path) as PackedScene
 	var poster := load(ASSET+"2_spoons_poster.jpg") as Texture2D
 	if scene == null or poster == null:
 		return null
@@ -34,18 +39,28 @@ static func install(level: Node3D, ground: Node) -> Node3D:
 	station.rotation.y = PI*.5
 	station.terrain = ground
 	level.add_child(station)
-	station._assemble(scene,poster)
+	station._assemble(scene,poster,stream_textures,manager)
 	return station
 
-func _assemble(scene: PackedScene, poster: Texture2D) -> void:
+func _build_shop(scene:PackedScene,far_textures:=false)->Node3D:
 	var shop := scene.instantiate() as Node3D
 	shop.name = "SuppliedHoneyGasStation"
 	shop.scale = Vector3.ONE*3.15
 	shop.position.y = 1.37
 	add_child(shop)
 	preload("res://scripts/two_spoons_roof_finish.gd").apply(shop)
-	preload("res://scripts/two_spoons_surface_detail.gd").apply(shop)
+	preload("res://scripts/two_spoons_surface_detail.gd").apply(shop,far_textures)
 	preload("res://scripts/two_spoons_station_life.gd").install(shop)
+	return shop
+
+func _assemble(scene: PackedScene, poster: Texture2D, stream_textures:=false,manager:Node=null) -> void:
+	var shop:=_build_shop(scene,stream_textures)
+	if stream_textures and not TEXTURE_LOD.enroll(shop,manager,global_position):
+		# Entire visual fallback occurs before original independent
+		# collision/spur/counter/quest construction. No duplicate solids,
+		# no permanent low texture if any exact channel is unrecognized.
+		var original:=load(TEXTURE_LOD.FULL_SCENE) as PackedScene
+		if original!=null:shop.free();_build_shop(original)
 	# The supplied shop includes a stone footing. A level box here would
 	# sit above the actual Bog floor and cut across the open storefront.
 	_solid(Vector3(0,.94,-.40),Vector3(5.03,2.15,2.82),"ShopWalls")

@@ -65,6 +65,23 @@ func register_sampler(node:MeshInstance3D,material:ShaderMaterial,channel:String
 	_zones[key]={"node":weakref(node),"materials":[material],"paths":PackedStringArray([path]),"enter":enter,"keep":keep,"backups":[],"wanted":false,"ready":false,"fade":0.,"quiet":0.,"sampler":channel,"fallback":fallback}
 	return true
 
+## Static imported geometry with exact private PBR materials can register
+## an atomic texture-channel set. Multiple channels may share one full
+## source path (e.g. roughness and metallic); the native job is shared.
+func register_material_set(node:Node3D,materials:Array[StandardMaterial3D],channels:Array[StringName],paths:PackedStringArray,fallbacks:Array[Texture2D],enter:AABB,keep:AABB)->bool:
+	if not is_instance_valid(node) or not keep.encloses(enter) or materials.is_empty() or materials.size()>128 or materials.size()!=channels.size() or materials.size()!=paths.size() or materials.size()!=fallbacks.size():return false
+	var key:=node.get_instance_id()
+	if _zones.has(key):return false
+	var pairs:Dictionary={}
+	for i in materials.size():
+		var mat:=materials[i];var channel:=channels[i]
+		if mat==null or not channel in [&"albedo_texture",&"normal_texture",&"roughness_texture",&"metallic_texture",&"ao_texture",&"emission_texture"] or fallbacks[i]==null or mat.get(channel)!=fallbacks[i] or not ResourceLoader.exists(paths[i],"Texture2D"):return false
+		var pair:=[mat.get_instance_id(),channel]
+		if pairs.has(pair):return false
+		pairs[pair]=true
+	_zones[key]={"node":weakref(node),"materials":materials.duplicate(),"paths":paths.duplicate(),"enter":enter,"keep":keep,"backups":[],"wanted":false,"ready":false,"fade":0.,"channels":channels.duplicate(),"fallbacks":fallbacks.duplicate()}
+	return true
+
 ## Build-time callers do not yet have the assembled Level in the tree.
 ## At real tree attachment find its existing multi-viewport manager. If
 ## there isn't one (standalone preview or a partial build), keep the exact
@@ -180,12 +197,14 @@ func poll(elapsed: float = POLL_SECONDS) -> void:
 				z.wanted = false
 				_deactivate(z,group)
 		if z.wanted:
+			var started_material_read:bool=z.has("channels") and Array(z.paths).any(func(p):return _jobs.get(p,{}).get("state")=="loading")
 			for path: String in z.paths:
 				needed[path] = true
 				if _jobs.has(path) and _jobs[path].state=="failed" and Time.get_ticks_msec()>=int(_jobs[path].get("retry_at",0)):
 					_jobs.erase(path)
-				if not _jobs.has(path):
+				if not _jobs.has(path) and (not z.has("channels") or not started_material_read):
 					_request(path)
+					started_material_read=true
 	for path: String in _jobs.keys():
 		var job: Dictionary = _jobs[path]
 		if job.state == "loading":
@@ -226,13 +245,16 @@ func poll(elapsed: float = POLL_SECONDS) -> void:
 			_activate(z,group,tex)
 
 func _set_mix(zone: Dictionary, value: float) -> void:
-	if zone.has("sampler"):return
+	if zone.has("sampler") or zone.has("channels"):return
 	for m: ShaderMaterial in zone.materials:
 		m.set_shader_parameter("photo_residency",value)
 	for m: ShaderMaterial in zone.backups:
 		m.set_shader_parameter("photo_residency",value)
 
 func _activate(zone: Dictionary, cards: Node3D, textures: Array[Texture2D]) -> void:
+	if zone.has("channels"):
+		for i in textures.size():zone.materials[i].set(zone.channels[i],textures[i])
+		zone.ready=true;zone.fade=1.;return
 	if zone.has("sampler"):
 		zone.materials[0].set_shader_parameter(zone.sampler,textures[0]);zone.ready=true;zone.fade=1.0;return
 	# Publish a complete set in one main-thread tick, with the compositor at
@@ -247,6 +269,9 @@ func _activate(zone: Dictionary, cards: Node3D, textures: Array[Texture2D]) -> v
 	cards.visible = true
 
 func _deactivate(zone: Dictionary, cards: Node3D) -> void:
+	if zone.has("channels"):
+		for i in zone.materials.size():zone.materials[i].set(zone.channels[i],zone.fallbacks[i])
+		zone.ready=false;zone.fade=0.;return
 	if zone.has("sampler"):
 		zone.materials[0].set_shader_parameter(zone.sampler,zone.fallback);zone.ready=false;zone.fade=0.;return
 	if not zone.ready:

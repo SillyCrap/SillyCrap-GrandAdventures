@@ -5,7 +5,7 @@ const ASSET := "res://assets/scenery/two_spoons/"
 const PANELS := {"OriginalPumpPanelA":"pump_panel_1_relief_n.png","OriginalPumpPanelB":"pump_panel_2_relief_n.png"}
 const CAST := {"PumpWarmCastBrass":0.25,"PumpPatinatedBronze":0.32,"PumpPolishedBrassTrim":0.12}
 
-static func apply(shop: Node3D) -> int:
+static func apply(shop: Node3D, far_textures:=false) -> int:
 	# The fallback original GLB has a different UV-coverage census; retain
 	# that exact old material if the rebuilt asset is unavailable.
 	if shop.find_child("PumpGlazedCylinder",true,false) == null:
@@ -41,7 +41,7 @@ static func apply(shop: Node3D) -> int:
 		var strength := 0.0
 		match str(mesh.name):
 			"StationInterim":
-				path = "station_structural_relief_n.png"
+				path = "station_structural_relief_n-far.png" if far_textures else "station_structural_relief_n.png"
 				strength = 0.88
 			"RebuiltTimberEaves","RebuiltSolidTimberAwning":
 				strength = 0.62
