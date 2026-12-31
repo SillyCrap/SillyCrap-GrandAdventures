@@ -41,9 +41,9 @@ const LICK := Vector3(1.70, 8.45, -79.0)
 const ICE := Vector3(0.98, 9.28, -79.0)
 
 
-static func _add(folk, n, title: String, model: String, height: float, at: Vector3, voice: String, pitch: float, face: float, says: Array):
+static func _add(folk, n, title: String, model: String, height: float, at: Vector3, voice: String, pitch: float, face: float, says: Array, showcase:=false):
 	if n == null: n = load("res://scripts/mountain_locals.gd").Resident.new()
-	n.setup({"name": title, "role": "local", "model": model, "height": height, "at": at, "voice": voice, "pitch": pitch, "roam": 0.0, "speed": 1.05, "vary": false}, folk)
+	n.setup({"name": title, "role": "local", "model": model, "height": height, "at": at, "voice": voice, "pitch": pitch, "roam": 0.0, "speed": 1.05, "vary": false, "wardrobe_showcase":showcase}, folk)
 	n.lines.assign(says); if not says.is_empty(): n.extra["heckles"] = says
 	n.routine = [[at, "idle", 99.0, face]]; n.collision_layer = 0; n.facing = face; n.next_line = INF; n.extra["routine_reach"] = 0.46
 	folk.add_child(n); folk.all.append(n); folk.by_name[title] = n; return n

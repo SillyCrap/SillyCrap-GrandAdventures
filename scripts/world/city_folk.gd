@@ -87,7 +87,7 @@ func build(folk: Node, city: Node, terrain: Node) -> Node:
 				stops.append([p, "shop" if (k + j) % 6 == 0 and street != "Bridge" else "chat" if (k + j) % 5 == 0 else "walk", 0.3 + float((j + k) % 3) * 0.15])
 			var says := []; var bag: Array = WORDS[street]
 			for k in 3: says.append(bag[(j * 2 + k) % bag.size()])
-			var n = _add(folk, null, "Lantern %s Walker %02d" % [street, j + 1], m[0], m[1], stops[0][0], m[2], 0.9 + float((i * 3) % 5) * 0.07, 0.0, says); n.routine = stops; i += 1
+			var n = _add(folk, null, "Lantern %s Walker %02d" % [street, j + 1], m[0], m[1], stops[0][0], m[2], 0.9 + float((i * 3) % 5) * 0.07, 0.0, says, true); n.routine = stops; i += 1
 	# the quiet ones, round the spring
 	for j in city.meditation_spots.size():
 		var at: Vector3 = city.meditation_spots[j]; var away := atan2(61.0 - at.x, -408.0 - at.z)
@@ -96,8 +96,8 @@ func build(folk: Node, city: Node, terrain: Node) -> Node:
 	_set_awake(false); return self
 
 
-func _add(folk, n, title: String, model: String, height: float, at: Vector3, voice: String, pitch: float, face: float, says: Array):
-	var who = load("res://scripts/world/canyon_folk.gd")._add(folk, n, title, model, height, at, voice, pitch, face, says); residents.append(who)
+func _add(folk, n, title: String, model: String, height: float, at: Vector3, voice: String, pitch: float, face: float, says: Array, showcase:=false):
+	var who = load("res://scripts/world/canyon_folk.gd")._add(folk, n, title, model, height, at, voice, pitch, face, says, showcase); residents.append(who)
 	who.on_visual_ready(func(m): for q: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false): q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	return who
 

@@ -989,20 +989,18 @@ func test_lookalikes_differ_and_townsfolk_chat() -> void:
 	check(chicks.size() > 0 and chicks.all(_has_authored_look), "chicks keep their authored feathers")
 	var cheeks = f.by_name.get("Cheeks")
 	check(is_instance_valid(cheeks) and _has_authored_look(cheeks), "Cheeks keeps the authored look")
-	var outfits := {}
+	# The owner removed random atlas tinting. Rat kids have no compatible
+	# purchase rig and must keep every source material, not fake swatches.
+	var kids:Array=f.all.filter(func(n):return n.role=="ratkid" and is_instance_valid(n.model))
+	check(kids.size()>0 and kids.all(_has_authored_look),"town rat kids keep authored art; no unapproved recolors")
+	var plain:=0
+	var catalogue=load("res://scripts/cosmetic_wardrobe.gd")
 	for n in f.all:
-		if n.role != "ratkid":
-			continue
-		for part: MeshInstance3D in _lookalike_meshes(n):
-			if not part.mesh:
-				continue
-			for surface in part.mesh.get_surface_count():
-				var mat := part.get_surface_override_material(surface) as ShaderMaterial
-				if mat and mat.get_shader_parameter("profile") == 1:
-					var wool = mat.get_shader_parameter("cloth_ink")
-					if wool is Color:
-						outfits[wool] = true
-	check(outfits.size() >= 2, "approved rat-kid wool uses distinct wardrobe swatches (%d colours)" % outfits.size())
+		if not is_instance_valid(n.model):continue
+		var item:String=n.model.get_meta(&"town_showcase_item","")
+		if item.is_empty():plain+=1
+		else:check(catalogue.CATALOG.has(item),"resident wears only an authentic purchase catalogue ID")
+	check(plain>0,"basic town residents remain alongside decorative wardrobes")
 	var a = f.by_name["Mayor Chuanshan"]; var b = f.by_name["Noodle Seller Fu"]
 	b.global_position = a.global_position + Vector3(1.5, 0, 0)
 	for n in [a, b]:

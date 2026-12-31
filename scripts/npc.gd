@@ -111,10 +111,12 @@ func _variety(def: Dictionary) -> void:
 	height *= rng.randf_range(0.9, 1.1)
 
 
-func _tint(def: Dictionary) -> void:
-	if not def.get("vary",true) or def.get("quest_giver",false) or Folk.CAST.any(func(c): return c.name == def.name):
-		return
-	WARDROBE.apply(model,def)
+func _purchase_showcase(def:Dictionary,path:String)->void:
+	var protected:=Folk.CAST.any(func(c):return c.name==def.name) or Characters.STARTERS.any(func(c):return c.name==def.name)
+	# Authored regional uniform/monk/job visuals are not ordinary wardrobe.
+	# Public civilian producers can explicitly opt in while keeping vary=false.
+	if not def.get("wardrobe_showcase",false) and not _visual_ready_callbacks.is_empty():return
+	WARDROBE.apply(model,def,path,lan_identity,protected)
 
 
 ## Keep the imported Standard and High paths, including the existing lighting,
@@ -261,7 +263,6 @@ func mount_visual(bundle: PackedScene) -> void:
 	if ordinary_alf or kitchen_cat or def.model in ["ralph","bear"] or (def.model in ["gomez","belton","ram"] and role==def.model):
 		preload("res://scripts/visual/cast_material_motion.gd").install(model,self,def.model)
 	Anime.toonify(model)
-	_tint(def)
 	if def.model == "queenbee":
 		_queen_finish()
 	model.rotation.y = def.get("turn", 0.0)
@@ -319,6 +320,8 @@ func mount_visual(bundle: PackedScene) -> void:
 	# Keep exact source variants and the actor's recorded logical appearance.
 	for cb:Callable in _visual_ready_callbacks:
 		if cb.is_valid():cb.call(model)
+	# Fit only after all authentic rig, pose and regional art mounting.
+	if bundle!=null:_purchase_showcase(def,path)
 	if is_instance_valid(anim):
 		var clip:=net_anim if puppet and not net_anim.is_empty() else _visual_resume_clip
 		if not clip.is_empty() and anim.has_animation(clip):
