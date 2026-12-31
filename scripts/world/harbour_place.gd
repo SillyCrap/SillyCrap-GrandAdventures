@@ -14,6 +14,7 @@ const WAYFIND := preload("res://scripts/world/cloud_ferry_wayfinding.gd")
 const PAVING := preload("res://scripts/buildings/paving.gd")
 const STALL := preload("res://scripts/buildings/stall.gd")
 const FINE := preload("res://scripts/visual/how_fine.gd")
+const FAR_HOUSES := preload("res://scripts/world/harbour_house_far_bake.gd")
 const PLACE := {"rock": 0.5, "snow": 0.4, "cold": 0.4, "wind": 0.8, "green": 0.2}
 const RED := {"wall": Color("c9583c"), "post": Color("a82a1f"), "trim": Color("2f6f7c"), "door": Color("8a2018")}
 
@@ -112,13 +113,23 @@ static func _high(x: float, z: float) -> float: return _lands["a" if x < 245.0 e
 
 # ------------------------------------------------------------------------------------------- putting it up
 
+## Original exact order shared by the real builder and far-only author QA.
+static func house_order(h:Array)->Dictionary:
+	var o:Dictionary=h[3].duplicate(true)
+	o.merge({"place":PLACE,"walk_in":h[0]!="Lookout","has":{"path":false,"bank":false,"yard":false,"street":false,"guard":h[0]=="Hall","sign":h[3].has("name")}})
+	return o
+
+func _houses() -> void:
+	for h in HOUSES:
+		var m: Node3D = MAKER.make(house_order(h), FAR_HOUSES.for_house(h[0])); m.name = h[0]; m.position = Vector3(h[1].x, YARD[h[4]] + h[5] - 0.10, h[1].y); m.rotation.y = deg_to_rad(h[2]); add_child(m); made[h[0]] = m
+
+
 func build(harbour_: Node3D, live := true) -> Node3D:
 	name = "HarbourPlace"; harbour = harbour_; _lands = harbour.lands; var ground := func(x: float, z: float) -> float: return _high(x, z)
 	for w in WAYS: PAVING.street(self, w[1], w[2], ground, {"seed": int(w[2] * 10.0), "size": 1.0})
 	for k in SQUARES: PAVING.square(self, PackedVector2Array(SQUARES[k]), ground, {"seed": 5 if k == "a" else 8, "size": 0.95})
 	for k in PIERS: _pier(k, PIERS[k], ground)
-	for h in HOUSES:
-		var o: Dictionary = h[3].duplicate(true); o.merge({"place": PLACE, "walk_in": h[0] != "Lookout", "has": {"path": false, "bank": false, "yard": false, "street": false, "guard": h[0] == "Hall", "sign": h[3].has("name")}}); var m: Node3D = MAKER.make(o); m.name = h[0]; m.position = Vector3(h[1].x, YARD[h[4]] + h[5] - 0.10, h[1].y); m.rotation.y = deg_to_rad(h[2]); add_child(m); made[h[0]] = m
+	_houses()
 	_piece("great stairs", _stairs.bind(6.4, STAIRS[0].y - STAIRS[1].y, STAIRS[1].distance_to(Vector3(STAIRS[0].x, STAIRS[1].y, STAIRS[0].z))), Vector3(STAIRS[0].x, STAIRS[1].y, STAIRS[0].z), 180.0, "GreatStairs", 100.0)
 	_piece("club stairs", _stairs.bind(3.4, CLUB_STAIRS[0].y - CLUB_STAIRS[1].y, CLUB_STAIRS[1].distance_to(Vector3(CLUB_STAIRS[0].x, CLUB_STAIRS[1].y, CLUB_STAIRS[0].z))), Vector3(CLUB_STAIRS[0].x, CLUB_STAIRS[1].y, CLUB_STAIRS[0].z), 180.0, "ClubStairs", 80.0)
 	for k in 2: DOCKS.walk(self, PackedVector3Array([LOOKOUT_WAY[k * 2], LOOKOUT_WAY[k * 2 + 1]]), {"wide": 2.6, "rail": "poles", "place": PLACE}, ground)

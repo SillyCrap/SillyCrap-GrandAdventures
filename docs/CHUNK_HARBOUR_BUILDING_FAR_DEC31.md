@@ -1,0 +1,23 @@
+# Harbour actual mobile far-assembly reuse
+
+This is an intentionally collision-safe active part of the other-building-cache work. The seven actual ordinary Harbour houses (Freight, Luggage, FlyingClub, Hall, Lookout, Tickets and DutyFree) now use an immutable source-authored far render resource during normal exported lite/plain handheld construction. The original authored place/height/rotation, selected house pieces and near assembly, all box/convex collision descriptors, doors, labels, lights, loose pieces, sockets and gameplay nodes remain built by the existing live BuildingMaker path. No support, transport owner, save state, physical stream certificate or original source art was moved/removed/replaced.
+
+The new optional argument to `BuildingMaker.make()` only provides a far mesh after the actual original near assembly has already chosen its pieces. The existing signed assembly-cache and source bake flags take precedence; they are not changed. The Harbour source art pack contains only far meshes and the original final plan/triangle count, never serialized body or collision descriptors. Current live original materials are rebound through the existing assembly material resolver. If the engine/quality, exact authored asset SHA, source-controlled generator schema, current original piece registry, near-plan digest or chosen-piece signature differs (or the pack is absent/corrupt) the same existing procedural far build runs normally. The immutable exported asset is an authored visual resource, not a user cache or unsigned physical admission. Source/editor use remains unchanged unless the explicit source QA flag is used, because raw-source validation is deliberately expensive.
+
+## Native Godot 4.8 evidence
+- Exact original seven-house pack: 537,204 bytes, 29,638 original far triangles across its seven houses. Asset SHA256 `df9d4b2fbf1ff4441a470418e6b3105134ebfba0883e366633231e83024253f6`; original author generator/input source fingerprint `4f3bdf616092c86e87015ef927e0ecc3800caab40682673aed6ae8be78328f8d`.
+- Independent actual Harbour house-loop reference and replay compared the original near/far native mesh arrays, formats/materials, exact collision/body descriptors, doors, sockets/route/order metadata, node counts, LOD and world placements. All seven hit the authored far asset. Changed order/quality and a deliberately corrupted disposable derived asset fell back to the exactly matching original generator for all seven houses; the exact asset was restored. Final native replay 30/30, reference 4/4 and source-disabled 2/2. The actual house bodies were attached and all seven real registered floor-support rays hit their own original collision body (more than the five-seat scope); no cached far mesh supplied collision.
+- Cold source-only test with raw fingerprint scanning was slower (5.965s reference vs 7.915s reuse; raw scan alone 4.548s). That scan is intentionally only available in source QA, not ordinary editor or exported game. In a separate like-for-like prevalidated native profile, the actual original house loop took 5.535s, and the exact reused-far house loop took 4.932s (roughly 11% in that isolated run); asset/registry read after source preflight was 13.24ms. The original far generation alone measured 413ms across the seven houses. These are native scoped results, not phone timings, VRAM/RSS or overall startup claims.
+- This only removes the existing far procedural assembly work. It does not yet cache custom harbour pier/stair/prop creators or the collision-bearing near assembly, or claim Android physical-device verification.
+
+## Source authoring / re-verification
+Regenerate the asset whenever original Harbour house source orders, generator code, piece registry, engine or material/kit inputs change, before final export. In an isolated author profile:
+```
+godot --headless --path . --script res://tools/land/pack_harbour_far.gd -- user://harbour_mobile_far_bakes.res
+```
+Copy the successful authored resource to `assets/land/harbour_mobile_far_bakes.res`, update the exact source and pack SHA pins in `harbour_house_far_bake.gd`, then compare two independent source runs:
+```
+godot --headless --path . --script res://tests/harbour_far_bake_qa.gd -- --qa-harbour-far-reference --qa-harbour-prefingerprint
+godot --headless --path . --script res://tests/harbour_far_bake_qa.gd -- --qa-harbour-far-source --qa-harbour-prefingerprint
+```
+Ordinary source remains original without the explicit QA opt-in. The active exported mobile visual path is independent of the still unsigned split slope and combined host streaming candidates; existing physical admission/fallback is unchanged.

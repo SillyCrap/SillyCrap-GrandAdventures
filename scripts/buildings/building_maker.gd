@@ -101,7 +101,11 @@ static var _finish := {}
 
 
 ## Make one. See ORDER above for what [order] can say.
-static func make(order := {}) -> Node3D:
+# Optional original-author far-only assembly. The near body, sockets,
+# doors, collision descriptors and all normal cache admission stay live.
+# Bump when the authored far mesh assembly contract changes.
+const AUTHORED_FAR_SCHEMA := 1
+static func make(order := {}, authored_far:Callable=Callable()) -> Node3D:
 	if STYLES.get(order.get("style", ""), {}).has("own"): return load(STYLES[order.style].own).make(order)      # (a style that draws itself)
 	var plan := roll(order)
 	var key := var_to_str(plan) if plan.finishes.is_empty() else ""
@@ -114,11 +118,19 @@ static func make(order := {}) -> Node3D:
 				_kept[key]=cached.built
 				return _node(cached.order,cached.built)
 		var near = _put_together(plan, false)
-		var far = _put_together(plan, true, null, near.chosen)
+		var far = null
+		var far_mesh:ArrayMesh
+		var far_triangles:=0
+		# Never replace the existing signed assembly-cache or source bake path.
+		if authored_far.is_valid() and not BAKE.active():
+			var reuse=authored_far.call(plan,near.chosen)
+			if reuse is Dictionary and reuse.get("mesh") is ArrayMesh and reuse.get("order") is Dictionary and reuse.get("triangles") is int and reuse.triangles>0:
+				far_mesh=reuse.mesh;plan=reuse.order;far_triangles=reuse.triangles
+		if far_mesh==null:far=_put_together(plan,true,null,near.chosen)
 		var fin := finishes(plan)
-		var built := {"near": near.mesh(fin, kinds(plan), surface(plan)), "far": far.mesh(fin, kinds(plan), surface(plan)), "solids": near.solids, "springs": near.springs, "ramps": near.ramps, "lamps": near.lamps, "hulls": near.hulls, "levels": near.levels, "ties": near.ties, "route": near.route, "loose": _tinted(near.loose, fin),
+		var built := {"near": near.mesh(fin, kinds(plan), surface(plan)), "far": far_mesh if far_mesh!=null else far.mesh(fin, kinds(plan), surface(plan)), "solids": near.solids, "springs": near.springs, "ramps": near.ramps, "lamps": near.lamps, "hulls": near.hulls, "levels": near.levels, "ties": near.ties, "route": near.route, "loose": _tinted(near.loose, fin),
 			"doors": near.doors.map(func(d): return {"mesh": d.leaf.mesh(fin, kinds(plan), surface(plan)), "at": d.at, "size": d.size, "rest": d.rest}),
-			"sockets": near.sockets, "triangles": near.triangles(), "far_triangles": far.triangles(), "casts": near.casts_() if FINE.lite else PackedVector3Array(), "blocks": near.blocks}
+			"sockets": near.sockets, "triangles": near.triangles(), "far_triangles": far_triangles if far_mesh!=null else far.triangles(), "casts": near.casts_() if FINE.lite else PackedVector3Array(), "blocks": near.blocks}
 		if key == "":
 			return _node(plan, built)
 		_kept[key] = built
