@@ -96,10 +96,20 @@ static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}
 					if stream.write_proxy(o,b.get_meta("order"),built):print("BUILDING_PROXY_WRITTEN ",h[0]," ",stream._key_for(o))
 					else:push_warning("Eligible building proxy could not be authored: "+str(h[0]))
 		b.name=h[0];b.position=Vector3(at.x,y,at.y);b.rotation.y=turn;parent.add_child(b);made[h[0]]=b
-	var streets := Node3D.new(); streets.name = "Streets"; parent.add_child(streets)
-	PAVING.street(streets, GATE_STREET, 6.4, ground, {"name": "GateStreet", "seed": 1, "size": 1.25, "place": PLACE}); PAVING.street(streets, MARKET, 7.2, ground, {"name": "MarketStreet", "seed": 2, "place": PLACE}); PAVING.street(streets, WATER_LANE, 3.0, ground, {"name": "WaterLane", "seed": 3, "size": 0.8, "place": PLACE})
-	PAVING.square(streets, PackedVector2Array(SQUARE), ground, {"name": "HoneycombSquare", "seed": 4, "stones": "comb", "size": 1.35, "rings": [2.6, 6.2], "ring": Vector2(-119.6, -95.8), "place": PLACE}); made.Streets = streets
+	made.Streets = pave(parent,ground)
 	load("res://scripts/world/jade_yard.gd").build(parent, ground, made); return made
+
+
+## Authored street joins share a single visible stone layer. This does not
+## alter the road/collider or any house, route, stall or checkpoint.
+static func pave(parent:Node3D,ground:Callable)->Node3D:
+	var streets:=Node3D.new();streets.name="Streets";parent.add_child(streets)
+	var gate:=PAVING.street_outline(GATE_STREET,6.4);var square:=PackedVector2Array(SQUARE)
+	PAVING.street(streets,GATE_STREET,6.4,ground,{"name":"GateStreet","seed":1,"size":1.25,"place":PLACE,"visual_clearance":.065,"far_visual_clearance":.095})
+	PAVING.street(streets,MARKET,7.2,ground,{"name":"MarketStreet","seed":2,"place":PLACE,"visual_clearance":.065,"exclusive_to":[gate,square]})
+	PAVING.street(streets,WATER_LANE,3.0,ground,{"name":"WaterLane","seed":3,"size":.8,"place":PLACE,"visual_clearance":.065,"exclusive_to":[gate]})
+	PAVING.square(streets,square,ground,{"name":"HoneycombSquare","seed":4,"stones":"comb","size":1.35,"rings":[2.6,6.2],"ring":Vector2(-119.6,-95.8),"place":PLACE,"visual_clearance":.065,"exclusive_kerb":true})
+	return streets
 
 
 ## The lowest and the highest the ground is under a plot.

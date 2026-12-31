@@ -40,6 +40,33 @@ static func street(parent: Node, points: Array, wide: float, ground: Callable, o
 	return root
 
 
+## Same curved centre and edge offsets as street(), for explicitly owned
+## junctions. No second set of near-coplanar stones laid over this footprint.
+static func street_outline(points:Array,wide:float)->PackedVector2Array:
+	var line:=bend(points);var left:=PackedVector2Array();var right:=PackedVector2Array()
+	for i in line.size():
+		var forward:Vector2=(line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)]).normalized()
+		var across:=forward.orthogonal()*wide*.5
+		left.append(line[i]+across);right.append(line[i]-across)
+	right.reverse();left.append_array(right)
+	return left
+
+static func _exclusive_parts(shape:PackedVector2Array,cuts:Array)->Array:
+	var parts:Array=[shape]
+	for cut:PackedVector2Array in cuts:
+		var rest:Array=[]
+		for part:PackedVector2Array in parts:
+			for keep:PackedVector2Array in Geometry2D.clip_polygons(part,cut):
+				if keep.size()<3 or _area(keep)<.002:continue
+				if Geometry2D.is_polygon_clockwise(keep):keep.reverse()
+				# Clipped shapes can be concave; the existing slab top uses a fan.
+				for convex:PackedVector2Array in Geometry2D.decompose_polygon_in_convex(keep):
+					if convex.size()>=3 and _area(convex)>=.002:rest.append(convex)
+		parts=rest
+		if parts.is_empty():break
+	return parts
+
+
 ## Beside a street: long stones on edge along the gutter, slabs behind them. [inner] and [outer] are metres off the line, both to its right, or both less than nothing and to its left.
 ## "gaps": [[from, to], ...] metres along, where another street comes in.
 static func walk(parent: Node, points: Array, inner: float, outer: float, ground: Callable, o := {}) -> Node3D:
@@ -97,15 +124,32 @@ static func square(parent: Node, shape: PackedVector2Array, ground: Callable, o 
 			var paint := "flag" if r.randf() > 0.22 else "quoin"; if rings.any(func(q): return absf(c.distance_to(hub) - q) < size * 0.5) or r.randf() < amber: paint = "amber"
 			var key := Vector2i((c / CHUNK).floor()); if not stones.has(key): stones[key] = []
 			stones[key].append([part, paint, 0.6])
+	# Keep the original seed for the square's unaffected slabs even if
+	# the opt-in kerb corner polygons are mitred.
+	var key_stones:Dictionary=stones.duplicate(true) if o.get("exclusive_kerb",false) else {}
 	if kerb > 0.0:
 		var n := shape.size(); var inside := Geometry2D.offset_polygon(shape, -kerb * 0.96); var lap: PackedVector2Array = inside[0] if inside.size() else shape
 		for i in n:
 			var a := shape[i]; var b := shape[(i + 1) % n]; var parts := maxi(1, roundi(a.distance_to(b) / 1.6)); var way := (b - a).normalized(); var in_way := way.orthogonal(); if not Geometry2D.is_point_in_polygon((a + b) * 0.5 + in_way * 0.05, shape): in_way = -in_way
 			for k in parts:
-				var p := a.lerp(b, float(k) / parts); var q := a.lerp(b, float(k + 1) / parts); var one := PackedVector2Array([p, q, q + in_way * kerb, p + in_way * kerb]); var key := Vector2i(((p + q) * 0.5 / CHUNK).floor()); if not stones.has(key): stones[key] = []
+				var p := a.lerp(b, float(k) / parts); var q := a.lerp(b, float(k + 1) / parts); var one := PackedVector2Array([p, q, q + in_way * kerb, p + in_way * kerb])
+				var original:=one.duplicate()
+				if o.get("exclusive_kerb",false) and lap.size()==shape.size():
+					# At a corner the two edge strips share the same mitred line.
+					var ia:=a;var ib:=b;var da:=INF;var db:=INF
+					for v in lap:
+						if v.distance_squared_to(a)<da:da=v.distance_squared_to(a);ia=v
+						if v.distance_squared_to(b)<db:db=v.distance_squared_to(b);ib=v
+					one[2]=ia.lerp(ib,float(k+1)/parts);one[3]=ia.lerp(ib,float(k)/parts)
+				var key := Vector2i(((p + q) * 0.5 / CHUNK).floor()); if not stones.has(key): stones[key] = []
 				for bit in Geometry2D.intersect_polygons(one, shape): stones[key].append([bit, "kerb", 0.0])
+				if o.get("exclusive_kerb",false):
+					if not key_stones.has(key):key_stones[key]=[]
+					for bit in Geometry2D.intersect_polygons(original,shape):key_stones[key].append([bit,"kerb",0.0])
 	var m := 0
-	for key in stones: m += 1; _lay(root, stones[key], ground, o, m)
+	for key in stones:
+		m+=1
+		_lay(root,stones[key],ground,o.merged({"paving_key_stones":key_stones[key]},true) if key_stones.has(key) else o,m)
 	return root
 
 
@@ -128,7 +172,7 @@ static func _lay(root: Node3D, stones: Array, ground: Callable, o: Dictionary, k
 	var mid := Vector2.ZERO; for q in stones: mid += (q[0][0] as Vector2) / stones.size()
 	mid = mid.snapped(Vector2.ONE * 0.5); var high := float(ground.call(mid.x, mid.y)); var colours: Dictionary = {"flag": Color("8f918c"), "quoin": Color("a09c90"), "amber": Color("b07a34")}; colours.merge(o.get("colours", {}), true)
 	var order := {"style": "house", "place": o.get("place", "valley"), "seed": int(o.get("seed", 1)) * 20 + k, "colours": colours, "age": o.get("age", 0.5)}
-	var node := MAKER.own("paving %d" % hash([stones, o.get("gap", 0.05), o.get("up", 0.0)]), order, _draw.bind(stones, mid, high, ground, o), 110.0); node.name = "Stones%d" % k; node.position = Vector3(mid.x, high, mid.y); root.add_child(node)
+	var node := MAKER.own("paving %d" % hash([o.get("paving_key_stones",stones), o.get("gap", 0.05), o.get("up", 0.0)]), order, _draw.bind(stones, mid, high, ground, o), 110.0); node.name = "Stones%d" % k; node.position = Vector3(mid.x, high, mid.y); root.add_child(node)
 	for c in node.get_children(): if c is MeshInstance3D: c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -141,19 +185,28 @@ static func _draw(s, r: RandomNumberGenerator, _look, p, stones: Array, mid: Vec
 		var kerb: bool = q[1] == "kerb"; if not kerb and r.randf() < gone: continue
 		var shape: PackedVector2Array = q[0]; if Geometry2D.is_polygon_clockwise(shape): shape = shape.duplicate(); shape.reverse()
 		var c := Vector2.ZERO; for v in shape: c += v / shape.size()
-		var y := float(ground.call(c.x, c.y)) - high; var lift: float = TALL + r.randf_range(-0.014, 0.014) + (0.07 if kerb else 0.0) - 0.012 * q[2]; var tip := Vector2(r.randf_range(-0.011, 0.011), r.randf_range(-0.011, 0.011)); var top := PackedVector3Array(); var foot := PackedVector3Array(); var n := shape.size()
-		for i in n:
-			var a := shape[(i + n - 1) % n]; var b := shape[i]; var e := shape[(i + 1) % n]; var u := (b - a).normalized(); var v := (e - b).normalized(); var turn := maxf(0.25, absf(u.cross(v))); var w := b + (v - u) * (gap * 0.5) / turn; var h := float(ground.call(b.x, b.y)) - high
-			w -= Vector2(mid.x, mid.y); top.append(Vector3(w.x, lerpf(y, h, 0.8) + lift + tip.dot(b - c), w.y)); foot.append(Vector3(w.x, h - o.get("foot", 0.03), w.y))
-		var paint: String = {"kerb": "quoin", "edge": "quoin", "amber": "amber"}.get(q[1], q[1]); var pts := PackedVector3Array(); var nor := PackedVector3Array(); var uv := PackedVector2Array(); var hub := Vector3.ZERO; for t in top: hub += t / n
-		var face := (top[2] - top[0]).cross(top[1] - top[0]).normalized(); if face.y < 0.0: face = -face
-		var inner := PackedVector3Array(); for t in top: inner.append(t + (hub - t) * minf(0.4, 0.075 / maxf(t.distance_to(hub), 0.1)))
-		var put := func(a: Vector3, b: Vector3, e: Vector3, na: Vector3, nb: Vector3, ne: Vector3, ua: Vector2, ub: Vector2, ue: Vector2) -> void: pts.append_array([a, b, e]); nor.append_array([na, nb, ne]); uv.append_array([ua, ub, ue])
-		var up := Vector2(1.0, 1.0); var rim := Vector2(0.0, 0.92); var deep := Vector2(0.4, 0.30); var sit := Vector3.DOWN * 0.014
-		for i in range(1, n - 1): put.call(inner[0], inner[i], inner[i + 1], face, face, face, up, up, up)
-		for i in n:
-			var j := (i + 1) % n; var out := (top[i] + top[j]) * 0.5 - hub; out.y = 0.0; out = out.normalized(); var soft := (face + out * 0.7).normalized()
-			if s.low: put.call(inner[i], top[i], top[j], face, face, face, up, rim, rim); put.call(inner[i], top[j], inner[j], face, face, face, up, rim, up); continue
-			put.call(inner[i], top[i] + sit, top[j] + sit, face, soft, soft, up, rim, rim); put.call(inner[i], top[j] + sit, inner[j], face, soft, face, up, rim, up)
-			put.call(top[i] + sit, foot[i], foot[j], out, out, out, rim, deep, deep); put.call(top[i] + sit, foot[j], top[j] + sit, out, out, out, rim, deep, rim)
-		s.facets(pts, nor, uv, paint)
+		var y := float(ground.call(c.x, c.y)) - high; var lift: float = TALL + r.randf_range(-0.014, 0.014) + (0.07 if kerb else 0.0) - 0.012 * q[2]; var tip := Vector2(r.randf_range(-0.011, 0.011), r.randf_range(-0.011, 0.011))
+		var parts:Array=[shape]
+		var cuts:Array=o.get("exclusive_to",[])
+		if not cuts.is_empty() and cuts.any(func(cut):return not Geometry2D.intersect_polygons(shape,cut).is_empty()):
+			parts=_exclusive_parts(shape,cuts)
+		for part:PackedVector2Array in parts:
+			shape=part
+			if Geometry2D.is_polygon_clockwise(shape):shape=shape.duplicate();shape.reverse()
+			var top := PackedVector3Array(); var foot := PackedVector3Array(); var n := shape.size()
+			for i in n:
+				var a := shape[(i + n - 1) % n]; var b := shape[i]; var e := shape[(i + 1) % n]; var u := (b - a).normalized(); var v := (e - b).normalized(); var turn := maxf(0.25, absf(u.cross(v))); var w := b + (v - u) * (gap * 0.5) / turn; var h := float(ground.call(b.x, b.y)) - high
+				w -= Vector2(mid.x, mid.y); var top_y := lerpf(y, h, 0.8) + lift + tip.dot(b - c); if o.has("visual_clearance"):top_y=maxf(top_y,h+float(o.get("far_visual_clearance",o.visual_clearance) if s.low else o.visual_clearance))
+				top.append(Vector3(w.x, top_y, w.y)); foot.append(Vector3(w.x, h - o.get("foot", 0.03), w.y))
+			var paint: String = {"kerb": "quoin", "edge": "quoin", "amber": "amber"}.get(q[1], q[1]); var pts := PackedVector3Array(); var nor := PackedVector3Array(); var uv := PackedVector2Array(); var hub := Vector3.ZERO; for t in top: hub += t / n
+			var face := (top[2] - top[0]).cross(top[1] - top[0]).normalized(); if face.y < 0.0: face = -face
+			var inner := PackedVector3Array(); for t in top: inner.append(t + (hub - t) * minf(0.4, 0.075 / maxf(t.distance_to(hub), 0.1)))
+			var put := func(a: Vector3, b: Vector3, e: Vector3, na: Vector3, nb: Vector3, ne: Vector3, ua: Vector2, ub: Vector2, ue: Vector2) -> void: pts.append_array([a, b, e]); nor.append_array([na, nb, ne]); uv.append_array([ua, ub, ue])
+			var up := Vector2(1.0, 1.0); var rim := Vector2(0.0, 0.92); var deep := Vector2(0.4, 0.30); var sit := Vector3.DOWN * 0.014
+			for i in range(1, n - 1): put.call(inner[0], inner[i], inner[i + 1], face, face, face, up, up, up)
+			for i in n:
+				var j := (i + 1) % n; var out := (top[i] + top[j]) * 0.5 - hub; out.y = 0.0; out = out.normalized(); var soft := (face + out * 0.7).normalized()
+				if s.low: put.call(inner[i], top[i], top[j], face, face, face, up, rim, rim); put.call(inner[i], top[j], inner[j], face, face, face, up, rim, up); continue
+				put.call(inner[i], top[i] + sit, top[j] + sit, face, soft, soft, up, rim, rim); put.call(inner[i], top[j] + sit, inner[j], face, soft, face, up, rim, up)
+				put.call(top[i] + sit, foot[i], foot[j], out, out, out, rim, deep, deep); put.call(top[i] + sit, foot[j], top[j] + sit, out, out, out, rim, deep, rim)
+			s.facets(pts, nor, uv, paint)

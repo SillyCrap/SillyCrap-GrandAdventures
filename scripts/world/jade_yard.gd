@@ -60,7 +60,7 @@ static func build(parent: Node3D, ground: Callable, made: Dictionary) -> void:
 	for i in LANTERNS.size():
 		var n := MAKER.own("jade lantern", {"style": "temple", "seed": 1 + i % 3, "place": PLACE, "moss": 0.35, "snow": 0.0, "finishes": {"trim_stone": Color("8b8d86")}}, BANKS._pagoda, 90.0); n.name = "StoneLantern%d" % i; n.position = on.call(LANTERNS[i], -0.05); n.rotation = Vector3(0.015 * sin(i * 2.3), i * 1.1, 0.015 * cos(i * 1.7)); all.add_child(n)
 	for i in FLAGPOLES.size(): var n := MAKER.own("jade flagpole", {"style": "temple", "seed": 1 + i, "place": PLACE, "snow": 0.0}, _flagpole, 120.0); n.name = "Flagpole%d" % i; n.position = on.call(FLAGPOLES[i], -0.05); all.add_child(n)
-	PAVING.street(all, GARDEN, 1.7, ground, {"name": "GardenPath", "seed": 7, "size": 0.75, "place": PLACE, "missing": 0.12}); PAVING.street(all, GARDEN2, 1.5, ground, {"name": "GardenPath2", "seed": 8, "size": 0.7, "place": PLACE, "missing": 0.14})
+	garden_paths(all,ground)
 	for i in THINGS.size():
 		var t: Array = THINGS[i]; var n := MAKER.piece(t[0], t[1], t[4] if t.size() > 4 else Vector3(1.4, 1.4, 1.2), {"style": "shop", "seed": i % 6 + 1, "place": PLACE, "trade": "general"}, 60.0); n.name = "%s%d" % [str(t[1]).to_pascal_case(), i]; n.position = on.call(t[2]); n.rotation.y = deg_to_rad(t[3]); all.add_child(n)
 	# the playground's fence, with the gap in it where everybody's always gone in anyway
@@ -70,6 +70,12 @@ static func build(parent: Node3D, ground: Callable, made: Dictionary) -> void:
 	JOINS.join(all, row, {"seed": 5, "bridges": 0.0, "strings": 1.0, "reach": 15.0, "what": ["lanterns", "lanterns", "lanterns", "flags"]})
 	# the tea landing: boats don't come here any more, but everybody who swims does
 	var dock := load("res://scripts/buildings/swim_dock.gd").make({"up": 0.9, "seed": 5, "side": 0, "place": PLACE, "sticky": false, "wide": 3.2, "long": 3.0}) as Node3D; dock.name = "TeaLanding"; var land_ := Vector2(-110.6, -37.0); dock.position = Vector3(land_.x, ground.call(land_.x, land_.y) - 0.9 + 0.04, land_.y); all.add_child(dock); made.TeaLanding = dock
+
+
+static func garden_paths(parent:Node3D,ground:Callable)->void:
+	var square:=PackedVector2Array(load("res://scripts/world/jade_town.gd").SQUARE)
+	PAVING.street(parent,GARDEN,1.7,ground,{"name":"GardenPath","seed":7,"size":.75,"place":PLACE,"missing":.12,"visual_clearance":.085})
+	PAVING.street(parent,GARDEN2,1.5,ground,{"name":"GardenPath2","seed":8,"size":.7,"place":PLACE,"missing":.14,"visual_clearance":.065,"exclusive_to":[PAVING.street_outline(GARDEN,1.7),square]})
 
 
 ## A tall red pole with a long banner on it, and a honey pot on the top for luck.
