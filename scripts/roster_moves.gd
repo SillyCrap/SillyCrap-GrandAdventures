@@ -6,8 +6,11 @@ extends RefCounted
 const CONTEXT := preload("res://scripts/combat/strike_context.gd")
 # Extra deliberate combat-only chord, built from each hero’s actual rig.
 const HERO_ATTACK := {
-	"stiffles": ["hoof_jab", .52, .78, "FR_hoof"],
-	"larry": ["mule_kick", .66, .94, "BR_hoof"],
+	"stiffles": ["hoof_jab", .52, .78, "FR_hoof", false, .39, 1.10],
+	"larry": ["mule_kick", .66, .94, "BR_hoof", true, .43, 1.28],
+	"carl": ["forehoof_snap", .62, .88, "frontfetlock.R", false, .40, 1.15],
+	"alf": ["haunch_kick", .64, .95, "backfetlock.L", true, .42, 1.18],
+	"belton": ["southpaw_hook", .51, .74, "front_hoof.L", false, .42, 1.24],
 }
 const BUFFER_TIME := .55
 const BUFFER_PHASE := .52
@@ -41,9 +44,9 @@ const EVADE := {
 const GUIDE := {
 	"stiffles": "Tap X to headbutt ice\nHold X to charge\nRB · Dodge; hold RB + X · Hoof jab",
 	"larry": "Hold X to butt-scoot\nTap X for fart flight\nRB · Dodge; hold RB + X · Mule kick",
-	"carl": "X · Kick behind you\nA twice · Backflip\nRB · Haunch swerve",
-	"belton": "X · Rising cross\nRB · Bob and weave",
-	"alf": "Still X · Calm with guitar\nMoving X · Hoof sweep\nRB · Two-step retreat",
+	"carl": "X · Kick behind you\nA twice · Backflip\nRB · Swerve; hold RB + X · Forehoof snap",
+	"belton": "X · Rising cross\nRB · Weave; hold RB + X · Southpaw hook",
+	"alf": "Still X · Calm with guitar\nMoving X · Hoof sweep\nRB · Retreat; hold RB + X · Haunch kick",
 	"casey": "X · Rope-bottle swing\nStill RB · Swig\nMoving RB · Tipsy weave",
 	"cheeks": "X · Clap or rally at camp\nStill RB · Honk\nMoving RB · Wing skip",
 	"walter": "X · Belly slide\nA twice · Flap and climb\nRB · Paddle turn",
@@ -133,7 +136,7 @@ func attack(p, unmounted := false) -> void:
 	p._fx("whoosh",-12.0, .82 if p.who == "ram" else 1.18)
 
 func _hero_allowed(p,grounded:bool)->bool:
-	return grounded and HERO_ATTACK.has(p.who) and allowed(p) and p.power.is_empty() and p.power_t>=next_attack and p._larry_pose.is_empty() and not p.checkpoint_strike and p.anim and p.anim.has_animation("combat/"+HERO_ATTACK[p.who][0]) and CONTEXT.admitted(p)
+	return grounded and HERO_ATTACK.has(p.who) and allowed(p) and p.power.is_empty() and p.power_t>=next_attack and p._larry_pose.is_empty() and not p.checkpoint_strike and p._casey_arc<0. and p.guitar_time<=0. and not (p.face_pose and p.face_pose.action in ["chew","spicy"] and p.face_pose.action_age<p.face_pose.action_length) and p.anim and p.anim.has_animation("combat/"+HERO_ATTACK[p.who][0]) and CONTEXT.admitted(p)
 
 func _hero_start(p)->void:
 	var data:Array=HERO_ATTACK[p.who]
@@ -258,6 +261,9 @@ func target() -> Vector3:
 		"moves/honey_slap": return heading*2.2*early
 		"combat/hoof_jab": return heading*2.55*early
 		"combat/mule_kick": return -heading*1.9*early
+		"combat/forehoof_snap": return heading*2.25*early
+		"combat/haunch_kick": return -heading*1.8*early
+		"combat/southpaw_hook": return heading*2.3*early
 	return Vector3.ZERO
 
 ## World-space swept contacts. Each limb has its own active interval and
@@ -274,15 +280,16 @@ func contact(p) -> void:
 	var hero_strike:=clip.begins_with("combat/")
 	var hoof_at:=Vector3.INF
 	match clip:
-		"combat/hoof_jab","combat/mule_kick":
+		"combat/hoof_jab","combat/mule_kick","combat/forehoof_snap","combat/haunch_kick","combat/southpaw_hook":
 			if t<.24 or t>.60 or not p.rig or not is_instance_valid(p.rig.sk) or not p.anim or p.anim.assigned_animation!=clip:return
-			var id:int=p.rig.sk.find_bone(HERO_ATTACK[p.who][3])
+			var spec:Array=HERO_ATTACK[p.who]
+			var id:int=p.rig.sk.find_bone(spec[3])
 			if id<0:return
 			hoof_at=p.rig.sk.to_global(p.rig.sk.get_bone_global_pose(id).origin)
-			angle=0. if clip=="combat/hoof_jab" else PI
+			angle=PI if spec[4] else 0.
 			elevation=clampf(hoof_at.y-p.global_position.y,.1,1.1)
-			radius=.39 if clip=="combat/hoof_jab" else .43
-			force=1.10 if clip=="combat/hoof_jab" else 1.28
+			radius=spec[5]
+			force=spec[6]
 		"moves/double_buck":
 			if t < .28 or t > .60: return
 			angle = PI + lerpf(-.16,.16,inverse_lerp(.28,.60,t))
