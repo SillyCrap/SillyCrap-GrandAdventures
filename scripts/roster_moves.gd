@@ -17,6 +17,7 @@ const HERO_ATTACK := {
 	"ralph": ["frog_side_kick", .63, .89, "webbed_toes.R", false, .40, 1.12],
 	"gomez": ["paw_cross", .48, .76, "paw_digits.R", false, .39, 1.12],
 	"cat_frantic": ["counter_paw", .49, .76, "paw_digits.L", false, .39, 1.10],
+	"casey": ["tipsy_heel_stomp", .68, .96, "forecoffin.R", false, .41, 1.16],
 }
 const BUFFER_TIME := .55
 const BUFFER_PHASE := .52
@@ -53,7 +54,7 @@ const GUIDE := {
 	"carl": "X · Kick behind you\nA twice · Backflip\nRB · Swerve; hold RB + X · Forehoof snap",
 	"belton": "X · Rising cross\nRB · Weave; hold RB + X · Southpaw hook",
 	"alf": "Still X · Calm with guitar\nMoving X · Hoof sweep\nRB · Retreat; hold RB + X · Haunch kick",
-	"casey": "X · Rope-bottle swing\nStill RB · Swig\nMoving RB · Tipsy weave",
+	"casey": "X · Rope-bottle swing\nStill RB · Swig\nMove RB · Weave; hold RB + X · Heel stomp",
 	"cheeks": "X · Clap or rally at camp\nStill RB · Honk\nMove RB · Skip; hold RB + X · Webbed snap",
 	"walter": "X · Belly slide\nA twice · Flap and climb\nRB · Turn; hold RB + X · Flipper cross",
 	"ram": "X · Cane sweep\nRB · Pivot; hold RB + X · Cane thrust",
@@ -64,7 +65,7 @@ const GUIDE := {
 }
 static func hint(who: String, offline: bool) -> String:
 	if not offline:
-		if who == "casey": return "X · Two-hoof stomp\nMoving RB · Tipsy weave"
+		if who == "casey": return "X · Two-hoof stomp\nMove RB · Weave; hold RB + X · Heel stomp"
 	return GUIDE.get(who,"")
 
 const STILL_SPECIAL := ["casey","cheeks","super_slug"]
@@ -142,6 +143,7 @@ func attack(p, unmounted := false) -> void:
 	p._fx("whoosh",-12.0, .82 if p.who == "ram" else 1.18)
 
 func _hero_allowed(p,grounded:bool)->bool:
+	if p.who=="casey" and ((is_instance_valid(p._casey_bottle) and not p._casey_bottle.trick.is_empty()) or (is_instance_valid(p._casey_overdrive) and (p._casey_overdrive.drive>0. or p._casey_overdrive.blend>.01))):return false
 	if p.who=="cheeks" and (is_finite(p._cheeks_honk_fire) or p.power_t < maxf(float(p.get_meta("cheeks_honk_pose_until",-1.0)),float(p.get_meta("drill_pose_until",-1.0)))):return false
 	if p.who=="cat_frantic" and p.power_t<p._chef_slap_until:return false
 	if p.who=="carl" and is_instance_valid(p._carl_jump) and p._carl_jump.phase!=0:return false
@@ -280,6 +282,7 @@ func target() -> Vector3:
 		"combat/frog_side_kick": return heading*2.3*early
 		"combat/paw_cross": return heading*2.5*early
 		"combat/counter_paw": return heading*2.4*early
+		"combat/tipsy_heel_stomp": return heading*(1.4*early+.5*late)
 	return Vector3.ZERO
 
 ## World-space swept contacts. Each limb has its own active interval and
@@ -296,7 +299,7 @@ func contact(p) -> void:
 	var hero_strike:=clip.begins_with("combat/")
 	var hoof_at:=Vector3.INF
 	match clip:
-		"combat/hoof_jab","combat/mule_kick","combat/forehoof_snap","combat/haunch_kick","combat/southpaw_hook","combat/webbed_snap","combat/flipper_cross","combat/cane_thrust","combat/frog_side_kick","combat/paw_cross","combat/counter_paw":
+		"combat/hoof_jab","combat/mule_kick","combat/forehoof_snap","combat/haunch_kick","combat/southpaw_hook","combat/webbed_snap","combat/flipper_cross","combat/cane_thrust","combat/frog_side_kick","combat/paw_cross","combat/counter_paw","combat/tipsy_heel_stomp":
 			if t<.24 or t>.60 or not p.rig or not is_instance_valid(p.rig.sk) or not p.anim or p.anim.assigned_animation!=clip:return
 			var spec:Array=HERO_ATTACK[p.who]
 			var id:int=p.rig.sk.find_bone(spec[3])
