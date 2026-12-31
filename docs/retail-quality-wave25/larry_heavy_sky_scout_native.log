@@ -1,0 +1,137 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual original Larry gait and action library
+PASS native production cosmetic mount
+PASS all twelve articulated original armor pieces mount natively
+PASS actual hips and no collider
+PIECE hips triangles 7760 pbr 6
+PASS authentic textured angular mesh hips
+PASS actual chest and no collider
+PIECE chest triangles 6236 pbr 6
+PASS authentic textured angular mesh chest
+PASS actual neck and no collider
+PIECE neck triangles 2580 pbr 4
+PASS authentic textured angular mesh neck
+PASS actual head and no collider
+PIECE head triangles 4312 pbr 6
+PASS authentic textured angular mesh head
+PASS actual FL_lower and no collider
+PIECE FL_lower triangles 828 pbr 6
+PASS authentic textured angular mesh FL_lower
+PASS actual FR_lower and no collider
+PIECE FR_lower triangles 828 pbr 6
+PASS authentic textured angular mesh FR_lower
+PASS actual BL_lower and no collider
+PIECE BL_lower triangles 828 pbr 6
+PASS authentic textured angular mesh BL_lower
+PASS actual BR_lower and no collider
+PIECE BR_lower triangles 828 pbr 6
+PASS authentic textured angular mesh BR_lower
+PASS actual FL_upper and no collider
+PIECE FL_upper triangles 892 pbr 6
+PASS authentic textured angular mesh FL_upper
+PASS actual FR_upper and no collider
+PIECE FR_upper triangles 892 pbr 6
+PASS authentic textured angular mesh FR_upper
+PASS actual BL_upper and no collider
+PIECE BL_upper triangles 892 pbr 6
+PASS authentic textured angular mesh BL_upper
+PASS actual BR_upper and no collider
+PIECE BR_upper triangles 892 pbr 6
+PASS authentic textured angular mesh BR_upper
+PASS protected original jaw
+PASS protected original head
+PASS protected original ear.L
+PASS protected original ear.R
+PASS protected original scarf
+PASS protected original tail
+PASS protected original mug
+PASS protected original FL_hoof
+PASS protected original FR_hoof
+PASS protected original BL_hoof
+PASS protected original BR_hoof
+PASS all twelve armor transforms track native motion rest
+EYE rest lid_L nearest helmet outward ray inf
+EYE rest lid_R nearest helmet outward ray inf
+PASS both eye outward view rays unobstructed rest
+HARD GAP rest tail 0.17042227089405 mug 0.19414757192135 hoof joints 0.03573426231742
+PASS rear exhaust/mug and hoof-joint clearance rest
+PASS all twelve armor transforms track native motion run
+EYE run lid_L nearest helmet outward ray inf
+EYE run lid_R nearest helmet outward ray inf
+PASS both eye outward view rays unobstructed run
+HARD GAP run tail 0.17042225599289 mug 0.19414754211903 hoof joints 0.03573422506452
+PASS rear exhaust/mug and hoof-joint clearance run
+PASS all twelve armor transforms track native motion scoot
+EYE scoot lid_L nearest helmet outward ray inf
+EYE scoot lid_R nearest helmet outward ray inf
+PASS both eye outward view rays unobstructed scoot
+HARD GAP scoot tail 0.17042227089405 mug 0.19414754211903 hoof joints 0.03573425114155
+PASS rear exhaust/mug and hoof-joint clearance scoot
+PASS all twelve armor transforms track native motion flight_start
+EYE flight_start lid_L nearest helmet outward ray inf
+EYE flight_start lid_R nearest helmet outward ray inf
+PASS both eye outward view rays unobstructed flight_start
+HARD GAP flight_start tail 0.17042224109173 mug 0.19414752721786 hoof joints 0.03573421388865
+PASS rear exhaust/mug and hoof-joint clearance flight_start
+PASS all twelve armor transforms track native motion flight_middle
+EYE flight_middle lid_L nearest helmet outward ray inf
+EYE flight_middle lid_R nearest helmet outward ray inf
+PASS both eye outward view rays unobstructed flight_middle
+HARD GAP flight_middle tail 0.17042222619057 mug 0.19414752721786 hoof joints 0.03573420271277
+PASS rear exhaust/mug and hoof-joint clearance flight_middle
+PASS all twelve armor transforms track native motion flight_late
+EYE flight_late lid_L nearest helmet outward ray inf
+EYE flight_late lid_R nearest helmet outward ray inf
+PASS both eye outward view rays unobstructed flight_late
+HARD GAP flight_late tail 0.17042224109173 mug 0.19414757192135 hoof joints 0.03573426231742
+PASS rear exhaust/mug and hoof-joint clearance flight_late
+PASS all twelve armor transforms track native motion walk
+EYE walk lid_L nearest helmet outward ray inf
+EYE walk lid_R nearest helmet outward ray inf
+PASS both eye outward view rays unobstructed walk
+HARD GAP walk tail 0.17042225599289 mug 0.19414752721786 hoof joints 0.03573422878981
+PASS rear exhaust/mug and hoof-joint clearance walk
+PASS all twelve armor transforms track native motion crouch
+EYE crouch lid_L nearest helmet outward ray inf
+EYE crouch lid_R nearest helmet outward ray inf
+PASS both eye outward view rays unobstructed crouch
+HARD GAP crouch tail 0.17042225599289 mug 0.19414754211903 hoof joints 0.03573419898748
+PASS rear exhaust/mug and hoof-joint clearance crouch
+PASS all twelve armor transforms track native motion rear
+EYE rear lid_L nearest helmet outward ray inf
+EYE rear lid_R nearest helmet outward ray inf
+PASS both eye outward view rays unobstructed rear
+HARD GAP rear tail 0.17042228579521 mug 0.19414754211903 hoof joints 0.03573427721858
+PASS rear exhaust/mug and hoof-joint clearance rear
+PASS all twelve armor transforms track native motion jab
+EYE jab lid_L nearest helmet outward ray inf
+EYE jab lid_R nearest helmet outward ray inf
+PASS both eye outward view rays unobstructed jab
+HARD GAP jab tail 0.17042227089405 mug 0.19414755702019 hoof joints 0.03573422133923
+PASS rear exhaust/mug and hoof-joint clearance jab
+PASS all twelve armor transforms track native motion dodge
+EYE dodge lid_L nearest helmet outward ray inf
+EYE dodge lid_R nearest helmet outward ray inf
+PASS both eye outward view rays unobstructed dodge
+HARD GAP dodge tail 0.17042225599289 mug 0.19414755702019 hoof joints 0.03573425486684
+PASS rear exhaust/mug and hoof-joint clearance dodge
+PASS all twelve armor transforms track native motion dance
+EYE dance lid_L nearest helmet outward ray inf
+EYE dance lid_R nearest helmet outward ray inf
+PASS both eye outward view rays unobstructed dance
+HARD GAP dance tail 0.17042228579521 mug 0.19414757192135 hoof joints 0.03573425114155
+PASS rear exhaust/mug and hoof-joint clearance dance
+PASS all twelve armor transforms track native motion idle
+EYE idle lid_L nearest helmet outward ray inf
+EYE idle lid_R nearest helmet outward ray inf
+PASS both eye outward view rays unobstructed idle
+HARD GAP idle tail 0.17042227089405 mug 0.19414757192135 hoof joints 0.03573429957032
+PASS rear exhaust/mug and hoof-joint clearance idle
+PASS all twelve armor transforms track native motion headbutt
+EYE headbutt lid_L nearest helmet outward ray inf
+EYE headbutt lid_R nearest helmet outward ray inf
+PASS both eye outward view rays unobstructed headbutt
+HARD GAP headbutt tail 0.17042227089405 mug 0.19414757192135 hoof joints 0.03573424369097
+PASS rear exhaust/mug and hoof-joint clearance headbutt
+LARRY FULL SKY SCOUT SUMMARY 80/80

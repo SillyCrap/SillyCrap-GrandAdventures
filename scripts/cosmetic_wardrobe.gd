@@ -100,8 +100,8 @@ const CATALOG:={
  "lantern_chef_emergency_takeout_pack":{"character":"cat_frantic","slot":"back","label":"Chef's Emergency Takeout Pack","vendor":"Noodles","region":"Lantern Town","price":3,"assets":["chef_lantern_emergency_takeout_pack.glb"],"fit":[["chef_lantern_emergency_takeout_pack.glb","chest",Vector3(.055,.470,-.185)]]},
  "jade_stiffles_trail_puttees":{"character":"stiffles","slot":"hands","label":"Trail Marshal's Lucky Puttees","vendor":"Mittens McSpool","region":"Jade Valley","price":3,"assets":["stiffles_jade_trail_puttee_left.glb","stiffles_jade_trail_puttee_right.glb"],"fit":[["stiffles_jade_trail_puttee_left.glb","FL_upper",Vector3(.1405,-.478,.123)],["stiffles_jade_trail_puttee_right.glb","FR_upper",Vector3(-.1416,-.478,.123)]]},
  "cloud_dock_larry_shearling_flight_gaiters":{"character":"larry","slot":"feet","label":"Shearling Flight Gaiters","vendor":"Pipkin","region":"Cloud Dock","price":3,"assets":["larry_cloud_dock_shearling_flight_gaiter_left.glb","larry_cloud_dock_shearling_flight_gaiter_right.glb"],"fit":[["larry_cloud_dock_shearling_flight_gaiter_left.glb","FL_lower",Vector3(.156,-.775,.266)],["larry_cloud_dock_shearling_flight_gaiter_right.glb","FR_lower",Vector3(-.157,-.775,.265)]]},
- "wind_bell_stiffles_storm_ram_barding":{"character":"stiffles","slot":"back","label":"Storm-Ram Mech Barding","vendor":"Copper Nose","region":"Wind-Bell Fortress","price":4,"assets":["stiffles_wind_bell_storm_ram_barding_shoulder.glb","stiffles_wind_bell_storm_ram_barding_haunch.glb"],"fit":[["stiffles_wind_bell_storm_ram_barding_shoulder.glb","chest",Vector3(0,.10,-.225)],["stiffles_wind_bell_storm_ram_barding_haunch.glb","hips",Vector3(0,.057,-.55)]]},
- "cloud_dock_larry_sky_scout_barding":{"character":"larry","slot":"back","label":"Jadeite Sky Scout Barding","vendor":"Pipkin","region":"Cloud Dock","price":4,"assets":["larry_cloud_dock_sky_scout_barding.glb"],"fit":[["larry_cloud_dock_sky_scout_barding.glb","hips",Vector3(0,.10,-.26)]]}
+ "wind_bell_stiffles_storm_ram_barding":{"character":"stiffles","slot":"back","label":"Storm-Ram Mech Suit","vendor":"Copper Nose","region":"Wind-Bell Fortress","price":4,"assets":["stiffles_wind_bell_mech_suit_crown.glb","stiffles_wind_bell_mech_suit_breastplate.glb","stiffles_wind_bell_mech_suit_torso_front.glb","stiffles_wind_bell_mech_suit_torso_rear.glb","stiffles_wind_bell_mech_suit_fl_upper.glb","stiffles_wind_bell_mech_suit_fr_upper.glb","stiffles_wind_bell_mech_suit_bl_upper.glb","stiffles_wind_bell_mech_suit_br_upper.glb","stiffles_wind_bell_mech_suit_fl_lower.glb","stiffles_wind_bell_mech_suit_fr_lower.glb","stiffles_wind_bell_mech_suit_bl_lower.glb","stiffles_wind_bell_mech_suit_br_lower.glb","stiffles_wind_bell_mech_suit_fl_hoof.glb","stiffles_wind_bell_mech_suit_fr_hoof.glb","stiffles_wind_bell_mech_suit_bl_hoof.glb","stiffles_wind_bell_mech_suit_br_hoof.glb"], "fit":[["stiffles_wind_bell_mech_suit_crown.glb","head",Vector3(0,0.3,0.52)],["stiffles_wind_bell_mech_suit_breastplate.glb","neck",Vector3(0,0.02,0.22)],["stiffles_wind_bell_mech_suit_torso_front.glb","chest",Vector3(0,0.1,-0.225)],["stiffles_wind_bell_mech_suit_torso_rear.glb","hips",Vector3(0,0.057,-0.55)],["stiffles_wind_bell_mech_suit_fl_upper.glb","FL_upper",Vector3(0.1405,-0.38,0.1436)],["stiffles_wind_bell_mech_suit_fr_upper.glb","FR_upper",Vector3(-0.1416,-0.38,0.141)],["stiffles_wind_bell_mech_suit_bl_upper.glb","BL_upper",Vector3(0.1918,-0.38,-0.6303)],["stiffles_wind_bell_mech_suit_br_upper.glb","BR_upper",Vector3(-0.1933,-0.38,-0.6324)],["stiffles_wind_bell_mech_suit_fl_lower.glb","FL_lower",Vector3(0.1405,-0.6015,0.1636)],["stiffles_wind_bell_mech_suit_fr_lower.glb","FR_lower",Vector3(-0.1416,-0.6015,0.161)],["stiffles_wind_bell_mech_suit_bl_lower.glb","BL_lower",Vector3(0.1918,-0.6015,-0.6103)],["stiffles_wind_bell_mech_suit_br_lower.glb","BR_lower",Vector3(-0.1933,-0.6015,-0.6124)],["stiffles_wind_bell_mech_suit_fl_hoof.glb","FL_hoof",Vector3(0.1405,-0.7828,0.1436)],["stiffles_wind_bell_mech_suit_fr_hoof.glb","FR_hoof",Vector3(-0.1416,-0.7828,0.141)],["stiffles_wind_bell_mech_suit_bl_hoof.glb","BL_hoof",Vector3(0.1918,-0.7828,-0.6303)],["stiffles_wind_bell_mech_suit_br_hoof.glb","BR_hoof",Vector3(-0.1933,-0.7828,-0.6324)]]},
+ "cloud_dock_larry_sky_scout_barding":{"character":"larry","slot":"back","label":"Jadeite Heavy Panzer Suit","vendor":"Pipkin","region":"Cloud Dock","price":4,"assets":["larry_cloud_dock_sky_scout_body.glb","larry_cloud_dock_sky_scout_chest.glb","larry_cloud_dock_sky_scout_neck.glb","larry_cloud_dock_sky_scout_helmet.glb","larry_cloud_dock_sky_scout_shin_front_left.glb","larry_cloud_dock_sky_scout_shin_front_right.glb","larry_cloud_dock_sky_scout_shin_rear_left.glb","larry_cloud_dock_sky_scout_shin_rear_right.glb"], "fit":[["larry_cloud_dock_sky_scout_body.glb","hips",Vector3(0,.02,-.27)],["larry_cloud_dock_sky_scout_chest.glb","chest",Vector3(0,-.02,.09)],["larry_cloud_dock_sky_scout_neck.glb","neck",Vector3(0,.30,.32)],["larry_cloud_dock_sky_scout_helmet.glb","head",Vector3(-.058,.67,.47)],["larry_cloud_dock_sky_scout_shin_front_left.glb","FL_lower",Vector3(.156,-.765,.266)],["larry_cloud_dock_sky_scout_shin_front_right.glb","FR_lower",Vector3(-.157,-.765,.265)],["larry_cloud_dock_sky_scout_shin_rear_left.glb","BL_lower",Vector3(.151,-.765,-.415)],["larry_cloud_dock_sky_scout_shin_rear_right.glb","BR_lower",Vector3(-.151,-.765,-.417)]]}
 }
 static func display_vendor(vendor:String)->String:
  return RETAIL.active_seller(vendor)
@@ -149,6 +149,24 @@ func owns(slot:int,id:String)->bool:
 ## Character-specific fit slots, stable catalogue ordering. Legacy
 ## single-fit saves and callers retain their existing item-string form.
 const SLOTS:=["head","neck","back","feet","hands","waist","tail"]
+# Full costumes occupy their primary back slot plus the actual covered parts.
+# Owning them never removes other owned attire. Switching any covered piece
+# simply takes off the conflicting costume, exactly like swapping two hats.
+const FULL_OUTFIT_COVERS:={
+ "wind_bell_stiffles_storm_ram_barding":["head","neck","feet","hands","waist"],
+ "cloud_dock_larry_sky_scout_barding":["head","neck","waist","hands","feet"]
+}
+static func occupied_slots(id:String)->Array:
+ if not CATALOG.has(id):return []
+ var slots:Array=[CATALOG[id].slot]
+ slots.append_array(FULL_OUTFIT_COVERS.get(id,[]))
+ return slots
+
+static func _fit_conflicts(a:String,b:String)->bool:
+ var slots:=occupied_slots(b)
+ for part in occupied_slots(a):
+  if part in slots:return true
+ return false
 static func character_ids(character:String)->Array:
  var out:Array=[]
  for id in IDS:
@@ -173,7 +191,10 @@ func _set_fit(slot:int,id:String,remove:=false)->void:
  var fit:Dictionary=by_char.get(info.character,{})
  if remove:
   if fit.get(info.slot)==id:fit.erase(info.slot)
- else:fit[info.slot]=id
+ else:
+  for old_slot in fit.keys():
+   if _fit_conflicts(id,str(fit[old_slot])):fit.erase(old_slot)
+  fit[info.slot]=id
  if fit.is_empty():by_char.erase(info.character)
  else:by_char[info.character]=fit
  _equipped[slot]=by_char
@@ -267,8 +288,14 @@ static func visual_ids(value:Variant,character:String)->Array:
  for id in raw:
   if not id is String or not CATALOG.has(id):continue
   var info:Dictionary=CATALOG[id]
-  if info.character!=character or used.has(info.slot):continue
-  used[info.slot]=true;out.append(id)
+  if info.character!=character:continue
+  var slots:=occupied_slots(id)
+  var conflicts:=false
+  for part in slots:
+   if used.has(part):conflicts=true;break
+  if conflicts:continue
+  for part in slots:used[part]=true
+  out.append(id)
  return out
 
 static func validate_view(rows:Variant,worn_:Variant)->bool:
@@ -283,9 +310,9 @@ static func validate_view(rows:Variant,worn_:Variant)->bool:
   if c!=character:return false
   ids.append(row[0])
   if row[2]:
-   var slot_:String=CATALOG[row[0]].slot
-   if equipped_slots.has(slot_):return false
-   equipped_slots[slot_]=true
+   for part in occupied_slots(row[0]):
+    if equipped_slots.has(part):return false
+    equipped_slots[part]=true
   if row[2] and not row[1] or row[4]<0 or row[4]>3 or row[5] not in ["","sold_out","thief"] or row[6]<0 or row[6]>180:return false
   if not row[3] and (row[4]!=0 or row[5]!="" or row[6]!=0):return false
   if row[4]>0 and (row[5]!="" or row[6]!=0):return false

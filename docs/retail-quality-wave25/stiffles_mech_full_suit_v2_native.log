@@ -1,0 +1,32 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+PASS production wearable suite mount
+PASS all sixteen articulated parts attached
+PASS original joint head no gameplay collider
+PASS original joint neck no gameplay collider
+PASS original joint chest no gameplay collider
+PASS original joint hips no gameplay collider
+PASS original joint FL_upper no gameplay collider
+PASS original joint FR_upper no gameplay collider
+PASS original joint BL_upper no gameplay collider
+PASS original joint BR_upper no gameplay collider
+PASS original joint FL_lower no gameplay collider
+PASS original joint FR_lower no gameplay collider
+PASS original joint BL_lower no gameplay collider
+PASS original joint BR_lower no gameplay collider
+PASS original joint FL_hoof no gameplay collider
+PASS original joint FR_hoof no gameplay collider
+PASS original joint BL_hoof no gameplay collider
+PASS original joint BR_hoof no gameplay collider
+PASS all suit sections track rest
+PASS all suit sections track back
+PASS all suit sections track left
+PASS all suit sections track walk
+PASS all suit sections track run
+PASS all suit sections track headbutt
+PASS all suit sections track air
+PASS all suit sections track rear
+MECH SUIT V2 SUMMARY 26/26

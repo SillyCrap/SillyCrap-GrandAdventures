@@ -1,0 +1,125 @@
+extends SceneTree
+const W:=preload("res://scripts/cosmetic_wardrobe.gd")
+const OLD:=preload("res://scripts/old_cosmetic_wardrobe.gd")
+const S:=preload("res://scripts/shop_stock.gd")
+const R:=preload("res://scripts/shop_site_registry.gd")
+const PLAN:=preload("res://scripts/high_lake_market_plan.gd")
+const A:="wind_bell_stiffles_storm_ram_barding"
+const B:="cloud_dock_larry_sky_scout_barding"
+class Hero extends Node3D:
+ var who:String
+ var owner_slot:int
+ var controlled:=true
+ var puppet:=false
+ var fainted:=false
+ var roster_dormant:=false
+ var bubble_visit
+ var frozen:=false
+ var death_active:=false
+class Keeper extends Node3D:
+ var hidden_for_player:=false
+class FolkStub extends Node3D:
+ var shop_stock=S.new()
+ var by_name:Dictionary={}
+class World extends Node3D:
+ var guest:=false
+ var in_cutscene:=false
+ var folk:Node
+ var players:Dictionary={}
+ func player(i:int):return players.get(i)
+ func is_playing():return true
+class Wallet extends RefCounted:
+ var gold:Dictionary={1:10,2:10,3:10,4:10,5:10}
+ func wallet_owner(p):return p.owner_slot
+ func spend_gold(cost:int,slot:int)->bool:
+  if gold[slot]<cost:return false
+  gold[slot]-=cost;return true
+var checks:=0
+var fails:=0
+func check(v:bool,label:String):
+ if v:checks+=1;print("PASS ",label)
+ else:fails+=1;printerr("FAIL ",label)
+func _initialize():run.call_deferred()
+func new_hero(world:World,slot:int,who:String,at:Vector3)->Hero:
+ var h:=Hero.new();h.who=who;h.owner_slot=slot;world.add_child(h);h.position=at;world.players[slot]={"pet":h,"leaving":false};return h
+func add_keeper(world:World,seller:String,at:Vector3):
+ var k:=Keeper.new();world.folk.add_child(k);k.position=at;world.folk.by_name[seller]=k
+func stock_row(rows:Array,id:String)->Array:
+ for row in rows:
+  if row[0]==id:return row
+ return []
+func run():
+ check(W.IDS==OLD.IDS and W.IDS.size()==95 and W.CATALOG.size()==95,"all 95 original SKU identities preserved; no duplicate purchases")
+ check(W.stock_rows()==OLD.stock_rows(),"all original prices, sellers, stock keys and ledger unchanged")
+ var unchanged:=true
+ for id in OLD.IDS:
+  if id not in [A,B] and W.CATALOG[id]!=OLD.CATALOG[id]:unchanged=false
+ check(unchanged,"other 93 complete catalogue rows unchanged")
+ for id in [A,B]:
+  var d:Dictionary=W.CATALOG[id]
+  check(d.slot=="back" and d.price==4 and W.occupied_slots(id).has("head") and W.occupied_slots(id).has("neck"),"full body/head outfit exclusion "+id)
+  check(W.assets_present(id) and d.fit.size()==d.assets.size() and d.assets.size()>=3,"all independent actual outfit pieces "+id)
+  for filename in d.assets:
+   var packed:PackedScene=load(W.DIR+filename)
+   var asset:Node3D=packed.instantiate();root.add_child(asset)
+   check(not asset.find_children("*","MeshInstance3D",true,false).is_empty(),"native imported geometric piece "+filename)
+   asset.free()
+ var world:=World.new();root.add_child(world);var folk:=FolkStub.new();world.add_child(folk);world.folk=folk
+ check(folk.shop_stock.configure(W.stock_rows(),7,0),"native real stock ledger")
+ var forge:=Vector3(-93.12825,112.05,-529.67175) # scoped Y, true horizontal original stand and seller offset
+ var dock:Vector3=PLAN.RELOCATED["Pipkin"].seller
+ add_keeper(world,"Copper Nose",forge);add_keeper(world,"Pipkin",dock)
+ var h1:=new_hero(world,1,"stiffles",forge+Vector3(0,0,1))
+ var h2:=new_hero(world,2,"larry",dock+Vector3(0,0,1))
+ var h3:=new_hero(world,3,"stiffles",forge+Vector3(0,0,1))
+ var h4:=new_hero(world,4,"larry",dock+Vector3(0,0,1))
+ var g:=Wallet.new();var w:=W.new();var old:=OLD.new()
+ var old1:Dictionary={"head":"bog_cattail_hatpin","neck":"bog_honey_medallion","back":"spires_stiffles_nap_pillow","feet":"jade_stiffles_bunny_slippers","hands":"jade_stiffles_trail_puttees","waist":"spires_stiffles_nap_pillow"}
+ old1.back="lantern_party_balloon"
+ var old2:Dictionary={"head":"lantern_pass_larry_ear_socks","neck":"jade_cloud_tag","back":"cloud_dock_spyglass","waist":"cloud_dock_larry_emergency_chicken","feet":"cloud_dock_larry_shearling_flight_gaiters"}
+ var us1:=old1.values();var us2:=old2.values()
+ old.restore({"1":{"owned":us1,"equipped":{"stiffles":old1}},"2":{"owned":us2,"equipped":{"larry":old2}}})
+ w.restore(old.to_save())
+ var before1:=w.equipped_ids(1,"stiffles");var before2:=w.equipped_ids(2,"larry")
+ check(before1.size()==6 and before2.size()==5,"unrelated legacy outfit slots remain independent")
+ for slot in [1,2]:
+  var id:=A if slot==1 else B
+  var d:Dictionary=W.CATALOG[id]
+  var who:String=d.character
+  var originals:Array=before1 if slot==1 else before2
+  var stock_key:=S.item_key(d.vendor,id)
+  check(stock_row(w.projection(world,slot),id)==[id,false,false,true,3,"",0],"actual nearby shop shows outfit "+id)
+  check(w.request(world,g,slot,id,"buy")=="ok" and g.gold[slot]==6 and folk.shop_stock.status(stock_key).quantity==2,"purchase one old SKU at unchanged price "+id)
+  var suitable:Array=[id]
+  check(w.equipped_ids(slot,who)==suitable,"current outfit removes only covered visible pieces "+id)
+  var kept:=true
+  for original in originals:
+   if not w.owns(slot,original):kept=false
+  check(kept,"all previous ownership retained "+id)
+  check(w.request(world,g,slot,id,"buy")=="already_owned" and g.gold[slot]==6,"no duplicate charge "+id)
+  var other_slot:int=slot+2
+  check(not w.owns(other_slot,id),"same character other player privately unowned "+id)
+  var saved:=w.to_save();var restored:=W.new();restored.restore(saved)
+  check(restored.equipped_ids(slot,who)==suitable and restored.owns(slot,id),"new outfit persistence "+id)
+  var head_id:=str(old1.head if slot==1 else old2.head)
+  check(w.request(world,g,slot,head_id,"toggle")=="ok" and id not in w.equipped_ids(slot,who) and head_id in w.equipped_ids(slot,who) and g.gold[slot]==6,"equipping owned head piece removes full outfit free "+id)
+  check(w.request(world,g,slot,id,"toggle")=="ok" and w.equipped_ids(slot,who)==suitable and w.owns(slot,head_id) and g.gold[slot]==6,"full outfit equips free and clears conflicting head "+id)
+  check(W.visual_ids([id,head_id],who)==[id] and W.visual_ids([head_id,id],who)==[head_id],"remote visual rejects incompatible pairing "+id)
+  check(W.validate_view(w.projection(world,slot),w.worn(world)),"current real projected state valid "+id)
+  var invalid_rows:Array=w.projection(world,slot).duplicate(true)
+  for row in invalid_rows:
+   if row[0]==head_id:row[1]=true;row[2]=true
+  check(not W.validate_view(invalid_rows,w.worn(world)),"forged simultaneous conflicting equipped rows rejected "+id)
+  check(not W.validate_view([],{who:[id,head_id]}),"forged simultaneous conflicting visual row rejected "+id)
+  var prior_save:=OLD.new()
+  var legacy_slots:Dictionary=old1.duplicate() if slot==1 else old2.duplicate()
+  legacy_slots.back=id
+  var legacy_owned:Array=originals.duplicate();legacy_owned.append(id)
+  prior_save.restore({str(slot):{"owned":legacy_owned,"equipped":{who:legacy_slots}}})
+  var migrated:=W.new();migrated.restore(prior_save.to_save())
+  check(migrated.equipped_ids(slot,who)==suitable and migrated.owns(slot,head_id),"pre-rework save preserves existing ownership, outfit has priority "+id)
+  check(w.request(world,g,slot,id,"toggle")=="ok" and id not in w.equipped_ids(slot,who) and g.gold[slot]==6,"free removal "+id)
+  check(w.request(world,g,slot,id,"toggle")=="ok" and w.equipped_ids(slot,who)==suitable,"free re-equip "+id)
+ world.free()
+ print("FULL MECHA OUTFIT QA ",checks," PASS ",fails," FAIL")
+ quit(1 if fails else 0)

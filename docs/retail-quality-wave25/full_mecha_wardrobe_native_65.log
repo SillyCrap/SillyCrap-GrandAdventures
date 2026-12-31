@@ -1,0 +1,68 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS all 95 original SKU identities preserved; no duplicate purchases
+PASS all original prices, sellers, stock keys and ledger unchanged
+PASS other 93 complete catalogue rows unchanged
+PASS full body/head outfit exclusion wind_bell_stiffles_storm_ram_barding
+PASS all independent actual outfit pieces wind_bell_stiffles_storm_ram_barding
+PASS native imported geometric piece stiffles_wind_bell_mech_suit_crown.glb
+PASS native imported geometric piece stiffles_wind_bell_mech_suit_breastplate.glb
+PASS native imported geometric piece stiffles_wind_bell_mech_suit_torso_front.glb
+PASS native imported geometric piece stiffles_wind_bell_mech_suit_torso_rear.glb
+PASS native imported geometric piece stiffles_wind_bell_mech_suit_fl_upper.glb
+PASS native imported geometric piece stiffles_wind_bell_mech_suit_fr_upper.glb
+PASS native imported geometric piece stiffles_wind_bell_mech_suit_bl_upper.glb
+PASS native imported geometric piece stiffles_wind_bell_mech_suit_br_upper.glb
+PASS native imported geometric piece stiffles_wind_bell_mech_suit_fl_lower.glb
+PASS native imported geometric piece stiffles_wind_bell_mech_suit_fr_lower.glb
+PASS native imported geometric piece stiffles_wind_bell_mech_suit_bl_lower.glb
+PASS native imported geometric piece stiffles_wind_bell_mech_suit_br_lower.glb
+PASS native imported geometric piece stiffles_wind_bell_mech_suit_fl_hoof.glb
+PASS native imported geometric piece stiffles_wind_bell_mech_suit_fr_hoof.glb
+PASS native imported geometric piece stiffles_wind_bell_mech_suit_bl_hoof.glb
+PASS native imported geometric piece stiffles_wind_bell_mech_suit_br_hoof.glb
+PASS full body/head outfit exclusion cloud_dock_larry_sky_scout_barding
+PASS all independent actual outfit pieces cloud_dock_larry_sky_scout_barding
+PASS native imported geometric piece larry_cloud_dock_sky_scout_body.glb
+PASS native imported geometric piece larry_cloud_dock_sky_scout_chest.glb
+PASS native imported geometric piece larry_cloud_dock_sky_scout_neck.glb
+PASS native imported geometric piece larry_cloud_dock_sky_scout_helmet.glb
+PASS native imported geometric piece larry_cloud_dock_sky_scout_shin_front_left.glb
+PASS native imported geometric piece larry_cloud_dock_sky_scout_shin_front_right.glb
+PASS native imported geometric piece larry_cloud_dock_sky_scout_shin_rear_left.glb
+PASS native imported geometric piece larry_cloud_dock_sky_scout_shin_rear_right.glb
+PASS native real stock ledger
+PASS unrelated legacy outfit slots remain independent
+PASS actual nearby shop shows outfit wind_bell_stiffles_storm_ram_barding
+PASS purchase one old SKU at unchanged price wind_bell_stiffles_storm_ram_barding
+PASS current outfit removes only covered visible pieces wind_bell_stiffles_storm_ram_barding
+PASS all previous ownership retained wind_bell_stiffles_storm_ram_barding
+PASS no duplicate charge wind_bell_stiffles_storm_ram_barding
+PASS same character other player privately unowned wind_bell_stiffles_storm_ram_barding
+PASS new outfit persistence wind_bell_stiffles_storm_ram_barding
+PASS equipping owned head piece removes full outfit free wind_bell_stiffles_storm_ram_barding
+PASS full outfit equips free and clears conflicting head wind_bell_stiffles_storm_ram_barding
+PASS remote visual rejects incompatible pairing wind_bell_stiffles_storm_ram_barding
+PASS current real projected state valid wind_bell_stiffles_storm_ram_barding
+PASS forged simultaneous conflicting equipped rows rejected wind_bell_stiffles_storm_ram_barding
+PASS forged simultaneous conflicting visual row rejected wind_bell_stiffles_storm_ram_barding
+PASS pre-rework save preserves existing ownership, outfit has priority wind_bell_stiffles_storm_ram_barding
+PASS free removal wind_bell_stiffles_storm_ram_barding
+PASS free re-equip wind_bell_stiffles_storm_ram_barding
+PASS actual nearby shop shows outfit cloud_dock_larry_sky_scout_barding
+PASS purchase one old SKU at unchanged price cloud_dock_larry_sky_scout_barding
+PASS current outfit removes only covered visible pieces cloud_dock_larry_sky_scout_barding
+PASS all previous ownership retained cloud_dock_larry_sky_scout_barding
+PASS no duplicate charge cloud_dock_larry_sky_scout_barding
+PASS same character other player privately unowned cloud_dock_larry_sky_scout_barding
+PASS new outfit persistence cloud_dock_larry_sky_scout_barding
+PASS equipping owned head piece removes full outfit free cloud_dock_larry_sky_scout_barding
+PASS full outfit equips free and clears conflicting head cloud_dock_larry_sky_scout_barding
+PASS remote visual rejects incompatible pairing cloud_dock_larry_sky_scout_barding
+PASS current real projected state valid cloud_dock_larry_sky_scout_barding
+PASS forged simultaneous conflicting equipped rows rejected cloud_dock_larry_sky_scout_barding
+PASS forged simultaneous conflicting visual row rejected cloud_dock_larry_sky_scout_barding
+PASS pre-rework save preserves existing ownership, outfit has priority cloud_dock_larry_sky_scout_barding
+PASS free removal cloud_dock_larry_sky_scout_barding
+PASS free re-equip cloud_dock_larry_sky_scout_barding
+FULL MECHA OUTFIT QA 65 PASS 0 FAIL

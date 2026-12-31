@@ -1,0 +1,17 @@
+extends RefCounted
+const DIR="res://assets/models/cosmetics/"
+const CATALOG={"cloud_dock_larry_sky_scout_barding":{"character":"larry","slot":"back","fit":[
+["larry_cloud_dock_sky_scout_body.glb","hips",Vector3(0,.02,-.27)],
+["larry_cloud_dock_sky_scout_chest.glb","chest",Vector3(0,-.02,.09)],
+["larry_cloud_dock_sky_scout_neck.glb","neck",Vector3(0,.30,.32)],
+["larry_cloud_dock_sky_scout_helmet.glb","head",Vector3(-.058,.67,.47)],
+["larry_cloud_dock_sky_scout_shin_front_left.glb","FL_lower",Vector3(.156,-.765,.266)],
+["larry_cloud_dock_sky_scout_shin_front_right.glb","FR_lower",Vector3(-.157,-.765,.265)],
+["larry_cloud_dock_sky_scout_shin_rear_left.glb","BL_lower",Vector3(.151,-.765,-.415)],
+["larry_cloud_dock_sky_scout_shin_rear_right.glb","BR_lower",Vector3(-.151,-.765,-.417)],
+["larry_cloud_dock_sky_scout_upper_front_left.glb","FL_upper",Vector3(.148,-.52,.278)],
+["larry_cloud_dock_sky_scout_upper_front_right.glb","FR_upper",Vector3(-.149,-.52,.28)],
+["larry_cloud_dock_sky_scout_upper_rear_left.glb","BL_upper",Vector3(.148,-.52,-.365)],
+["larry_cloud_dock_sky_scout_upper_rear_right.glb","BR_upper",Vector3(-.149,-.52,-.366)]
+]}}
+static func visual_ids(_a,_b)->Array:return []
