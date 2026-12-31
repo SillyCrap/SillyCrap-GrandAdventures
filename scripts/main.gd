@@ -302,8 +302,9 @@ func _update_startup_status() -> void:
 		if WORLD_STREAM_HOST.package_suppressed_for_session:message="Android streaming test • ordinary world fallback\nReason: "+WORLD_STREAM_HOST.package_suppression_reason
 		elif startup_world_pending():message=_android_preview_notice+"\n"+message
 		else:message=_android_preview_notice
-		if not _android_interrupted_stage.is_empty() and _startup_gate.phase==STAGED_TITLE_GATE.Phase.SHELL:
-			message+="\nPrevious attempt stopped at: "+_android_interrupted_stage
+	if state==State.TITLE and not _android_interrupted_stage.is_empty():
+		message+="\nLast startup stage: "+_android_interrupted_stage
+		_startup_status.show()
 	if state==State.TITLE and not _previous_runtime_notice.is_empty():
 		message+="\n"+_previous_runtime_notice
 		_startup_status.show()
@@ -406,7 +407,7 @@ func _ready() -> void:
 	_android_preview_distribution=ANDROID_PREVIEW.requested() or ANDROID_PREVIEW.distribution_hint()
 	if _android_preview_distribution:
 		_android_preview_notice="Android streaming hardware test • provisional, not device-verified" if ANDROID_PREVIEW.requested() else "Android streaming preview • ordinary launch (profile unsupported)"
-		_android_interrupted_stage=MOBILE_STARTUP_GUARD.previous_stage()
+	_android_interrupted_stage=MOBILE_STARTUP_GUARD.previous_stage()
 
 	var packaged:=STREAM_PACKAGE.requested() and OS.has_feature("template") and not "--no-thread" in OS.get_cmdline_user_args()
 	# Source/editor launches are intentionally not required to have a pack.
@@ -871,6 +872,7 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 	# The title has its own 3D theater. Resume the campaign viewport only for play.
 	_restore_root_3d()
 	_set_frozen(false)
+	_record_mobile_entry_stage("Creating player views")
 	join(1, device)
 	for i in range(1, mini(lobby.size(), Characters.MAX_PLAYERS)):
 		if int(lobby[i]) != TITLE_VACANT:
@@ -892,22 +894,40 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 					p.velocity = Vector3.ZERO
 					p.reset_physics_interpolation()
 	starting = false
+	_record_mobile_entry_stage("Player views created")
 	far_rest.tick(self,0.0,true)
 	# Mount secluded rooms only in the full resident local campaign. A
 	# streamed or guest/host game must have real room replication first.
 	if not guest and not is_instance_valid(get_node_or_null("DungeonSurfaceOwner")) and preload("res://scripts/dungeons/dungeon_surface_owner.gd").deployment_allowed(self):
 		preload("res://scripts/dungeons/dungeon_surface_owner.gd").install(self)
-	npc_visual_stream.tick(self,0.0,true)
+	# On mobile, do not overlap background NPC asset decoding with allocation
+	# of the first gameplay render targets. Actor bodies and all gameplay
+	# authority are already resident; only optional streamed visuals wait.
+	if _startup_visual_stream_ready():npc_visual_stream.tick(self,0.0,true)
 	if _mobile_mode():
 		_mobile_title_weather()
 	if MOBILE_STARTUP_GUARD.enabled():
-		MOBILE_STARTUP_GUARD.mark("First gameplay frames")
+		MOBILE_STARTUP_GUARD.mark("Waiting for first live player frames")
 		_finish_mobile_startup.call_deferred()
 
+func _startup_visual_stream_ready()->bool:
+	return not (_mobile_mode() and MOBILE_STARTUP_GUARD._active and state==State.PLAYING)
+
+func _record_mobile_entry_stage(stage:String)->void:
+	MOBILE_STARTUP_GUARD.mark(stage)
+	_runtime_health.mark_stage(stage)
+
 func _finish_mobile_startup() -> void:
-	# Don't announce success until the first actual selected player frames.
+	# Wait for the selected player frames and, on a real display, the next
+	# renderer draw signal. Headless has no display frame.
 	for frame in range(3):await get_tree().process_frame
-	if state==State.PLAYING and not players.is_empty():MOBILE_STARTUP_GUARD.complete()
+	if DisplayServer.get_name()!="headless":
+		MOBILE_STARTUP_GUARD.mark("Waiting for player render")
+		await RenderingServer.frame_post_draw
+	if state==State.PLAYING and not players.is_empty():
+		var morning_live:=is_instance_valid(get_node_or_null("StumpMorning"))
+		_runtime_health.mark_stage("Opening: first live player frames" if morning_live else "First live player frames")
+		MOBILE_STARTUP_GUARD.complete()
 
 
 
@@ -1551,7 +1571,7 @@ func _process(dt: float) -> void:
 					get_tree().reload_current_scene()
 	_speed_lines(dt)
 	_blob(dt)
-	npc_visual_stream.tick(self,dt)
+	if _startup_visual_stream_ready():npc_visual_stream.tick(self,dt)
 	far_rest.tick(self,dt)
 	if _mobile_mode():
 		_mobile_title_weather()
@@ -2624,6 +2644,7 @@ func _finish_title_adventure(request: Dictionary) -> void:
 			_flash("Could not read that save. It has not been changed.")
 		return
 	_title_save_resolved = true
+	MOBILE_STARTUP_GUARD.mark("Releasing title theatre")
 	# Stop the title world, release its own viewport and render targets, then
 	# allocate player viewports on a later frame. Avoid two active theatre/world
 	# allocations during GPU handover on handhelds.
@@ -2645,9 +2666,12 @@ func _finish_title_adventure(request: Dictionary) -> void:
 	if state != State.TITLE:
 		if hosting:get_tree().multiplayer_poll = previous_poll
 		return
+	MOBILE_STARTUP_GUARD.mark("Preparing opening cast" if fresh else "Preparing saved cast")
 	var opening_status: Dictionary = preload("res://scripts/opening_story_start.gd").prepare(self,fresh)
 	print("Opening chapter: ",opening_status.get("reason","unavailable"))
-	if fresh: STUMP_MORNING.seed_home(self)
+	if fresh:
+		MOBILE_STARTUP_GUARD.mark("Placing heroes in opening home")
+		STUMP_MORNING.seed_home(self)
 	if not fresh:MOBILE_STARTUP_GUARD.mark("Placing saved players")
 	start(0,int(devices[0]),devices)
 	SPAWN_REGION_INTEREST.retry_notice=""

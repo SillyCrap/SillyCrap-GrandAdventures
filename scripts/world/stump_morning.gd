@@ -67,6 +67,7 @@ func _begin() -> void:
 	_save_here()
 	for pl in main.players: _shoot(pl)
 	main._flash("Good morning!"); main.far_rest.tick(main, 0.0, true)
+	main._record_mobile_entry_stage("Opening: heroes in bunks")
 
 
 func _put(p: Pet, spot: int) -> void:
@@ -124,11 +125,15 @@ func _process(dt: float) -> void:
 		if k > 0.0 and Input.get_vector(shot.cam.prefix + "look_left", shot.cam.prefix + "look_right", shot.cam.prefix + "look_up", shot.cam.prefix + "look_down").length() > 0.2: k = 1.0      # (they've got hold of it)
 		_aim(shot, k); if k >= 1.0: shot["done"] = true
 		else: busy = true
-	if not busy: queue_free()
+	if not busy:
+		main._record_mobile_entry_stage("Opening complete")
+		queue_free()
 
 
 func _up(b: Dictionary) -> void:
-	b.awake = true; var p: Pet = b.pet; p.dozing = false; p.fidget = "yawn"; p.fidget_t = 1.6; p.next_fidget = 6.0; p.idle_t = 0.0; p.squash = -0.12; p.play_sound("hey"); _come_round(p, 0.5)
+	var p: Pet = b.pet
+	main._record_mobile_entry_stage("Opening: Stiffles waking" if p==main.stiffles else "Opening: Larry waking")
+	b.awake = true; p.dozing = false; p.fidget = "yawn"; p.fidget_t = 1.6; p.next_fidget = 6.0; p.idle_t = 0.0; p.squash = -0.12; p.play_sound("hey"); _come_round(p, 0.5)
 
 
 func _come_round(p: Pet, after: float) -> void:
