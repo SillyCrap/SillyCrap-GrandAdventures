@@ -22,18 +22,27 @@ public final class ChildLocalVoicePlugin extends GodotPlugin {
     private Integer pickerSerial;
     private boolean importing=false;
     private Future<?> pending;
+    // One warm native engine (G2P is process-global). Each caller has an exclusive
+    // lease; child proximity teardown cannot cancel a narrator request and vice versa.
+    private final VoiceLane lane=new VoiceLane();
     public ChildLocalVoicePlugin(Godot godot){super(godot);}
     @Override public String getPluginName(){return "ChildLocalVoice";}
     @Override public Set<SignalInfo> getPluginSignals(){
-        return new HashSet<>(Arrays.asList(new SignalInfo("completed",Integer.class,byte[].class,String.class),new SignalInfo("import_result",Integer.class,String.class,String.class)));
+        return new HashSet<>(Arrays.asList(new SignalInfo("completed",Integer.class,byte[].class,String.class),new SignalInfo("narrator_completed",Integer.class,byte[].class,String.class),new SignalInfo("import_result",Integer.class,String.class,String.class)));
     }
-    @UsedByGodot public synchronized String check_status(){
-        if(destroyed || paused) return "unavailable";
-        if(importing || pickerSerial!=null) return "unavailable";
-        if(started) return state;
+    @UsedByGodot public synchronized String check_status(){return checkLane(VoiceLane.CHILD);}
+    @UsedByGodot public synchronized String narrator_status(){return checkLane(VoiceLane.NARRATOR);}
+    private String checkLane(int owner){
+        if(destroyed || paused || importing || pickerSerial!=null)return "unavailable";
+        if(!lane.available(owner))return "busy";
         File pack=packFile();
-        if(pack==null || !VoicePack.present(pack))return "unavailable";
-        started=true;
+        if(pack==null || !VoicePack.present(pack) || (owner==VoiceLane.NARRATOR&&!VoicePack.narratorPresent(pack)))return "unavailable";
+        if(started){
+            if("ready".equals(state)&&owner==VoiceLane.NARRATOR&&(engine==null||!engine.narratorReady()))return "unavailable";
+            if("unavailable".equals(state))return state;
+            lane.claim(owner);return state;
+        }
+        lane.claim(owner);started=true;
         state="starting";
         final long lease=++warmGeneration;
         executor.execute(()->{
@@ -53,8 +62,14 @@ public final class ChildLocalVoicePlugin extends GodotPlugin {
         return state;
     }
     @UsedByGodot public synchronized boolean request(int serial,String form,String text){
-        if(!check_status().equals("ready") || pending!=null || text==null || text.length()>280 ||
-          !("daughter".equals(form) || "son".equals(form))) return false;
+        if(!("daughter".equals(form)||"son".equals(form)))return false;
+        return requestLane(VoiceLane.CHILD,serial,form,text);
+    }
+    @UsedByGodot public synchronized boolean narrator_request(int serial,String text){
+        return requestLane(VoiceLane.NARRATOR,serial,"narrator",text);
+    }
+    private boolean requestLane(int owner,int serial,String form,String text){
+        if(serial<0||text==null||text.trim().isEmpty()||text.length()>280||pending!=null||!checkLane(owner).equals("ready")||!lane.begin(owner,serial))return false;
         final long lease=++generation;
         pending=executor.submit(()-> {
             byte[] wav=new byte[0];
@@ -63,19 +78,27 @@ public final class ChildLocalVoicePlugin extends GodotPlugin {
                 problem="Unable to synthesize this reply locally.";
             }
             synchronized(this){
-                if(lease!=generation || paused || destroyed) return;
+                if(lease!=generation || paused || destroyed || !lane.finish(owner,serial)) return;
                 pending=null;
-                emitSignal("completed",serial,wav,problem);
+                emitSignal(owner==VoiceLane.NARRATOR?"narrator_completed":"completed",serial,wav,problem);
             }
         });
         return true;
     }
-    @UsedByGodot public synchronized void cancel(){
+    @UsedByGodot public synchronized void cancel(){cancelLane(VoiceLane.CHILD,-1);}
+    @UsedByGodot public synchronized void narrator_cancel(int serial){if(serial>=0)cancelLane(VoiceLane.NARRATOR,serial);}
+    private void cancelLane(int owner,int serial){
+        if(lane.cancel(owner,serial))cancelPending();
+    }
+    private void cancelPending(){
         generation++;
         if(pending!=null){pending.cancel(false);pending=null;executor.purge();}
     }
-    @UsedByGodot public synchronized void release(){
-        cancel();
+    @UsedByGodot public synchronized void release(){releaseLane(VoiceLane.CHILD);}
+    @UsedByGodot public synchronized void narrator_release(){releaseLane(VoiceLane.NARRATOR);}
+    private void releaseLane(int owner){if(lane.release(owner)){cancelPending();closeEngine();}}
+    private void forceRelease(){lane.clear();cancelPending();closeEngine();}
+    private void closeEngine(){
         warmGeneration++;
         started=false;state="unavailable";
         if(!destroyed)executor.execute(()->{
@@ -91,10 +114,10 @@ public final class ChildLocalVoicePlugin extends GodotPlugin {
         }catch(Exception ignored){return null;}
     }
     @UsedByGodot public synchronized void import_voice_pack(int serial){
-        if(destroyed||paused||getActivity()==null||importing||pickerSerial!=null){
+        if(destroyed||paused||getActivity()==null||importing||pickerSerial!=null||lane.owner()==VoiceLane.NARRATOR){
             emitSignal("import_result",serial,"unavailable","inactive_or_busy");return;
         }
-        release();
+        forceRelease();
         pickerSerial=serial;
         Activity activity=getActivity();
         activity.runOnUiThread(()->{
@@ -151,10 +174,10 @@ public final class ChildLocalVoicePlugin extends GodotPlugin {
             }
         });
     }
-    @Override public synchronized void onMainPause(){paused=true;release();}
+    @Override public synchronized void onMainPause(){paused=true;forceRelease();}
     @Override public synchronized void onMainResume(){paused=false;}
     @Override public synchronized void onMainDestroy(){
-        release();destroyed=true;pickerSerial=null;
+        forceRelease();destroyed=true;pickerSerial=null;
         executor.shutdown();
     }
 }

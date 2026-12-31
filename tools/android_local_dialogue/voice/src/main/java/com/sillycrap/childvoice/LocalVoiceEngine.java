@@ -11,7 +11,7 @@ public final class LocalVoiceEngine implements AutoCloseable {
     static final int RATE=24000, MAX_S=25, STYLE_ROWS=510, STYLE_WIDTH=256;
     private final OrtEnvironment env;
     private final OrtSession session;
-    private final float[] bella, michael;
+    private final float[] bella, michael, fenrir;
     private static final Map<Integer,Integer> VOCAB = new HashMap<>();
     static {
         VOCAB.put(59, 1);
@@ -135,6 +135,7 @@ public final class LocalVoiceEngine implements AutoCloseable {
         if (!model.isFile() || model.length()<1000000L || model.length()>400000000L) throw new IOException("model unavailable");
         bella=readVoice(new File(pack,"af_bella.f32"));
         michael=readVoice(new File(pack,"am_michael.f32"));
+        fenrir=VoicePack.narratorVerified(pack)?readVoice(new File(pack,VoicePack.NARRATOR_FILE)):null;
         File data=new File(pack,"espeak-ng-data");
         if(!new File(data,"en_dict").isFile() || !new File(data,"phondata").isFile())
             throw new IOException("phonemizer unavailable");
@@ -197,12 +198,14 @@ public final class LocalVoiceEngine implements AutoCloseable {
         for(int i=0;i<out.size();i++) ids[i+1]=out.get(i);
         return ids;
     }
+    public boolean narratorReady(){return fenrir!=null;}
     public byte[] generate(String form,String text) throws Exception {
-        if(!form.equals("daughter") && !form.equals("son")) throw new IllegalArgumentException("invalid form");
-        long[] ids=tokens(text);
-        float[] voice=form.equals("daughter")?bella:michael;
+        boolean narrator="narrator".equals(form);
+        if(!"daughter".equals(form) && !"son".equals(form) && !(narrator&&narratorReady())) throw new IllegalArgumentException("invalid/unavailable form");
+        long[] ids=tokens(narrator?NarratorDsp.pronounce(text):text);
+        float[] voice=narrator?fenrir:form.equals("daughter")?bella:michael;
         float[][] style={Arrays.copyOfRange(voice,(ids.length-3)*STYLE_WIDTH,(ids.length-2)*STYLE_WIDTH)};
-        float[] speed={form.equals("daughter")?1.03f:1f};
+        float[] speed={narrator?.88f:form.equals("daughter")?1.03f:1f};
         try(OnnxTensor t=OnnxTensor.createTensor(env,new long[][]{ids});
             OnnxTensor v=OnnxTensor.createTensor(env,style);
             OnnxTensor s=OnnxTensor.createTensor(env,speed)) {
@@ -213,6 +216,7 @@ public final class LocalVoiceEngine implements AutoCloseable {
                 if(audio.length<100 || audio.length>RATE*MAX_S) throw new IOException("invalid duration");
                 for(float f:audio) if(!Float.isFinite(f)) throw new IOException("invalid audio");
                 if(form.equals("daughter")) audio=approvedPitch(audio);
+                if(narrator) audio=NarratorDsp.process(audio);
                 return wav(audio);
             }
         }

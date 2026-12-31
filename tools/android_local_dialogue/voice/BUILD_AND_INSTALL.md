@@ -36,8 +36,7 @@ python prepare_pack.py --model /path/kokoro-v1.0.onnx \
  --voices /path/voices-v1.0.bin \
  --espeak-data /path/espeak-ng-data --output child-voice-pack.zip
 ```
-This local ZIP contains exactly 10 paths and is 327,404,488 bytes of file
-data. The data itself is not stored in the game repository. Never distribute
+The default local ZIP contains 11 paths (327,926,728 bytes of file data), including the exact optional am_fenrir narrator style. Pass `--legacy-child-only` for the original 10-member pack (327,404,488 bytes), which remains importable and supports only daughter/son. The data itself is not stored in the game repository. Never distribute
 a pack without upstream model/data notices and the appropriate corresponding
 source licensing review. Android's `import_voice_pack(serial)` opens the
 user's document picker; the user selects the ZIP. The importer checks
@@ -120,5 +119,50 @@ count. Both pack preparation and Java SAF importer enforce this manifest.
 No data or compiled GPL binary needs to be checked into the primary repo:
 build the optional experimental AAR only after appropriate licensing review,
 and separately provide corresponding source and notices to recipients.
+
+## Optional narrator voice (source and bridge compilation, not device approval)
+
+This extension retains the original child voice methods and style/speed/DSP. It
+adds the accepted hash of `am_fenrir.f32` as the single optional pack member. The
+same approved Kokoro model, phonemizer and license/notice process apply. Legacy
+packs still work for both children. Missing, corrupt or unavailable narrator
+style returns unavailable, never substitutes the child or device TTS.
+
+Narrator API on the same `ChildLocalVoice` singleton:
+
+- `narrator_status()` returns starting, ready, busy, unavailable. Call only
+  while an explicitly enabled narrator conversation needs local speech; it
+  claims a separate exclusive voice-engine lease.
+- `narrator_request(serial,text)` accepts bounded 280-character dialogue and
+  emits `narrator_completed(serial, PCM24k WAV bytes, problem)`.
+- `narrator_cancel(serial)` suppresses the matching in-flight request only.
+- `narrator_release()` releases only the narrator lease. Always call on panel
+  close, failure, mute, ownership change, or cancellation of the conversation.
+- Child `cancel()`/`release()` cannot disrupt the narrator lease; narrator cannot
+  disrupt a child engagement. Busy/unavailable means use the existing text or
+  recorded hint instead of preempting another owner. Android lifecycle pause or
+  destroy releases all. JNI phonemizer is process-global, so no simultaneous
+  child+narrator ONNX session is attempted.
+
+The narrator uses actual am_fenrir speech at .88 synthesis speed with the
+original pronunciation replacements; Android applies .90 resampling pitch,
+1.08 WSOLA tempo, .8/.5/40ms/.12 echo (same measured impulse gains as FFmpeg),
+BS.1770-style −16 LUFS normalization and conservative lookahead peak control
+below the −1.5 dBFS threshold. This is a parameter-matched mobile adaptation,
+not bit-identical desktop FFmpeg, and host speech has not been auditioned by
+the owner on Android. No new FFmpeg dependency or license is added.
+
+Native host verification: `tests/NarratorSmoke.java` with the existing exact
+v1.0 model, styles, host ORT 1.32 and eSpeak JNI. 19/19 checks passed, including
+actual narrator/daughter/son WAV synthesis, legacy no-narrator failure closed,
+streamed strict v1/v2 ZIP imports, ownership/cancellation/stale callbacks and
+synthetic pitch/tempo/echo. Host narrator sample: −16.66 integrated LUFS,
+−1.81 dBTP (independent FFmpeg measurement), 179.26 Hz against 180 target on
+200 Hz synthetic input. New Java compiled against the real pinned Android
+Godot/ORT classes; unchanged ARM64 G2P JNI repackaged with its existing source
+and notices, four LOAD segments aligned to 16KiB. No model/audio or GPL binary
+is checked into source. AAR build artifact is optional local verification,
+not signed APK, installation or proven phone playback. Existing licensing,
+corresponding-source and physical Snapdragon test gates remain in force.
 
 The local voice provider explicitly disables ORT runtime telemetry before model session creation; the Android Java API was compiled against the pinned ORT jar after this change. Repackaged the same previously verified ARM64 JNI + notices. Physical network and device verification remain pending.

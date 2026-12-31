@@ -38,5 +38,10 @@
   "espeak-ng-data/lang/gmw/en-US": {
     "size": 257,
     "sha256": "41534c2a22df5dd4f1052ff9e1a33a3ea7bff5a26b5c02bdad5ba8ddb7524704"
+  },
+  "am_fenrir.f32": {
+    "size": 522240,
+    "sha256": "c27989f741f7ee34d273a39d8a595cc0837d35f5ced9a29b7cc162614616df43",
+    "optional": true
   }
 }
