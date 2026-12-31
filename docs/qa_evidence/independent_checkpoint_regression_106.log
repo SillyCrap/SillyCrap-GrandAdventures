@@ -1,0 +1,180 @@
+Original scoped fixture, exit1
+PASS load/initial observation inside cannot spawn
+PASS checkpoint buffer prevents trigger
+PASS frozen player cannot trigger
+PASS unsupported fake host without replica transport remains disabled
+PASS short scripted teleport is not a genuine boundary crossing
+PASS real boundary entry starts exactly one native pack
+PASS authentic two round and one commander
+PASS solo 2/2/3 life
+PASS both authentic source emergence roles start buried and noncolliding
+PASS buried source enemy accepts neither ram nor attack
+PASS fitted crown contact on real head bones
+PASS actual native role clips
+PASS snow visibly detaches from both rising heads
+PASS actual two-claw snow sprays and collision lockout across complete role durations
+PASS collision enabled only after emerge
+PASS passive collision and non-authoritative generic get_hit ignored
+PASS actual charge contact accepts one hit
+PASS same charge epoch cannot farm repeated hit
+PASS second active seat increases life while preserving damage
+PASS second arrival shares original pack
+PASS local menu retains occupancy and health
+PASS second player's scoot accepted independently
+PASS held scoot never repeats same gesture
+PASS new glide gesture defeats damaged round enemy
+PASS partial defeat not a campaign clear
+PASS leaving seat never reduces live HP or resurrects defeated member
+PASS first enemy strike
+PASS same-frame double hit rejected
+PASS independent health
+PASS double-jump height inside same horizontal area cannot heal/reset
+PASS powerup does not heal inside zone
+PASS second accepted hit
+PASS P2 has independent accepted-hit timer
+PASS third accepted hit
+FAIL actual controlled per-seat checkpoint respawn
+FAIL one player death restores own health but retains other player's pack and damage
+PASS second P2 hit
+PASS third P2 hit
+FAIL P2 actual independent checkpoint respawn
+FAIL last incomplete exit immediately resets whole pack
+FAIL fresh solo reentry resets original pack
+FAIL actual Slug action begins encounter-only body-check
+FAIL actual Slug deliberate contact accepted
+FAIL Slug sustained contact can't repeat
+PASS new headbutt completes other character's damage
+FAIL full pack clear alone starts persistent cooldown
+FAIL full clear resets personal health
+PASS cleared zone stays clear on immediate reentry
+PASS Slug normal movement unchanged outside encounters
+FAIL clear persists while dwelling in first actual town catchment
+FAIL actual Pet moves continuously to second geographic town
+FAIL one distinct town arrival leaves one travel
+FAIL actual Pet moves continuously to third geographic town
+PASS second distinct arrival rearms previous clear
+FAIL rearmed zone spawns only on next actual fresh entry
+PASS retreat reset after rearm does not award clear
+FAIL later entry remains available after retreat
+PASS mid-attempt unsupported fake-host transition removes unsynchronized pack without clearing
+FAIL roster 1 deterministic complete pack
+SNOW ENCOUNTER QA PASS=42 FAIL=17
+
+Corrected scoped encounter fixture, exit0
+PASS load/initial observation inside cannot spawn
+PASS checkpoint buffer prevents trigger
+PASS frozen player cannot trigger
+PASS unsupported fake host without replica transport remains disabled
+PASS short scripted teleport is not a genuine boundary crossing
+PASS real boundary entry starts exactly one native pack
+PASS authentic two round and one commander
+PASS solo 2/2/3 life
+PASS both authentic source emergence roles start buried and noncolliding
+PASS buried source enemy accepts neither ram nor attack
+PASS fitted crown contact on real head bones
+PASS actual native role clips
+PASS snow visibly detaches from both rising heads
+PASS actual two-claw snow sprays and collision lockout across complete role durations
+PASS collision enabled only after emerge
+PASS passive collision and non-authoritative generic get_hit ignored
+PASS actual charge contact accepts one hit
+PASS same charge epoch cannot farm repeated hit
+PASS second active seat increases life while preserving damage
+PASS second arrival shares original pack
+PASS local menu retains occupancy and health
+PASS second player's scoot accepted independently
+PASS held scoot never repeats same gesture
+PASS new glide gesture defeats damaged round enemy
+PASS partial defeat not a campaign clear
+PASS leaving seat never reduces live HP or resurrects defeated member
+PASS first enemy strike
+PASS same-frame double hit rejected
+PASS independent health
+PASS double-jump height inside same horizontal area cannot heal/reset
+PASS powerup does not heal inside zone
+PASS second accepted hit
+PASS P2 has independent accepted-hit timer
+PASS third accepted hit
+PASS third hit enters only P1 timed death, no immediate checkpoint warp
+PASS actual controlled per-seat checkpoint respawn
+PASS one player death restores own health but retains other player's pack and damage
+PASS second P2 hit
+PASS third P2 hit
+PASS third hit enters only P2 timed death
+PASS P2 actual independent checkpoint respawn
+PASS last incomplete exit immediately resets whole pack
+PASS fresh solo reentry resets original pack
+PASS actual Slug action begins encounter-only body-check
+PASS actual Slug deliberate contact accepted
+PASS Slug sustained contact can't repeat
+PASS new headbutt completes other character's damage
+PASS full pack clear alone starts persistent cooldown
+PASS full clear resets personal health
+PASS cleared zone stays clear on immediate reentry
+PASS Slug normal movement unchanged outside encounters
+PASS clear persists while dwelling in first actual town catchment
+PASS actual Pet moves continuously to second geographic town
+PASS one distinct town arrival leaves one travel
+PASS actual Pet moves continuously to third geographic town
+PASS second distinct arrival rearms previous clear
+PASS rearmed zone spawns only on next actual fresh entry
+PASS retreat reset after rearm does not award clear
+PASS later entry remains available after retreat
+PASS mid-attempt unsupported fake-host transition removes unsynchronized pack without clearing
+PASS roster 1 deterministic complete pack
+PASS roster 1 exact 2/3 plus seats scaling
+PASS roster 1 actor depleted by deliberate contact
+PASS roster 1 actor depleted by deliberate contact
+PASS roster 1 actor depleted by deliberate contact
+PASS roster 1 exact 7 genuine contacts clears whole pack
+SCALED_CONTACTS roster=1 accepted=7 test_elapsed_ms=175
+PASS roster 2 deterministic complete pack
+PASS roster 2 exact 2/3 plus seats scaling
+PASS roster 2 actor depleted by deliberate contact
+PASS roster 2 actor depleted by deliberate contact
+PASS roster 2 actor depleted by deliberate contact
+PASS roster 2 exact 10 genuine contacts clears whole pack
+SCALED_CONTACTS roster=2 accepted=10 test_elapsed_ms=285
+PASS roster 3 deterministic complete pack
+PASS roster 3 exact 2/3 plus seats scaling
+PASS roster 3 actor depleted by deliberate contact
+PASS roster 3 actor depleted by deliberate contact
+PASS roster 3 actor depleted by deliberate contact
+PASS roster 3 exact 13 genuine contacts clears whole pack
+SCALED_CONTACTS roster=3 accepted=13 test_elapsed_ms=424
+PASS roster 4 deterministic complete pack
+PASS roster 4 exact 2/3 plus seats scaling
+PASS roster 4 actor depleted by deliberate contact
+PASS roster 4 actor depleted by deliberate contact
+PASS roster 4 actor depleted by deliberate contact
+PASS roster 4 exact 16 genuine contacts clears whole pack
+SCALED_CONTACTS roster=4 accepted=16 test_elapsed_ms=521
+PASS roster 5 deterministic complete pack
+PASS roster 5 exact 2/3 plus seats scaling
+PASS roster 5 actor depleted by deliberate contact
+PASS roster 5 actor depleted by deliberate contact
+PASS roster 5 actor depleted by deliberate contact
+PASS roster 5 exact 19 genuine contacts clears whole pack
+SCALED_CONTACTS roster=5 accepted=19 test_elapsed_ms=457
+SNOW ENCOUNTER QA PASS=90 FAIL=0
+
+Actual imported rig fixture, exit0
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CHECKPOINT DEATH PASS production floor, edge and complete body survey seat 1
+CHECKPOINT DEATH PASS production floor, edge and complete body survey seat 2
+CHECKPOINT DEATH PASS both genuine imported bodies grounded
+CHECKPOINT DEATH PASS seat 1 accepts native lethal hit
+CHECKPOINT DEATH PASS seat 1 authentic articulated death
+CHECKPOINT DEATH PASS no premature return or second-seat death
+CHECKPOINT DEATH PASS seat 1 exactly one completed death and no foreign return
+CHECKPOINT DEATH PASS seat 1 returns to its own exact native registered pad
+CHECKPOINT DEATH PASS seat 1 settles on floor without disturbing other player
+CHECKPOINT DEATH PASS seat 2 accepts native lethal hit
+CHECKPOINT DEATH PASS seat 2 authentic articulated death
+CHECKPOINT DEATH PASS no premature return or second-seat death
+CHECKPOINT DEATH PASS seat 2 exactly one completed death and no foreign return
+CHECKPOINT DEATH PASS seat 2 returns to its own exact native registered pad
+CHECKPOINT DEATH PASS seat 2 settles on floor without disturbing other player
+CHECKPOINT DEATH PASS distinct checkpoints and camera rebase events preserved
+INDEPENDENT CHECKPOINT DEATH 16/16

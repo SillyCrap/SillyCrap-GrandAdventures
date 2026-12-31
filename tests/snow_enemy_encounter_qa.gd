@@ -96,6 +96,23 @@ func staging(d)->Vector3:
 func pause_actors(d) -> void:
 	for a in d.pack_for(EAST):a.set_physics_process(false)
 
+# This fixture freezes Pet simulation during controlled contact placement.
+# Lethal damage now enters the production timed death lifecycle, instead of
+# teleporting on the same call. Run its real physics ticks until the single
+# respawn signal, then stop fixture movement again before the next probe.
+func await_checkpoint_return(d, pet: Node3D, respawns: Array, index: int) -> bool:
+	if not pet.death_active or respawns[index]!=0:return false
+	pet.forced={"move":Vector3.ZERO,"action":false,"action_held":false}
+	pet.set_physics_process(true)
+	for i in 180:
+		await physics_frame
+		d._physics_process(1./60.)
+		if respawns[index]>0:
+			pet.set_physics_process(false)
+			return not pet.death_active and respawns[index]==1
+	pet.set_physics_process(false)
+	return false
+
 func place_for_ram(p: Node3D,a: Node3D) -> void:
 	p.global_position=a.global_position+Vector3(.85,0,0)
 	p.facing=Vector3.LEFT
@@ -357,7 +374,7 @@ func run() -> void:
 	await outside(d,p2)
 	check(d.zones[EAST].active and general.maximum_life==4 and one.life==0,"leaving seat never reduces live HP or resurrects defeated member")
 	await enter(d,p2)
-	# Third hit is actual existing Pet.respawn on only the damaged seat.
+	# Third hit starts the actual timed death, then the original seat returns.
 	await place_for_ram(p,general)
 	p.scooting=false;p.glide=0.0;p.charging=0.0;p.butt=0.0
 	p2.global_position=staging(d)
@@ -388,7 +405,9 @@ func run() -> void:
 	p.respawned.connect(func():spawns[0]+=1)
 	p2.respawned.connect(func():spawns[1]+=1)
 	check(d.accept_enemy_strike(general,p,Vector3.RIGHT,1.0),"third accepted hit")
-	check(p.global_position.is_equal_approx(game.checkpoint_spawn_for(1)) and p.controlled and spawns==[1,0],"actual controlled per-seat checkpoint respawn")
+	check(p.death_active and not p2.death_active and spawns==[0,0] and d.remaining_hits(EAST,1)==0,"third hit enters only P1 timed death, no immediate checkpoint warp")
+	var return1:=await await_checkpoint_return(d,p,spawns,0)
+	check(return1 and p.global_position.is_equal_approx(game.checkpoint_spawn_for(1)) and p.controlled and spawns==[1,0],"actual controlled per-seat checkpoint respawn")
 	d._physics_process(.016)
 	check(d.zones[EAST].active and d.remaining_hits(EAST,1)==3 and d.remaining_hits(EAST,2)==2,"one player death restores own health but retains other player's pack and damage")
 	await place_for_ram(p2,general)
@@ -396,7 +415,9 @@ func run() -> void:
 	check(d.accept_enemy_strike(general,p2,Vector3.RIGHT,1.0),"second P2 hit")
 	d.clock+=1.1
 	check(d.accept_enemy_strike(general,p2,Vector3.RIGHT,1.0),"third P2 hit")
-	check(p2.global_position.is_equal_approx(game.checkpoint_spawn_for(2)) and spawns==[1,1] and p2.controlled,"P2 actual independent checkpoint respawn")
+	check(p2.death_active and not p.death_active and spawns==[1,0] and d.remaining_hits(EAST,2)==0,"third hit enters only P2 timed death")
+	var return2:=await await_checkpoint_return(d,p2,spawns,1)
+	check(return2 and p2.global_position.is_equal_approx(game.checkpoint_spawn_for(2)) and spawns==[1,1] and p2.controlled and p.global_position.is_equal_approx(game.checkpoint_spawn_for(1)),"P2 actual independent checkpoint respawn")
 	d._physics_process(.016)
 	await outside(d,p2)
 	check(not d.zones[EAST].active and d.pack_for(EAST).is_empty() and game.snow_zone_ready(EAST),"last incomplete exit immediately resets whole pack")
@@ -413,7 +434,7 @@ func run() -> void:
 	# Super Slug's encounter-only body-check has no generic damage path.
 	p.who="super_slug";p.power="";p.charging=0.;p.butt=0.;p.scooting=false;p.glide=0.
 	await place_for_ram(p,fresh[0])
-	p._moves({"action":true,"signature":false},true,.016)
+	p._moves({"move":Vector3.ZERO,"action":true,"action_held":false,"signature":false,"interact":false,"jump":false,"hold":false},true,.016)
 	check(p.snow_ram_kind=="slug_check","actual Slug action begins encounter-only body-check")
 	p._hit_folk(fresh[0],6.)
 	check(fresh[0].life==1,"actual Slug deliberate contact accepted")
@@ -431,7 +452,7 @@ func run() -> void:
 	check(d.pack_for(EAST).is_empty(),"cleared zone stays clear on immediate reentry")
 	await outside(d,p)
 	p.who="super_slug";var old_epoch:int=p.snow_ram_epoch
-	p._moves({"action":true,"signature":false},true,.016)
+	p._moves({"move":Vector3.ZERO,"action":true,"action_held":false,"signature":false,"interact":false,"jump":false,"hold":false},true,.016)
 	check(p.snow_ram_epoch==old_epoch,"Slug normal movement unchanged outside encounters")
 	p.who="stiffles"
 	await travel_gate(main,d,p,game)
