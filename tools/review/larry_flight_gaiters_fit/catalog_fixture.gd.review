@@ -1,0 +1,9 @@
+extends RefCounted
+const DIR="res://assets/models/cosmetics/"
+const CATALOG={
+"cloud_dock_larry_shearling_flight_gaiters":{"character":"larry","slot":"feet","fit":[["larry_cloud_dock_shearling_flight_gaiter_left.glb","FL_lower",Vector3(.156,-.775,.266)],["larry_cloud_dock_shearling_flight_gaiter_right.glb","FR_lower",Vector3(-.157,-.775,.265)]]},
+"cloud_dock_larry_emergency_chicken":{"character":"larry","slot":"waist","fit":[["larry_cloud_dock_emergency_chicken.glb","hips",Vector3(.273,.008,-.32)]]},
+"lantern_pass_larry_ear_socks":{"character":"larry","slot":"head","fit":[["larry_lantern_pass_ear_sock_left.glb","ear_tip.L",Vector3(.124,.855,.540)],["larry_lantern_pass_ear_sock_right.glb","ear_tip.R",Vector3(-.228,.852,.418)]]},
+"bog_teaspoon_badge":{"character":"larry","slot":"neck","fit":[["larry_bog_teaspoon_badge.glb","neck",Vector3(.184,-.055,.445)]]},
+"cloud_dock_spyglass":{"character":"larry","slot":"back","fit":[["larry_cloud_dock_spyglass.glb","hips",Vector3(.285,.15,-.38)]]}}
+static func visual_ids(_a,_b)->Array:return []

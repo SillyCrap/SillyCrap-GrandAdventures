@@ -1,0 +1,76 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual Larry action library and gait applied
+ANIM ["air", "box", "brace", "crouch", "dance", "dizzy", "eat", "groom", "happy", "headbutt", "held", "hook", "hop", "idle", "jab", "larry_dodge_l", "larry_dodge_r", "larry_jab", "laugh", "leap", "playbow", "rear", "run", "scoot", "scratch", "shake", "sit", "sleep", "sneeze", "sniff", "spit", "startled", "tailchase", "walk", "wave", "yawn"]
+SKEL [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 0.0, 0.0)] MODEL [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 0.0, 0.0)]
+PASS actual native weighted Larry mesh
+BODY Meshy_AI_Llama_Squad_Adventurer_20261214_texture transform [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, 0.0, 0.0)] AABB [P: (-0.340365, -0.951515, -0.906701), S: (0.682885, 1.901987, 1.813589)]
+VERTS 29182 BONE INDEX 116728 skin binds 32
+SAMPLES 47 43
+PASS survey original actual foreleg skin vertices
+PASS actual production mount, no test substitute
+PASS two independent lower leg mounts
+PASS actual FL_lower and no collider
+PASS 5 active native PBR sets FL_lower
+PASS bounded geometry 3604 FL_lower
+PASS actual FR_lower and no collider
+PASS 5 active native PBR sets FR_lower
+PASS bounded geometry 3604 FR_lower
+PASS existing waist, ears, neck and back attire coexist
+PASS seven fitted attachments, new gear is only feet
+PASS real scarf, mug, and gas-tail joints retained
+FIT rest side 0 hoof 0.05373715236783 knee 0.08727129548788 weighted local samples 20 max radial 0.75840376932854
+FIT rest side 1 hoof 0.05393260344863 knee 0.08673925697803 weighted local samples 18 max radial 0.73280829845507
+PASS native animated original leg skin, hoof and knee clearance rest
+FIT idle side 0 hoof 0.05373715981841 knee 0.0872712507844 weighted local samples 15 max radial 0.74878491120032
+FIT idle side 1 hoof 0.05393265932798 knee 0.0867392718792 weighted local samples 17 max radial 0.73372169308067
+PASS native animated original leg skin, hoof and knee clearance idle
+FIT walk side 0 hoof 0.05373716726899 knee 0.08727123588324 weighted local samples 16 max radial 0.7536352328441
+FIT walk side 1 hoof 0.05393264070153 knee 0.08673921972513 weighted local samples 13 max radial 0.70862420308291
+PASS native animated original leg skin, hoof and knee clearance walk
+FIT run side 0 hoof 0.05373720824718 knee 0.08727119863033 weighted local samples 8 max radial 0.67568390189428
+FIT run side 1 hoof 0.05393266305327 knee 0.08673920482397 weighted local samples 16 max radial 0.77631034807867
+PASS native animated original leg skin, hoof and knee clearance run
+FIT scoot side 0 hoof 0.05373715981841 knee 0.08727121353149 weighted local samples 10 max radial 0.69122089377954
+FIT scoot side 1 hoof 0.05393259599805 knee 0.08673925697803 weighted local samples 18 max radial 0.78286918007587
+PASS native animated original leg skin, hoof and knee clearance scoot
+FIT air side 0 hoof 0.05373717844486 knee 0.08727119863033 weighted local samples 17 max radial 0.75837880362292
+FIT air side 1 hoof 0.05393259599805 knee 0.08673926442862 weighted local samples 20 max radial 0.73292759645756
+PASS native animated original leg skin, hoof and knee clearance air
+FIT flight_start side 0 hoof 0.05373717844486 knee 0.08727123588324 weighted local samples 20 max radial 0.75700082543316
+FIT flight_start side 1 hoof 0.05393263697624 knee 0.08673923462629 weighted local samples 18 max radial 0.72992944119645
+PASS native animated original leg skin, hoof and knee clearance flight_start
+FIT flight_middle side 0 hoof 0.05373718589544 knee 0.08727116882801 weighted local samples 20 max radial 0.75915215752829
+FIT flight_middle side 1 hoof 0.05393260344863 knee 0.08673921972513 weighted local samples 18 max radial 0.73392011672464
+PASS native animated original leg skin, hoof and knee clearance flight_middle
+FIT flight_late side 0 hoof 0.05373719334602 knee 0.08727122098207 weighted local samples 18 max radial 0.76590337387031
+FIT flight_late side 1 hoof 0.05393258109689 knee 0.08673923462629 weighted local samples 18 max radial 0.73922915583193
+PASS native animated original leg skin, hoof and knee clearance flight_late
+FIT jab side 0 hoof 0.05373720452189 knee 0.08727121353149 weighted local samples 10 max radial 0.68269854976448
+FIT jab side 1 hoof 0.05393262580037 knee 0.08673921227455 weighted local samples 13 max radial 0.70870261222343
+PASS native animated original leg skin, hoof and knee clearance jab
+FIT dodge side 0 hoof 0.05373714491725 knee 0.08727120608091 weighted local samples 9 max radial 0.67109214558073
+FIT dodge side 1 hoof 0.05393261834979 knee 0.08673921227455 weighted local samples 12 max radial 0.68975680276791
+PASS native animated original leg skin, hoof and knee clearance dodge
+FIT rear side 0 hoof 0.05373718589544 knee 0.08727122843266 weighted local samples 17 max radial 0.75839985522197
+FIT rear side 1 hoof 0.05393259599805 knee 0.08673923462629 weighted local samples 20 max radial 0.73288359319402
+PASS native animated original leg skin, hoof and knee clearance rear
+FIT headbutt side 0 hoof 0.05373714864254 knee 0.08727124333382 weighted local samples 21 max radial 0.75835778708142
+FIT headbutt side 1 hoof 0.05393264815211 knee 0.08673924207687 weighted local samples 18 max radial 0.73380638843578
+PASS native animated original leg skin, hoof and knee clearance headbutt
+FIT crouch side 0 hoof 0.05373715609312 knee 0.08727123588324 weighted local samples 10 max radial 0.68659589884388
+FIT crouch side 1 hoof 0.05393256992102 knee 0.08673921972513 weighted local samples 13 max radial 0.70147399125147
+PASS native animated original leg skin, hoof and knee clearance crouch
+FIT groom side 0 hoof 0.05373720452189 knee 0.0872712507844 weighted local samples 14 max radial 0.76528919256592
+FIT groom side 1 hoof 0.05393262580037 knee 0.08673921972513 weighted local samples 17 max radial 0.73317895148427
+PASS native animated original leg skin, hoof and knee clearance groom
+FIT sit side 0 hoof 0.05373718589544 knee 0.08727119117975 weighted local samples 10 max radial 0.69382388861628
+FIT sit side 1 hoof 0.05393267422915 knee 0.08673924952745 weighted local samples 15 max radial 0.73516519666597
+PASS native animated original leg skin, hoof and knee clearance sit
+FIT dance side 0 hoof 0.05373717099428 knee 0.08727122843266 weighted local samples 20 max radial 0.75629648221655
+FIT dance side 1 hoof 0.05393262580037 knee 0.08673920482397 weighted local samples 13 max radial 0.70678414312756
+PASS native animated original leg skin, hoof and knee clearance dance
+FIT laugh side 0 hoof 0.05373719707131 knee 0.08727122098207 weighted local samples 15 max radial 0.74912204238321
+FIT laugh side 1 hoof 0.05393259972334 knee 0.08673926442862 weighted local samples 17 max radial 0.73366816063125
+PASS native animated original leg skin, hoof and knee clearance laugh
+LARRY FLIGHT GAITER SUMMARY 32/32

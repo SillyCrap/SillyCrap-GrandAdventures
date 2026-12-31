@@ -1,0 +1,78 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS production playable walk and run installed
+ANIMS ["air", "box", "brace", "crouch", "dance", "dizzy", "eat", "groom", "happy", "headbutt", "held", "hook", "hop", "idle", "jab", "laugh", "leap", "moves/lazy_skip_l", "moves/lazy_skip_r", "playbow", "rear", "run", "scratch", "shake", "sit", "sleep", "sneeze", "sniff", "spit", "startled", "tailchase", "walk", "wave", "yawn"]
+PASS original joint FL_upper
+PASS original joint FR_upper
+PASS original joint FL_lower
+PASS original joint FR_lower
+PASS original joint FL_hoof
+PASS original joint FR_hoof
+PASS original joint head
+PASS original joint bell
+PASS production wearable mount pair
+PASS matched independent upper foreleg with no collider 0
+GEAR 0 [P: (-0.074806, -0.0329, -0.085455), S: (0.157966, 0.0637, 0.15675)] pbr 2 tris 2928
+PASS two woven cloth normal/roughness/albedo sets; bounded geometry 0
+PASS matched independent upper foreleg with no collider 1
+GEAR 1 [P: (-0.08316, -0.0329, -0.085455), S: (0.157966, 0.0637, 0.15675)] pbr 2 tris 2928
+PASS two woven cloth normal/roughness/albedo sets; bounded geometry 1
+PASS native bunny slippers and honey medallion concurrent
+PASS three different slots remain mounted
+CLEAR rest 0 knee 0.09122716635466 hoof 0.27358362078667 other 0.22201398015022
+PASS bounds stay away from knees, hooves, other upper joint rest 0
+CLEAR rest 1 knee 0.09156209230423 hoof 0.27388778328896 other 0.22265186905861
+PASS bounds stay away from knees, hooves, other upper joint rest 1
+CLEAR walk_A 0 knee 0.09122716635466 hoof 0.18242116272449 other 0.22117967903614
+PASS bounds stay away from knees, hooves, other upper joint walk_A 0
+CLEAR walk_A 1 knee 0.09156212210655 hoof 0.10551119595766 other 0.22183799743652
+PASS bounds stay away from knees, hooves, other upper joint walk_A 1
+CLEAR walk_B 0 knee 0.09122716635466 hoof 0.25675758719444 other 0.21627660095692
+PASS bounds stay away from knees, hooves, other upper joint walk_B 0
+CLEAR walk_B 1 knee 0.09156209975481 hoof 0.2380265891552 other 0.22583131492138
+PASS bounds stay away from knees, hooves, other upper joint walk_B 1
+CLEAR run_A 0 knee 0.09122717380524 hoof 0.08631715923548 other 0.22215631604195
+PASS bounds stay away from knees, hooves, other upper joint run_A 0
+CLEAR run_A 1 knee 0.09156209975481 hoof 0.09596487879753 other 0.22195972502232
+PASS bounds stay away from knees, hooves, other upper joint run_A 1
+CLEAR run_B 0 knee 0.09122715890408 hoof 0.17247244715691 other 0.22181759774685
+PASS bounds stay away from knees, hooves, other upper joint run_B 0
+CLEAR run_B 1 knee 0.09156209975481 hoof 0.24669995903969 other 0.2239338606596
+PASS bounds stay away from knees, hooves, other upper joint run_B 1
+CLEAR idle 0 knee 0.09122711420059 hoof 0.2450400441885 other 0.22223871946335
+PASS bounds stay away from knees, hooves, other upper joint idle 0
+CLEAR idle 1 knee 0.09156209975481 hoof 0.2451253682375 other 0.22242502868176
+PASS bounds stay away from knees, hooves, other upper joint idle 1
+CLEAR air 0 knee 0.09122716635466 hoof 0.12125031650066 other 0.22248101234436
+PASS bounds stay away from knees, hooves, other upper joint air 0
+CLEAR air 1 knee 0.09156208485365 hoof 0.12285406887531 other 0.22217263281345
+PASS bounds stay away from knees, hooves, other upper joint air 1
+CLEAR brace 0 knee 0.09122717380524 hoof 0.21317361295223 other 0.22224220633507
+PASS bounds stay away from knees, hooves, other upper joint brace 0
+CLEAR brace 1 knee 0.09156209975481 hoof 0.21664561331272 other 0.22238905727863
+PASS bounds stay away from knees, hooves, other upper joint brace 1
+CLEAR headbutt 0 knee 0.09122715890408 hoof 0.13889789581299 other 0.22312049567699
+PASS bounds stay away from knees, hooves, other upper joint headbutt 0
+CLEAR headbutt 1 knee 0.09156211465597 hoof 0.17023926973343 other 0.2215371131897
+PASS bounds stay away from knees, hooves, other upper joint headbutt 1
+CLEAR hop 0 knee 0.0912271887064 hoof 0.21548953652382 other 0.22238458693027
+PASS bounds stay away from knees, hooves, other upper joint hop 0
+CLEAR hop 1 knee 0.09156212210655 hoof 0.2159062474966 other 0.22227382659912
+PASS bounds stay away from knees, hooves, other upper joint hop 1
+CLEAR leap 0 knee 0.09122713655233 hoof 0.27358356118202 other 0.22216835618019
+PASS bounds stay away from knees, hooves, other upper joint leap 0
+CLEAR leap 1 knee 0.09156209230423 hoof 0.27388778328896 other 0.22249647974968
+PASS bounds stay away from knees, hooves, other upper joint leap 1
+CLEAR moves_lazy_skip_l 0 knee 0.09122715890408 hoof 0.16577258706093 other 0.22258681058884
+PASS bounds stay away from knees, hooves, other upper joint moves_lazy_skip_l 0
+CLEAR moves_lazy_skip_l 1 knee 0.09156211465597 hoof 0.1668448895216 other 0.2220601439476
+PASS bounds stay away from knees, hooves, other upper joint moves_lazy_skip_l 1
+CLEAR moves_lazy_skip_r 0 knee 0.09122715890408 hoof 0.16577260196209 other 0.22258681058884
+PASS bounds stay away from knees, hooves, other upper joint moves_lazy_skip_r 0
+CLEAR moves_lazy_skip_r 1 knee 0.09156209230423 hoof 0.1668448895216 other 0.22206015884876
+PASS bounds stay away from knees, hooves, other upper joint moves_lazy_skip_r 1
+CLEAR rear 0 knee 0.0912271514535 hoof 0.19797506928444 other 0.22236274182796
+PASS bounds stay away from knees, hooves, other upper joint rear 0
+CLEAR rear 1 knee 0.09156207740307 hoof 0.19860489666462 other 0.22171586751938
+PASS bounds stay away from knees, hooves, other upper joint rear 1
+STIFFLES TRAIL PUTTEES SUMMARY 44/44

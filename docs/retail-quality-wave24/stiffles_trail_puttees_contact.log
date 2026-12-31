@@ -1,0 +1,18 @@
+PASS air indexed triangle pairs [0, 0, 0, 0, 0]
+PASS brace indexed triangle pairs [0, 0, 0, 0, 0]
+PASS headbutt indexed triangle pairs [0, 0, 0, 0, 0]
+PASS hop indexed triangle pairs [0, 0, 0, 0, 0]
+PASS idle indexed triangle pairs [0, 0, 0, 0, 0]
+PASS leap indexed triangle pairs [0, 0, 0, 0, 0]
+PASS moves_lazy_skip_l indexed triangle pairs [0, 0, 0, 0, 0]
+PASS moves_lazy_skip_r indexed triangle pairs [0, 0, 0, 0, 0]
+PASS rear indexed triangle pairs [0, 0, 0, 0, 0]
+PASS rest indexed triangle pairs [0, 0, 0, 0, 0]
+PASS run_A indexed triangle pairs [0, 0, 0, 0, 0]
+PASS run_B indexed triangle pairs [0, 0, 0, 0, 0]
+PASS walk_A indexed triangle pairs [0, 0, 0, 0, 0]
+PASS walk_B indexed triangle pairs [0, 0, 0, 0, 0]
+DIRECT CONTACT SUMMARY 14 / 14
+Blender 4.3.2
+
+Blender quit

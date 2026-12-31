@@ -1,0 +1,8 @@
+extends RefCounted
+const DIR="res://assets/models/cosmetics/"
+const CATALOG={
+ "jade_stiffles_trail_puttees":{"character":"stiffles","slot":"hands","label":"Trail Marshal's Lucky Puttees","vendor":"Mittens McSpool","region":"Jade Valley","price":3,"assets":["stiffles_jade_trail_puttee_left.glb","stiffles_jade_trail_puttee_right.glb"],"fit":[["stiffles_jade_trail_puttee_left.glb","FL_upper",Vector3(.1405,-.478,.123)],["stiffles_jade_trail_puttee_right.glb","FR_upper",Vector3(-.1416,-.478,.123)]]},
+ "jade_stiffles_bunny_slippers":{"character":"stiffles","slot":"feet","fit":[["stiffles_jade_bunny_slipper_left.glb","FL_hoof",Vector3(.143,-.805,.151)],["stiffles_jade_bunny_slipper_right.glb","FR_hoof",Vector3(-.143,-.805,.151)]]},
+ "bog_honey_medallion":{"character":"stiffles","slot":"neck","fit":[["stiffles_bog_honey_medallion.glb","neck",Vector3(0,.033,.205)]]}
+}
+static func visual_ids(_id,_who):return []

@@ -1,0 +1,84 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS 93 distinct catalogue/stock keys
+PASS all 91 existing IDs and order
+PASS all prior catalogue data exactly unchanged
+PASS catalogue per character stiffles
+PASS catalogue per character larry
+PASS catalogue per character walter
+PASS catalogue per character ralph
+PASS catalogue per character belton
+PASS catalogue per character cheeks
+PASS catalogue per character ram
+PASS catalogue per character alf
+PASS catalogue per character casey
+PASS catalogue per character gomez
+PASS catalogue per character carl
+PASS catalogue per character cat_frantic
+PASS catalogue per character super_slug
+PASS valid affordable slot jade_stiffles_trail_puttees
+PASS existing authored retailer jade_stiffles_trail_puttees
+PASS all actual fitted assets jade_stiffles_trail_puttees
+PASS native imported 3D geometry stiffles_jade_trail_puttee_left.glb
+PASS native imported 3D geometry stiffles_jade_trail_puttee_right.glb
+PASS real stock price key jade_stiffles_trail_puttees
+PASS valid affordable slot cloud_dock_larry_shearling_flight_gaiters
+PASS existing authored retailer cloud_dock_larry_shearling_flight_gaiters
+PASS all actual fitted assets cloud_dock_larry_shearling_flight_gaiters
+PASS native imported 3D geometry larry_cloud_dock_shearling_flight_gaiter_left.glb
+PASS native imported 3D geometry larry_cloud_dock_shearling_flight_gaiter_right.glb
+PASS real stock price key cloud_dock_larry_shearling_flight_gaiters
+PASS native stock ledger configuration
+PASS legacy stock ledger
+PASS actual existing SKU at first shop
+PASS native old-shop migration preserves theft timer
+PASS new SKU initially unowned and stocked jade_stiffles_trail_puttees
+PASS wrong character denied jade_stiffles_trail_puttees
+PASS unowned toggle denied jade_stiffles_trail_puttees
+PASS whole-shop theft blocks purchase jade_stiffles_trail_puttees
+PASS actual restock deadline opens jade_stiffles_trail_puttees
+PASS hidden cashier denied jade_stiffles_trail_puttees
+PASS incorrect wallet owner denied jade_stiffles_trail_puttees
+PASS far counter denied jade_stiffles_trail_puttees
+PASS unfunded seat leaves stock jade_stiffles_trail_puttees
+PASS nearby private stock projection jade_stiffles_trail_puttees
+PASS other hero not shown jade_stiffles_trail_puttees
+PASS actual permanent gold purchase jade_stiffles_trail_puttees
+PASS preserves independent old slots jade_stiffles_trail_puttees
+PASS duplicate gold debit denied jade_stiffles_trail_puttees
+PASS separate player ownership jade_stiffles_trail_puttees
+PASS free remove jade_stiffles_trail_puttees
+PASS free off-counter equip jade_stiffles_trail_puttees
+PASS same catalogue view valid jade_stiffles_trail_puttees
+PASS old catalogue rejects new view jade_stiffles_trail_puttees
+PASS remote visual dedup and character gate jade_stiffles_trail_puttees
+PASS durable personal equipped save jade_stiffles_trail_puttees
+PASS cutscene guarded jade_stiffles_trail_puttees
+PASS puppet guarded jade_stiffles_trail_puttees
+PASS guest guarded jade_stiffles_trail_puttees
+PASS new SKU initially unowned and stocked cloud_dock_larry_shearling_flight_gaiters
+PASS wrong character denied cloud_dock_larry_shearling_flight_gaiters
+PASS unowned toggle denied cloud_dock_larry_shearling_flight_gaiters
+PASS actual restock deadline opens cloud_dock_larry_shearling_flight_gaiters
+PASS hidden cashier denied cloud_dock_larry_shearling_flight_gaiters
+PASS incorrect wallet owner denied cloud_dock_larry_shearling_flight_gaiters
+PASS far counter denied cloud_dock_larry_shearling_flight_gaiters
+PASS unfunded seat leaves stock cloud_dock_larry_shearling_flight_gaiters
+PASS nearby private stock projection cloud_dock_larry_shearling_flight_gaiters
+PASS other hero not shown cloud_dock_larry_shearling_flight_gaiters
+PASS actual permanent gold purchase cloud_dock_larry_shearling_flight_gaiters
+PASS preserves independent old slots cloud_dock_larry_shearling_flight_gaiters
+PASS duplicate gold debit denied cloud_dock_larry_shearling_flight_gaiters
+PASS separate player ownership cloud_dock_larry_shearling_flight_gaiters
+PASS free remove cloud_dock_larry_shearling_flight_gaiters
+PASS free off-counter equip cloud_dock_larry_shearling_flight_gaiters
+PASS same catalogue view valid cloud_dock_larry_shearling_flight_gaiters
+PASS old catalogue rejects new view cloud_dock_larry_shearling_flight_gaiters
+PASS remote visual dedup and character gate cloud_dock_larry_shearling_flight_gaiters
+PASS durable personal equipped save cloud_dock_larry_shearling_flight_gaiters
+PASS cutscene guarded cloud_dock_larry_shearling_flight_gaiters
+PASS puppet guarded cloud_dock_larry_shearling_flight_gaiters
+PASS guest guarded cloud_dock_larry_shearling_flight_gaiters
+PASS combined two-seat save retains independent personal ownership
+PASS both selected-character views validate together
+NATIVE WAVE24 CHECKS 81 PASS 0 FAIL
