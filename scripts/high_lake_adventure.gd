@@ -18,7 +18,7 @@ func build(terrain) -> Node3D:
 	# in the lake when the two surfaces overlap.
 	_finish.render_priority=-3
 	_finish.set_shader_parameter("upwell",UPWELL)
-	preload("res://scripts/high_lake_photo_backdrop.gd").install(self)
+	preload("res://scripts/high_lake_photo_backdrop.gd").install(self,true)
 	_lake()
 	_receiver()
 	_cascade()

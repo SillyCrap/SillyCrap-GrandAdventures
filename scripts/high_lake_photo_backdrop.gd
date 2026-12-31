@@ -2,18 +2,18 @@ extends RefCounted
 ## Two depth-separated, high-resolution photographic ridges behind the real
 ## ravine. Existing licensed NPS photos are shared with Alf's east vista.
 ## Neither card is a skybox, collidable, or visible outside the valley.
-const NEAR := preload("res://assets/scenery/alf_east_parallax/NearTeton.webp")
-const FAR := preload("res://assets/scenery/alf_east_parallax/Alaska-Snowrange.webp")
+const NEAR := "res://assets/scenery/alf_east_parallax/NearTeton.webp"
+const FAR := "res://assets/scenery/alf_east_parallax/Alaska-Snowrange.webp"
 const FACING := Vector3(.99,0.,.143)
 const ANCHOR := Vector3(-347.,239.,-877.)
 
-static func install(parent:Node3D) -> MeshInstance3D:
+static func install(parent:Node3D,stream_photos:=false) -> MeshInstance3D:
 	var shader:=Shader.new()
 	shader.code=SHADE
-	_card(parent,"HighLakeDistantSnowrange",FAR,Vector3(-535.,225.,-910.),Vector2(775.,178.2),shader,.39,-110)
-	return _card(parent,"HighLakePhotographicMassif",NEAR,ANCHOR,Vector2(336.,224.),shader,.16,-100)
+	_card(parent,"HighLakeDistantSnowrange",FAR,Vector3(-535.,225.,-910.),Vector2(775.,178.2),shader,.39,-110,stream_photos)
+	return _card(parent,"HighLakePhotographicMassif",NEAR,ANCHOR,Vector2(336.,224.),shader,.16,-100,stream_photos)
 
-static func _card(parent:Node3D,label:String,photo:Texture2D,at:Vector3,size:Vector2,shader:Shader,haze:float,priority:int)->MeshInstance3D:
+static func _card(parent:Node3D,label:String,photo:String,at:Vector3,size:Vector2,shader:Shader,haze:float,priority:int,stream_photos:bool)->MeshInstance3D:
 	var card:=MeshInstance3D.new()
 	card.name=label
 	var plane:=QuadMesh.new()
@@ -24,11 +24,14 @@ static func _card(parent:Node3D,label:String,photo:Texture2D,at:Vector3,size:Vec
 	card.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var finish:=ShaderMaterial.new()
 	finish.shader=shader
-	finish.set_shader_parameter("winter_massif",photo)
 	finish.set_shader_parameter("aerial_depth",haze)
 	finish.render_priority=priority
 	card.material_override=finish
 	parent.add_child(card)
+	# Original shader nonzero volume is fully enclosed with generous approach and release lead.
+	var enter:=AABB(Vector3(-215.,93.,-986.),Vector3(407.,181.,330.))
+	var keep:=AABB(Vector3(-241.,78.,-1012.),Vector3(459.,211.,382.))
+	load("res://scripts/photo_vista_residency.gd").assign_sampler(card,finish,&"winter_massif",photo,photo.get_basename()+"-far.webp",enter,keep,stream_photos)
 	return card
 
 const SHADE := """

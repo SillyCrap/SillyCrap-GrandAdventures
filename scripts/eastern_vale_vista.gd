@@ -213,7 +213,7 @@ func build() -> Node3D:
 		_settlement(CITY_SITES[i],i,houses)
 	_cloud_sea=CLOUD_SEA.new().build(TURTLE_ORBIT,Vector3(CROSS.x,0.,CROSS.y))
 	add_child(_cloud_sea)
-	_cloud_turtle=CLOUD_TURTLE.new().build(TURTLE_ORBIT,Vector3(CROSS.x,0.,CROSS.y),TURTLE_VIEW,53.5,.47)
+	_cloud_turtle=CLOUD_TURTLE.new().build(TURTLE_ORBIT,Vector3(CROSS.x,0.,CROSS.y),TURTLE_VIEW,53.5,.47,true)
 	add_child(_cloud_turtle)
 	return self
 
