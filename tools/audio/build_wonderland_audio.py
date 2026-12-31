@@ -133,6 +133,38 @@ def clock():
     y = room(out, 1.1, 3500, .22); n = int(long * R); y[:len(y) - n] += y[n:]; return y[:n], 0.4
 
 
+def snore():
+    """Somebody large, asleep where they oughtn't to be. In through a wig, out through the same."""
+    long = 6.4; n = int(long * R); out = np.zeros(n + R)
+    for at, off in ((0.1, 1.0), (3.3, .94)):
+        m = int(1.55 * R); t = np.arange(m) / R; rate = 21 * off + 7 * t; flap = np.maximum(np.sin(2 * np.pi * np.cumsum(rate) / R), 0) ** 2.2; e = np.sin(np.pi * np.clip(t / 1.55, 0, 1)) ** .7
+        x = band(noise(m), 90, 420) * flap * 2.2 + band(noise(m), 500, 1300) * flap * .5 + np.sin(2 * np.pi * 62 * off * t) * flap * .35; put(out, at, x * e, .8)
+        m = int(1.35 * R); t = np.arange(m) / R; f = 640 * off - 170 * t / 1.35 + 9 * np.sin(2 * np.pi * 5.5 * t); e = np.sin(np.pi * np.clip(t / 1.35, 0, 1)) ** 1.2; put(out, at + 1.75, (np.sin(2 * np.pi * np.cumsum(f) / R) * .16 + band(noise(m), 350, 1500) * .55) * e, .42)
+    y = room(out, 1.4, 1500, .22); y[:len(y) - n] += y[n:]; return y[:n], 0.55
+
+
+def gavel():
+    """Order."""
+    m = int(.7 * R); t = np.arange(m) / R; w = np.sin(2 * np.pi * 96 * t * (1 - .2 * t)) * np.exp(-t * 13) + .8 * np.sin(2 * np.pi * 247 * t) * np.exp(-t * 30) + .7 * np.sin(2 * np.pi * 610 * t) * np.exp(-t * 55) + band(noise(m), 700, 4200) * np.exp(-t * 130) * 1.4
+    return fade(room(w * np.minimum(t / .0008, 1), 2.4, 2400, .42), .0005, .8), 0.9
+
+
+def six():
+    """It's been going to do this for a very long time: a wind-up, and six."""
+    out = np.zeros(int(12.5 * R)); m = int(1.1 * R); t = np.arange(m) / R; put(out, 0, band(noise(m), 900, 5200) * (.5 + .5 * np.sign(np.sin(2 * np.pi * 34 * t))) * np.linspace(.1, 1, m) * .16)
+    for k in range(6):
+        m = int(5.5 * R); t = np.arange(m) / R; f = 146.8; b = sum(a * np.sin(2 * np.pi * f * h * t + h) * np.exp(-t * d) for h, a, d in ((.5, .5, .5), (1, .9, .8), (1.19, .6, 1.1), (1.5, .35, 1.4), (2.0, .7, 1.7), (2.74, .35, 2.6), (3.76, .2, 4.0), (5.4, .12, 7.0))); put(out, 1.1 + k * .95, b * np.minimum(t / .002, 1) + band(noise(m), 600, 3000) * np.exp(-t * 90) * .7, .5)
+    return fade(room(out, 3.2, 3000, .36), .001, 2.5), 0.85
+
+
+def squeak():
+    """In, and out again. It isn't sorry."""
+    out = np.zeros(int(.62 * R))
+    for at, long, a, b, much in ((0.0, .13, 900, 1650, 1.0), (.20, .24, 1500, 720, .7)):
+        m = int(long * R); t = np.arange(m) / R; f = a + (b - a) * (t / long) ** .7 + 40 * np.sin(2 * np.pi * 47 * t); x = np.sin(2 * np.pi * np.cumsum(f) / R); x = np.tanh(3.0 * x + .8 * np.sin(4 * np.pi * np.cumsum(f) / R)) + .3 * band(noise(m), 1500, 6000); put(out, at, x * np.sin(np.pi * t / long) ** .4, much)
+    return fade(room(low(out, 5200), .8, 4000, .16), .002, .3), 0.6
+
+
 def breathed(x, rate):
     """Takes the voice out of a voice: what the mouth does is kept, what the throat does isn't."""
     x = resample_poly(x, 16000, rate); f = 16000; x = np.append(x[0], x[1:] - .95 * x[:-1]); n, hop = 480, 120; win = np.hanning(n); out = np.zeros(len(x) + n)
@@ -157,7 +189,7 @@ def keep(name, y, loud):
     y = high(y, 28); y = y / np.abs(y).max() * loud; OUT.mkdir(parents=True, exist_ok=True); p = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(R), "-ac", "1", "-i", "-", "-c:a", "libvorbis", "-q:a", "3", "-map_metadata", "-1", str(OUT / (name + ".ogg"))], stdin=subprocess.PIPE); p.communicate(y.astype("<f4").tobytes()); print(f"{name:16s} {len(y) / R:5.1f} s  {(OUT / (name + '.ogg')).stat().st_size // 1024:4d} kB  rms {np.sqrt((y ** 2).mean()):.3f}")
 
 
-ALL = {"hum_loop": hum, "music_box": music_box, "breath": breath, "knock_three": lambda: knock([.62, .66], 1.0), "knock_back": lambda: knock([.6, .62, 1.9], 1.35), "scratch": scratch, "drag": drag, "creak": creak, "clock_loop": clock, **{"tigers_%d" % k: (lambda k=k: tigers(k)) for k in range(6)}}
+ALL = {"hum_loop": hum, "music_box": music_box, "breath": breath, "knock_three": lambda: knock([.62, .66], 1.0), "knock_back": lambda: knock([.6, .62, 1.9], 1.35), "scratch": scratch, "snore_loop": snore, "gavel": gavel, "six": six, "squeak": squeak, "drag": drag, "creak": creak, "clock_loop": clock, **{"tigers_%d" % k: (lambda k=k: tigers(k)) for k in range(6)}}
 if __name__ == "__main__":
     want = sys.argv[1:] or list(ALL) + list(WHISPERS)
     for w in want:

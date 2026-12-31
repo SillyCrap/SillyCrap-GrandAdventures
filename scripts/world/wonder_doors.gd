@@ -29,7 +29,7 @@ var _r := RandomNumberGenerator.new(); var _next := 14.0; var _tick := 0.0
 
 func setup(w: Node3D) -> Node3D:
 	name = "Doors"; place = w; _r.randomize()
-	for q in [RedDoor, ChessDoor, GateDoor]: var d: Door = q.new(); d.of = self; add_child(d); d.setup(w); doors[d.id] = d
+	for q in [RedDoor, ChessDoor, GateDoor, CageDoor]: var d: Door = q.new(); d.of = self; add_child(d); d.setup(w); doors[d.id] = d
 	return self
 
 
@@ -327,3 +327,127 @@ class GateDoor extends Door:
 			var e := t * t * (3.0 - 2.0 * t); var turn := Basis(b.spin, sin(t * PI) * 2.6) * Basis(b.home.basis.get_rotation_quaternion().slerp(b.lie.basis.get_rotation_quaternion(), e))
 			b.m.transform = Transform3D(turn.scaled_local(Vector3.ONE * lerpf(1.0, GREW, e)), b.home.origin.lerp(b.lie.origin, e) + Vector3(0, sin(t * PI) * 2.3, 0))
 			if t >= 1.0: b.down = true; b.shape.disabled = false; b.m.transform = b.lie; fallen += 1; shook = maxf(shook, 0.2); LIFE.sfx(b.m, "tap", -2.0, 1.1 + 0.05 * i)
+
+
+# ------------------------------------------------------------------------------------------------------------- the cage
+
+## Up there under the slab, empty, with its door shut; and down here a ball on the other end of the chain. That's what you knock with. When it's yours the ball goes up and the cage comes down, as far as the edge of the hole, and opens.
+## Get in, right in. Then it shuts (it's the only door here that's locked from the outside), and it goes on down the hole: into the dock.
+## It's a lift, then, with somebody else's idea of where you're going. Anybody left up here, or down there, only has to stand by the hole when it's empty.
+class CageDoor extends Door:
+	const HUNG := 23.7; const RIM := 13.23; const SILL := 4.88; const AXIS := Vector3(-4.5, 0, 0); const R := 1.72; const LID := 5.95; const BALL := Vector3(-6.78, 10.05, -1.60); const FAST := 3.6
+	const SHUT_UP := 0.0; const AT_RIM := -2.7489; const AT_DOCK := 0.3927                                              # (which way it's turned, so that its door's square to the world: pets' boxes don't turn)
+	var room_: Node3D; var y := HUNG; var turned := 0.0; var deep := 0.0; var phase := "hung"; var ajar := 0.0; var trips := 0; var low := -7.12; var leaf: Node3D; var ball: Ball; var lid: StaticBody3D; var broken := false
+	var _gap: CollisionShape3D; var _tongue: Node3D; var _plate: CollisionShape3D; var _on := 0.0; var _just := false; var _v := 0.0; var _links: Links; var _ball_links: Links; var _ladder: Node3D; var _loose := -1.0; var _where := 0; var _shoo := 0.0; var _clank := 0.0; var _planks := []; var _lamp: OmniLight3D; var _swung := Vector2.ZERO; var _swing_v := Vector2.ZERO; var _lantern: Node3D
+	func setup(w: Node3D) -> void: super.setup(w); _voice.position = Vector3(0, -17.0, 0)                                # (whoever it is, they're down the hole)
+	func _make(w: Node3D) -> void:
+		id = "cage"; stays = true; secs = 5.4; rest = Transform3D(Basis.IDENTITY, Vector3(AXIS.x, HUNG, 0)); middle = BALL - rest.origin; process_physics_priority = -40; low = load("res://scripts/world/wonder_court.gd").DOCK + SILL
+		var iron: Dictionary = (THINGS.IRON as Dictionary).merged(THINGS.BONE); var look: Node3D = THINGS.own(self, "cage", THINGS.cage, Vector3.ZERO, 0.0, 130.0, iron, "Look"); for b in look.find_children("*", "StaticBody3D", true, false): b.free()
+		leaf = Node3D.new(); leaf.name = "Leaf"; leaf.position = Vector3(R, 0, 0); add_child(leaf); THINGS.own(leaf, "cage leaf", THINGS.cage_leaf, Vector3.ZERO, 0.0, 130.0, iron, "Look")
+		for h in [[-SILL - 0.06, 0.12], [-0.26, 0.32]]: var c := CollisionShape3D.new(); c.shape = CylinderShape3D.new(); c.shape.radius = R * 0.99; c.shape.height = h[1]; c.position.y = h[0]; add_child(c)
+		var bars := AnimatableBody3D.new(); bars.name = "Bars"; bars.sync_to_physics = false; bars.collision_layer = 8; bars.collision_mask = 0; add_child(bars)     # (you can't get through them. A camera can)
+		_tongue = Node3D.new(); _tongue.name = "Tongue"; _tongue.position = Vector3(cos(PI / 8.0) * 1.60, -SILL + 0.02, sin(PI / 8.0) * 1.60); _tongue.rotation_order = EULER_ORDER_YXZ; _tongue.rotation = Vector3(-PI / 2, PI / 2 - PI / 8.0, 0); add_child(_tongue)
+		THINGS.own(_tongue, "cage tongue", func(s, _r, _l, _p): THINGS._deep(s); s.box(Vector3(1.22, 0.05, 1.30), Vector3(0, -0.025, 0.65), "bronze"); for e: float in [-1.0, 1.0]: s.box(Vector3(0.10, 0.09, 1.30), Vector3(e * 0.57, -0.02, 0.65), "copper"); for k in 4: s.box(Vector3(1.0, 0.02, 0.05), Vector3(0, 0.008, 0.25 + k * 0.28), "copper")
+			, Vector3.ZERO, 0.0, 90.0, iron, "Look"); _plate = CollisionShape3D.new(); _plate.shape = BoxShape3D.new(); _plate.shape.size = Vector3(1.24, 0.08, 1.34); _plate.transform = Transform3D(Basis(Vector3.UP, PI / 2 - PI / 8.0), Vector3(cos(PI / 8.0) * 2.25, -SILL - 0.042, sin(PI / 8.0) * 2.25)); _plate.disabled = true; add_child(_plate)
+		for k in 8:
+			var a := TAU * (k + 0.5) / 8.0; var c := CollisionShape3D.new(); c.shape = BoxShape3D.new(); c.shape.size = Vector3(1.28, 4.5, 0.10); c.transform = Transform3D(Basis(Vector3.UP, PI / 2 - a), Vector3(cos(a) * R * 0.95, -2.62, sin(a) * R * 0.95)); bars.add_child(c); if k == 0: _gap = c
+		_links = Links.new(); w.add_child(_links); _links.setup(AXIS, 170); _ball_links = Links.new(); w.add_child(_ball_links); _ball_links.setup(Vector3(BALL.x, 0, BALL.z), 80); _links.hang(y + 0.1, 25.5); _ball_links.hang(BALL.y + 0.50, 25.5)
+		ball = Ball.new(); w.add_child(ball); ball.setup(self, BALL)
+		# a light in it, so that you can see what you're getting into
+		_lantern = Node3D.new(); _lantern.name = "Lantern"; _lantern.position.y = -0.45; add_child(_lantern); THINGS.own(_lantern, "cage lantern", func(s, _r, _l, _p):
+			THINGS._deep(s); s.tube(PackedVector3Array([Vector3(0, 0.05, 0), Vector3(0, -0.42, 0)]), 0.014, "bronze", 5); s.at = Transform3D(Basis.IDENTITY, Vector3(0, -0.92, 0))
+			s.turned(PackedVector2Array([Vector2(0.17, 0.0), Vector2(0.19, 0.04), Vector2(0.14, 0.07)]), Vector3.ZERO, "copper", 12); s.turned(PackedVector2Array([Vector2(0.20, 0.36), Vector2(0.15, 0.42), Vector2(0.05, 0.50)]), Vector3.ZERO, "copper", 12)
+			s.egg(Vector3(0, 0.20, 0), Vector3(0.075, 0.12, 0.075), "amber", Basis.IDENTITY, 10, 8); for k in 4: s.beam(Vector3(cos(k * PI / 2) * 0.16, 0.05, sin(k * PI / 2) * 0.16), Vector3(cos(k * PI / 2) * 0.16, 0.37, sin(k * PI / 2) * 0.16), 0.02, 0.02, "bronze")
+			, Vector3.ZERO, 0.0, 60.0, iron, "Look"); _lamp = OmniLight3D.new(); _lamp.position.y = -0.95; _lamp.light_color = Color(1.0, 0.70, 0.36); _lamp.light_energy = 2.6; _lamp.omni_range = 6.5; _lamp.omni_attenuation = 1.2; _lantern.add_child(_lamp)
+		_ladder = THINGS.own(w, "ladder long", THINGS.ladder.bind(9.2), Vector3(AXIS.x, HUNG - 5.1, 0), PI / 2, 80.0, {}, "CageLadder")
+		# till then there's boards over the hole. Somebody nailed them down, and somebody's written on them
+		lid = StaticBody3D.new(); lid.name = "Boards"; lid.add_to_group("land"); lid.position = Vector3(AXIS.x, LID, 0); w.add_child(lid); var top := CollisionShape3D.new(); top.shape = CylinderShape3D.new(); top.shape.radius = 4.1; top.shape.height = 0.5; top.position.y = -0.25; lid.add_child(top)
+		for k in 9:
+			var x := (k - 4) * 0.86; var long := sqrt(maxf(4.1 * 4.1 - x * x, 0.3)) * 2.0; var b: Node3D = THINGS.own(lid, "cage board %d" % absi(k - 4), func(s, r: RandomNumberGenerator, _l, _p): THINGS._deep(s); s.box(Vector3(0.82, 0.09, long), Vector3(0, -0.05, 0), "wood"); for e: float in [-1.0, 1.0]: s.egg(Vector3(r.randf_range(-0.2, 0.2), 0.0, e * long * 0.30), Vector3(0.05, 0.03, 0.05), "bronze", Basis.IDENTITY, 7, 4)
+				, Vector3(x, 0.02 * (k % 3), 0), 0.03 * sin(k * 5.0), 60.0, {"wood": Color("4d3a2a")}, "Board"); _planks.append([b, Vector3(sin(k * 3.0) * 1.2, -2.0, cos(k * 5.0) * 1.2), Vector3(cos(k * 2.0), 0.3, sin(k * 7.0)).normalized()])
+		var said: Label3D = THINGS.says(lid, "NOT THIS WAY\n(yet)", Vector3(0, 0.10, 0), 0.0085, Color(0.72, 0.68, 0.56), 40.0); said.rotation = Vector3(-PI / 2, 0.45, 0); said.font = load("res://assets/ui/roster_cards/Caveat_700Bold.ttf"); said.shaded = true; said.name = "Said"
+	func clack() -> void: super.clack(); LIFE.sfx(self, "bell", -6.0, 0.4); _loose = 0.0
+	func _landed(shut: bool) -> void: if not shut: LIFE.sfx(self, "thud", 0.0, 0.5); LIFE.sfx(self, "bell", -10.0, 0.6); phase = "rim"; _just = false
+	func _swing(_t: float) -> Transform3D: return rest.affine_inverse() * _now()
+	func _now() -> Transform3D: return Transform3D(Basis(Vector3.UP, turned), Vector3(AXIS.x, y, 0))
+	func at_floor() -> float: return y - SILL
+	## Is that one in it?
+	func riding(p: Node3D) -> bool: var v: Vector3 = p.global_position - (get_parent() as Node3D).global_position - Vector3(AXIS.x, y, 0); return Vector2(v.x, v.z).length() < R + 0.05 and v.y > -SILL - 0.45 and v.y < -0.4
+	func _physics_process(dt: float) -> void:
+		var home: Vector3 = (get_parent() as Node3D).global_position; var was := y; var pets := LIFE.pets(self); var aboard := pets.filter(riding); if room_ == null and of.rooms.has("cage"): room_ = of.rooms.cage; room_.set("lift_", self)
+		if phase == "hung" and open > 0.0: var k := open * open * (3.0 - 2.0 * open); y = lerpf(HUNG, RIM, k); turned = lerpf(SHUT_UP, AT_RIM, k)
+		var stood := phase == "rim" or phase == "dock"; ajar = move_toward(ajar, 1.0 if stood and _on < 1.25 else 0.0, dt * (1.1 if stood and _on < 1.25 else 4.5)); leaf.rotation.y = 1.95 * smoothstep(0.0, 1.0, ajar); _tongue.rotation.x = -PI / 2 * (1.0 - smoothstep(0.1, 1.0, ajar)); _gap.disabled = ajar > 0.35; _plate.disabled = ajar < 0.9
+		if stood and ajar >= 0.99 or _on >= 1.25: _wait_for(dt, pets, aboard, home)
+		if phase == "down" or phase == "up": _go(dt, pets, home)
+		_catch(pets, home); if absf(y - was) > 0.0: _links.hang(y + 0.1, 25.5); var up := minf(BALL.y + HUNG - y, 24.6); ball.lift(up); _ball_links.hang(up + 0.50, 25.5); _clank -= absf(y - was); if _clank <= 0.0: _clank = 1.1; LIFE.sfx(self, "tap", -9.0, randf_range(0.42, 0.55), -1.0)
+		_shade(); _tidy(dt); _swing_v += (-_swung * 11.0 - _swing_v * 0.9 + Vector2(sin(trips * 2.0 + y * 1.7), cos(y * 1.3)) * absf(y - was) / maxf(dt, 0.001) * 0.35) * dt; if shook > 0.5: _swing_v += Vector2(0.5, 0.3) * dt * 6.0
+		_swung += _swing_v * dt; _lantern.rotation = Vector3(_swung.x, 0, _swung.y)
+	func _wait_for(dt: float, pets: Array, aboard: Array, home: Vector3) -> void:
+		if _on >= 1.25:                                                 # (it's shutting)
+			if ajar <= 0.0: _on = 0.0; phase = "down" if phase == "rim" else "up"; _v = 0.0; LIFE.sfx(self, "bell", -4.0, 0.7); LIFE.sfx(self, "thud", 0.0, 1.1)
+			return
+		if aboard.is_empty(): _just = false
+		var way := Vector3.RIGHT.rotated(Vector3.UP, turned - PI / 8.0); var middle_ := false; var doorway := false
+		for p in pets:
+			var v: Vector3 = p.global_position - home - Vector3(AXIS.x, at_floor(), 0); if absf(v.y) > 1.6: continue
+			var out := Vector2(v.x, v.z).length(); if out < 1.05: middle_ = true
+			elif out < 3.0 and Vector3(v.x, 0, v.z).normalized().dot(way) > 0.72: doorway = true
+		if not aboard.is_empty(): _on = _on + dt if middle_ and not doorway and not _just else 0.0
+		else:                                                           # empty: is there anybody at the other end who'd like it?
+			var called := false
+			for p in pets:
+				var v: Vector3 = p.global_position - home; if doorway: break
+				if phase == "rim": called = called or room_ != null and v.y < load("res://scripts/world/wonder_court.gd").HIGH and Vector2(v.x - AXIS.x, v.z).length() < 4.6
+				else: called = called or v.y > 5.0 and v.y < 13.0 and Vector2(v.x - AXIS.x, v.z).length() < 5.2
+			_on = _on + dt * 0.8 if called else 0.0
+	func _go(dt: float, pets: Array, home: Vector3) -> void:
+		var to := low if phase == "down" else RIM; var left := absf(to - y); var under := false; _shoo -= dt
+		if phase == "down":
+			for p in pets:                                              # (mind your head)
+				var v: Vector3 = p.global_position - home - Vector3(AXIS.x, at_floor(), 0); if v.y > -0.5 or v.y < -3.2 or Vector2(v.x, v.z).length() > 2.35 or not p.has_method("is_on_floor") or not p.is_on_floor(): continue
+				under = true; if _shoo <= 0.0 and p.has_method("swatted"): p.swatted((Vector3(1.0, 0, 0.001) + Vector3(v.x, 0, v.z) * 0.2).normalized(), 5.2)
+			if under and _shoo <= 0.0: _shoo = 0.6
+		_v = 0.0 if under else move_toward(_v, minf(FAST, sqrt(left) * 1.7 + 0.15), dt * 2.2); y = move_toward(y, to, _v * dt); deep = clampf((RIM - y) / (RIM - low), 0.0, 1.0); turned = lerpf(AT_RIM, AT_DOCK, smoothstep(0.08, 0.92, deep))
+		if not broken and at_floor() < LID + 1.0: _crash()
+		if y == to: phase = "dock" if phase == "down" else "rim"; _just = true; trips += 1; _v = 0.0; shook = 0.6; LIFE.sfx(self, "thud", 0.0, 0.6)
+	func _crash() -> void: broken = true; lid.collision_layer = 0; lid.get_node("Said").visible = false; LIFE.sfx(lid, "punch", 0.0, 0.6); LIFE.sfx(lid, "thud", 0.0, 0.8)
+	## Down the hole without it: nobody comes to any harm. It isn't that sort of a hole. (They're to have a fair trial first.)
+	func _catch(pets: Array, home: Vector3) -> void:
+		for p in pets:
+			var v: Vector3 = p.global_position - home; if p.get("puppet") == true or not "velocity" in p or v.y > 8.6 or v.y < at_floor() - 0.5 and phase == "hung" or v.y < low - SILL or Vector2(v.x - AXIS.x, v.z).length() > 3.3: continue
+			if p.velocity.y < -8.0: p.velocity.y = -8.0
+			if p.get("_unassisted_drop_start") != null: p.set("_unassisted_drop_start", INF)
+	func _tidy(dt: float) -> void:
+		if _loose >= 0.0 and _ladder.visible: _loose += dt; _ladder.position.y -= 9.0 * _loose * dt; _ladder.rotation.x += dt * 0.25; _ladder.visible = _ladder.position.y > 2.0
+		if broken and lid.visible:
+			for q in _planks: var b: Node3D = q[0]; q[1].y -= 14.0 * dt; b.position += q[1] * dt; b.rotate(q[2], dt * 3.0)
+			if (_planks[0][0] as Node3D).position.y < -16.0: lid.visible = false
+	## Whose light it's in: up here, or down there.
+	func _shade() -> void:
+		var now := 1 if at_floor() < 3.4 else 0; if now == _where: return
+		_where = now; for v in find_children("*", "VisualInstance3D", true, false): v.layers = 1 << 3 if now else of.place.LAYER; if v is Light3D: v.light_cull_mask = v.layers
+
+
+## What it hangs on: so many links, from there to there, and they go where it goes.
+class Links extends MultiMeshInstance3D:
+	const EACH := 0.20
+	func setup(at: Vector3, many: int) -> void:
+		name = "Links"; position = at; var t := TorusMesh.new(); var lite: bool = load("res://scripts/visual/how_fine.gd").lite; t.inner_radius = 0.075; t.outer_radius = 0.125; t.rings = 8 if lite else 14; t.ring_segments = 4 if lite else 7; multimesh = MultiMesh.new(); multimesh.transform_format = MultiMesh.TRANSFORM_3D; multimesh.mesh = t; multimesh.instance_count = many
+		var m := StandardMaterial3D.new(); m.albedo_color = Color(0.20, 0.155, 0.12); m.metallic = 0.55; m.roughness = 0.55; material_override = m; custom_aabb = AABB(Vector3(-0.3, -16, -0.3), Vector3(0.6, 44, 0.6)); visibility_range_end = 130.0; layers = (1 << 2) | (1 << 3); set_meta("both", true)
+	func hang(from: float, to: float) -> void:
+		var n := clampi(int((to - from) / EACH) + 1, 0, multimesh.instance_count); multimesh.visible_instance_count = n
+		for k in n: multimesh.set_instance_transform(k, Transform3D(Basis(Vector3.UP, (k % 2) * PI / 2) * Basis(Vector3.RIGHT, PI / 2).scaled(Vector3(0.62, 1.0, 1.0)), Vector3(0, from + k * EACH, 0)))
+
+
+## The other end of the chain. It's been hit before.
+class Ball extends AnimatableBody3D:
+	const LIFE = preload("res://scripts/world/wonder_life.gd")
+	const THINGS = preload("res://scripts/world/wonder_things.gd")
+	var door: Node3D; var home := Vector3.ZERO; var _push := Vector3.ZERO; var _at := Vector3.ZERO
+	func setup(d: Node3D, at: Vector3) -> void:
+		sync_to_physics = false; door = d; name = "Ball"; home = at; position = at; add_to_group("land"); var c := CollisionShape3D.new(); c.shape = SphereShape3D.new(); c.shape.radius = 0.52; add_child(c)
+		THINGS.own(self, "cage ball", func(s, r: RandomNumberGenerator, _l, _p): THINGS._deep(s); s.egg(Vector3.ZERO, Vector3.ONE * 0.52, "bronze", Basis.IDENTITY, 26, 16); s.turned(PackedVector2Array([Vector2(0.53, -0.05), Vector2(0.56, 0.0), Vector2(0.53, 0.05)]), Vector3.ZERO, "copper", 26); s.tube(PackedVector3Array([Vector3(0, 0.46, 0), Vector3(0, 0.62, 0)]), 0.07, "bronze", 8); for k in 9: var a := TAU * k / 9.0; s.egg(Vector3(cos(a) * 0.53, 0.0, sin(a) * 0.53), Vector3.ONE * 0.05, "copper", Basis.IDENTITY, 7, 5)
+			, Vector3.ZERO, 0.0, 90.0, THINGS.IRON, "Look")
+	func smash_at(charged: bool, _where: Vector3, normal: Vector3) -> bool: _push += Vector3(-normal.x, 0, -normal.z).normalized() * (2.4 if charged else 1.5); LIFE.sfx(self, "bell", -5.0, 0.5); door.knock(3 if charged else 1); return true
+	func lift(y: float) -> void: home.y = y
+	func _physics_process(dt: float) -> void: _push += (-_at * 16.0 - _push * 1.1) * dt; _at += _push * dt; position = home + _at + Vector3.UP * _at.length_squared() * 0.06

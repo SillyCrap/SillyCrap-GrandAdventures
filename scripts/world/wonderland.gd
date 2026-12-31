@@ -130,8 +130,8 @@ func _things() -> void:
 	T.own(tea, "table", T.table, Vector3.ZERO, 0.0, 120.0, {"wood": Color("5b3d28"), "trim": Color("46301f"), "cloth": Color("5a3f6e")}); T.own(tea, "service", T.service, Vector3.ZERO, 0.0, 70.0, T.TEA)
 	for q in SEATS: T.own(tea, "chair", T.chair, q[0], q[1], 110.0, {"wood": Color("5e3f29"), "trim": Color("452e1e"), "banner": Color("6d2f4c")}, "Chair_" + q[2])
 	T.own(tea, "coat", T.coat, SEATS[0][0], SEATS[0][1], 90.0, {"cloth": Color("5d2f86"), "gold": Color("d8a83c")})
-	# the cage under the slab, with its door shut; and the ladder down from it
-	var slab: Array = plan_.isles.slab; T.own(self, "cage", T.cage, Vector3(slab[0], slab[1] - 7.3, slab[2]), 0.0, 130.0, iron.merged(bone), "Cage"); T.own(self, "ladder long", T.ladder.bind(9.2), Vector3(slab[0], slab[1] - 12.4, slab[2]), PI / 2, 80.0, {}, "CageLadder")
+	# (the cage under the slab's one of the doors: wonder_doors.gd)
+	var slab: Array = plan_.isles.slab
 	# the red door, up on its ledge, with everything round it that ought to tell you no
 	var red: Array = plan_.ledges.red; var at := Vector3(red[0], red[3], red[1] + 2.5); var door := Node3D.new(); door.name = "RedOne"; door.position = at; door.rotation.y = PI; door.scale = Vector3.ONE * 1.6; add_child(door); T.own(door, "door red", T.red_door, Vector3.ZERO, 0.0, 110.0, {"hewn": Color("666a5e")}, "RedDoor"); T.own(door, "wire", T.wire.bind(1.95, 3.6), Vector3(0, 0, 0.35), 0.0, 60.0, iron, "Wire")
 	for q in [[Vector3(2.0, 3.0, 0.25), 0.25], [Vector3(-2.0, 2.0, 0.25), -0.3]]: T.own(door, "skull %s" % q[1], func(s, _r, _l, _p): T._deep(s); T.skull(s, Transform3D(Basis(Vector3.BACK, q[1]).scaled(Vector3.ONE * 1.2), Vector3.ZERO)), q[0], 0.0, 90.0, bone, "Skull")

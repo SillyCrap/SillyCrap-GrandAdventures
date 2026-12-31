@@ -134,26 +134,32 @@ static func cage(s, r: RandomNumberGenerator, _look, _p) -> void:
 	_deep(s); var R := 1.72; var low := -5.0; var n := 8
 	var at := func(k: float, rad: float, y: float) -> Vector3: var a := TAU * k / n; return Vector3(cos(a) * rad, y, sin(a) * rad)
 	for q in [[-0.55, 0.20, 0.17], [-0.95, 0.10, 0.09], [low + 0.62, 0.12, 0.10], [low + 0.10, 0.24, 0.20]]:                      # the hoops
-		for k in n: s.beam(at.call(k - 0.02, R, q[0]), at.call(k + 1.02, R, q[0]), q[1], q[2], "bronze")
+		for k in n: if k > 0 or q[0] != low + 0.62: s.beam(at.call(k - 0.02, R, q[0]), at.call(k + 1.02, R, q[0]), q[1], q[2], "bronze")
 	for k in n:
 		s.beam(at.call(k, R, 0.15), at.call(k, R, low - 0.05), 0.17, 0.17, "bronze"); for y in [-0.55, low + 0.10]: s.egg(at.call(k, R + 0.10, y), Vector3.ONE * 0.075, "copper", Basis.IDENTITY, 8, 5)
 		for j in 4:
 			if k == 0: continue                                         # (that side's the door)
 			var u := k + (j + 1) / 5.0; var bend: float = [0.0, 0.10, 0.0, -0.06][j] if k == 3 else 0.0; s.tube(PackedVector3Array([at.call(u, R * 0.965, -0.5), at.call(u, R * (0.965 + bend), -2.6), at.call(u, R * 0.965, low + 0.1)]), 0.036, "bronze", 7)
-		var o: Vector3 = at.call(k, 1.0, 0.0); spike(s, o * (R + 0.05) + Vector3.UP * (low + 0.10), o * (R + 0.95) + Vector3.UP * (low + 0.52), 0.13, "copper", Vector3.DOWN * 0.22)
+		var o: Vector3 = at.call(k, 1.0, 0.0); spike(s, o * (R + 0.05) + Vector3.UP * (low + 0.10), o * (R + 0.74) + Vector3.UP * (low + 0.46), 0.13, "copper", Vector3.DOWN * 0.22)
 		for j in 3: var u := k + (j + 0.5) / 3.0; var f: Vector3 = at.call(u, R * 0.94, low + 0.02); spike(s, f, f + Vector3(0, -0.55 - 0.25 * (j % 2), 0), 0.075, "bronze")
 		spike(s, o * (R * 0.98) + Vector3.UP * -0.50, o * (R + 0.42) + Vector3.UP * 0.12, 0.09, "copper", o * 0.12)
 	var ring := PackedVector2Array(); for k in n: ring.append(Vector2(cos(TAU * k / n), sin(TAU * k / n)) * R * 0.97)
 	s.slab(ring, low + 0.02, low + 0.12, "bronze"); s.slab(ring, -0.42, -0.10, "bronze")
-	# the door, and what keeps it shut
-	for j in 5: var u := 0.10 + 0.20 * j; s.tube(PackedVector3Array([at.call(u, R * 0.985, -0.95), at.call(u, R * 0.985, low + 0.62)]), 0.040, "copper", 7)
-	for y in [-0.98, -2.25, -3.35, low + 0.66]: s.beam(at.call(0.06, R * 0.985, y), at.call(0.94, R * 0.985, y), 0.11, 0.07, "copper")
-	var lock: Vector3 = at.call(0.86, R * 0.95, -2.80); var face := Basis(Vector3.UP, -TAU * 0.5 / n + PI / 2); s.box(Vector3(0.42, 0.50, 0.16), lock + face * Vector3(0, 0, 0.10), "copper", face); s.box(Vector3(0.05, 0.15, 0.02), lock + face * Vector3(0, -0.05, 0.19), "dark", face); s.egg(lock + face * Vector3(0, 0.03, 0.185), Vector3(0.055, 0.055, 0.012), "dark", face)
-	s.tube(bent([lock + face * Vector3(-0.13, 0.22, 0.10), lock + face * Vector3(-0.12, 0.46, 0.10), lock + face * Vector3(0.12, 0.46, 0.10), lock + face * Vector3(0.13, 0.22, 0.10)], 8), 0.035, "bronze", 7)
 	for k in [1, 0]: var a: float = TAU * (k * 1.0 if k else 0.0) / n; skull(s, Transform3D(Basis(Vector3.UP, PI / 2 - a).scaled(Vector3.ONE * 1.25), Vector3(cos(a) * (R + 0.16), -0.42, sin(a) * (R + 0.16))))
 	for q in [[3.0, 5], [5.5, 7]]:                                      # links left hanging
 		var top: Vector3 = at.call(q[0], R + 0.12, low + 0.05); for k in q[1]: link(s, top - Vector3(0, 0.17 * k + 0.12, 0), Basis(Vector3.UP, (k % 2) * PI / 2 + r.randf_range(-0.2, 0.2)), 0.11)
 	s.solid(Vector3(R * 1.85, 0.12, R * 1.85), Vector3(0, low + 0.06, 0))
+
+
+## The side of it that opens, hung on the post at the end of it: from where it's hung.
+static func cage_leaf(s, _r, _look, _p) -> void:
+	_deep(s); var R := 1.72; var low := -5.0; var n := 8; s.at = Transform3D(Basis.IDENTITY, Vector3(-R, 0, 0))
+	var at := func(k: float, rad: float, y: float) -> Vector3: var a := TAU * k / n; return Vector3(cos(a) * rad, y, sin(a) * rad)
+	for j in 5: var u := 0.10 + 0.20 * j; s.tube(PackedVector3Array([at.call(u, R * 0.985, -0.95), at.call(u, R * 0.985, low + 0.62)]), 0.040, "copper", 7)
+	for y in [-0.98, -2.25, -3.35, low + 0.66]: s.beam(at.call(0.06, R * 0.985, y), at.call(0.94, R * 0.985, y), 0.11, 0.07, "copper")
+	var lock: Vector3 = at.call(0.86, R * 0.95, -2.80); var face := Basis(Vector3.UP, -TAU * 0.5 / n + PI / 2); s.box(Vector3(0.42, 0.50, 0.16), lock + face * Vector3(0, 0, 0.10), "copper", face); s.box(Vector3(0.05, 0.15, 0.02), lock + face * Vector3(0, -0.05, 0.19), "dark", face); s.egg(lock + face * Vector3(0, 0.03, 0.185), Vector3(0.055, 0.055, 0.012), "dark", face)
+	s.tube(bent([lock + face * Vector3(-0.13, 0.22, 0.10), lock + face * Vector3(-0.12, 0.46, 0.10), lock + face * Vector3(0.12, 0.46, 0.10), lock + face * Vector3(0.13, 0.22, 0.10)], 8), 0.035, "bronze", 7)
+	s.at = Transform3D.IDENTITY
 
 
 static func link(s, mid: Vector3, turn: Basis, size: float, finish := "bronze") -> void:
@@ -292,17 +298,17 @@ static func lantern(s, _r, _look, _p, wide := 0.62) -> void:
 
 
 ## A playing card as big as a tea tray, a good deal chewed. 0 hearts, 1 spades, 2 diamonds, 3 clubs.
-static func card(s, r: RandomNumberGenerator, _look, _p, suit := 0) -> void:
+static func card(s, r: RandomNumberGenerator, _look, _p, suit := 0, paper := "cream") -> void:
 	_deep(s); var w := 0.36; var h := 0.52; var rim := PackedVector2Array()
 	for q in [Vector2(-w, -h), Vector2(w, -h), Vector2(w, h), Vector2(-w, h)]: rim.append(q * r.randf_range(0.95, 1.0))
-	s.at = Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO); s.slab(rim, -0.008, 0.008, "cream"); var ink := "red_paint" if suit % 2 == 0 else "dark"
+	s.at = Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO); s.slab(rim, -0.008, 0.008, paper); var ink := "red_paint" if suit % 2 == 0 else "dark"
 	for q in [[Vector2.ZERO, 0.22], [Vector2(-w + 0.09, -h + 0.12), 0.055], [Vector2(w - 0.09, h - 0.12), -0.055]]:
 		var at: Vector2 = q[0]; var k: float = q[1]
 		for y in [[0.008, 0.013], [-0.013, -0.008]]:
 			match suit:
 				0, 1:
 					var line := PackedVector2Array()
-					for i in 18: var a := TAU * i / 18.0; var hx := 0.75 * pow(sin(a), 3.0); var hy := (0.8125 * cos(a) - 0.3125 * cos(2 * a) - 0.125 * cos(3 * a) - 0.0625 * cos(4 * a)); line.append(at + Vector2(hx, -hy if suit == 0 else hy) * k)
+					for i in 30: var a := TAU * i / 30.0; var hx := 0.75 * pow(sin(a), 3.0); var hy := (0.8125 * cos(a) - 0.3125 * cos(2 * a) - 0.125 * cos(3 * a) - 0.0625 * cos(4 * a)); line.append(at + Vector2(hx, -hy if suit == 0 else hy) * k)
 					s.slab(line, y[0], y[1], ink)
 					if suit == 1: s.slab(PackedVector2Array([at + Vector2(-0.22, 1.0) * k, at + Vector2(0.0, 0.3) * k, at + Vector2(0.22, 1.0) * k]), y[0], y[1], ink)
 				2: s.slab(PackedVector2Array([at + Vector2(0, -1.0) * k, at + Vector2(0.72, 0) * k, at + Vector2(0, 1.0) * k, at + Vector2(-0.72, 0) * k]), y[0], y[1], ink)
