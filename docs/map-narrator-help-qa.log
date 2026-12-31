@@ -1,0 +1,37 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+PASS map opens with optional narrator closed and no pictures
+PASS ordinary actual Pet with nullable bubble realm refreshes real survey and marker
+PASS actual occupied bubble realm withholds overworld marker
+PASS return from actual bubble realm restores normal marker
+PASS top-right toggle exposes readable side panel without replacing atlas
+PASS controller quick question gets focus
+PASS actual story goal gives authored hint, no overlapping voice during live play
+PASS questions don't spend, discover, or auto-open photos
+PASS paused menu plays only exact real narrator recording
+PASS new exact original narrator snarky recorded map answer
+PASS separate voice lane leaves story queue and completion flags untouched
+PASS muting during recording stops the active menu voice
+PASS closing toggle stops audio and releases voice lane
+PASS narrator mute respected
+PASS cinematic vetoes menu voice
+PASS pending narration not interrupted
+PASS typed question reads P1 personal paid map stock
+PASS typed discovered public place uses accurate map context
+PASS secret portal request fails closed
+PASS undiscovered name not spoiled
+PASS fixture accepts actual personal quest compass
+PASS active personal side quest from real Journal/Compass
+PASS asking about a paid quest doesn't consume another map
+PASS reused menu uses P2 stock and clears P1 answer
+PASS another seat never sees P1 side job
+PASS pre-Queen gate prevents story hint leaking
+PASS pre-Queen gate prevents honey narration replay
+PASS unreceived guest inventory fails closed
+PASS leaving clears private prompt and local speech
+PASS all help requests preserve discovery and photo state
+MAP NARRATOR 30/30

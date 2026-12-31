@@ -144,6 +144,16 @@ const LINES := {
 	"home_sign": ["The sign had asked them nicely. Twice.", "Larry", "It hits harder than you do."],
 	"home_again": ["Home again. Do wipe your hooves.", "Stiffles", "On what?"],
 	"town_first": ["Lantern Town. Warm lamps, hot noodles, and not one straight fence. Here, at last, they would need money.", "Larry", "It's at the secret house."],
+	# On-demand atlas question desk. Never queued as unsolicited narration.
+	"atlas_help_fragments": ["A pocket map costs two gold. Use one from your inventory to guide a quest. Changing your objective costs another. Must be Larry asking.", "", ""],
+	"atlas_help_controls": ["Ah, the map. Tap a pin for its picture. Tap it again to take the picture away. Yes, Larry, it's that simple.", "", ""],
+	"atlas_help_hidden": ["Oh, very clever. But the narrator will not be spoiling the surprise. Where would be the fun in that?", "", ""],
+	"atlas_help_quests": ["Let's consult your journal, shall we? Assuming, of course, someone remembered to accept a quest.", "", ""],
+	"atlas_help_place": ["The pins belong to places you've discovered. Follow the paths, not a shortcut through a mountain. Larry, that means you.", "", ""],
+	"atlas_help_wallet": ["Your gold is in your own pouch. Spending Larry's gold would involve considerably more paperwork.", "", ""],
+	"atlas_help_doc": ["Doc wants his missing technology. Return what you recover to the workshop. And please, don't press all the buttons at once.", "", ""],
+	"atlas_help_marty": ["Investigate the disturbances Marty described. Read your own quest record for the next step. The rest of the adventure is yours to discover.", "", ""],
+	"atlas_help_unknown": ["Hmm. That's a question for another page of the story. Try asking about somewhere you've discovered, or a quest you've accepted.", "", ""],
 }
 
 ## Everyone who can turn up in a "%s" line (everyone in scripts/characters.gd that a player can be).

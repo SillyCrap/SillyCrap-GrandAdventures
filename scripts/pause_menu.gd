@@ -91,11 +91,14 @@ var page := ""
 var poster: WantedPoster
 var outgoing_poster: WantedPoster
 const LIVE_ATLAS := preload("res://scripts/mountain_atlas.gd")
+const MAP_NARRATOR:=preload("res://scripts/ui/map_narrator_panel.gd")
 var live_atlas: Control
 var map_zoom_in: Button
 var map_zoom_out: Button
 var map_filter: Button
 var map_pictures: Button
+var map_narrator_button:Button
+var map_narrator_panel:Control
 var _map_pictures_visible:=true
 var _map_selected_photos:Dictionary={}
 var _map_seat_photo_state:Dictionary={}
@@ -328,6 +331,7 @@ func _leave_page() -> void:
 			main.net.stop() # Back cancels a pending title connection, not a successful join.
 	elif page == "map":
 		_map_generation+=1
+		_close_map_narrator()
 		_close_plate()
 
 
@@ -699,6 +703,7 @@ func _fit_to_player() -> void:
 	root_box.size = r.size / k
 	if is_instance_valid(map_count):
 		map_count.visible = root_box.size.x >= 595.0
+	if is_instance_valid(map_narrator_panel):map_narrator_panel.fit_width(root_box.size.x-28.)
 	var game_settings := pages.get("settings_gameplay") as Control
 	var cs := game_settings.find_child("CameraPick", true, false) as HSlider if game_settings else null
 	if cs and pl and pl.cam:
@@ -1218,6 +1223,8 @@ func _map_page() -> Control:
 	map_count.add_theme_font_size_override("font_size",18)
 	map_count.add_theme_color_override("font_color",ADVENTURE.HONEY)
 	bar.add_child(map_count)
+	map_narrator_button=_map_button("Narrator",bar,_toggle_map_narrator,104.)
+	map_narrator_button.tooltip_text="Ask the narrator about your adventure."
 	var tools := HBoxContainer.new(); tools.add_theme_constant_override("separation",6); col.add_child(tools)
 	map_location=ADVENTURE.note("Uncharted ground",18,ADVENTURE.TEAL); map_location.clip_text=true; map_location.autowrap_mode=TextServer.AUTOWRAP_OFF; tools.add_child(map_location)
 	map_pictures=_map_button("Hide pictures",tools,_atlas_toggle_pictures,128.)
@@ -1229,11 +1236,14 @@ func _map_page() -> Control:
 	map_pan=_map_button("Pan",_live_tools,_atlas_pan_focus,60.)
 	map_filter=_map_button("All landmarks",_live_tools,_atlas_filter,150.)
 	map_filter.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var body:=HBoxContainer.new();body.size_flags_vertical=Control.SIZE_EXPAND_FILL;body.add_theme_constant_override("separation",8);col.add_child(body)
 	var panel:=Control.new()
 	panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	panel.clip_contents=true
-	col.add_child(panel)
+	body.add_child(panel)
+	map_narrator_panel=MAP_NARRATOR.new();body.add_child(map_narrator_panel);map_narrator_panel.hide()
+	map_narrator_panel.fit_width(root_box.size.x-28.)
 	# Shift the map and its pins together during Larry's brief table shake.
 	# The atlas's underlying metre-to-pixel projection never changes.
 	_map_table=Control.new()
@@ -1276,6 +1286,7 @@ func _bind_map_photo_seat()->void:
 	_map_pictures_visible=bool(_map_seat_photo_state.visible)
 
 func _refresh_map() -> void:
+	_close_map_narrator()
 	_bind_map_photo_seat()
 	var snap:Dictionary=main.exploration_map.snapshot(by_slot) if main.exploration_map else {}
 	var entries:Array=snap.get("entries",[])
@@ -1292,7 +1303,7 @@ func _refresh_map() -> void:
 		var pet:Node3D=player.pet
 		var other_world:bool=main.has_method("dungeon_has_visit") and main.dungeon_has_visit(by_slot)
 		other_world=other_world or (pet.has_method("_wonderland_test_visit") and is_instance_valid(pet.call("_wonderland_test_visit")))
-		if "bubble_visit" in pet:other_world=other_world or bool(pet.get("bubble_visit"))
+		if "bubble_visit" in pet:other_world=other_world or is_instance_valid(pet.get("bubble_visit"))
 		for tag in ["dev_encounter_practice","dungeon_visual_lease","niu_mirror_review","fengxi_mirror_review","xianhe_mirror_review"]:
 			other_world=other_world or pet.has_meta(tag)
 		if not other_world:position=pet.global_position
@@ -1315,6 +1326,23 @@ func _refresh_map() -> void:
 	_map_generation+=1
 	# Newly discovered art is available only through a deliberate pin tap.
 	if _plate_entries.has(id):map_location.text += "  •  Illustration added"
+
+func _close_map_narrator()->void:
+	if is_instance_valid(map_narrator_panel):map_narrator_panel.clear_help()
+	if is_instance_valid(map_narrator_button):map_narrator_button.text="Narrator"
+
+func _toggle_map_narrator()->void:
+	if not is_instance_valid(map_narrator_panel) or page!="map":return
+	if map_narrator_panel.visible:
+		_close_map_narrator()
+		remembered_focus=map_narrator_button
+	else:
+		map_narrator_panel.context(main,by_slot,live_atlas)
+		map_narrator_panel.fit_width(root_box.size.x-28.)
+		map_narrator_panel.show()
+		map_narrator_button.text="Close narrator"
+		remembered_focus=map_narrator_panel.quick_buttons[0]
+	if not main.local_split_menu_mode():remembered_focus.grab_focus()
 
 func _refresh_map_tools() -> void:
 	map_pictures.text="Hide pictures" if _map_pictures_visible else "Show pictures"

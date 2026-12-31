@@ -1,0 +1,11 @@
+PASS original preset stamp, decoded OGG atlas_help_controls
+PASS original preset stamp, decoded OGG atlas_help_doc
+PASS original preset stamp, decoded OGG atlas_help_fragments
+PASS original preset stamp, decoded OGG atlas_help_hidden
+PASS original preset stamp, decoded OGG atlas_help_marty
+PASS original preset stamp, decoded OGG atlas_help_place
+PASS original preset stamp, decoded OGG atlas_help_quests
+PASS original preset stamp, decoded OGG atlas_help_unknown
+PASS original preset stamp, decoded OGG atlas_help_wallet
+VOICE QA 9/9; 153 original recorded stamps unchanged. No existing audio files modified.
+Baseline fixture already lacks legacy faint.ogg; no change to that pre-existing asset.
