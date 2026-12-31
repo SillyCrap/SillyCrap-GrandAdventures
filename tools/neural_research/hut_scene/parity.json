@@ -1,0 +1,17 @@
+[
+  {
+    "camera": 13,
+    "max_pixel_difference": 0,
+    "mean_pixel_difference": 0.0
+  },
+  {
+    "camera": 14,
+    "max_pixel_difference": 0,
+    "mean_pixel_difference": 0.0
+  },
+  {
+    "camera": 15,
+    "max_pixel_difference": 0,
+    "mean_pixel_difference": 0.0
+  }
+]

@@ -1,0 +1,167 @@
+[
+  {
+    "file": "000_cheap.exr",
+    "bytes": 5904121,
+    "sha256": "3129cae5a4d3849d4c81c8b400c44a3fa5117ce7b6db92197ff9f8049b107073"
+  },
+  {
+    "file": "000_teacher.png",
+    "bytes": 276558,
+    "sha256": "aadb3c6359a8ae6dbb22a6a449eff9836fb32d08181f3b99ca8cf28fd4bbeb9b"
+  },
+  {
+    "file": "001_cheap.exr",
+    "bytes": 5904121,
+    "sha256": "c129f9b5e960c40f6733c58652f449dc3f9e57cd8bfce2cbac9563aab6a1b0b8"
+  },
+  {
+    "file": "001_teacher.png",
+    "bytes": 276136,
+    "sha256": "cc707294ffbd9466bfd7d56f368aeb007d01dad2236b8376442aa411894022ff"
+  },
+  {
+    "file": "002_cheap.exr",
+    "bytes": 5904121,
+    "sha256": "73d3363ba25a096c6909c35d6c41d9ec786f220935cc40f1090917ffac3a9065"
+  },
+  {
+    "file": "002_teacher.png",
+    "bytes": 276992,
+    "sha256": "8525a452b40bd9d5fc9aa72c2b6c084938b27afbc94b198c9f412d231df0ae32"
+  },
+  {
+    "file": "003_cheap.exr",
+    "bytes": 5904121,
+    "sha256": "17de2017b1303a70aee455c4dbbb84ec5e19984c5c66e88bc7b35e527773ae34"
+  },
+  {
+    "file": "003_teacher.png",
+    "bytes": 277441,
+    "sha256": "bf028e027b0fb54134edd687779ff83861da7bf68070c1f511620c9276b50756"
+  },
+  {
+    "file": "004_cheap.exr",
+    "bytes": 5904121,
+    "sha256": "eb6f8622384b865132ec5c77087bb7277bc9559108d48a6f8afe4118eece777a"
+  },
+  {
+    "file": "004_teacher.png",
+    "bytes": 277128,
+    "sha256": "aab8c0f68026df94dcc05ceb9f799d3b5c359d37a2cdef808bad22098b24dd0c"
+  },
+  {
+    "file": "005_cheap.exr",
+    "bytes": 5904121,
+    "sha256": "3a08b754db2bfae8bdd496ba9ef840c63cf8076aa797177c592fd9e37f70ff3d"
+  },
+  {
+    "file": "005_teacher.png",
+    "bytes": 279552,
+    "sha256": "770e2ba5b287d12164efff67a801feee7a0dfb51cba9a998468a066e4d5ea302"
+  },
+  {
+    "file": "006_cheap.exr",
+    "bytes": 5904121,
+    "sha256": "4ceadc2ea714d74b725668ea17c22da94f5afe6953530123bf834c7a1f420d63"
+  },
+  {
+    "file": "006_teacher.png",
+    "bytes": 280080,
+    "sha256": "5309135367b3fd6df1a27cea2152753431d46b90708d79735b017ec537b38c1e"
+  },
+  {
+    "file": "007_cheap.exr",
+    "bytes": 5904121,
+    "sha256": "57ba1b7ec1aebf64c690f52095c23cbe297969ea97acbafb968dc664e8f691dc"
+  },
+  {
+    "file": "007_teacher.png",
+    "bytes": 281112,
+    "sha256": "b96819c9807fe540aea4c8de437ab85501b882e1d638f8ff162236532e0e62e4"
+  },
+  {
+    "file": "008_cheap.exr",
+    "bytes": 5904121,
+    "sha256": "45870f9e2ce635e7036972d4980d4d0478c10a476f06037eac8fee02cdaaf551"
+  },
+  {
+    "file": "008_teacher.png",
+    "bytes": 282262,
+    "sha256": "89ab536b99bbefe3f3806ac10aceba1669cd1357c55b17840b1267087f8f47b2"
+  },
+  {
+    "file": "009_cheap.exr",
+    "bytes": 5904121,
+    "sha256": "cd66a463396c6301cf7dc0995307151b85daabaa6648329b073e1d99b014ede6"
+  },
+  {
+    "file": "009_teacher.png",
+    "bytes": 283149,
+    "sha256": "56dc6d1bf009af94e41a9c8f22a6b3e33830c2981b33f7a4913dd0ff763ad245"
+  },
+  {
+    "file": "010_cheap.exr",
+    "bytes": 5904121,
+    "sha256": "e9ca8717c1d4290a1631f2cd1d6d08e7fb6cb82bb4c93344293ccea57ca2e12e"
+  },
+  {
+    "file": "010_teacher.png",
+    "bytes": 283111,
+    "sha256": "4dbb1b64471577754d0f35d8fcd33cd833a883a9049fd8ddbd8a1eb5f4710956"
+  },
+  {
+    "file": "011_cheap.exr",
+    "bytes": 5904121,
+    "sha256": "4a91691880db36e71ac55e40e999d5f6a7dad2edcf9ec927c854db1c6082221a"
+  },
+  {
+    "file": "011_teacher.png",
+    "bytes": 283345,
+    "sha256": "82985a620b17bdd07c1d6866b95d189519342f3ffc124dc54919dee45a86ef0d"
+  },
+  {
+    "file": "012_cheap.exr",
+    "bytes": 5904121,
+    "sha256": "3dcd1b654b4b4210c0e3d6ccbec3512748553e94e8b26b75bccb87718f29cd7a"
+  },
+  {
+    "file": "012_teacher.png",
+    "bytes": 283083,
+    "sha256": "0bf2e73dcad28091c35e9f4408f6f178c568ab1b89b80c9e47896b4c893d4b1e"
+  },
+  {
+    "file": "013_cheap.exr",
+    "bytes": 5904121,
+    "sha256": "701c01289fcc13d30d5fa8d413f1b4cf9d0d093b4863ba5a9443b9013dd0f2bc"
+  },
+  {
+    "file": "013_teacher.png",
+    "bytes": 283977,
+    "sha256": "6d10fdcbb3b0bb7bf6d89750416c0437601217ccbacd9b4ad0f0016c55fe9e9b"
+  },
+  {
+    "file": "014_cheap.exr",
+    "bytes": 5904121,
+    "sha256": "421837704eadd9dc4fd0ec30b091ac2d7f6c291fb32bd3f77988d07cf4f72232"
+  },
+  {
+    "file": "014_teacher.png",
+    "bytes": 283935,
+    "sha256": "6cdd0c74b58b46defb7560013cc9919d63abf0455dc30d67879a2c10b91eafe1"
+  },
+  {
+    "file": "015_cheap.exr",
+    "bytes": 5904121,
+    "sha256": "221438269daadd7543d09b50053bf3d36b6dab7723a7cec367250ca48c09123f"
+  },
+  {
+    "file": "015_teacher.png",
+    "bytes": 283487,
+    "sha256": "a9660ecb9a3075af131e929f2f53fa40e730c38fe54d3a34333605585ee2ff02"
+  },
+  {
+    "file": "manifest.json",
+    "bytes": 44127,
+    "sha256": "7546c38dc6b7011c3f2891c109986bffc574ea75b38c5ab1b2adb2d6ca46d444"
+  }
+]

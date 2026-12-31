@@ -1,0 +1,24 @@
+{
+  "device": "cuda",
+  "device_name": "NVIDIA GeForce RTX 4090",
+  "weights_sha256": "b432b9fbba15029cb622b4a2b867a73dbe89683d360ca3107ccd511cb1cc5b0c",
+  "parameters": 238707,
+  "teacher_images_read": 0,
+  "rows": [
+    {
+      "view": 13,
+      "inference_seconds": 0.20337459992151707,
+      "prediction_sha256": "fe947a9a4efce90f4cca6121bcb30b762d15c5ddde06b85fc135cb57e5a25cb9"
+    },
+    {
+      "view": 14,
+      "inference_seconds": 0.007074899971485138,
+      "prediction_sha256": "1d4509ce37b3396427822f706e5c84366d1abb32841f78a973b9c24315160f5b"
+    },
+    {
+      "view": 15,
+      "inference_seconds": 0.007262400002218783,
+      "prediction_sha256": "3c207b4f5b5b9d6e6f074b4340439feb7d636e859d32433a08dbdaa0cad9232a"
+    }
+  ]
+}

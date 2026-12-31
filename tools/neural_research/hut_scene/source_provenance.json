@@ -1,0 +1,81 @@
+{
+  "packed_teacher_sha256": "c5096af7abd8950c6a799e65d1b160a20f2f91346e01eaa3ad4894d9dd511d26",
+  "current_main": "7c3c8e45a81775df93146adc0260a5dd8b0136a2",
+  "sources": [
+    {
+      "path": "scripts/world/stump_home.gd",
+      "teacher_git_blob": "10f32689498e628e1edef9b89ac4911063f7be7a",
+      "current_git_blob": "10f32689498e628e1edef9b89ac4911063f7be7a",
+      "identical": true
+    },
+    {
+      "path": "scripts/world/stump_house.gd",
+      "teacher_git_blob": "72a862b6fda86100c0bc75f99c6304a8b445b911",
+      "current_git_blob": "72a862b6fda86100c0bc75f99c6304a8b445b911",
+      "identical": true
+    },
+    {
+      "path": "scripts/world/stump_wood.gd",
+      "teacher_git_blob": "30bfefa6e210c1bd3e33e3a03a4e5b3ea470afc3",
+      "current_git_blob": "30bfefa6e210c1bd3e33e3a03a4e5b3ea470afc3",
+      "identical": true
+    },
+    {
+      "path": "scripts/land/dress.gd",
+      "teacher_git_blob": "9f9f84d6ac098a0d08de47427ba0d349b343f85e",
+      "current_git_blob": "7fe4bfa3e2dc71afd028913d8166f2e6d2d35f06",
+      "identical": false
+    },
+    {
+      "path": "scripts/land/lawn.gd",
+      "teacher_git_blob": "04fa4d080b37f3b19da859df1a18aa92b3fa6e54",
+      "current_git_blob": "dfb0c8e41de576790d56fb3f212afaa2c026942d",
+      "identical": false
+    },
+    {
+      "path": "scripts/buildings/building_maker.gd",
+      "teacher_git_blob": "1bea49583813232e982b152886786ca89e154fb8",
+      "current_git_blob": "3ada12197b7ddd18d6568dd310d4c6d0e11717cd",
+      "identical": false
+    },
+    {
+      "path": "shaders/building.gdshaderinc",
+      "teacher_git_blob": "58239b3bbc8b889ef4e24024c3ead6f6cbdeb9d4",
+      "current_git_blob": "41eb7b194abac5fbe539a96076af789f6b62cd32",
+      "identical": false
+    },
+    {
+      "path": "shaders/land.gdshader",
+      "teacher_git_blob": "a4f6eb6612c239913c5d15260b66425b3a1a46e3",
+      "current_git_blob": "24933b9e1aefabfe6505184b69e24bd397d3f945",
+      "identical": false
+    },
+    {
+      "path": "shaders/land_plant.gdshader",
+      "teacher_git_blob": "c8841b07f8d2f44e2de2885f42099f4155fe409d",
+      "current_git_blob": "edfa52f9cd8b8bac185343f65681f8914ed13496",
+      "identical": false
+    },
+    {
+      "path": "assets/models/stiffles.glb",
+      "teacher_git_blob": "ce32bff125b9b40b0ff8af0571d3b82e11116dea",
+      "current_git_blob": "ce32bff125b9b40b0ff8af0571d3b82e11116dea",
+      "identical": true
+    },
+    {
+      "path": "assets/models/larry.glb",
+      "teacher_git_blob": "3dbefb8110b444f445e3a84041fe0ce721f129b8",
+      "current_git_blob": "3dbefb8110b444f445e3a84041fe0ce721f129b8",
+      "identical": true
+    },
+    {
+      "path": "assets/models/props/honey_jar.glb",
+      "teacher_git_blob": "c9cb1b6febcd71fb7a84137018d15db873dabf1f",
+      "current_git_blob": "c9cb1b6febcd71fb7a84137018d15db873dabf1f",
+      "identical": true
+    }
+  ],
+  "original_capture_manifest_sha256": "7546c38dc6b7011c3f2891c109986bffc574ea75b38c5ab1b2adb2d6ca46d444",
+  "repository_lf_capture_manifest_sha256": "050b488a041a4d586f8f12568d8ce9476787bd8c9a332ee6587ad94ea92568bc",
+  "repository_text_note": "Canonical LF text only; original raw generated dataset hashes retained and binary assets unchanged."
+}

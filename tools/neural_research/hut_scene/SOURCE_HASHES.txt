@@ -1,0 +1,12 @@
+10f32689498e628e1edef9b89ac4911063f7be7a  scripts/world/stump_home.gd
+72a862b6fda86100c0bc75f99c6304a8b445b911  scripts/world/stump_house.gd
+30bfefa6e210c1bd3e33e3a03a4e5b3ea470afc3  scripts/world/stump_wood.gd
+9f9f84d6ac098a0d08de47427ba0d349b343f85e  scripts/land/dress.gd
+04fa4d080b37f3b19da859df1a18aa92b3fa6e54  scripts/land/lawn.gd
+1bea49583813232e982b152886786ca89e154fb8  scripts/buildings/building_maker.gd
+58239b3bbc8b889ef4e24024c3ead6f6cbdeb9d4  shaders/building.gdshaderinc
+a4f6eb6612c239913c5d15260b66425b3a1a46e3  shaders/land.gdshader
+c8841b07f8d2f44e2de2885f42099f4155fe409d  shaders/land_plant.gdshader
+ce32bff125b9b40b0ff8af0571d3b82e11116dea  assets/models/stiffles.glb
+3dbefb8110b444f445e3a84041fe0ce721f129b8  assets/models/larry.glb
+c9cb1b6febcd71fb7a84137018d15db873dabf1f  assets/models/props/honey_jar.glb
