@@ -27,16 +27,28 @@ Alice in Wonderland gone wrong. Not a storybook: things are the wrong size and t
 
 The new characters are got on the other side of them. Five characters, five doors:
 
-| Door | Where | What's wrong with it |
-|---|---|---|
-| The red one | High on the wall, over a rope ladder | Skulls, barbed wire, and a label: TASTE ME |
-| The chessboard | Leaning on a ledge, no wall behind it | Broken looking-glass all round it, and somebody's put a hoof through two squares |
-| The gate | In an arch on a stone that hangs in chains | It's shut with lightning |
-| The cage | Under the slab | It's the only door here that's locked from the outside |
-| The mouth | A tree that grew teeth. The door's at the back of the throat | DRINK ME |
+| Door | Where | What's wrong with it | Who's behind it |
+|---|---|---|---|
+| The red one | High on the wall, over a rope ladder | Skulls, barbed wire, and a label: TASTE ME | Whe Tu the Rabbit |
+| The chessboard | Leaning on a ledge | Broken looking-glass all round it, and somebody's put a hoof through two squares | Long the Dragon |
+| The gate | In an arch on a stone that hangs in chains | It's shut with lightning | Hue the Tiger |
+| The cage | Under the slab | It's the only door here that's locked from the outside | Kai the Cock |
+| The mouth | A tree that grew teeth. The door's at the back of the throat | DRINK ME | She the Snake |
 
-**Decided:** there are doors, the characters are behind them, it's demented. **Open, and the owner's or Dot's to say:** which beast opens which door, who's behind which, how the proof of a beaten beast is carried (Dot: quests, saves and rewards), what each can do. No placeholder models: a door stays shut until there's somebody to be behind it.
+**Decided:** there are doors, the characters are behind them, it's demented. **Open, and the owner's or Dot's to say:** which beast opens which door, how the proof of a beaten beast is carried (Dot: quests, saves and rewards), what each can do. No placeholder models: a door stays shut until there's somebody to be behind it.
+
+## Behind the doors
+
+The owner, Dec 30, at night: "Does it have rooms for the 5 doors?" and, with the pictures of all five characters: "You can theme the Alice rooms around them." (Who they are and what they look like: [CHARACTER_BIBLE](CHARACTER_BIBLE.md#wonderland--five-unlockable-characters-owner-dec-30-14341436-cst).)
+
+Every room really is behind its door, in the rock: you walk in, nobody's moved anywhere. Each is somebody's, and looks it before you've met them. Each has its own way of moving when you don't look, its own bit of hard work, and at the end of it a place for whoever it's all for, which stays empty until there's a model.
+
+- **The rabbit's: the dining hall.** The passage behind the red door gets bigger as you go along it, or you get smaller. You come out on the table. It's laid for giants, and they're late. All of it is **hands**: arms out of the wallpaper holding the candles, a clock whose hands are fists, a punch bowl that does. There's an eye in every leaf of the wallpaper; they're shut wherever you look, and open round the edges of what you see. At the head of the table two enormous gloved hands wait on either side of a silver lid. The lid has two dents in it, side by side, the shape of fists. From inside.
+- **The dragon's: the chess hall.** Board on the floor, up the walls and over the ceiling, with the men standing on all of it, scorched and hiding behind each other. Warnings everywhere, in mirror writing, about something red with antlers. His gold clouds light up in the squares you tread on. The men move, by the rules, when nobody's looking.
+- **The tiger's: the place in pieces.** Through the lightning there isn't a room, there's black smoke with bits of one in it. A stair comes together under you and comes apart behind you. Every signpost points at you. Something with yellow eyes is here, but never all of it.
+- **The rooster's: the court.** The cage shuts, and it goes down, through a well in the ravine's floor, into the dock. Empty chairs for a jury, a wig on the bench with nobody under it, a block and an axe, and every clock stopped at a minute to dawn.
+- **The snake's: the opera.** Down the throat, through a skin somebody's shed, into a theatre that's also a stomach. Painted masks on every wall, and each time you look round they've changed faces. Smoke for scenery. The house is empty and it's applauding.
 
 ## How it's made
 
-`tools/land/sculpt_wonder.py` and `.gd` carve the ravine, the slab, the arch, the roots, the toothed tree and the shaft (`assets/models/wonderland/`). `scripts/world/wonderland.gd` puts them up, `scripts/world/wonder_things.gd` draws what's in it.
+`tools/land/sculpt_wonder.py` and `.gd` carve the ravine, the slab, the arch, the roots, the toothed tree and the shaft (`assets/models/wonderland/`). `scripts/world/wonderland.gd` puts them up, `scripts/world/wonder_things.gd` draws what's in it, `wonder_life.gd` and `wonder_dread.gd` move it, `wonder_doors.gd` has the doors. A room is a script of its own on `wonder_room.gd`.

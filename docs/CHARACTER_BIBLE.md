@@ -187,7 +187,19 @@ The owner uploaded five original character concept images and confirmed these ar
 - Long the Dragon (Long The Dragon.jpg)
 - She the Snake (She the Snake.jpg)
 
-**Doors, and what's behind them (owner, Dec 30, about 17:45 CST, to Claude):** "There should be doors. I don't have concepts to the other side other than that where you get new characters for the hard work. It should be a demented version of Alice in wonderland." So: Wonderland has **doors**, the new characters are got **on the other side of them**, for the hard work, and everything there is Alice in Wonderland gone wrong, not a pretty storybook. What the other side looks like is Claude's to design. The five doors are in [wonderland.md](wonderland.md); which beast opens which, and who's behind which, is still open.
+**Doors, and what's behind them (owner, Dec 30, about 17:45 CST, to Claude):** "There should be doors. I don't have concepts to the other side other than that where you get new characters for the hard work. It should be a demented version of Alice in wonderland." So: Wonderland has **doors**, the new characters are got **on the other side of them**, for the hard work, and everything there is Alice in Wonderland gone wrong, not a pretty storybook. What the other side looks like is Claude's to design. The five doors are in [wonderland.md](wonderland.md); which beast opens which is still open. (Who's behind which: just below.)
+
+**The five, and who's behind which door (owner, Dec 30, night, to Claude, with the five pictures):** "Here are 4 of the characters youll unlock behind them. You can theme the Alice rooms around them. I'll get you the fifth one. The 3d models will come eventually", and then the fifth. The pictures: [rabbit](refs/wonderland-characters/rabbit.jpg), [snake](refs/wonderland-characters/snake.jpg), [tiger](refs/wonderland-characters/tiger.jpg), [dragon](refs/wonderland-characters/dragon.jpg), [rooster](refs/wonderland-characters/rooster.jpg). Each room is built round one of them, and each of them is somebody out of Alice, gone wrong (matched up by Claude, told to the owner the same night):
+
+| Who | What the owner drew | Who they are in here | Door |
+|---|---|---|---|
+| **Whe Tu the Rabbit** | Walks on his hands. His ears end in fists. No feet. Purple patched trousers, rope belt, wooden beads, wrapped wrists, two black eyes and a grin | The White Rabbit, late for dinner | The red one |
+| **Long the Dragon** | Red, antlers, small torn wings, long whiskers, gold clouds glowing on his skin, blue brocade waistcoat, jade beads. Plainly delighted to see you | The Jabberwock. Everybody's terrified of him. He's the friendly one | The chessboard |
+| **Hue the Tiger** | Black smoke with slabs of stone for stripes, and he's in pieces: head, paws, bits of tail, each by itself. A child's red tiger hat with 王 on it, a rag of a blue waistcoat, gourds on a rope | The Cheshire Cat | The gate |
+| **She the Snake** | Peking opera: pheasant feathers, a crown with pompoms and pearls, a cloud collar, tassels. Coiled up on a cloud, mouth wide open | The Caterpillar, in her smoke | The mouth |
+| **Kai the Cock** | Eyes standing out of his head, tongue out, screaming. Red cap, red waistcoat with gold on it, a tail like a sunset, a cat's ears and whiskers | In the dock. The Queen's court wants his head off at dawn, and it isn't dawn till he crows. So he isn't saying anything | The cage |
+
+The rooms hint at who's coming (their colours, their things, what they've done to the place). None of them shows a stand-in: where they'll be is empty until the owner's models are here.
 
 **How it feels (owner, Dec 30, late, to Claude, about the first pictures of Wonderland):** "Make sure everything is errie here." Everything in Wonderland is eerie: dim, quiet, and aware of you ([docs/wonderland.md](wonderland.md)). That goes for whatever's added to it as well.
 
