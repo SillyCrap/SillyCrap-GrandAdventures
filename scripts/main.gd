@@ -1016,7 +1016,9 @@ func join(slot: int, device := -1) -> Player:
 		return null
 	var pl := Player.new()
 	pl.slot = slot
-	var resumes_seat := device < 300 and (loaded or not starting) and Game.has_seat_checkpoint(slot)
+	# A resident returning LAN seat owns the same durable numbered checkpoint.
+	# First-time guests still join nearby; streamed admission has its own verified pad.
+	var resumes_seat := (loaded or not starting) and Game.has_seat_checkpoint(slot)
 	Game.seed_checkpoint_for(slot)
 	pl.device = device
 	pl.remote = device == 300 + slot # reserved by NetCoop, before view/layout construction

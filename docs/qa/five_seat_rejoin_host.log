@@ -1,0 +1,30 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+FIVE REJOIN PASS four genuine local Main.join seats, remote P2 vacant
+FIVE REJOIN PASS production ENet host binds
+FIVE REJOIN PASS authenticated remote fills fifth seat through production Main.join
+FIVE REJOIN PASS five-seat capacity and out-of-range deny
+FIVE REJOIN PASS authoritative real P2 actor and wallet owner
+FIVE REJOIN PASS first resident guest joins near host rather than old nonexistent save
+FIVE REJOIN PASS five distinct personal balances cannot spend other seat
+FIVE REJOIN PASS production SaveGame writes five occupied seats
+FIVE REJOIN PASS guest receives only own personal wallet and progress
+FIVE REJOIN PASS real guest mapped movement reaches authoritative seat
+FIVE REJOIN PASS guest deliberately suspends sending
+FIVE REJOIN PASS stale input watchdog clears only guest intent
+FIVE REJOIN PASS real transport departure frees numbered P2
+FIVE REJOIN PASS departure leaves five journals/inventories untouched
+FIVE REJOIN PASS host saves while P2 absent
+FIVE REJOIN PASS actual disk save restores after authoritative state reset
+FIVE REJOIN PASS all five personal gold/honey/berries/Marty/Tarot/cosmetics restored exactly
+FIVE REJOIN PASS all five independent checkpoint centers restored
+FIVE REJOIN PASS fresh authenticated guest reconnects into free numbered P2
+FIVE REJOIN PASS old authenticated peer lease removed before seat reuse
+FIVE REJOIN actual spawn=(56.5, 0.5, -21.55) required=(56.5, 0.5, -21.55)
+FIVE REJOIN PASS returning resident LAN seat starts at its own persisted checkpoint pad
+FIVE REJOIN PASS rejoin retains only numbered seat's existing progression
+FIVE REJOIN PASS actual local departure finalizer frees only P3
+FIVE REJOIN PASS local slot reuse restores own saved pad with new real actor
+FIVE REJOIN PASS duplicate occupied local slot refused; all five wallets unchanged
+FIVE REJOIN PASS fresh guest receives exact P2 wallet again
+FIVE REJOIN RESULT host 26/26
