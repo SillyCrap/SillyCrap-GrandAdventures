@@ -10,6 +10,7 @@ const TAROT_TEST_CODE := "TAROTTEST"
 const BEAST_TEST_CODE := "BEASTTEST"
 const NIU_SITE_CODE := "NIUSITE"
 const WONDERLAND_KEYS_CODE := "WONDERKEYS"
+const WONDERLAND_VISIT_CODE := "WONDERLAND"
 const NIU_SITE_SCRIPT := "res://scripts/dev_niu_hu_site_preview.gd"
 const NIU_ID := "niu_hu_crushing_chasm"
 const ARENA := preload("res://scripts/dev_encounter_arena.gd")
@@ -24,6 +25,7 @@ var tarot_preview_seats := {}
 var tarot_test_seats := {}
 var beast_test_seats := {}
 var wonderland_key_seats := {}
+var wonderland_visit:Node
 var practice_visits := {}
 var overlook: Node3D
 var visits := {}
@@ -85,8 +87,8 @@ static func run_code(owner, slot: int, raw: String) -> String:
 	if not available(owner, slot):
 		return "Developer codes require opt-in and offline play."
 	var code := raw.strip_edges().to_upper()
-	if code not in [ROSTER_CODE, GATE_CODE, TAROT_CODE, TAROT_TEST_CODE, BEAST_TEST_CODE, NIU_SITE_CODE, WONDERLAND_KEYS_CODE]:
-		return "Unknown code. Try ROSTERALL, BEELANTIS, TAROTALL, TAROTTEST, BEASTTEST, NIUSITE or WONDERKEYS."
+	if code not in [ROSTER_CODE, GATE_CODE, TAROT_CODE, TAROT_TEST_CODE, BEAST_TEST_CODE, NIU_SITE_CODE, WONDERLAND_KEYS_CODE, WONDERLAND_VISIT_CODE]:
+		return "Unknown code. Try ROSTERALL, BEELANTIS, TAROTALL, TAROTTEST, BEASTTEST, NIUSITE, WONDERKEYS or WONDERLAND."
 	var session = owner.get_node_or_null(SESSION_NAME)
 	if session == null:
 		session = (load("res://scripts/dev_cheats.gd") as Script).new()
@@ -102,6 +104,7 @@ static func run_code(owner, slot: int, raw: String) -> String:
 			return "Tarot preview off. Only your obtained cards are visible."
 		session.tarot_preview_seats[slot] = owner.player(slot)
 		return "Tarot preview on for this player. No keys awarded or saved."
+	if code == WONDERLAND_VISIT_CODE:return session._visit_wonderland(slot)
 	if code == WONDERLAND_KEYS_CODE:
 		if wonderland_keys(owner,slot):
 			session.wonderland_key_seats.erase(slot)
@@ -130,7 +133,19 @@ func has_visitors() -> bool:
 	_prune_practice()
 	_prune_niu_gate()
 	_prune_wonderland_keys()
-	return not visits.is_empty() or not practice_visits.is_empty() or is_instance_valid(niu_gate) or not wonderland_key_seats.is_empty() or (is_inside_tree() and not get_tree().get_nodes_in_group("wonderland_test_door_lease").is_empty())
+	return not visits.is_empty() or not practice_visits.is_empty() or is_instance_valid(niu_gate) or not wonderland_key_seats.is_empty() or (is_instance_valid(wonderland_visit) and wonderland_visit.active()) or (is_inside_tree() and not get_tree().get_nodes_in_group("wonderland_test_door_lease").is_empty())
+
+
+func _visit_wonderland(slot:int)->String:
+	if is_instance_valid(wonderland_visit) and wonderland_visit.active():
+		if wonderland_visit.slot!=slot:return "Another local player is already testing Wonderland."
+		wonderland_visit.return_now()
+		return ""
+	if is_visiting(slot) or practice_active(main,slot) or is_instance_valid(niu_gate):return "Return from the other test first."
+	if not is_instance_valid(wonderland_visit):
+		wonderland_visit=load("res://scripts/story/wonderland_test_visit.gd").new()
+		wonderland_visit.name="WonderlandVisit";add_child(wonderland_visit)
+	return wonderland_visit.enter(main,self,slot)
 
 
 func is_visiting(slot: int) -> bool:
@@ -365,6 +380,7 @@ static func disable_all(owner, slot: int) -> String:
 	return "All cheats disabled. Earned items and adventure progress kept."
 
 func _disable_all() -> void:
+	if is_instance_valid(wonderland_visit):wonderland_visit.return_now()
 	_clear_niu_gate()
 	for slot in practice_visits.keys():_return_practice(int(slot))
 	_prune_visits()

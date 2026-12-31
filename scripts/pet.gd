@@ -1731,6 +1731,10 @@ func _physics_process(dt: float) -> void:
 	butt = maxf(0.0, butt - dt)
 	squish_t = maxf(0.0, squish_t - dt)
 
+	# Explicit offline Wonderland test visit: nonlethal slow descent, only
+	# while this exact current seat is owned by the temporary adapter.
+	var wonder_preview := _wonderland_test_visit()
+	if is_instance_valid(wonder_preview):velocity.y=maxf(velocity.y,-10.0)
 	var vy_before := velocity.y
 	var flat_before := Vector2(velocity.x, velocity.z)
 	var was_floor := on_floor
@@ -1744,8 +1748,8 @@ func _physics_process(dt: float) -> void:
 		if not dungeon_campaign.interior_motion_allowed(self,velocity*dt):return
 	elif is_instance_valid(STREAM_HOST.active) and not STREAM_HOST.motion(self,velocity*dt,col.shape.size.x*.5,body_h):return
 	move_and_slide()
-	var room_fall:=false
-	if is_instance_valid(dungeon_campaign):
+	var room_fall:=is_instance_valid(wonder_preview)
+	if not room_fall and is_instance_valid(dungeon_campaign):
 		var before_hazard:=global_position
 		room_fall=dungeon_campaign.owns_fall_check(self)
 		if death_active or global_position.distance_to(before_hazard)>.25:return
@@ -2100,8 +2104,15 @@ func _cancel_walter_flight() -> void:
 	_walter_from_jump = false
 
 
+func _wonderland_test_visit() -> Node:
+	var id:Variant=get_meta("wonderland_preview_owner",0)
+	if not id is int or id<=0 or not is_instance_id_valid(id):return null
+	var visit=instance_from_id(id)
+	return visit if is_instance_valid(visit) and visit.has_method("owns") and visit.owns(self) else null
+
+
 func _tracks_fall() -> bool:
-	return controlled and can_return_to_checkpoint() and not _on_ride_surface(self)
+	return not is_instance_valid(_wonderland_test_visit()) and controlled and can_return_to_checkpoint() and not _on_ride_surface(self)
 
 
 func _fatal_drop_at(height: float) -> bool:
@@ -2894,7 +2905,7 @@ func _follow_ragdoll() -> void:
 			model_root.rotation.y = atan2(facing.x, facing.z)
 			prev_yaw = model_root.rotation.y
 	was_recovering = rig.recovering
-	if is_instance_valid(dungeon_campaign) and dungeon_campaign.owns_fall_check(self):
+	if is_instance_valid(_wonderland_test_visit()) or (is_instance_valid(dungeon_campaign) and dungeon_campaign.owns_fall_check(self)):
 		_unassisted_drop_start=INF
 		return
 	if not _tracks_fall():

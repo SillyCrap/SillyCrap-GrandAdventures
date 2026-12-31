@@ -2086,6 +2086,8 @@ func _return_to_checkpoint() -> void:
 		toast.text = "Wait until you're off the ride to return."
 		return
 	var pet: Pet = seat.pet
+	var wonder=pet._wonderland_test_visit()
+	if is_instance_valid(wonder):close();wonder.return_now();return
 	close()
 	pet.respawn()
 
@@ -2154,6 +2156,7 @@ func _dev_cheats_page() -> Control:
 	_button("TAROTTEST — Tarot Boss Testing",col,func(): _dev_apply(DEV_CHEATS.TAROT_TEST_CODE)).name = "TarotTestCode"
 	_button("BEASTTEST — Dimension Beast Testing",col,func(): _dev_apply(DEV_CHEATS.BEAST_TEST_CODE)).name = "BeastTestCode"
 	_button("WONDERKEYS — All Five Test Keys",col,func(): _dev_apply(DEV_CHEATS.WONDERLAND_KEYS_CODE)).name = "WonderlandKeysCode"
+	_button("WONDERLAND — Test Visit / Return",col,func(): _dev_apply(DEV_CHEATS.WONDERLAND_VISIT_CODE)).name = "WonderlandVisitCode"
 	dev_disable_all=_button("Disable All Cheats",col,_disable_all_cheats);dev_disable_all.name="DisableAllCheats";ADVENTURE.button_style(dev_disable_all,ADVENTURE.HONEY)
 	dev_code = LineEdit.new()
 	dev_code.name = "DevCodeEntry"
@@ -2178,6 +2181,7 @@ func _dev_cheats_page() -> Control:
 
 func _dev_apply(code: String) -> void:
 	dev_status.text = DEV_CHEATS.run_code(main,by_slot,code)
+	if code.strip_edges().to_upper()==DEV_CHEATS.WONDERLAND_VISIT_CODE and dev_status.text.is_empty():close();return
 	_refresh_wonderland_keys()
 	_dev_refresh()
 
