@@ -4,6 +4,7 @@ extends RefCounted
 
 const LAND := preload("res://scripts/world/bog_land.gd")
 const MAKER := preload("res://scripts/buildings/building_maker.gd")
+const FAR_HOUSES := preload("res://scripts/world/jade_bog_house_far_bake.gd")
 const BOARDWALK := preload("res://scripts/buildings/boardwalk.gd")
 const FROG := preload("res://scripts/buildings/frog_hut.gd")
 const SWIM := preload("res://scripts/buildings/swim_dock.gd")
@@ -56,6 +57,14 @@ const DOCKS := [
 const TEA := Vector2(-193.7, -106.9)               # Auntie Ribbit's, by the steps up to the teahouse
 
 
+static func house_order(h:Array, ground:Callable)->Dictionary:
+	var o: Dictionary = h[3].duplicate(true); o["place"] = PLACE; var at: Vector2 = h[1]; var turn := deg_to_rad(h[2]); var y: float
+	var p := MAKER.roll(o); var span := _span(MAKER.plot(p), at, turn, ground)
+	if h[0] in OVER: y = DECK - p.base + 0.02; o["legs"] = y + p.base - span.x + 0.4; o["pieces"] = {"steps": "none", "yard": "none", "street": "none", "plant": "none", "path": "none", "spout": "none"}
+	else: y = lerpf(span.x, span.y, 0.75); o["legs"] = maxf(p.legs, p.base + y - span.x + 0.3)
+	return {"order":o,"at":at,"turn":turn,"y":y,"plan":p}
+
+
 static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}) -> Dictionary:
 	var made := {}; var lines := {}; var gaps := {}
 	for name in WALKS: lines[name] = _line(name, ground); gaps[name] = WALKS[name][1].get("open", []).duplicate()
@@ -68,10 +77,7 @@ static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}
 	for name in WALKS:
 		var o: Dictionary = {"bed": ground, "seed": hash(name) % 1000, "place": PLACE}; o.merge(WALKS[name][1], true); o["open"] = gaps[name]; var w := BOARDWALK.lay(parent, lines[name], o); w.name = name; made[name] = w
 	for h in HOUSES:
-		var o: Dictionary = h[3].duplicate(true); o["place"] = PLACE; var at: Vector2 = h[1]; var turn := deg_to_rad(h[2]); var y: float
-		var p := MAKER.roll(o); var span := _span(MAKER.plot(p), at, turn, ground)
-		if h[0] in OVER: y = DECK - p.base + 0.02; o["legs"] = y + p.base - span.x + 0.4; o["pieces"] = {"steps": "none", "yard": "none", "street": "none", "plant": "none", "path": "none", "spout": "none"}
-		else: y = lerpf(span.x, span.y, 0.75); o["legs"] = maxf(p.legs, p.base + y - span.x + 0.3)
+		var placement:=house_order(h,ground);var o:Dictionary=placement.order;var at:Vector2=placement.at;var turn:float=placement.turn;var y:float=placement.y;var p:Dictionary=placement.plan
 		var candidate:bool=h[0] in STREAM_HOUSES
 		var author:bool=candidate and "--building-stream-proxy-write" in OS.get_cmdline_user_args() and "--building-stream-proxy-write-bog" in OS.get_cmdline_user_args()
 		var enabled:bool=candidate and stream_options.get("runtime_admission",false) and stream_options.get("bog_admission",false)
@@ -79,7 +85,7 @@ static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}
 		var b:Node3D
 		if enabled:b=stream.create(o,true,stream_options.get("verified_proxy_provider",Callable()),stream_options.get("verified_full_provider",Callable()))
 		else:
-			b=MAKER.make(o)
+			b=MAKER.make(o,FAR_HOUSES.for_house("bog",h[0]))
 			if author:
 				var built:Dictionary=MAKER._kept.get(var_to_str(MAKER.roll(o)),{})
 				if not built.is_empty() and stream._eligible(b.get_meta("order"),built):

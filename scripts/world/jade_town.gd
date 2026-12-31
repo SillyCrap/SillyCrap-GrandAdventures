@@ -5,6 +5,7 @@ extends RefCounted
 
 const LAND := preload("res://scripts/world/jade_land.gd")
 const MAKER := preload("res://scripts/buildings/building_maker.gd")
+const FAR_HOUSES := preload("res://scripts/world/jade_bog_house_far_bake.gd")
 const RAMPART := preload("res://scripts/buildings/rampart.gd")
 const PAVING := preload("res://scripts/buildings/paving.gd")
 const PLACE := "valley"
@@ -75,13 +76,18 @@ static func plots() -> Array:
 	out.append_array(load("res://scripts/world/jade_yard.gd").bare()); return out
 
 
+static func house_order(h:Array, ground:Callable)->Dictionary:
+	var o: Dictionary = h[3].duplicate(true); o["place"] = PLACE; if h[1].x < -99.0: o["pieces"] = {"path": "none"}.merged(o.get("pieces", {}), true)      # (the street comes right up to the door)
+	var at: Vector2 = h[1]; var turn := deg_to_rad(h[2]); var p := MAKER.roll(o); var span := _span(MAKER.plot(p), at, turn, ground)
+	var y := lerpf(span.x, span.y, 0.7); if y - span.x > 0.1: o["legs"] = maxf(p.legs, p.base + y - span.x + 0.3)
+	return {"order":o,"at":at,"turn":turn,"y":y,"plan":p}
+
+
 static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}) -> Dictionary:
 	var made := {}; var corners := []; for p in LAND.WALL: corners.append(Vector3(p.x, LAND.TOWN, p.y))
 	made.Walls = RAMPART.put(parent, corners, {"high": 5.4, "bed": ground, "gates": GATES, "tops": [LOOKOUT], "place": PLACE, "seed": 2, "stairs": [{"at": Vector2(-101.0, -72.0), "way": 1}, {"at": Vector2(-139.4, -116.0), "way": 1}, {"at": Vector2(-100.3, -117.6), "way": -1}]}); made.Walls.name = "CityWall"
 	for h in HOUSES:
-		var o: Dictionary = h[3].duplicate(true); o["place"] = PLACE; if h[1].x < -99.0: o["pieces"] = {"path": "none"}.merged(o.get("pieces", {}), true)      # (the street comes right up to the door)
-		var at: Vector2 = h[1]; var turn := deg_to_rad(h[2]); var p := MAKER.roll(o); var span := _span(MAKER.plot(p), at, turn, ground)
-		var y := lerpf(span.x, span.y, 0.7); if y - span.x > 0.1: o["legs"] = maxf(p.legs, p.base + y - span.x + 0.3)
+		var placement:=house_order(h,ground);var o:Dictionary=placement.order;var at:Vector2=placement.at;var turn:float=placement.turn;var y:float=placement.y
 		var candidate:bool=h[0] in STREAM_HOUSES
 		var author:bool=candidate and "--building-stream-proxy-write" in OS.get_cmdline_user_args() and "--building-stream-proxy-write-jade" in OS.get_cmdline_user_args()
 		var enabled:bool=candidate and stream_options.get("runtime_admission",false) and stream_options.get("jade_admission",false)
@@ -89,7 +95,7 @@ static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}
 		var b:Node3D
 		if enabled:b=stream.create(o,true,stream_options.get("verified_proxy_provider",Callable()),stream_options.get("verified_full_provider",Callable()))
 		else:
-			b=MAKER.make(o)
+			b=MAKER.make(o,FAR_HOUSES.for_house("jade",h[0]))
 			if author:
 				var built:Dictionary=MAKER._kept.get(var_to_str(MAKER.roll(o)),{})
 				if not built.is_empty() and stream._eligible(b.get_meta("order"),built):
