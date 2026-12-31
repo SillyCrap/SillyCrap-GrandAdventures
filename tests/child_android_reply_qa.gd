@@ -1,7 +1,5 @@
 extends SceneTree
 ## Scope: genuine Android callback adapter and genuine bundled voice path; no physical mic.
-const STT=preload("res://scripts/story/child_stt_android.gd")
-const CHAT=preload("res://scripts/story/child_conversation.gd")
 var failures:=0
 var checks:=0
 var states:Array=[]
@@ -50,7 +48,7 @@ class Child extends Node:
  var current_form:="daughter"
  var network_point:=Vector3.ZERO
  var face_overlay=null
-class Narrator extends Node:
+class NarratorFixture extends Node:
  var speak:=false
  var player:AudioStreamPlayer
 func _initialize():run.call_deferred()
@@ -59,13 +57,21 @@ func check(ok:bool,label:String):
  if not ok:failures+=1
  print("CHILD ANDROID ","PASS " if ok else "FAIL ",label)
 func run():
+ var STT=load("res://scripts/story/child_stt_android.gd")
+ var CHAT=load("res://scripts/story/child_conversation.gd")
  var board=Board.new();root.add_child(board)
  var actor=Child.new();board.add_child(actor);actor.body=CharacterBody3D.new();board.add_child(actor.body)
  var seat=Seat.new();seat.pet=Hero.new();board.add_child(seat.pet);seat.pet.position.x=2.;seat.view=Control.new();board.add_child(seat.view);board.players.append(seat)
- var narrator=Narrator.new();narrator.name="Narrator";board.add_child(narrator)
+ var narrator=NarratorFixture.new();narrator.name="Narrator";board.add_child(narrator)
  var chat=CHAT.new().setup(board,actor);board.add_child(chat);chat.set_process(false)
  await process_frame
  chat.seat=seat;chat.form="daughter";chat.opted=true;chat.enabled_backend=true;chat._build_ui()
+ var voice_bus=AudioServer.get_bus_index("Voice")
+ check(voice_bus>=0 and AudioServer.get_bus_send(voice_bus)=="Master" and not AudioServer.is_bus_mute(voice_bus),"actual Voice bus routes to unmuted Master")
+ var capture=AudioEffectCapture.new()
+ capture.buffer_length=1.0
+ AudioServer.add_bus_effect(voice_bus,capture)
+ capture.clear_buffer()
  var stt=chat.android;stt.turn_state.connect(func(value):states.append(value));stt.result.connect(func(words,problem):results.append([words,problem]))
  stt.active=true;stt.generation=20
  var listener=STT.Listener.new();listener.target=weakref(stt);listener.serial=20
@@ -80,20 +86,42 @@ func run():
  check(results.size()==1 and results[0][0]=="hello","erased Java-like string explicitly decoded, delivered once")
  check(chat.response_count==1 and chat.reply_player.playing and chat.reply_player.stream.resource_path.ends_with("daughter_hello.ogg"),"real recorded Bella reply starts while narrator disabled")
  check(chat.reply_player.stream.get_length()>1.,"imported OGG stream has real duration")
+ check(chat.last_voice_result=="Reply started","successful recognition records only reply outcome")
+ check(chat.reply_player.bus=="Voice","reply routes to the actual Voice bus")
+ await create_timer(.50).timeout
+ var frames=capture.get_frames_available()
+ var samples=capture.get_buffer(frames)
+ var peak:=0.0
+ for sample in samples:
+  peak=maxf(peak,maxf(absf(sample.x),absf(sample.y)))
+ print("CHILD ANDROID MIX frames=",frames," peak=",peak)
+ check(frames>0 and peak>.001,"genuine daughter reply produces audible signal on Voice bus")
+
  listener.onResults(Bundle.new());await process_frame
  check(results.size()==1 and chat.response_count==1,"late callback rejected by generation")
  chat._stop_turn();chat.opted=true;chat.enabled_backend=true
  stt.active=true;stt.generation=30;listener.serial=30
  listener.onResults(LowConfidenceBundle.new());await process_frame
  check(results.size()==2 and results[1][0].is_empty() and chat.response_count==1,"low-confidence speech never fabricated")
+ check(chat.last_voice_result=="No words recognized","no-match outcome retained")
+ chat._android_turn_state("ready")
+ check(chat._voice_caption(true).contains("Last voice: No words recognized") and not chat._voice_caption(false).contains("Last voice"),"Android caption retains previous outcome across listening retry without desktop change")
  stt.active=true;stt.generation=40;listener.serial=40
  listener.onError(8);await process_frame
  check(chat.status.begins_with("Speech service busy") and chat.retry_at>=chat.now+1.,"busy service explicitly retries without false listening")
+ check(chat.last_voice_result=="Speech service busy","busy outcome distinct from no match")
+ stt.active=true;stt.generation=45;listener.serial=45
+ listener.onError(13);await process_frame
+ check(not chat.opted and chat.status.contains("offline speech unavailable") and chat.status.contains("code 13"),"offline language failure actionable; no cloud fallback")
+ chat.opted=true;chat.enabled_backend=true
  stt.active=true;stt.generation=50;listener.serial=50
  board.in_cutscene=true;listener.onResults(Bundle.new());await process_frame
  check(chat.response_count==1,"late recognition suppressed in cutscene")
  board.in_cutscene=false;chat._stop_turn();chat.opted=true;chat.enabled_backend=true;chat.form="son";actor.current_form="son";chat.last_intent=""
  check(chat._respond("hello") and chat.reply_player.playing and chat.reply_player.stream.resource_path.ends_with("son_hello.ogg"),"distinct male clip plays with narrator off")
- chat._stop_turn();board.queue_free();await process_frame;await process_frame
+ chat._stop_turn();chat.opted=true;chat.enabled_backend=true;chat.form="daughter";actor.current_form="daughter";chat.last_intent=""
+ chat.input.text_submitted.emit("hello")
+ check(chat.response_count==3 and chat.reply_player.playing and chat.reply_player.stream.resource_path.ends_with("daughter_hello.ogg"),"real Type input signal triggers the same daughter voice")
+ chat._disable();check(chat.last_voice_result.is_empty(),"mic off clears outcome");chat._stop_turn();AudioServer.remove_bus_effect(voice_bus,AudioServer.get_bus_effect_count(voice_bus)-1);board.queue_free();await process_frame;await process_frame
  print("CHILD ANDROID REPLY QA ",checks-failures,"/",checks)
  quit(1 if failures else 0)

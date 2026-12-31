@@ -28,6 +28,8 @@ var now:=0.
 var scan_left:=0.
 var listening_since:=0.
 var android_last_state:=""
+# Ephemeral outcome only, not the words spoken. Keep it visible during auto-retry.
+var last_voice_result:=""
 var recognizing:=false
 var status:=""
 var panel:PanelContainer
@@ -150,7 +152,7 @@ func _process(dt:float)->void:
 	if OS.get_name()=="Android" and android.active and now-listening_since>(30. if android.device_ready else 12.):
 		# Only the recognizer owns speech endpointing. Never cancel an actual
 		# spoken sentence merely because a fixed eight-second window elapsed.
-		android.stop();retry_at=now+.8;status="Speech service timed out • retrying";_update_ui();return
+		android.stop();retry_at=now+.8;status="Speech service timed out • retrying";last_voice_result="Speech service timed out";_update_ui();return
 	if OS.get_name()=="Android":
 		if not android.permission_granted():
 			_backend_unavailable("Android microphone not allowed. Tap Retry or Settings → Child microphone.");return
@@ -170,7 +172,7 @@ func _leave_seat()->void:
 	_stop_turn()
 	if is_instance_valid(panel):panel.queue_free()
 	panel=null;toggle=null;caption=null;input=null;type_button=null;column=null
-	seat=null;form="";enabled_backend=false;awaiting_permission=false;topic="";last_intent="";opted=false;suppressed_until_leave=false
+	seat=null;form="";enabled_backend=false;awaiting_permission=false;topic="";last_intent="";opted=false;suppressed_until_leave=false;last_voice_result=""
 	# Session opt-in remains only for the same numbered local seat. No mic
 	# or recognizer survives distance, cutscene, appearance/form changes.
 
@@ -187,7 +189,7 @@ func _stop_turn()->void:
 func _disable()->void:
 	opted=false;enabled_backend=false;awaiting_permission=false;consent_owner_slot=0;permission_request_authorized=false;topic="";last_intent=""
 	_stop_turn()
-	status="Mic off"
+	status="Mic off";last_voice_result=""
 	_update_ui()
 
 func _enable(explicit_retry:=false)->void:
@@ -249,14 +251,23 @@ func _android_turn_state(state:String)->void:
 func _recognized(words:String,problem:String)->void:
 	recognizing=false
 	if not opted or seat==null or not _child_available() or child.current_form!=form:return
-	if not problem.is_empty():_backend_unavailable(problem);return
+	if not problem.is_empty():
+		last_voice_result=problem
+		_backend_unavailable(problem);return
 	if words.strip_edges().is_empty():
 		retry_at=now+(1.0 if android_last_state=="busy" else .35)
 		status="Speech service busy • retrying" if android_last_state=="busy" else "No words recognized • try again"
+		last_voice_result="Speech service busy" if android_last_state=="busy" else "No words recognized"
 		_update_ui();return
 	# No transcript logging/storage, even if recognition fails.
-	if _narrator_busy():retry_at=now+.6;return
-	_respond(words)
+	if _narrator_busy():
+		last_voice_result="Heard you; narrator was speaking"
+		retry_at=now+.6;_update_ui();return
+	if _respond(words):
+		last_voice_result="Reply started" if is_instance_valid(reply_player) and reply_player.playing else "Reply audio unavailable"
+	else:
+		last_voice_result="Heard you; reply interrupted"
+	_update_ui()
 
 func _respond(words:String)->bool:
 	if seat==null or not _child_available() or not _seat_ok(seat,RETAIN) or now<reply_until or child.current_form!=form:return false
@@ -335,8 +346,14 @@ func _update_ui()->void:
 	elif not opted:toggle.text="Retry mic"+shortcut
 	else:toggle.text="Disable mic"+shortcut
 	if replying():return
-	caption.text=status if feature_enabled and not status.is_empty() else ("Voice near child only • nothing saved" if feature_enabled else "Child microphone OFF • Settings")
+	caption.text=_voice_caption(OS.get_name()=="Android")
 	caption.show()
+
+func _voice_caption(android_ui:bool)->String:
+	var message:=status if feature_enabled and not status.is_empty() else ("Voice near child only • nothing saved" if feature_enabled else "Child microphone OFF • Settings")
+	if android_ui and feature_enabled and not last_voice_result.is_empty() and last_voice_result!=status:
+		message+="\nLast voice: "+last_voice_result
+	return message
 
 func _toggle()->void:
 	if feature_enabled and not opted:

@@ -33,6 +33,10 @@ class Listener extends RefCounted:
 	func onError(code:int):
 		if code in [6,7]:post("","")
 		elif code==8:state("busy");post("","")
+		elif code==3:post("","Android could not record microphone audio (code 3).")
+		elif code==9:post("","Android denied microphone access (code 9). Check app permissions.")
+		elif code==12:post("","This device's offline recognizer does not support English (US) (code 12).")
+		elif code==13:post("","English (US) offline speech unavailable (code 13). Check installed offline languages.")
 		else:post("","On-device speech recognition unavailable (code %d)."%code)
 	func onResults(bundle):
 		if bundle==null:post("","");return
