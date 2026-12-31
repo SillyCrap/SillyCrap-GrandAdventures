@@ -195,7 +195,7 @@ func _build_lower_approaches(interest:Dictionary={}) -> void:
 
 
 func _build_valley(streamed:Dictionary) -> void:
-	valley = Valley.new().build(self,streamed.get("cave_artifact"),streamed.get("cave_host_verified",false),streamed.get("building_options",{}))
+	valley = Valley.new().build(self,streamed.get("cave_artifact"),streamed.get("cave_host_verified",false),streamed.get("building_options",{}),streamed.get("spawn_interest",{}))
 	add_child(valley)
 
 

@@ -331,13 +331,13 @@ static func fall_limit(at: Vector3) -> float:
 	return -14.0
 
 
-func build(level, cave_artifact: Resource = null, cave_host_verified := false, stream_options:Dictionary={}) -> Node3D:
+func build(level, cave_artifact: Resource = null, cave_host_verified := false, stream_options:Dictionary={}, spawn_interest:Dictionary={}) -> Node3D:
 	name = "Valley"
 	_trail_dressing(level.terrain)
 	preload("res://scripts/jade_survey_perch.gd").attach(self, level.terrain)
 	jade = JADE.new().build(level,stream_options)
 	add_child(jade)
-	_cavern(cave_artifact,cave_host_verified)
+	_cavern(cave_artifact,cave_host_verified,spawn_interest)
 	bog = HoneyBog.new().build(level,stream_options)
 	add_child(bog)
 	return self
@@ -353,8 +353,8 @@ func _trail_dressing(terrain) -> void:
 
 ## The Queen's cave, all of it (world/queen_cave.gd), what covers you in it, who notices you've come, and the sealed gate at the back.
 const CAVE_LAYER := 2
-func _cavern(cave_artifact: Resource = null, cave_host_verified := false) -> void:
-	cave_chamber = QUEEN_CAVE.build(cave_artifact,cave_host_verified); add_child(cave_chamber); turtle = cave_chamber.turtle; nest = CAVE + QUEEN_CAVE.nest(); queen_prompt = cave_chamber.prompt
+func _cavern(cave_artifact: Resource = null, cave_host_verified := false, spawn_interest:Dictionary={}) -> void:
+	cave_chamber = QUEEN_CAVE.build(cave_artifact,cave_host_verified,spawn_interest); add_child(cave_chamber); turtle = cave_chamber.turtle; nest = CAVE + QUEEN_CAVE.nest(); queen_prompt = cave_chamber.prompt
 	var points := BeeCavePassage.centerline(); points.append(CAVE)            # (the shelter's last point is the middle of the hall)
 	cave_shelter = CaveShelter.new().setup(points, 4.7, 27.0, CAVE_R + 6.0); add_to_group(CaveShelter.OWNER_GROUP)
 	cave_entry = BeeCavePassage.ROUTE[-2]; mouth_area = Area3D.new(); mouth_area.name = "BeeCaveDiscovery"; var cs := CollisionShape3D.new(); var bounds := BoxShape3D.new(); bounds.size = Vector3(11.0, 5.0, 4.5); cs.shape = bounds; mouth_area.add_child(cs)

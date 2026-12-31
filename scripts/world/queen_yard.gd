@@ -21,7 +21,7 @@ const KILN := Vector2(-38.6, 9.6)
 const PANTRY := [[15.0, 1, "honey"], [4.0, 0, "honey"], [-7.0, 0, "honey"], [-18.0, 2, "honey"]]      # shelves: where round the wall, how many jars the bear left (2: it's down)
 
 
-static func build(hall: Node3D, way: Node3D, spots: Resource, ground: Callable) -> Dictionary:
+static func build(hall: Node3D, way: Node3D, spots: Resource, ground: Callable, decorate := true) -> Dictionary:
 	var made := {}; var order := {"style": "stilt", "seed": 7, "snow": 0.0, "age": 0.8, "place": {"wet": 0.4}, "finishes": LOOK}
 	for i in LAMPS.size():
 		var at: Vector3 = LAMPS[i]; at.y = ground.call(at.x, at.z, at.y + 2.5) - 0.05; var l := MAKER.own("honey jar lamp", order.merged({"seed": 1 + i % 3}, true), _lamp, 80.0); l.name = "HoneyJarLamp%d" % i; l.position = at; l.rotation.y = i * 2.3; hall.add_child(l)
@@ -42,7 +42,8 @@ static func build(hall: Node3D, way: Node3D, spots: Resource, ground: Callable) 
 	var board := MAKER.own("pantry board", order, _board, 60.0); board.name = "PantryBoard"; board.position = Vector3(30.4, ground.call(30.4, 14.2, 13.0) - 0.05, 14.2); board.rotation.y = 0.55; hall.add_child(board)
 	for q in [["ROYAL PANTRY", Vector3(0, 1.62, 0.05), 66, 0.0, 1.22], ["don't tell the bear", Vector3(0, 1.39, 0.05), 40, 0.0, 0.86]]: _word(board, q[0], q[1], q[2], q[3], q[4])
 	_word(board, "HE KNOWS", Vector3(0.10, 1.06, 0.06), 74, -0.12, 9.0, Color("a02a1c"))
-	_mushrooms(hall, spots); _grow(hall, spots); return made
+	if decorate: _mushrooms(hall, spots); _grow(hall, spots)
+	return made
 
 
 ## [wide]: how much room there is for it on the board; it's written smaller if it has to be.

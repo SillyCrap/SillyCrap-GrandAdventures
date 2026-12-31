@@ -29,17 +29,168 @@ var made := {}
 var rock_stream: Node3D
 var _rock_artifact: Resource
 var _rock_host_verified := false
+# Original native static hall picture only. The original floor/ledge/
+# passage collision, honey contact, turtle, gate, cast and quests stay
+# live. The roof is visible only from the nearby cave or sky opening;
+# include actual horizontal camera and every seat interest.
+const HALL_STATIC_PATH:="res://assets/models/hive/queen_hall_static_mobile.scn"
+const HALL_STATIC_SHA:="e78c1fa55dea038012d236b045f69a1200b7b57d97868828ece282ee9ce9cbcb"
+const HALL_PREFETCH:=140.
+const HALL_PUBLISH:=120.
+const EYES:=preload("res://scripts/world/sky_point_interest.gd")
+var _hall_cold:=false
+var _hall_request:=false
+var _hall_attempted:=false
+var _hall_skin:Material
+
+static func _hall_near(at:Vector3,lead:float)->bool:
+	return at.is_finite() and Rect2(Vector2(ROOM.position.x,ROOM.position.z),Vector2(ROOM.size.x,ROOM.size.z)).grow(lead).has_point(Vector2(at.x,at.z))
+
+static func may_defer_hall(interest:Dictionary)->bool:
+	if not FINE.lite or not FINE.plain_materials():return false
+	if not interest.get("fresh_local",false) and not interest.get("ordinary_continue",false):return false
+	var points=interest.get("points",[])
+	if not points is PackedVector3Array and not points is Array:return false
+	if points.is_empty():return false
+	for at in points:
+		if not at is Vector3 or not at.is_finite() or _hall_near(at,HALL_PREFETCH):return false
+	return ResourceLoader.exists(HALL_STATIC_PATH,"PackedScene") and FileAccess.get_sha256(HALL_STATIC_PATH)==HALL_STATIC_SHA
+
+func _hall_prefetch()->void:
+	if not _hall_attempted:
+		_hall_attempted=true
+		_hall_request=ResourceLoader.load_threaded_request(HALL_STATIC_PATH,"PackedScene",false,ResourceLoader.CACHE_MODE_REUSE)==OK
+
+func _hall_ready()->PackedScene:
+	if not _hall_request:return null
+	var state:=ResourceLoader.load_threaded_get_status(HALL_STATIC_PATH)
+	if state==ResourceLoader.THREAD_LOAD_IN_PROGRESS:return null
+	_hall_request=false
+	return ResourceLoader.load_threaded_get(HALL_STATIC_PATH) as PackedScene if state==ResourceLoader.THREAD_LOAD_LOADED else null
+
+func _process(_dt:float)->void:
+	# No residual scene handle when the ordinary owner is fully resident.
+	if not _hall_cold:
+		_hall_ready()
+		if not _hall_request:set_process(false)
+		return
+	var host=get_tree().root.get_node_or_null("Main")
+	if not is_instance_valid(host) or not host.is_playing():return
+	var packed:=_hall_ready()
+	var early:=not FINE.lite or not FINE.plain_materials()
+	var now:=early
+	for pet in host.all_pets():
+		if not is_instance_valid(pet) or pet.roster_dormant:continue
+		early=early or _hall_near(pet.global_position,HALL_PREFETCH)
+		now=now or _hall_near(pet.global_position,HALL_PUBLISH)
+	for camera in EYES.cameras(host):
+		early=early or _hall_near(camera.global_position,HALL_PREFETCH)
+		now=now or _hall_near(camera.global_position,HALL_PUBLISH)
+	if packed!=null:
+		_hall_publish(packed)
+	elif now:
+		# Unexpected direct arrival must see the same authentic cave in
+		# this frame. Never wait for a cosmetic load, never move a seat.
+		_hall_publish(null)
+	elif early:
+		_hall_prefetch()
+
+func _exit_tree()->void:
+	# The engine has no cancellation. Drain only when leaving the world,
+	# never blocking the approach waiting for decoration.
+	if _hall_request:
+		var unused=ResourceLoader.load_threaded_get(HALL_STATIC_PATH)
+		_hall_request=false
+
+func _hall_publish(packed:PackedScene)->void:
+	if not _hall_cold:return
+	var loaded:=false
+	if packed!=null and FINE.lite and FINE.plain_materials():
+		var scene:=packed.instantiate() as Node3D
+		if scene!=null:
+			loaded=_attach_hall_static(scene)
+			scene.free()
+	if not loaded:
+		var first:=hall.get_child_count()
+		_hall_rock(_hall_skin)
+		YARD._mushrooms(hall,spots);YARD._grow(hall,spots)
+		var added:=hall.get_children().slice(first)
+		for n in added:_seal_hall_static(n)
+		_hall_ranges(added)
+	_hall_cold=false;_hall_skin=null
+
+func _hall_ranges(nodes:Array)->void:
+	# Whole-world tidy already ran during detached construction. These
+	# named Rock/Cap nodes and explicitly ranged foliage cannot be merged
+	# or re-split by that pass, but its normal small-object ranges must
+	# match an eager build. Limit it to the newly published static nodes.
+	if "--no-budget" in OS.get_cmdline_user_args():return
+	var host=get_tree().root.get_node_or_null("Main")
+	var handheld:=bool(host._mobile_mode()) if is_instance_valid(host) and host.has_method("_mobile_mode") else FINE.lite
+	var budget=load("res://scripts/world_budget.gd").new()
+	for n in nodes:budget.set_ranges(n,handheld)
+
+func _seal_hall_static(n:Node)->void:
+	if n is Light3D:n.light_cull_mask=LAYER|1
+	elif n is VisualInstance3D:n.layers=LAYER|GLOOM
+	if FINE.lite and n is GeometryInstance3D and not String(n.name).begins_with("Rock"):n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for child in n.get_children():_seal_hall_static(child)
+
+func _hall_rock(skin:Material)->void:
+	for block in load(AT+("rock_light_hall.res" if FINE.lite else "rock_hall.res")).get_meta("blocks"):
+		var m:=MeshInstance3D.new();m.name="Rock";m.mesh=block;m.material_override=skin;hall.add_child(m,true)
+
+func _attach_hall_static(scene:Node3D)->bool:
+	if scene.get_script()!=null or scene.get_child_count()!=49 or scene.get_meta("schema",0)!=1:return false
+	if scene.get_meta("spots","")!=FileAccess.get_sha256(AT+"spots.res") or scene.get_meta("rock","")!=FileAccess.get_sha256(AT+"rock_light_hall.res"):return false
+	var path=load("res://scripts/bee_latis_path.gd")
+	if scene.get_meta("gate","")!=var_to_bytes([path.ORIGIN,path.YAW]).hex_encode().sha256_text():return false
+	var caps:=0;var rocks:=0;var growth:=0
+	for n in scene.get_children():
+		if not n is Node3D or n.get_script()!=null or not n.transform.is_finite():return false
+		if String(n.name).begins_with("Rock"):
+			if not n is MeshInstance3D or n.mesh==null or n.get_child_count()!=0:return false
+			rocks+=1
+		elif String(n.name)=="HoneyCaps%d"%caps:
+			if n.get_child_count()!=3 or not n.get_meta("sockets",{}).is_empty():return false
+			for part in ["Near","Far","Shade"]:
+				var m=n.get_node_or_null(part)
+				if not m is MeshInstance3D or m.get_script()!=null or m.get_child_count()!=0 or m.mesh==null or m.mesh.get_surface_count()!=1:return false
+			caps+=1
+		elif String(n.name).begins_with("Grown_"):
+			if not n is MultiMeshInstance3D or n.multimesh==null or n.multimesh.mesh==null or n.get_child_count()!=0:return false
+			growth+=1
+		else:return false
+	if rocks!=18 or caps!=26 or growth!=5:return false
+	# Rebind native original live/shared materials, not a stale serialized
+	# copy of the weather/liquid/foliage shader state.
+	var maker=load("res://scripts/buildings/building_maker.gd")
+	var plants=load("res://scripts/land/plants.gd")
+	var foliage:Material=plants.paint_one(Vector4(.4,0,.1,1))
+	var k:=0
+	var added:=scene.get_children()
+	for n in added:
+		if n is MultiMeshInstance3D:n.material_override=foliage
+		elif n is MeshInstance3D:n.material_override=_hall_skin
+		else:
+			var mat:Material=maker.surface(maker.roll({"style":"frog","seed":1+k%4,"snow":0.0,"place":{"wet":0.6},"finishes":{"honey":Color("b5662a")}}))
+			for m in n.get_children():m.mesh.surface_set_material(0,mat);m.owner=null
+			k+=1
+		n.owner=null;scene.remove_child(n);hall.add_child(n,true)
+	_hall_ranges(added)
+	return true
+
 var prompt: Label3D                                # "Talk to the Queen" (quests.gd shows it)
 static var _deep := PackedFloat32Array(); static var _deep_at := PackedFloat32Array()
 
 
-static func build(rock_artifact: Resource = null, host_verified := false) -> Node3D:
-	var me = new(); me.name = "BeeCavern"; me.position = HOME; me._rock_artifact = rock_artifact; me._rock_host_verified = host_verified; me._make(); return me
+static func build(rock_artifact: Resource = null, host_verified := false, spawn_interest:Dictionary={}) -> Node3D:
+	var me = new(); me.name = "BeeCavern"; me.position = HOME; me._rock_artifact = rock_artifact; me._rock_host_verified = host_verified; me._hall_cold = rock_artifact==null and not host_verified and may_defer_hall(spawn_interest); me._make(); return me
 
 
 func _make() -> void:
 	spots = load(AT + "spots.res"); hall.name = "Hall"; way.name = "WayDown"; add_child(hall); add_child(way)
-	_rock(); _lake(); _asleep(); _honey(); _bridges(); COURT.build(hall, belly); made = YARD.build(hall, way, spots, ground); _light(); _word(); AIR.build(self, made); layers(way); layers(hall, true); _dusk(); if FINE.lite: _lighter()
+	_rock(); _lake(); _asleep(); _honey(); _bridges(); COURT.build(hall, belly); made = YARD.build(hall, way, spots, ground, not _hall_cold); _light(); _word(); AIR.build(self, made); layers(way); layers(hall, true); _dusk(); if FINE.lite: _lighter()
 
 
 ## For phones: only the rock throws shadows (it's what keeps the sun off you down here), and the big sculpted things go over to their plainer selves sooner.
@@ -69,7 +220,9 @@ func _rock() -> void:
 				var m:=MeshInstance3D.new();m.name="Rock";m.mesh=block;m.material_override=skin;way.add_child(m,true)
 			return
 		candidate.free()
-	for q in [["hall", hall], ["down", way]]:
+	if _hall_cold:_hall_skin=skin
+	else:_hall_rock(skin)
+	for q in [["down", way]]:
 		for block in load(AT + ("rock_light_" if FINE.lite else "rock_") + q[0] + ".res").get_meta("blocks"): var m := MeshInstance3D.new(); m.name = "Rock"; m.mesh = block; m.material_override = skin; q[1].add_child(m, true)
 	var body := StaticBody3D.new(); body.name = "CaveFloor"; body.add_to_group("land"); var shape := CollisionShape3D.new(); shape.shape = load(AT + "solid.res"); body.add_child(shape); add_child(body)
 

@@ -1,0 +1,30 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+QUEEN BUILD eager=false ms=3390 before=182569934 after=232497121 delta=49927187 RSS_before_kb=684712 RSS_after_kb=791352
+PASS original cave/turtle/prompt/gate identity
+PASS original floor and opening throne still present
+PASS actual original passage floor rays
+PASS actual original all five saved cave pads
+PASS fresh actual home leaves entire 49-node hall visual payload cold
+PASS fresh no native payload request
+PASS actual saved cave pad forces eager for seat 1
+PASS actual saved cave pad forces eager for seat 2
+PASS actual saved cave pad forces eager for seat 3
+PASS actual saved cave pad forces eager for seat 4
+PASS actual saved cave pad forces eager for seat 5
+PASS eager independent actual cave reference present
+PASS cold actual passage support and saved pads exact before any visual load
+QUEEN CAMERA current=true process=true pos=(-181.0, -30.0, -40.0)
+QUEEN PREFETCH attempted=true request=true
+PASS actual independent camera triggers standard native prefetch before cave mouth
+PASS native request consumed
+PASS all exact original 49 hall payload geometry, transforms, layers, LOD, shadow and selected material uniforms
+PASS native actual authored PackedScene used, not fallback
+QUEEN WARM elapsed_ms=1344 resident_delta=1300090 RSS_delta_kb=72416
+PASS real route and all five pads unchanged after seat arrival
+PASS original opening references preserved
+QUEEN COLD NATIVE 19/19

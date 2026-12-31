@@ -1,0 +1,23 @@
+COMBINED PROFILE lite=true plain=true handheld=1 quality=1
+HANDOFF PASS staged production title, no early seat
+HANDOFF PASS selected exact title slot queued
+ANDROID STARTUP Building Jade Valley, queen cave and Honey Bog engine_static_bytes=671739473
+ANDROID STARTUP Building hollow and goat shrine engine_static_bytes=1108669371
+STARTUP_PROFILE detached_build_done 158132.071ms
+STARTUP_PROFILE world_ready 177576.547ms
+HANDOFF PASS one real Stiffles player
+HANDOFF PASS exact fresh/Continue mode
+COMBINED QUEEN cold=true attempted=false cached=false profile=true/true eligibility=true signed=false artifact=<null>
+COMBINED CAMS [(-285.711, -25.82673, -16.77569)] PETS [(-288.05, -27.69112, -15.35), (-287.3, -27.35, -18.05)]
+HANDOFF PASS actual start retained no distant native Queen-hall visual payload
+COMBINED ENTRY elapsed_ms=183978 peak_static=2230812884.0
+ANDROID STARTUP Ready engine_static_bytes=2205635125
+COMBINED FIRST_PLAYABLE elapsed_ms=184402 static=2205676977 peak_static=2230812884.0 rss=2500546560
+HANDOFF PASS first frame gate cleared
+HANDOFF PASS Stiffles awake with finite position and real camera
+HANDOFF PASS actual runtime heartbeat
+HANDOFF PASS fresh selected disposable slot retained in memory
+COMBINED END peak_static=2231078576.0 RSS=2517594112 RSS_HWM=2517594112 hall_cold=true
+HANDOFF 9/9
+WARNING: 96 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+ERROR: 3 resources still in use at exit (run with --verbose for details).
