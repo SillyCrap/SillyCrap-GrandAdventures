@@ -278,6 +278,7 @@ func mount_visual(bundle: PackedScene) -> void:
 	face_pose = preload("res://scripts/face_pose.gd").on_model(model, float(String(char_name).hash() % 157) * 0.04, model_key, self)
 	if anim and face_pose:
 		_town_reaction = TOWN_REACTION.attach(face_pose.get_parent(), model_key, role)
+		preload("res://scripts/visual/resident_details.gd").attach(model, face_pose, model_key, self)
 	if model_key == "jui_herder":
 		preload("res://scripts/visual/jawu_pipe_contact.gd").attach(model, anim)
 		if role=="herder":_stick() # same stick on the real guest replica, no new hermit
