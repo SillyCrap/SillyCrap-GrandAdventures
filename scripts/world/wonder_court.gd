@@ -103,7 +103,7 @@ func _timber() -> void:
 	for x: float in [-1.0, 7.0, 13.0]: for z: float in [-8.7, 7.2]: solid(Vector3(0.85, HIGH - LOW, 0.85), Vector3(x, (LOW + HIGH) * 0.5, z))
 	# a drum, for anybody who thinks they've been wronged. There's always been one, and there's always been the notice
 	var drum := Drum.new(); add_child(drum); drum.setup(self, Vector3(-10.2, LOW, -5.4))
-	_board("DO NOT BEAT\nTHE DRUM", Vector3(-10.9, LOW, -3.45), PI / 2 - 0.25, 0.0023); _board("SILENCE\nIN COURT", Vector3(4.3, LOW, 5.2), -PI / 2 - 0.45, 0.0036); _board("SILENCE\nON THE\nSTAIRS", Vector3(-6.2, LOW, -8.35), -0.45, 0.0036)
+	_board("DO NOT BEAT\nTHE DRUM", Vector3(-10.9, LOW, -3.45), PI / 2 - 0.25, 0.0023); _board("SILENCE\nIN COURT", Vector3(4.3, LOW, 5.2), -PI / 2 - 0.45, 0.0027); _board("SILENCE\nON THE\nSTAIRS", Vector3(-6.2, LOW, -8.35), -0.45, 0.0036)
 
 ## A board on a stick: how they carry them in front of a judge.
 func _board(text: String, at: Vector3, turn: float, size: float) -> Node3D:
@@ -389,17 +389,17 @@ class Judge extends StaticBody3D:
 			for e: float in [-1.0, 1.0]: s.turned(PackedVector2Array([Vector2(0.355, -0.05), Vector2(0.375, 0.0), Vector2(0.355, 0.05)]), h + Vector3(0, e * 0.24, 0), "gold", 22)
 			, Vector3.ZERO, 0.0, 120.0, m.COLOURS, "Gavel")
 		head = Node3D.new(); head.name = "Wig"; add_child(head); m.THINGS.own(head, "in court wig", _wig.bind(m), Vector3.ZERO, 0.0, 120.0, m.COLOURS, "Look")
-		_eyes = MultiMesh.new(); _eyes.transform_format = MultiMesh.TRANSFORM_3D; _eyes.use_colors = true; _eyes.use_custom_data = true; var q := QuadMesh.new(); q.size = Vector2(2.4, 2.4); _eyes.mesh = q; _eyes.instance_count = 1; _eyes.set_instance_transform(0, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.42), Vector3(0, -0.02, 0.44))); _eyes.set_instance_color(0, Color(1.0, 0.86, 0.45)); _eyes.set_instance_custom_data(0, Color(0, 0, 0, 0))
+		_eyes = MultiMesh.new(); _eyes.transform_format = MultiMesh.TRANSFORM_3D; _eyes.use_colors = true; _eyes.use_custom_data = true; var q := QuadMesh.new(); q.size = Vector2(2.4, 2.4); _eyes.mesh = q; _eyes.instance_count = 1; _eyes.set_instance_transform(0, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.42), Vector3(0, -0.02, 0.50))); _eyes.set_instance_color(0, Color(1.0, 0.86, 0.45)); _eyes.set_instance_custom_data(0, Color(0, 0, 0, 0))
 		var e := MultiMeshInstance3D.new(); e.name = "Eyes"; e.multimesh = _eyes; var p := ShaderMaterial.new(); p.shader = load("res://shaders/watching.gdshader"); e.material_override = p; e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; head.add_child(e)
 		_snore = _speaker(m, "snore_loop", 14.0); _bang = _speaker(m, "gavel", 30.0); if _snore.stream is AudioStreamOggVorbis: _snore.stream.loop = true
-		_order = m._hand(self, "ORDER!", Vector3(-3.4, 9.4, 0), 0.0150, Color(1.0, 0.86, 0.42), 70.0); _order.rotation.y = -PI / 2; _order.visible = false; _order.shaded = false
+		_order = m._hand(self, "ORDER!", Vector3(-3.4, 9.4, 0), 0.0150, Color(1.0, 0.86, 0.42), 70.0); _order.rotation.y = -PI / 2; _order.pixel_size *= _order.font_size / 260.0; _order.font_size = 260; _order.visible = false; _order.shaded = false
 		for k in 3: var z: Label3D = m._hand(self, "z", Vector3.ZERO, 0.010, Color(0.80, 0.84, 1.0), 50.0); z.rotation.y = -PI / 2; z.shaded = false; _zs.append(z)
 		_pose(0.0)
 	func _speaker(m: Node3D, what: String, size: float) -> AudioStreamPlayer3D: var v := AudioStreamPlayer3D.new(); v.stream = load(m.SOUNDS + what + ".ogg") if ResourceLoader.exists(m.SOUNDS + what + ".ogg") else null; v.unit_size = size; v.max_distance = 90.0; v.position = DOZE; add_child(v); return v
 	func _wear(on: Node3D, mesh: Mesh, foot: float) -> void:
 		var p := ShaderMaterial.new(); p.shader = room.ROBE; p.set_shader_parameter("dust", room.dust()); p.set_shader_parameter("foot", foot); paints.append(p); var i := MeshInstance3D.new(); i.name = "Cloth"; i.mesh = mesh; i.material_override = p; on.add_child(i)
 	static func _wig(s, _r1: RandomNumberGenerator, _look_, _p, m: Node3D) -> void:
-		m.THINGS._deep(s); s.egg(Vector3(0, 0, 0), Vector3(0.54, 0.62, 0.34), "dark", Basis.IDENTITY, 18, 12); s.egg(Vector3(0, 0.40, -0.10), Vector3(0.68, 0.44, 0.62), "wool", Basis.IDENTITY, 20, 12); s.egg(Vector3(0, -0.30, -0.42), Vector3(0.62, 0.90, 0.34), "wool", Basis.IDENTITY, 18, 12)
+		m.THINGS._deep(s); s.egg(Vector3(0, -0.05, 0.04), Vector3(0.52, 0.64, 0.38), "dark", Basis.IDENTITY, 18, 12); s.egg(Vector3(0, 0.54, -0.16), Vector3(0.66, 0.36, 0.56), "wool", Basis.IDENTITY, 20, 12); s.egg(Vector3(0, -0.30, -0.42), Vector3(0.62, 0.90, 0.34), "wool", Basis.IDENTITY, 18, 12)
 		for x: float in [-1.0, 1.0]:                                    # rolls of it, all the way down
 			for k in 7: var y := 0.36 - 0.24 * k; var out := 0.56 + 0.10 * sin(minf(k, 4.0) / 4.0 * PI * 0.8); s.egg(Vector3(x * out, y, 0.08 + 0.02 * k), Vector3(0.17, 0.125, 0.44 - 0.015 * k), "cream", Basis.IDENTITY, 12, 8); s.egg(Vector3(x * out, y, 0.47 + 0.01 * k), Vector3(0.10, 0.075, 0.07), "dark" if k % 2 == 7 else "wool", Basis.IDENTITY, 9, 6)
 		for k in 5: var a := (k - 2) * 0.42; s.egg(Vector3(sin(a) * 0.52, 0.52 + 0.05 * cos(a), 0.34 * cos(a) + 0.08), Vector3(0.16, 0.12, 0.17), "cream", Basis(Vector3.UP, a), 10, 7)
