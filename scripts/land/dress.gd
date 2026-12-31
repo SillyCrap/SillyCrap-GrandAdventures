@@ -30,6 +30,32 @@ const CELL := 48.0
 const CLIMATE := preload("res://scripts/land/climate.gd")
 const SPECK := 140.0                       # where a tree turns into its outline
 static var kinds := {}
+# Share only original built-in seed-only mesh resources across lands.
+# Each land still owns its original catalogue and every instance/shape;
+# weak references never hold GPU/CPU resources after its last real owner.
+static var _seed_factories:Dictionary={}
+static var _shared_geometry:Dictionary={}
+static var _shared_geometry_hits:=0
+static func _geometry_key(land,k:Dictionary,mode:String)->String:
+	var original:Dictionary=_seed_factories.get(k.get("name",""),{})
+	if not original.has(mode) or original[mode]!=k.get(mode):return ""
+	return "%s:%s:%s:%s:%s:%s" % [k.name,mode,land.seed_%5,k.get("kinds",3),FINE.lite,FINE.handheld]
+
+static func _seed_geometry(land,k:Dictionary,mode:String)->Array:
+	var key:=_geometry_key(land,k,mode)
+	if key.is_empty() or "--qa-dress-no-mesh-sharing" in OS.get_cmdline_user_args():
+		var local:=[];for i in k.get("kinds",3):local.append(k[mode].call(i+(land.seed_%5)*10,land))
+		return local
+	var refs:Array=_shared_geometry.get(key,[])
+	var out:Array=[]
+	var next:Array=[]
+	for i in k.get("kinds",3):
+		var mesh:Mesh=refs[i].get_ref() if i<refs.size() else null
+		if mesh==null:mesh=k[mode].call(i+(land.seed_%5)*10,land)
+		else:_shared_geometry_hits+=1
+		out.append(mesh);next.append(weakref(mesh))
+	_shared_geometry[key]=next
+	return out
 
 
 ## The colour of a blade of grass, at its foot and at its tip: dark olive up on the mountain, fresher where it's warm and wet.
@@ -83,6 +109,13 @@ static func _start() -> void:
 		"cobbles": {"foot": 0.60, "make": func(s, l): return R.cobbles(s), "plain": func(s, l): return R.cobbles(s, true), "kinds": 4, "swap": 14.0, "near": true, "rock": true, "likes": {"shore": [0.30, 0.65], "steep": [0.62, 0.35], "road": [0.5, 0.1]}, "per": 1.5, "size": [0.5, 1.3], "lean": 1.0, "sink": 0.02, "far": 44.0, "wet": 0.8},
 		"litter": {"make": func(s, l): return P.flat(P.LITTER, 1.3), "kinds": 1, "near": true, "likes": {"green": [0.2, 0.5], "clump": [0.42, 0.58], "steep": [0.7, 0.3], "wet": [0.6, 0.2]}, "per": 0.22, "size": [0.7, 1.3], "lean": 1.0, "far": 26.0, "stiff": 1.0},
 	}
+	_seed_factories.clear()
+	for name in kinds:
+		if name=="grass":continue
+		var callbacks:Dictionary={}
+		for mode in ["make","plain","speck"]:
+			if kinds[name].has(mode):callbacks[mode]=kinds[name][mode]
+		_seed_factories[name]=callbacks
 
 
 static func add(name: String, kind: Dictionary) -> void: _start(); kinds[name] = kind
@@ -234,7 +267,7 @@ static func placed(land, k: Dictionary, list: Array, box: Rect2, where: Array) -
 static func meshes(land, k: Dictionary, plain := false, how := "") -> Array:
 	var kept: Dictionary = land.get_meta("meshes") if land.has_meta("meshes") else {}; var key := "%s %s" % [k.name, how if how != "" else str(plain)]
 	if not kept.has(key):
-		var out := []; for i in k.get("kinds", 3): out.append(k[how if how != "" else "plain" if plain else "make"].call(i + (land.seed_ % 5) * 10, land))
+		var out:=_seed_geometry(land,k,how if how!="" else "plain" if plain else "make")
 		kept[key] = out; land.set_meta("meshes", kept)
 	return kept[key]
 
