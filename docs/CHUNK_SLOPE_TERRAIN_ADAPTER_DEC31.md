@@ -1,0 +1,26 @@
+# Scoped native split terrain adapter
+
+This proof builds on the independently verified slope split files. It adds a separate original **plain-only** skyline index. That avoids decoding each high-detail near mesh just to show the authentic distant landscape. Every plain artifact independently roundtrips the exact original native mesh bytes, bounds, channels and LOD data. Index, generation, source and each plain file remain individually hash-verified.
+
+`SplitTerrainCandidate` is a source-only test subclass of the actual `CellStream`. All cell entries begin as metadata, without mesh resources. The header builds the original `BakedLand.land()` and its exact height grid without a source ResourceLoader call. Each selected cell lazily reads its exact pair and uses the unchanged existing `CellStream` / `SKIN.show` path for its render meshes and original collision faces; after scene ownership, the entry releases its temporary mesh pair. Every unselected cell retains its exact original plain-only skyline mesh. When a new selected cell arrives, its original plain proxy is retired only after the actual near/plain cell is built.
+
+The candidate is never referenced by Main, is disabled in exported templates, requires the explicit developer QA flag, and reports **terrain readiness only**. Five distinct numbered seats and a separate destination pin are unioned; a new arrival can reserve terrain but it is not ready until real collision registration and the existing two-physics-frame own-collider ray certification complete. This is not a combined travel permit. The existing signed host/certificate, original full-build fallback, scout routing, scatter owner and saved checkpoints are untouched. The test-only detached selection helper discards the entire candidate and invokes the original provider callback if any required cell or skyline artifact fails. It never partially attaches a refused candidate. Actual production code still uses its original unchanged fallback.
+
+## Godot 4.8 native proof
+- Lower: 126 original plain meshes independently authored and exactly reopened; terrain adapter 168/168 checks.
+- Native prepared high: 338 original plain meshes independently authored and exactly reopened; terrain adapter 380/380 checks.
+- No opt-in flag: 1/1 test proves no candidate provider.
+- Both real sources: five actual distinct native seat probes plus one initial destination decoded just six near pairs with 120 lower / 332 high original plain-only proxies. No eager original master or scatter payload decode by the adapter. Every unopened metadata entry contains no near mesh. The next exact destination decodes only a seventh near pair, retires its original proxy and remains unready until its own actual native collider is ray-certified. Exact original collision faces and LOD match. Wrong index digest, invalid seat scope and absent requested cell refuse partial publication and choose the existing caller's fallback.
+- Compressed selected split artifact reads at startup were 2,075,370 bytes lower / 5,695,036 bytes high, plus all original plain-only skyline index and files at 542,859 / 1,573,213 bytes respectively. This excludes the independent raw source SHA scan and author/reference validation. These are data-read measurements for an isolated terrain fixture, not phone memory, FPS or full gameplay startup.
+
+## Reproduce (source-only test profile)
+First run `tools/land/pack_slope_split.gd` as described in CHUNK_SLOPE_SPLIT_DEC31.md. Author each original plain-only pack using the output split-index SHA:
+```
+godot --headless --path . --script res://tools/land/pack_slope_plain.gd -- source=res://assets/land/lower_slopes.res split=user://land_cell_packs/slope_split_lower split_sha=<printed sha> out=user://land_cell_packs/slope_plain_lower
+godot --headless --path . --script res://tools/land/pack_slope_plain.gd -- source=user://slope-split-high.prepared-draft.res split=user://land_cell_packs/slope_split_high split_sha=<printed sha> out=user://land_cell_packs/slope_plain_high
+godot --headless --path . --script res://tests/slope_terrain_adapter_qa.gd -- source=<exact source> split=<split dir> split_sha=<split SHA> plain=<plain dir> plain_sha=<plain SHA> --qa-slope-split-adapter
+```
+Current measured lower plain index SHA `c4e4946786558f4ed322998cabe7e904c6bbe24c5ad772839005450d687d80c0`; prepared high plain index SHA `93c925790fdd5eb0480b2b9f24a7d1a02540fd4dc2eead15a73dafd6a3eef3ad`. Pack files are derived test artifacts, not a committed replacement for original source masters.
+
+## Still required before any actual world activation
+The separate scatter adapter needs author-certified exact mesh-variant physical/visual footprint metadata independent of scatter payload decode, preserving original per-row order, loose-snow bounds and shape ownership. The high route's original special Weaver/Dragon snow tread edits, mine-mouth and per-quality Bee Bowl append groups, unresolved origins and original support pins must be retained. Only after the complete signed terrain/scatter/building/transport host scope certifies actual five-seat start/restore, movement, remote and camera interest and destination custody may an exported gameplay reader replace the existing eager path. No physical cell eviction is implemented or claimed here.
