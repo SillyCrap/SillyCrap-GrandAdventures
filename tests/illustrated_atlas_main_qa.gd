@@ -31,7 +31,7 @@ func _capture(name_:String)->void:
 func _arrivals(live) -> bool:
 	var sites := ["pit_coliseum","three_lantern_city","haunted_mansion","two_spoons","granny_ram","gomez_stop","goat_shrine","chick_camp","boots_club","snowy_ridge_outpost","casey_tavern",
 		"chasm_settlements","pirate_docks","carl_terrace","brassworks","cliffworks",
-		"honeyvein_lower","ash_adit","old_survey_walk","golden_chasm"]
+		"honeyvein_lower","ash_adit","old_survey_walk","golden_chasm","monk_forest","high_lake_bridge","great_wall_lakeshore","great_wall_play_shore"]
 	var old := ["lantern_town","ice_canyon","summit_camp","jade_mine","mount_gloom"]
 	live.restore(old + ["grand_bee_latis"])
 	var clean: Dictionary = live.snapshot(1)
@@ -50,16 +50,16 @@ func _arrivals(live) -> bool:
 		if not _check(live.observe(2,floor_hit.position,true) and live.snapshot(2).marker_id==id,"feet on "+id):return false
 		var entry := _site(live.snapshot(1),id)
 		if not _check(not entry.is_empty() and entry.ferry_links.is_empty(),"no invented ferry at "+id):return false
-		var plate: bool = id in ["casey_tavern","chasm_settlements","pirate_docks","carl_terrace","brassworks"]
+		var plate: bool = id in ["casey_tavern","chasm_settlements","pirate_docks","carl_terrace","brassworks","monk_forest","high_lake_bridge","three_lantern_city","haunted_mansion","boots_club","pit_coliseum"]
 		if not _check(plate==not entry.plate.is_empty() and live.take_atlas_reveal(1)=="" and live.take_atlas_reveal(2)==(id if plate else ""),"seat-specific illustration at "+id):return false
 		if plate: plates+=1
 	var saved: Array = live.to_save()
 	live.restore(saved)
-	if not _check(live.to_save()==saved and live.take_atlas_reveal(2)=="" and plates==5,"save and resume 20 landmarks"):return false
+	if not _check(live.to_save()==saved and live.take_atlas_reveal(2)=="" and plates==11,"save and resume 24 landmarks"):return false
 	if not _check(_site(live.snapshot(1),"golden_chasm").links.has("old_survey_walk"),"secret path connected after visit"):return false
 	live.restore(old)
 	if not _check(not live.observe(1,Vector3(8,8.4,-118.5),true) and live.observe(1,Vector3(-7,8.4,-118.5),true) and live.snapshot(1).marker_id=="chasm_settlements","lower crossing, separate from the prize pillar"):return false
-	print("PASS 20 floor-backed locations, 5 illustrations, save, lower crossing and flight exclusion.")
+	print("PASS 24 floor-backed locations, 11 illustrations, save, lower crossing and flight exclusion.")
 	return true
 
 
@@ -107,33 +107,33 @@ func run()->void:
 		full_menu.call("open",1)
 		full_menu.call("_show","map")
 		await _capture("05 - All live destinations")
-		var full_ink=full_menu.map_ink
+		var full_ink=full_menu.live_atlas
+		full_ink.zoom_by(4.)
+		full_ink.focus_pin("chick_camp")
 		var inspect:=InputEventScreenTouch.new()
 		inspect.pressed=true
 		inspect.position=full_ink.pin_position("chick_camp")
 		full_ink._gui_input(inspect)
-		if not _check(full_ink._inspected=="chick_camp" and not full_menu.map_plate.visible,"inspect a camp without artwork"):return
+		inspect.pressed=false
+		full_ink._gui_input(inspect)
+		if not _check(full_ink._selected=="chick_camp" and not full_menu.map_plate.visible,"inspect a camp without artwork"):return
 		full_menu.call("close")
 	live.restore(["lantern_town","west_pass","jade_valley","east_terraces","glacier_overlook","cloud_dock","ice_canyon","summit_camp","lantern_pass"])
 	var menu:Node=game.get("pause")
 	menu.call("open",1)
 	menu.call("_show","map")
 	await process_frame
-	var ink:Control=menu.get("map_ink")
+	var ink:Control=menu.get("live_atlas")
 	var panel:Control=menu.get("map_plate")
 	if not _check(menu.live_atlas.visible and not panel.visible,"live terrain map opened from actual pause menu"):return
 	await _capture("01 - Mountain Atlas - Before Discovery")
-	if not _check(menu.map_world.visible,"discovery-filtered survey is available as a reference"):return
-	if not _check(ink.get("_world_flyover")==null,"panorama must stay unloaded until first requested"):return
-	menu.call("_toggle_world")
-	if not _check(ink.visible and not ink.get("_show_world") and menu.map_world.text=="Atlas","Survey opens only the discovered reference chart"):return
-	await _capture("04 - Mountain Atlas - World View")
-	menu.call("_toggle_world")
-	if not _check(menu.live_atlas.visible and menu.map_world.text=="Survey","Atlas returns to the live terrain chart"):return
-	menu.call("_toggle_plans")
-	if not _check(ink.get("_draft").size()==1 and str(ink.get("_draft")).contains("Sealed postgame district"),"Plans shows just the anonymous city"):return
-	await _capture("03 - Mountain Atlas - Planning Layer")
-	menu.call("_toggle_plans")
+	if not _check(ink.get("survey") is Texture2D and ink.zoom==1., "actual orthographic plate fits on opening") :return
+	if not _check(ink._feature("grand_bee_latis").is_empty(), "undiscovered and proposed locations do not leak onto map"):return
+	for entry in live.snapshot(1).entries:
+		var world:Vector3=entry.at
+		var pin:Vector2=ink.pin_position(entry.id)
+		if not _check(pin.is_finite() and pin.is_equal_approx(ink._project(Vector2(world.x,world.z))),"accurate pin "+entry.id):return
+	await _capture("04 - Mountain Atlas - Full World")
 	menu.call("close")
 	# Move to a dry boardwalk point and let Main's real grounded chart poll discover it.
 	var p:CharacterBody3D=game.get("stiffles")
@@ -164,13 +164,19 @@ func run()->void:
 	e.pressed=true
 	e.button_index=MOUSE_BUTTON_LEFT
 	if not screenshot_dir.is_empty():
-		e.position=ink.call("_at",_site(live.snapshot(1),"honey_bog").uv)
+		ink.zoom_by(4.)
+		ink.focus_pin("honey_bog")
+		e.position=ink.pin_position("honey_bog")
+		ink.call("_gui_input",e)
+		e.pressed=false
 		ink.call("_gui_input",e)
 		if not _check(panel.visible,"mouse pin opens illustration"):return
 		menu.call("_back")
 		var touch:=InputEventScreenTouch.new()
 		touch.pressed=true
 		touch.position=e.position
+		ink.call("_gui_input",touch)
+		touch.pressed=false
 		ink.call("_gui_input",touch)
 		if not _check(panel.visible,"touch pin opens illustration"):return
 		menu.call("_back")
@@ -191,7 +197,7 @@ func run()->void:
 	var second:Node=game.call("menu_for",2)
 	if not _check(is_instance_valid(second) and second.get("by_slot")==2,"second player opens its own pause atlas"):return
 	second.call("_show","map")
-	if not _check(not second.get("map_plate").visible and second.get("map_ink").visible,"other seat does not inherit first seat's illustration popup"):return
+	if not _check(not second.get("map_plate").visible and second.get("live_atlas").visible,"other seat does not inherit first seat's illustration popup"):return
 	if not _check(not paused,"local split-screen menu does not freeze the party"):return
 	second.call("_browse_illustrations")
 	var previous:String=second.get("map_plate").get("_entry").id

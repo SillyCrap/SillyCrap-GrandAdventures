@@ -97,7 +97,7 @@ func run() -> void:
 	await select(m,0,m.menu_buttons.map)
 	expect(m.page=="map" and not m._plate_open and m.map_location.text.contains("P1") and m.map_location.text.contains("Lantern Town"),"map opens immediately to the correct player's chart")
 	await create_timer(.82,true).timeout
-	expect(not m._plate_open and m.map_ink._known.size()==3 and not m.map_ink._known.has("grand_bee_latis"),"new art doesn't take over; chart only has discovered locations")
+	expect(not m._plate_open and m.live_atlas.entries.size()==3 and m.live_atlas._feature("grand_bee_latis").is_empty(),"new art doesn't take over; chart only has discovered locations")
 	expect(m.live_atlas.visible and m.live_atlas.survey!=null and m.live_atlas.entries.size()==3,"continuous chart uses live terrain and discovered pins")
 	var original_zoom:float=m.live_atlas.zoom
 	await select(m,0,m.map_zoom_in)
@@ -105,14 +105,15 @@ func run() -> void:
 	await select(m,0,m.map_pan); var prior_center:Vector2=m.live_atlas.center
 	pad(0,JOY_BUTTON_DPAD_UP); await frames()
 	expect(m.live_atlas.center!=prior_center and m.remembered_focus==m.live_atlas,"controller pans while atlas selected")
+	m.live_atlas.zoom=3.; m.live_atlas.center=Vector2(.5,.2)
 	pad(0,JOY_BUTTON_A); await frames()
-	expect(m.remembered_focus==m.map_pan,"accept leaves pan mode")
+	expect(m.remembered_focus==m.map_pan,"accept leaves pan mode when no pin is near reticle")
 	await select(m,0,m.map_filter)
 	expect(m.live_atlas.filter==1,"controller cycles real map filter")
 	m.live_atlas.filter=0; m._atlas_reset()
 	print("Atlas survey sample ms ",m.live_atlas.sampled_ms," fog ms ",m.live_atlas.fog_ms)
 	var survey_path:=OS.get_environment("ATLAS_SURVEY_EXPORT")
-	if not survey_path.is_empty(): m.live_atlas._base.save_png(survey_path)
+	if not survey_path.is_empty(): m.live_atlas.survey.get_image().save_png(survey_path)
 	await capture("03 - Mountain Atlas")
 	m._select_illustration("jade_valley"); await frames()
 	expect(m._plate_open and m.map_plate.visible,"discovered art remains available on demand")

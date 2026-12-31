@@ -67,6 +67,7 @@ func _sites() -> Array:
 ## Main calls this after the town, folk and mine floors are assembled, before
 ## restoring discoveries. A standalone chart has no access to these areas.
 func register_landmarks(level: Node3D) -> void:
+	_register_new_public_sites(level)
 	var counter:=level.get_node_or_null("TwoSpoonsIceCream/LocalHoneyCounterService")
 	if counter:
 		_register_arrival("two_spoons",counter.counter_point())
@@ -121,6 +122,29 @@ func register_landmarks(level: Node3D) -> void:
 		_built.golden_chasm.links = ["old_survey_walk","mount_gloom"]
 
 
+# Authoritative real floors, not arbitrary map coordinates. The three
+# shoreline/forest anchors use the checkpoint installer's existing verified
+# public standing surfaces. This does not unlock a checkpoint or a site.
+func _register_new_public_sites(level:Node3D)->void:
+	for fire in level.campfires:
+		if not is_instance_valid(fire) or not fire.is_inside_tree():continue
+		var id:=String(fire.get_meta("checkpoint_site",""))
+		if id in ["monk_forest","great_wall_lakeshore","great_wall_play_shore"]:
+			_register_arrival(id,fire.global_position)
+	if not is_instance_valid(level.high):return
+	var bridge:=level.high.get_node_or_null("HighLakeAdventure/LakeInletBridge") as Node3D
+	if bridge==null:return
+	var deck:=bridge.get_node_or_null("ContinuousStoneDeck") as StaticBody3D
+	if deck==null:return
+	# The center of the continuous native bridge deck is an authored
+	# walkable landing; verify the ray actually hits its own collision.
+	var at:=bridge.to_global(Vector3(0,0,0))
+	var query:=PhysicsRayQueryParameters3D.create(at+Vector3.UP*.45,at-Vector3.UP*.45,1)
+	var hit:=level.get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty() and hit.collider==deck and hit.normal.y>.75:
+		_register_arrival("high_lake_bridge",hit.position)
+
+
 func _register_arrival(id: String, at: Vector3) -> void:
 	register_atlas_site(id,at,ATLAS.RESERVED[id].parent)
 
@@ -130,6 +154,7 @@ func _register_arrival(id: String, at: Vector3) -> void:
 func planning_snapshot() -> Array[Dictionary]:
 	var draft:Array[Dictionary]=[]
 	for id:String in ATLAS.RESERVED:
+		if id in ["monk_forest","high_lake_bridge","great_wall_lakeshore","great_wall_play_shore"]:continue
 		if _built.has(id):
 			continue
 		var entry:Dictionary=ATLAS.RESERVED[id]

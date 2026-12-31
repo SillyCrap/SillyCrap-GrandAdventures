@@ -1,291 +1,333 @@
 extends Control
-## Continuous north-up survey of the live terrain grids. All positions are world X/Z.
-## The source terrain is sampled once per world, and only discovered regions are inked.
+## North-up, one metre is the same length on both axes. The survey plate is
+## an offline orthographic capture of the assembled, public mountain.
 signal exit_pan
-const BOUNDS := Rect2(Vector2(-260,-1000),Vector2(520,1110))
-const GRID := Vector2i(260,555)
+signal pin_selected(id:String)
+signal view_changed
+const BOUNDS := Rect2(Vector2(-260.,-1030.),Vector2(660.,1150.))
+const SURVEY_PATH := "res://assets/map/world_orthographic.jpg"
 const HIGH_LAKE := preload("res://scripts/high_lake_landform.gd")
-const FARM := preload("res://scripts/world/farm_land.gd")
-const DARK := Color("#101820")
+const STUMP := preload("res://scripts/world/stump_wood.gd")
+const DARK := Color("#14202a")
 const HONEY := Color("#ffd36a")
 const JADE := Color("#78e4ce")
-static var _world_id := 0
-static var _base: Image
-var survey: Texture2D
-var entries: Array = []
-var features: Array = []
-var at := Vector2.ZERO
-var has_position := false
-var zoom := 1.0
-var center := Vector2(.5,.5)
-var filter := 0
+const PAPER := Color("#f7e6c3")
 const FILTERS := ["All landmarks","Settlements","Shops & services","Checkpoints","Dolphin docks"]
-var _drag := false
-var _drag_start := Vector2.ZERO
-var _last_touch := Vector2.ZERO
-var _selected := ""
-var _labels: Array[Rect2] = []
-var _map_rect := Rect2()
-var _slot := 1
-var sampled_ms := 0
-var fog_ms := 0
-var _regions:Array = []
+const SHOPS := ["two_spoons","granny_ram","gomez_stop","casey_tavern","brassworks"]
+static var _survey:Texture2D
+var survey:Texture2D
+var entries:Array=[]
+var features:Array=[]
+var at:=Vector2.ZERO
+var has_position:=false
+var zoom:=1.0
+var center:=Vector2(.5,.5)
+var filter:=0
+var _drag:=false
+var _drag_start:=Vector2.ZERO
+var _drag_distance:=0.0
+var _touches:Dictionary={}
+var _selected:=""
+var _labels:Array[Rect2]=[]
+var _slot:=1
+var seat_pan_focus:=false
+var _regions:Array=[]
+var sampled_ms:=0
+var fog_ms:=0
 
 func _ready()->void:
 	clip_contents=true
 	mouse_filter=MOUSE_FILTER_STOP
 	focus_mode=FOCUS_ALL
-	resized.connect(queue_redraw)
+	resized.connect(_changed)
 	focus_entered.connect(queue_redraw)
 	focus_exited.connect(queue_redraw)
 
-static func uv(pos: Vector2)->Vector2:
+static func uv(pos:Vector2)->Vector2:
 	return (pos-BOUNDS.position)/BOUNDS.size
 
+# The nominal Stump Wood rectangle meets the bog; the public side of
+# that boundary must not vanish. The cottage at High Lake is also hidden.
+static func _private(p:Vector2)->bool:
+	return (STUMP.BOX.has_point(p) and p.x < -218.) or p.distance_to(Vector2(HIGH_LAKE.HOME.x,HIGH_LAKE.HOME.z))<24.
+
+func _changed()->void:
+	queue_redraw()
+	view_changed.emit()
+
+func set_pan_focus(active:bool)->void:
+	if seat_pan_focus==active:return
+	seat_pan_focus=active
+	queue_redraw()
+
 func reset_view()->void:
-	# Start near the player's real position at regional scale, with the entire mountain
-	# still available from the minus button; current seat pan never affects others.
-	zoom=3.0 if has_position else 1.0
-	center=uv(at) if has_position else Vector2(.5,.5)
-	_clamp_center(); queue_redraw()
+	# The atlas opens on the whole world, never a cropped starting area.
+	zoom=1.
+	center=Vector2(.5,.5)
+	_changed()
+
+func here()->void:
+	if not has_position:reset_view();return
+	zoom=3.0
+	center=uv(at)
+	_clamp_center();_changed()
 
 func zoom_by(mult:float)->void:
+	zoom_at(mult,_center_pixel())
+
+func zoom_at(mult:float,pixel:Vector2)->void:
+	var delta:=pixel-_center_pixel()
+	var focal:=center+delta/(_extent()*zoom)
 	zoom=clampf(zoom*mult,1.,8.)
-	_clamp_center();queue_redraw()
+	center=focal-delta/(_extent()*zoom)
+	_clamp_center();_changed()
 
 func pan(dir:Vector2)->void:
-	center+=dir*.12/zoom;_clamp_center();queue_redraw()
+	center+=dir*.12/zoom
+	_clamp_center();_changed()
 
 func cycle_filter()->void:
-	filter=posmod(filter+1,FILTERS.size());queue_redraw()
+	filter=posmod(filter+1,FILTERS.size())
+	if not pin_visible(_selected):set_selected("")
+	_changed()
 
 func _clamp_center()->void:
 	var margin:=Vector2.ONE*.5/zoom
 	center=center.clamp(margin,Vector2.ONE-margin)
 
-static func _height(level, x:float,z:float)->float:
-	if level==null: return 0.
-	if z<HighMountain.Z1 and is_instance_valid(level.high) and not level.high.heights.is_empty():
-		return level.high.ground_y(x,z)
-	if is_instance_valid(level.terrain) and not level.terrain.heights.is_empty() and x>=Terrain.X0 and x<=Terrain.X1 and z>=Terrain.Z0 and z<=Terrain.Z1:
-		return level.terrain.ground_y(x,z)
-	return 0.
+func set_selected(id:String)->void:
+	_selected=id
+	queue_redraw()
 
-static func _relief(level)->Image:
-	var instance: int=level.get_instance_id() if level else -1
-	if _base!=null and instance==_world_id:return _base
-	_world_id=instance
-	var heights:=PackedFloat32Array();heights.resize(GRID.x*GRID.y)
-	for y in GRID.y:
-		for x in GRID.x:
-			var p:=BOUNDS.position+Vector2(float(x)/(GRID.x-1),float(y)/(GRID.y-1))*BOUNDS.size
-			heights[y*GRID.x+x]=_height(level,p.x,p.y)
-	_base=Image.create_empty(GRID.x,GRID.y,false,Image.FORMAT_RGB8)
-	for y in GRID.y:
-		for x in GRID.x:
-			var h:=heights[y*GRID.x+x]
-			var dx:=heights[y*GRID.x+mini(x+1,GRID.x-1)]-heights[y*GRID.x+maxi(0,x-1)]
-			var dz:=heights[mini(y+1,GRID.y-1)*GRID.x+x]-heights[maxi(0,y-1)*GRID.x+x]
-			var slope:=Vector2(dx,dz).length()
-			var snow:=Color("#b2c5cc").lerp(Color("#78928d"),1.-smoothstep(0.,55.,h))
-			snow=snow.lerp(Color("#49565a"),smoothstep(2.,22.5,slope))
-			var shade:=clampf((dx+dz)*.036,-.33,.18)
-			snow=snow.darkened(maxf(0.,shade)).lightened(maxf(0.,-shade))
-			if absf(fposmod(h,10.)-5.)<.6:snow=snow.darkened(.22)
-			var point:=BOUNDS.position+Vector2(float(x)/(GRID.x-1),float(y)/(GRID.y-1))*BOUNDS.size
-			if (HIGH_LAKE.lake_r(point)<1.0 and h<HIGH_LAKE.LAKE_Y) or (FARM.BOX.has_point(point) and h<FARM.LAKE and Geometry2D.is_point_in_polygon(point,PackedVector2Array(FARM.SHORE))): snow=Color("#4d9aa8").lerp(Color("#a3d0d1"),smoothstep(3.,0.,absf(h-HIGH_LAKE.LAKE_Y)))
-			_base.set_pixel(x,y,snow)
-	return _base
-
-func refresh(level, snapshot:Dictionary, player_at:Vector3, slot:int)->void:
-	_slot=slot;entries=snapshot.get("entries",[]).duplicate(true)
+func refresh(level,snapshot:Dictionary,player_at:Vector3,slot:int)->void:
+	_slot=slot
+	entries=snapshot.get("entries",[]).duplicate(true)
 	at=Vector2(player_at.x,player_at.z)
-	has_position=BOUNDS.has_point(at) and player_at.is_finite() and player_at.y>=-100. and at.distance_to(Vector2(HIGH_LAKE.HOME.x,HIGH_LAKE.HOME.z))>24.
+	has_position=BOUNDS.has_point(at) and player_at.is_finite() and player_at.y>=-100. and not _private(at)
 	features.clear()
-	var regions:Array=[]
+	_regions.clear()
 	for e:Dictionary in entries:
 		if not e.has("at"):continue
 		var p:Vector3=e.at
-		var r:=clampf(float(e.get("radius",20.))+40.,50.,105.)
-		regions.append([Vector2(p.x,p.z),r])
-		features.append({"id":e.id,"title":e.title,"kind":e.kind,"pos":Vector2(p.x,p.z),"category":"dock" if e.kind=="dock" else ("shop" if e.id in ["two_spoons","granny_ram","gomez_stop","casey_tavern","brassworks"] else ("town" if e.kind=="town" or e.kind=="camp" else "landmark"))})
-	# Only checkpoints in a charted region and no checkpoint from an underground/hidden interior.
+		var where:=Vector2(p.x,p.z)
+		if not p.is_finite() or not BOUNDS.has_point(where) or _private(where):continue
+		_regions.append([where,clampf(float(e.get("radius",20.))+40.,50.,105.)])
+		features.append({"id":e.id,"title":e.title,"kind":e.kind,"pos":where,"category":"dock" if e.kind=="dock" else ("shop" if e.id in SHOPS else ("town" if e.kind=="town" or e.kind=="camp" else "landmark"))})
+	# Preserve the existing discovery-gated checkpoint information; never
+	# chart the hidden home, underground rooms or another player's marker.
+	if has_position:_regions.append([at,35.])
 	if level:
 		for fire in level.campfires:
 			if not is_instance_valid(fire):continue
 			var p:Vector3=fire.checkpoint_position()
 			var v:=Vector2(p.x,p.z)
 			var site:=String(fire.get_meta("checkpoint_site",""))
+			if site.contains("home") or _private(v):continue
 			var active:=Game.has_seat_checkpoint(slot) and p.distance_to(Game.checkpoint_for(slot))<2.
-			if site.contains("home") or v.distance_to(Vector2(HIGH_LAKE.HOME.x,HIGH_LAKE.HOME.z))<24.:continue
-			if not site.is_empty() and not snapshot.get("visited",{}).has(site) and not active:continue
-			if p.y<-100. or not BOUNDS.has_point(v) or not _revealed(v,regions):continue
+			if not active and not site.is_empty() and not snapshot.get("visited",{}).has(site):continue
+			if p.y<-100. or not BOUNDS.has_point(v) or not _revealed(v):continue
 			if absf(p.y-_height(level,p.x,p.z))>12.:continue
-			var label:="My checkpoint" if active else "Checkpoint"
-			features.append({"id":"checkpoint %s"%v,"title":label,"kind":"checkpoint","category":"checkpoint","pos":v})
-	# This is the seat's current local survey bubble, not another player's location
-	# and not a global discovery grant. Do not reveal undiscovered landmark names.
-	# Connect only the public routes actually shared by discovered landmarks.
-	# Unknown side routes and secret paths remain inkless.
-	_ink_corridor(HighMountain.TRAIL,regions)
-	_ink_corridor(Valley.public_trail(),regions)
-	if has_position:regions.append([at,35.])
-	var sample_start:=Time.get_ticks_msec()
-	var source:=_relief(level)
-	sampled_ms=Time.get_ticks_msec()-sample_start
-	var fog_start:=Time.get_ticks_msec()
-	var coarse_relief:=source.duplicate() as Image
-	coarse_relief.resize(26,56,Image.INTERPOLATE_BILINEAR)
-	coarse_relief.resize(GRID.x,GRID.y,Image.INTERPOLATE_BILINEAR)
-	var masked:=Image.create_empty(GRID.x,GRID.y,false,Image.FORMAT_RGB8)
-	# Stamp only each region's bounding rectangle, rather than checking all
-	# landmarks at every pixel. Full discovery remains inexpensive on five seats.
-	var ink_map:=PackedFloat32Array();ink_map.resize(GRID.x*GRID.y)
-	var spacing:=BOUNDS.size/Vector2(GRID-Vector2i.ONE)
-	for region in regions:
-		var middle:Vector2=region[0]
-		var radius:float=region[1]
-		var low:Vector2=(middle-Vector2.ONE*radius-BOUNDS.position)/spacing
-		var high:Vector2=(middle+Vector2.ONE*radius-BOUNDS.position)/spacing
-		for y in range(clampi(floori(low.y),0,GRID.y-1),clampi(ceili(high.y),0,GRID.y-1)+1):
-			for x in range(clampi(floori(low.x),0,GRID.x-1),clampi(ceili(high.x),0,GRID.x-1)+1):
-				var p:=BOUNDS.position+Vector2(x,y)*spacing
-				var idx:=y*GRID.x+x
-				ink_map[idx]=maxf(ink_map[idx],1.-smoothstep(radius*.65,radius,middle.distance_to(p)))
-	for y in GRID.y:
-		for x in GRID.x:
-			var ink:float=ink_map[y*GRID.x+x]
-			# A heavily generalized silhouette keeps the continuous mountain legible
-			# in the fog without drawing its unknown structures or landmarks.
-			var coarse:=coarse_relief.get_pixel(x,y)
-			var fog:=DARK.lerp(coarse,.14).lightened(.012 if (x+y)%8==0 else 0.)
-			masked.set_pixel(x,y,fog.lerp(source.get_pixel(x,y),ink))
-	_regions=regions
-	survey=ImageTexture.create_from_image(masked)
-	fog_ms=Time.get_ticks_msec()-fog_start
+			features.append({"id":"checkpoint %s"%v,"title":"My checkpoint" if active else "Checkpoint","kind":"checkpoint","category":"checkpoint","pos":v})
+	var began:=Time.get_ticks_msec()
+	if _survey==null and ResourceLoader.exists(SURVEY_PATH,"Texture2D"):
+		_survey=load(SURVEY_PATH) as Texture2D
+	survey=_survey
+	sampled_ms=Time.get_ticks_msec()-began
+	fog_ms=0
+	_selected=""
+	seat_pan_focus=false
 	reset_view()
 
-func _ink_corridor(points:Array,regions:Array)->void:
-	if points.size()<2:return
-	var samples:=PackedVector2Array()
-	for i in range(points.size()-1):
-		var a:=Vector2(points[i].x,points[i].y);var b:=Vector2(points[i+1].x,points[i+1].y)
-		var n:=maxi(1,ceili(a.distance_to(b)/24.))
-		for j in n:samples.append(a.lerp(b,float(j)/n))
-	samples.append(Vector2(points[-1].x,points[-1].y))
-	var first:=samples.size();var last:=-1;var matched:=0
-	for e:Dictionary in entries:
-		if not e.has("at"):continue
-		var p:Vector3=e.at;var near:=Vector2(p.x,p.z);var d:=75.;var nearest:=-1
-		for i in samples.size():
-			var ds:=near.distance_to(samples[i])
-			if ds<d:d=ds;nearest=i
-		if nearest>=0:
-			first=mini(first,nearest);last=maxi(last,nearest);matched+=1
-	if matched<2:return
-	for i in range(first,last+1):regions.append([samples[i],34.])
+static func _height(level,x:float,z:float)->float:
+	if z<HighMountain.Z1 and is_instance_valid(level.high) and not level.high.heights.is_empty():
+		return level.high.ground_y(x,z)
+	if is_instance_valid(level.terrain) and not level.terrain.heights.is_empty() and x>=Terrain.X0 and x<=Terrain.X1 and z>=Terrain.Z0 and z<=Terrain.Z1:
+		return level.terrain.ground_y(x,z)
+	return 0.
 
-static func _revealed(p:Vector2,regions:Array)->bool:
-	for region in regions:
+func _revealed(p:Vector2)->bool:
+	for region in _regions:
 		if p.distance_to(region[0])<region[1]:return true
 	return false
 
+func _extent()->Vector2:
+	var ratio:=BOUNDS.size.x/BOUNDS.size.y
+	var available:Vector2=(size-Vector2(12.,76.)).max(Vector2.ONE)
+	return Vector2(minf(available.x,available.y*ratio),minf(available.x/ratio,available.y))
+
+func _center_pixel()->Vector2:
+	return size*.5+Vector2(0.,10.)
+
 func _project(p:Vector2)->Vector2:
-	return _map_rect.get_center()+(uv(p)-center)*_map_rect.size*zoom
+	return _center_pixel()+(uv(p)-center)*_extent()*zoom
+
+func _safe_rect()->Rect2:
+	return Rect2(Vector2(5.,44.),(size-Vector2(10.,68.)).max(Vector2.ZERO))
 
 func _shown(e:Dictionary)->bool:
 	return filter==0 or e.category==["","town","shop","checkpoint","dock"][filter]
 
+func _feature(id:String)->Dictionary:
+	for e:Dictionary in features:
+		if e.id==id:return e
+	return {}
+
+func pin_position(id:String)->Vector2:
+	var e:=_feature(id)
+	return _project(e.pos) if not e.is_empty() else Vector2.INF
+
+func pin_visible(id:String)->bool:
+	var e:=_feature(id)
+	return not e.is_empty() and _shown(e) and _safe_rect().has_point(_project(e.pos))
+
+func focus_pin(id:String)->bool:
+	var e:=_feature(id)
+	if e.is_empty():return false
+	filter=0
+	if not pin_visible(id):
+		center=uv(e.pos)
+		zoom=maxf(zoom,2.)
+		_clamp_center()
+	_selected=id
+	_changed()
+	return true
+
+func select_at(pos:Vector2,reach:=22.0)->bool:
+	var nearest:=reach*reach
+	var id:=""
+	for e:Dictionary in features:
+		if not _shown(e):continue
+		var p:=_project(e.pos)
+		if not _safe_rect().has_point(p):continue
+		# The tip is at the position, the pin head slightly above it.
+		var ds:=minf(p.distance_squared_to(pos),(p-Vector2(0.,7.)).distance_squared_to(pos))
+		if ds<nearest:
+			nearest=ds;id=e.id
+	if id.is_empty():return false
+	_selected=id
+	_changed()
+	pin_selected.emit(id)
+	return true
+
+func inspect_center()->bool:
+	# Controller pan is a reticle. A inspects the closest actually visible
+	# pin rather than inventing a cursor location or opening a hidden site.
+	return select_at(_center_pixel(),minf(size.length()*.28,120.))
+
 func _draw()->void:
 	draw_rect(Rect2(Vector2.ZERO,size),DARK)
 	if size.x<60. or size.y<60.:return
-	var ratio:=BOUNDS.size.x/BOUNDS.size.y
-	var extent:=Vector2(minf(size.x-8.,(size.y-8.)*ratio),minf((size.x-8.)/ratio,size.y-8.))
-	# Preserve scale and north-up aspect; when zoomed the map may spill into the
-	# landscape panel, clipped by this control rather than being stretched.
-	_map_rect=Rect2((size-extent)*.5,extent)
+	var extent:=_extent()
 	if survey:
-		var rect:=Rect2(_map_rect.get_center()-center*extent*zoom,extent*zoom)
+		var rect:=Rect2(_center_pixel()-center*extent*zoom,extent*zoom)
 		draw_texture_rect(survey,rect,false)
-	_draw_public_route(HighMountain.TRAIL)
-	_draw_public_route(Valley.public_trail())
-	draw_rect(Rect2(Vector2.ONE,size-Vector2(2,2)),Color("#53666b"),false,1.)
+	else:
+		draw_string(ThemeDB.fallback_font,Vector2(16.,size.y*.55),"World survey unavailable",HORIZONTAL_ALIGNMENT_LEFT,-1,16,PAPER)
+	draw_rect(Rect2(Vector2.ONE,size-Vector2(2,2)),Color("#70828a"),false,1.)
 	var font:=ThemeDB.fallback_font
-	draw_string(font,Vector2(12,24),"N ↑   MOUNTAIN SURVEY",HORIZONTAL_ALIGNMENT_LEFT,-1,16,JADE)
-	draw_string(font,Vector2(12,45),("Arrows: Pan • A: Done" if has_focus() else "%0.1f×   %s"%[zoom,FILTERS[filter]]),HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#b2c1c9"))
+	draw_rect(Rect2(8,7,minf(size.x-16.,292.),36.),Color(0.06,.10,.14,.89))
+	draw_string(font,Vector2(14,23),"N ↑   WORLD SURVEY",HORIZONTAL_ALIGNMENT_LEFT,-1,16,PAPER)
+	var hint:="Arrows: pan • A: inspect" if (has_focus() or seat_pan_focus) else "%.1f×   %s"%[zoom,FILTERS[filter]]
+	draw_string(font,Vector2(14,39),hint,HORIZONTAL_ALIGNMENT_LEFT,-1,12,JADE)
 	_labels.clear()
-	if size.x>780.:
-		var legend:=[ [JADE,"Charted landmark"],[Color("#75b9ff"),"Dolphin dock"],[HONEY,"Checkpoint"],[Color("#d3b07b"),"Surveyed road"] ]
-		for index in legend.size():
-			var row:Array=legend[index]
-			# Draw a compact legend in the unused left margin; it remains legible when panning.
-			var p:=Vector2(15,78+index*22)
-			draw_rect(Rect2(p-Vector2(5,12),Vector2(157,20)),Color("#101820"))
-			draw_circle(p,4.,row[0]);draw_string(font,p+Vector2(10,4),row[1],HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#c2ccd3"))
-	var matching:=0
+	var selected_label:Dictionary={}
 	for e:Dictionary in features:
 		if not _shown(e):continue
-		matching+=1
 		var p:=_project(e.pos)
-		if not Rect2(Vector2(5,54),size-Vector2(10,63)).has_point(p):continue
-		var color:Color=HONEY if e.category=="checkpoint" else (Color("#75b9ff") if e.category=="dock" else JADE)
-		draw_circle(p,6.,DARK)
-		if e.category=="checkpoint":draw_rect(Rect2(p-Vector2(3,3),Vector2(6,6)),color)
-		elif e.category=="dock":draw_colored_polygon(PackedVector2Array([p+Vector2(0,-5),p+Vector2(5,3),p+Vector2(-5,3)]),color)
-		else:draw_circle(p,3.6,color)
-		var label:String=e.title
-		var fontsize:=14 if zoom>=2. else 12
-		var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,fontsize).x
-		var labelrect:=Rect2(p+Vector2(8,-9),Vector2(width+8,fontsize+5))
-		if labelrect.end.x>size.x-5:labelrect.position.x=p.x-width-16.
-		var free:=true
-		for prev in _labels:
-			if prev.intersects(labelrect):free=false;break
-		if not free and e.id!=_selected:continue
-		_labels.append(labelrect)
-		draw_rect(labelrect,Color("#111921"))
-		draw_string(font,labelrect.position+Vector2(4,fontsize),label,HORIZONTAL_ALIGNMENT_LEFT,-1,fontsize,color)
+		if not _safe_rect().has_point(p):continue
+		_draw_pin(p,_color(e),e.id==_selected)
+		if e.id==_selected:selected_label=e;continue
+		_draw_label(e,p,false)
+	if not selected_label.is_empty():_draw_label(selected_label,_project(selected_label.pos),true)
 	if has_position:
 		var p:=_project(at)
-		if Rect2(Vector2.ZERO,size).has_point(p):
-			draw_circle(p,8,Color("#11151b"));draw_circle(p,5.,HONEY)
-			draw_arc(p,12,0,TAU,32,HONEY,2.,true)
+		if _safe_rect().has_point(p):
+			draw_circle(p,8.,DARK)
+			draw_circle(p,5.,HONEY)
+			draw_arc(p,12.,0.,TAU,32,HONEY,2.,true)
 			draw_string(font,p+Vector2(-14,-15),"P%d"%_slot,HORIZONTAL_ALIGNMENT_LEFT,-1,17,HONEY)
-	if matching==0:draw_string(font,Vector2(12,64),"Nothing charted in this category",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#91a2aa"))
-	var meters:=1000.*extent.x/BOUNDS.size.x*zoom
-	var span:=100. if meters<1000. else 50.
+	var span:=100. if zoom<3. else 25.
 	var bar:=span*extent.x/BOUNDS.size.x*zoom
-	var begin:=Vector2(13,size.y-19)
-	draw_line(begin,begin+Vector2(bar,0),HONEY,2.)
-	draw_line(begin-Vector2(0,3),begin+Vector2(0,3),HONEY,2.)
-	draw_line(begin+Vector2(bar,-3),begin+Vector2(bar,3),HONEY,2.)
-	draw_string(font,begin-Vector2(0,5),"%dm"%int(span),HORIZONTAL_ALIGNMENT_LEFT,-1,12,HONEY)
-	if has_focus():draw_rect(Rect2(Vector2(2,2),size-Vector2(4,4)),HONEY,false,2.)
+	var begin:=Vector2(13,size.y-15)
+	draw_rect(Rect2(begin-Vector2(5,19),Vector2(maxf(72.,bar+10.),27.)),Color(0.06,.10,.14,.9))
+	draw_line(begin,begin+Vector2(bar,0),PAPER,2.)
+	draw_line(begin-Vector2(0,3),begin+Vector2(0,3),PAPER,2.)
+	draw_line(begin+Vector2(bar,-3),begin+Vector2(bar,3),PAPER,2.)
+	draw_string(font,begin-Vector2(0,5),"%dm"%int(span),HORIZONTAL_ALIGNMENT_LEFT,-1,12,PAPER)
+	if has_focus() or seat_pan_focus:
+		var c:=_center_pixel()
+		draw_arc(c,12.,0.,TAU,24,HONEY,1.,true)
+		draw_line(c-Vector2(17.,0.),c-Vector2(9.,0.),HONEY,1.5,true)
+		draw_line(c+Vector2(9.,0.),c+Vector2(17.,0.),HONEY,1.5,true)
+		draw_rect(Rect2(Vector2(2,2),size-Vector2(4,4)),HONEY,false,2.)
 
-func _draw_public_route(points:Array)->void:
-	for i in range(points.size()-1):
-		var a:=Vector2(points[i].x,points[i].y)
-		var b:=Vector2(points[i+1].x,points[i+1].y)
-		var n:=maxi(1,ceili(a.distance_to(b)/7.))
-		for j in n:
-			var p:=a.lerp(b,float(j)/n);var q:=a.lerp(b,float(j+1)/n)
-			if not _revealed(p,_regions) or not _revealed(q,_regions):continue
-			draw_line(_project(p),_project(q),Color("#d3b07b"),1.7,true)
+func _color(e:Dictionary)->Color:
+	return HONEY if e.category=="checkpoint" else (Color("#75b9ff") if e.category=="dock" else Color("#e6ac65"))
+
+func _draw_pin(p:Vector2,color:Color,selected:bool)->void:
+	var head:=p-Vector2(0.,7.)
+	# Every stalk tip is the unrounded world-coordinate projection.
+	draw_line(p+Vector2(1.,0.),head+Vector2(2.,1.),DARK,3.8,true)
+	draw_line(p,head,PAPER,2.,true)
+	draw_circle(head,6.5 if selected else 5.5,DARK)
+	draw_circle(head,4.8 if selected else 3.8,HONEY if selected else color)
+	draw_circle(head-Vector2(1.2,1.4),1.1,Color(1.,.96,.85))
+	if selected:draw_arc(head,9.,0.,TAU,30,HONEY,1.5,true)
+
+func _draw_label(e:Dictionary,p:Vector2,force:bool)->void:
+	var font:=ThemeDB.fallback_font
+	var fontsize:=14 if zoom>=2. or force else 12
+	var width:=font.get_string_size(e.title,HORIZONTAL_ALIGNMENT_LEFT,-1,fontsize).x
+	var rect:=Rect2(p+Vector2(9.,-15.),Vector2(width+8.,fontsize+5.))
+	if rect.end.x>size.x-5.:rect.position.x=p.x-width-16.
+	if not force:
+		for prev:Rect2 in _labels:
+			if prev.intersects(rect):return
+	_labels.append(rect)
+	draw_rect(rect,Color(.06,.10,.14,.88))
+	draw_string(font,rect.position+Vector2(4.,fontsize),e.title,HORIZONTAL_ALIGNMENT_LEFT,-1,fontsize,HONEY if force else PAPER)
+
+func _drag_by(relative:Vector2)->void:
+	_drag_distance+=relative.length()
+	center-=relative/(_extent()*zoom)
+	_clamp_center();_changed()
 
 func _gui_input(e:InputEvent)->void:
-	if e.is_action_pressed("ui_accept"): exit_pan.emit();accept_event();return
+	if e.is_action_pressed("ui_accept"):
+		if not inspect_center():exit_pan.emit()
+		accept_event();return
 	for pair in [["ui_left",Vector2.LEFT],["ui_right",Vector2.RIGHT],["ui_up",Vector2.UP],["ui_down",Vector2.DOWN]]:
 		if e.is_action_pressed(pair[0]):pan(pair[1]);accept_event();return
 	if e is InputEventMouseButton:
-		if e.button_index==MOUSE_BUTTON_WHEEL_UP and e.pressed:zoom_by(1.35)
-		elif e.button_index==MOUSE_BUTTON_WHEEL_DOWN and e.pressed:zoom_by(1./1.35)
+		if e.button_index==MOUSE_BUTTON_WHEEL_UP and e.pressed:zoom_at(1.35,e.position)
+		elif e.button_index==MOUSE_BUTTON_WHEEL_DOWN and e.pressed:zoom_at(1./1.35,e.position)
 		elif e.button_index==MOUSE_BUTTON_LEFT:
-			_drag=e.pressed;_drag_start=e.position
-			if e.pressed:grab_focus()
+			if not _touches.is_empty():return
+			if e.pressed:
+				_drag=true;_drag_start=e.position;_drag_distance=0.;grab_focus()
+			elif _drag:
+				_drag=false
+				if _drag_distance<7. and _drag_start.distance_to(e.position)<7.:select_at(e.position)
 		accept_event()
-	elif e is InputEventMouseMotion and _drag and _map_rect.size.x>0.:
-		center-=e.relative/(_map_rect.size*zoom);_clamp_center();queue_redraw();accept_event()
+	elif e is InputEventMouseMotion and _drag and _touches.is_empty():
+		_drag_by(e.relative);accept_event()
 	elif e is InputEventScreenTouch:
-		_drag=e.pressed;_last_touch=e.position;accept_event()
-	elif e is InputEventScreenDrag and _drag and _map_rect.size.x>0.:
-		center-=e.relative/(_map_rect.size*zoom);_clamp_center();queue_redraw();accept_event()
+		if e.pressed:
+			_touches[e.index]=e.position
+			if _touches.size()==1:_drag_start=e.position;_drag_distance=0.
+			else:_drag_distance=999.
+		elif _touches.has(e.index):
+			if _touches.size()==1 and _drag_distance<7. and _drag_start.distance_to(e.position)<7.:select_at(e.position)
+			_touches.erase(e.index)
+		accept_event()
+	elif e is InputEventScreenDrag and _touches.has(e.index):
+		if _touches.size()==2:
+			var ids:=_touches.keys()
+			var other:Vector2=_touches[ids[1] if ids[0]==e.index else ids[0]]
+			var old:Vector2=_touches[e.index]
+			var d0:=old.distance_to(other)
+			if d0>4.:zoom_at(clampf(e.position.distance_to(other)/d0,.5,2.),(e.position+other)*.5)
+			_drag_distance=999.
+		elif _touches.size()==1:_drag_by(e.relative)
+		_touches[e.index]=e.position
+		accept_event()

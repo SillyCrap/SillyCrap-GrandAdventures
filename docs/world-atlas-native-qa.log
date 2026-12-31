@@ -1,0 +1,50 @@
+Native survey render (graphical Godot 4.8 Compatibility; exact two tiles preserved):
+SURVEY geometry 16597 excluded 23688 overhead materials 1121
+SURVEY rendering tile 0 6564 actual instances
+SURVEY tile complete 0
+SURVEY rendering tile 1 10233 actual instances
+SURVEY tile complete 1
+SURVEY complete (1320, 2300) orthographic.png
+
+Native actual PauseMenu scoped map UI verification (final cleaned image):
+PASS entire world fit at opening
+PASS only discovered public pins
+PASS no proposed or undiscovered pins
+PASS accurate projection lantern_town
+PASS fit visibility lantern_town
+PASS accurate projection west_pass
+PASS fit visibility west_pass
+PASS accurate projection honey_bog
+PASS fit visibility honey_bog
+PASS accurate projection bee_cave
+PASS fit visibility bee_cave
+PASS accurate projection cloud_dock
+PASS fit visibility cloud_dock
+PASS accurate projection summit_camp
+PASS fit visibility summit_camp
+PASS accurate projection bears_peak
+PASS fit visibility bears_peak
+PASS current player marker
+PASS floating harbor pin uses current real ferry landing
+PASS alternate-world seat cannot reveal a real-world position
+PASS native survey texture loaded
+PASS touch releases on real discovered concept pin
+PASS authentic honey bog concept
+PASS card follows exact projected pin
+PASS previous photo tears off
+PASS old card falls out
+PASS close card returns to chart
+PASS Here centers real player
+PASS pan changes map center
+PASS Fit returns whole world
+PASS two-finger pinch zoom
+PASS controller A inspects real visible pin
+PASS mouse click selects actual pin
+PASS selecting a pin with no art also tears off old photo
+PASS old photo disappears after fall
+PASS secret home marker withheld
+PASS private forest inside image bounds still hides player
+PASS hidden high-lake cottage position withheld
+PASS north faces up
+WORLD ATLAS 39/39
+Both processes exited 0. Native Godot emitted renderer resource-leak/language-shutdown diagnostics after the completed captures; no gameplay or interaction assertions failed.

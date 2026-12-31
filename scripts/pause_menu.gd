@@ -90,7 +90,6 @@ var pages := {}
 var page := ""
 var poster: WantedPoster
 var outgoing_poster: WantedPoster
-var map_ink: TreasureMapInk
 const LIVE_ATLAS := preload("res://scripts/mountain_atlas.gd")
 var live_atlas: Control
 var map_zoom_in: Button
@@ -142,10 +141,6 @@ var _journal_buttons := {}
 var _journal_filter := "main"
 var _journal_compact := false
 var _adventure_refresh := 0.0
-var map_plans:Button
-var map_world:Button
-var _world_open:=false
-var _plans_open:=false
 var _plate_ids:Array[String]=[]
 var _plate_entries:Dictionary={}
 var _plate_index:=0
@@ -795,7 +790,7 @@ func _split_input(e: InputEvent) -> void:
 	if not e.is_action_pressed("ui_accept") and not e.is_action_pressed("p%d_jump" % by_slot):
 		return
 	if control==live_atlas and page=="map":
-		remembered_focus=map_pan
+		if not live_atlas.inspect_center():remembered_focus=map_pan
 		return
 	if control is BaseButton and not control.disabled:
 		if control.toggle_mode:
@@ -890,6 +885,8 @@ func _split_move(control: Control, dir: Vector2i) -> void:
 
 
 func _split_highlight() -> void:
+	if is_instance_valid(live_atlas):
+		live_atlas.set_pan_focus(visible and page=="map" and main.local_split_menu_mode() and _split_selection()==live_atlas)
 	if not visible or page in GRAPHICS_PAGES or not main.local_split_menu_mode():
 		if is_instance_valid(split_ring):
 			split_ring.hide()
@@ -1027,7 +1024,7 @@ func _menu_navigation(e: InputEvent) -> bool:
 					if focus == graphics_buttons[key] and not focus.disabled:
 						_cycle_graphic(key, adjust)
 						return true
-	if page == "chars" or page == "posters" or (page == "map" and _plate_open):
+	if page == "chars" or page == "posters" or (page == "map" and _plate_open and get_viewport().gui_get_focus_owner()!=live_atlas):
 		var dir := int(e.is_action_pressed("ui_right")) - int(e.is_action_pressed("ui_left"))
 		if dir != 0:
 			if page == "map":
@@ -1230,9 +1227,6 @@ func _map_page() -> Control:
 	bar.add_child(map_count)
 	var tools := HBoxContainer.new(); tools.add_theme_constant_override("separation",6); col.add_child(tools)
 	map_location=ADVENTURE.note("Uncharted ground",18,ADVENTURE.TEAL); map_location.clip_text=true; map_location.autowrap_mode=TextServer.AUTOWRAP_OFF; tools.add_child(map_location)
-	map_world=_map_button("Survey",tools,_toggle_world,86.)
-	map_world.hide()
-	map_plans=_map_button("Plans",tools,_toggle_plans,71.)
 	map_illustrations=_map_button("Art",tools,_browse_illustrations,59.)
 	map_previous=_map_button("‹",tools,_cycle_plate.bind(-1),42.)
 	map_next=_map_button("›",tools,_cycle_plate.bind(1),42.)
@@ -1241,6 +1235,7 @@ func _map_page() -> Control:
 	_live_tools=HBoxContainer.new(); _live_tools.add_theme_constant_override("separation",5); col.add_child(_live_tools)
 	map_zoom_out=_map_button("−",_live_tools,_atlas_zoom.bind(1./1.4),40.)
 	map_zoom_in=_map_button("+",_live_tools,_atlas_zoom.bind(1.4),40.)
+	_map_button("Fit",_live_tools,func():live_atlas.reset_view(),46.)
 	map_recenter=_map_button("Here",_live_tools,_atlas_reset,60.)
 	map_pan=_map_button("Pan",_live_tools,_atlas_pan_focus,60.)
 	map_filter=_map_button("All landmarks",_live_tools,_atlas_filter,150.)
@@ -1249,14 +1244,9 @@ func _map_page() -> Control:
 	panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	col.add_child(panel)
-	map_ink=TreasureMapInk.new()
-	map_ink.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	map_ink.plate_selected.connect(_select_illustration)
-	map_ink.resized.connect(func():
-		if _plate_open and _plate_index<_plate_ids.size():
-			map_plate.set_pin.call_deferred(map_ink.pin_position(_plate_ids[_plate_index])))
-	panel.add_child(map_ink)
 	live_atlas=LIVE_ATLAS.new(); live_atlas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); panel.add_child(live_atlas)
+	live_atlas.pin_selected.connect(_inspect_map_pin)
+	live_atlas.view_changed.connect(_position_map_plate)
 	live_atlas.exit_pan.connect(func():
 		remembered_focus=map_pan
 		if not main.local_split_menu_mode(): map_pan.grab_focus())
@@ -1264,6 +1254,8 @@ func _map_page() -> Control:
 	map_plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel.add_child(map_plate)
 	map_plate.hide()
+	map_plate.dismissed.connect(func():
+		if not _plate_open:map_plate.hide())
 	return p
 
 
@@ -1277,13 +1269,8 @@ func _map_button(title:String,parent:Control,callback:Callable,width:float) -> B
 func _refresh_map() -> void:
 	var snap:Dictionary=main.exploration_map.snapshot(by_slot) if main.exploration_map else {}
 	var entries:Array=snap.get("entries",[])
-	var visited:Dictionary=snap.get("visited",{})
 	_plate_ids.clear()
 	_plate_entries.clear()
-	_plans_open=false
-	_world_open=false
-	map_ink.set_world_view(false)
-	map_ink.set_plans([])
 	for site:Dictionary in entries:
 		if not site.get("plate",{}).is_empty():
 			var id:=String(site["id"])
@@ -1295,10 +1282,21 @@ func _refresh_map() -> void:
 		_plate_index=_plate_ids.find(place)
 	else:
 		_plate_index=clampi(_plate_index,0,maxi(0,_plate_ids.size()-1))
-	map_ink.set_map(entries,visited,place,snap.get("rumors",[]))
 	var player=main.player(by_slot)
-	var position: Vector3=player.pet.global_position if player and is_instance_valid(player.pet) and player.pet.is_inside_tree() else Vector3(INF,INF,INF)
+	var position:=Vector3(INF,INF,INF)
+	if player and is_instance_valid(player.pet) and player.pet.is_inside_tree():
+		var pet:Node3D=player.pet
+		var other_world:bool=main.has_method("dungeon_has_visit") and main.dungeon_has_visit(by_slot)
+		other_world=other_world or (pet.has_method("_wonderland_test_visit") and is_instance_valid(pet.call("_wonderland_test_visit")))
+		if "bubble_visit" in pet:other_world=other_world or bool(pet.get("bubble_visit"))
+		for tag in ["dev_encounter_practice","dungeon_visual_lease","niu_mirror_review","fengxi_mirror_review","xianhe_mirror_review"]:
+			other_world=other_world or pet.has_meta(tag)
+		if not other_world:position=pet.global_position
 	live_atlas.refresh(main.get("level"),snap,position,by_slot)
+	for id in _plate_ids.duplicate():
+		if live_atlas._feature(id).is_empty():
+			_plate_ids.erase(id); _plate_entries.erase(id)
+	_plate_index=_plate_ids.find(place) if _plate_ids.has(place) else clampi(_plate_index,0,maxi(0,_plate_ids.size()-1))
 	map_filter.text=live_atlas.FILTERS[live_atlas.filter]
 	_refresh_map_tools()
 	map_count.text="%d/%d charted" % [entries.size(),int(snap.get("total",ExplorationMap.SITES.size()))]
@@ -1308,40 +1306,41 @@ func _refresh_map() -> void:
 	map_location.text="P%d • %s"%[by_slot,location]
 	_refresh_map_tools()
 	var id:=String(main.exploration_map.take_atlas_reveal(by_slot)) if main.exploration_map else ""
-	map_ink.ink_arrival(id)
 	_map_generation+=1
 	# Stay on the player's chart. Newly discovered concept art is still
 	# available from Art or its pin, instead of taking over unexpectedly.
 	if _plate_entries.has(id): map_location.text += "  •  Illustration added"
 
 func _refresh_map_tools() -> void:
-	if _plate_open: return
-	map_world.visible=true
-	map_world.text="Atlas" if _world_open else "Survey"
-	map_plans.visible=main.exploration_map!=null
 	map_illustrations.visible=not _plate_ids.is_empty()
-	live_atlas.visible=not _world_open and not _plans_open
-	map_ink.visible=not live_atlas.visible
-	_live_tools.visible=live_atlas.visible
+	live_atlas.show()
+	_live_tools.show()
+	map_previous.visible=_plate_open and _plate_ids.size()>1
+	map_next.visible=map_previous.visible
 
-func _toggle_world() -> void:
-	if _plate_open:
+
+func _inspect_map_pin(id:String)->void:
+	if _plate_entries.has(id):
+		_show_illustration(id,false)
 		return
-	_world_open=not _world_open
-	map_ink.set_world_view(false) # discovery-filtered reference survey, never unrestricted flyover
-	_plans_open=false; map_ink.set_plans([]); map_plans.text="Plans"
-	_refresh_map_tools()
+	var feature:Dictionary=live_atlas._feature(id)
+	if not feature.is_empty():
+		if _plate_open:
+			_plate_open=false
+			map_back.text="Back"
+			map_plate.tear_off()
+			_refresh_map_tools()
+			map_count.visible=root_box.size.x>=595.
+		else:
+			_close_plate()
+		live_atlas.set_selected(id)
+		map_location.text="P%d • %s"%[by_slot,feature.title]
 
 
-func _toggle_plans() -> void:
-	_plans_open=not _plans_open
-	_map_generation+=1
-	map_plans.text="Chart only" if _plans_open else "Plans"
-	var drafts:Array[Dictionary]=[]
-	if main.exploration_map and _plans_open:
-		drafts=main.exploration_map.planning_snapshot()
-	map_ink.set_plans(drafts)
-	_refresh_map_tools()
+func _position_map_plate()->void:
+	if not is_instance_valid(map_plate) or not _plate_open or _plate_index>=_plate_ids.size():return
+	var id:=_plate_ids[_plate_index]
+	map_plate.set_pin(live_atlas.pin_position(id),live_atlas.pin_visible(id))
 
 
 func _browse_illustrations() -> void:
@@ -1359,28 +1358,25 @@ func _cycle_plate(step:int) -> void:
 
 
 func _show_illustration(id:String, fresh:bool) -> void:
-	if not _plate_entries.has(id):
+	var prior_pin:Vector2=map_plate._pin
+	var prior_shown:bool=map_plate._pin_visible
+	if not _plate_entries.has(id) or not live_atlas.focus_pin(id):
 		return
 	var previous: String=_plate_ids[_plate_index] if _plate_open and _plate_index>=0 and _plate_index<_plate_ids.size() else ""
 	_plate_index=_plate_ids.find(id)
 	_plate_open=true
-	_world_open=false
-	map_ink.set_world_view(false)
-	map_world.hide()
 	_map_generation+=1
 	map_heading.text="Mountain Atlas"
-	map_ink.show()
-	live_atlas.hide(); _live_tools.hide()
-	map_ink.set_selected(id)
+	map_location.text="P%d • %s"%[by_slot,_plate_entries[id].title]
+	map_filter.text=live_atlas.FILTERS[live_atlas.filter]
 	map_plate.show()
-	map_plate.show_entry(_plate_entries[id],fresh,map_ink.pin_position(id))
+	# If browsing jumps to a far landmark, tear the old print off its old
+	# screen position instead of silently hiding it while the map recenters.
+	if previous!=id and prior_shown:map_plate.set_pin(prior_pin,true)
+	map_plate.show_entry(_plate_entries[id],fresh,live_atlas.pin_position(id))
+	_position_map_plate()
 	map_back.text="Close art"
-	map_illustrations.hide()
-	map_plans.hide()
-	map_previous.visible=_plate_ids.size()>1
-	map_next.visible=_plate_ids.size()>1
-	map_count.hide()
-	_focus_map_back()
+	_refresh_map_tools()
 	if visible and not fresh and previous!=id:UI_FEEDBACK.play(self,"page")
 
 
@@ -1388,25 +1384,20 @@ func _close_plate() -> void:
 	_plate_open=false
 	map_heading.text="Mountain Atlas"
 	map_back.text="Back"
-	map_ink.set_selected("")
-	map_ink.show()
+	live_atlas.set_selected("")
 	map_plate.hide()
 	map_plate.clear_plate()
-	map_illustrations.visible=not _plate_ids.is_empty()
-	map_plans.text="Chart only" if _plans_open else "Plans"
-	map_world.text="Survey"
 	_refresh_map_tools()
-	map_previous.hide()
-	map_next.hide()
 	map_count.visible=root_box.size.x>=595.
 	if visible and page=="map":
 		_focus_map_back()
 
 
 func _atlas_zoom(mult: float) -> void: live_atlas.zoom_by(mult)
-func _atlas_reset() -> void: live_atlas.reset_view()
+func _atlas_reset() -> void: live_atlas.here()
 func _atlas_filter() -> void:
 	live_atlas.cycle_filter(); map_filter.text=live_atlas.FILTERS[live_atlas.filter]
+	if _plate_open and not live_atlas.pin_visible(_plate_ids[_plate_index]):_close_plate()
 func _atlas_pan_focus() -> void:
 	remembered_focus=live_atlas
 	if not main.local_split_menu_mode(): live_atlas.grab_focus()
@@ -2091,7 +2082,7 @@ func _return_to_checkpoint() -> void:
 		toast.text = "Wait until you're off the ride to return."
 		return
 	var pet: Pet = seat.pet
-	var wonder=pet._wonderland_test_visit()
+	var wonder=pet.call("_wonderland_test_visit")
 	if is_instance_valid(wonder):close();wonder.return_now();return
 	close()
 	pet.respawn()

@@ -3,6 +3,12 @@ extends RefCounted
 ## Titles and descriptions never enter the UI until the matching place is charted.
 const DIR := "res://assets/concept_atlas/"
 const PLATES := {
+	"monk_forest": ["THE QUIET FOREST", "Deep old trees shelter carved stone halls and a quiet path."],
+	"high_lake_bridge": ["THE THREE ARCHES", "A stone crossing spans High Lake, with market roofs and falls around the water."],
+	"three_lantern_city": ["THREE LANTERN CITY", "Warm lanterns frame the terraces of the riverside city."],
+	"haunted_mansion": ["RIDER–WAITE", "A mansion caught in the restless light of another dimension."],
+	"boots_club": ["BOOTS & PANTS", "Music and laughter spill from a timber dance hall perched over the gorge."],
+	"pit_coliseum": ["THE PIT COLISEUM", "A honey-lit fighting ring beneath the rock."],
 	"lantern_town": ["THE FOOTHILLS", "The mountain’s first lights gather around a steep little market town."],
 	"jade_valley": ["THE WESTERN VALLEY", "Homes and market lanes follow the cuts in the mountainside, all the way down to the water."],
 	"honey_bog": ["THE AMBER LOWLAND", "Boardwalks and lanterns pick their way through the pools below the hive."],
@@ -31,6 +37,12 @@ const RUMOR_FROM := {
 # exists until that location's live builder registers a verified walking anchor.
 # The city is always secret until physical discovery, even after its gate unlocks.
 const RESERVED := {
+	# The new world atlas ignores old hand-drawn UVs. These four keys only
+	# register after their real public standing surfaces exist.
+	"monk_forest": {"title":"Monk Forest","kind":"town","uv":Vector2.ZERO,"parent":"","r":13.0,"h":4.0},
+	"high_lake_bridge": {"title":"High Lake Stone Bridge","kind":"trail","uv":Vector2.ZERO,"parent":"","r":10.0,"h":2.0},
+	"great_wall_lakeshore": {"title":"Great Wall Lakeshore","kind":"lake","uv":Vector2.ZERO,"parent":"","r":12.0,"h":4.0},
+	"great_wall_play_shore": {"title":"Great Wall Play Shore","kind":"lake","uv":Vector2.ZERO,"parent":"","r":12.0,"h":4.0},
 	"pit_coliseum": {"title":"Pit Coliseum","kind":"town","uv":Vector2(.264,.291),"parent":"snowy_ridge_outpost","r":11.0,"h":5.0},
 	"three_lantern_city": {"title":"Three Lantern City","kind":"town","uv":Vector2(.57,.57),"parent":"summit_camp","r":11.,"h":6.0},
 	"two_spoons": {"title":"2 Spoons Ice Cream","kind":"town","uv":Vector2(.402,.802),"parent":"jade_valley","r":4.3,"h":3.0},

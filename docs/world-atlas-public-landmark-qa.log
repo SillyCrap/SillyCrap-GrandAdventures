@@ -1,0 +1,38 @@
+PUBLIC ATLAS PASS registration does not alter old save
+PUBLIC ATLAS PASS repeat registration is idempotent
+PUBLIC ATLAS PASS registered actual public floor monk_forest
+PUBLIC ATLAS PASS native floor contact monk_forest
+PUBLIC ATLAS PASS fly-by does not discover monk_forest
+PUBLIC ATLAS PASS actual standing discovery monk_forest
+PUBLIC ATLAS PASS active seat marker monk_forest
+PUBLIC ATLAS PASS exact registered anchor monk_forest
+PUBLIC ATLAS PASS matching photo only when available monk_forest
+PUBLIC ATLAS PASS registered actual public floor high_lake_bridge
+PUBLIC ATLAS PASS native floor contact high_lake_bridge
+PUBLIC ATLAS PASS fly-by does not discover high_lake_bridge
+PUBLIC ATLAS PASS actual standing discovery high_lake_bridge
+PUBLIC ATLAS PASS active seat marker high_lake_bridge
+PUBLIC ATLAS PASS exact registered anchor high_lake_bridge
+PUBLIC ATLAS PASS matching photo only when available high_lake_bridge
+PUBLIC ATLAS PASS registered actual public floor great_wall_lakeshore
+PUBLIC ATLAS PASS native floor contact great_wall_lakeshore
+PUBLIC ATLAS PASS fly-by does not discover great_wall_lakeshore
+PUBLIC ATLAS PASS actual standing discovery great_wall_lakeshore
+PUBLIC ATLAS PASS active seat marker great_wall_lakeshore
+PUBLIC ATLAS PASS exact registered anchor great_wall_lakeshore
+PUBLIC ATLAS PASS matching photo only when available great_wall_lakeshore
+PUBLIC ATLAS PASS registered actual public floor great_wall_play_shore
+PUBLIC ATLAS PASS native floor contact great_wall_play_shore
+PUBLIC ATLAS PASS fly-by does not discover great_wall_play_shore
+PUBLIC ATLAS PASS actual standing discovery great_wall_play_shore
+PUBLIC ATLAS PASS active seat marker great_wall_play_shore
+PUBLIC ATLAS PASS exact registered anchor great_wall_play_shore
+PUBLIC ATLAS PASS matching photo only when available great_wall_play_shore
+PUBLIC ATLAS PASS new and old IDs round trip
+PUBLIC ATLAS PASS authentic imported photo three_lantern_city
+PUBLIC ATLAS PASS authentic imported photo haunted_mansion
+PUBLIC ATLAS PASS authentic imported photo boots_club
+PUBLIC ATLAS PASS authentic imported photo pit_coliseum
+PUBLIC ATLAS PASS authentic imported photo monk_forest
+PUBLIC ATLAS PASS authentic imported photo high_lake_bridge
+PUBLIC ATLAS RESULT 37/37
