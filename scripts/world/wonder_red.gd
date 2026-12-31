@@ -25,7 +25,7 @@ func _make() -> void:
 	air = {"mist": Color(0.072, 0.048, 0.062), "gloom": 0.62, "light": Color(0.62, 0.62, 0.80), "near": 9.0, "far": 74.0, "curve": 0.85}
 	paint = ShaderMaterial.new(); paint.shader = WALL; paint.set_shader_parameter("dust", dust()); silver = ShaderMaterial.new(); silver.shader = SILVER; silver.set_shader_parameter("dust", dust())
 	_passage(); _hall(); _table(); _laid()
-	_portraits(); arms = Arms.new(); add_child(arms); arms.setup(self); clock = Clock.new(); add_child(clock); clock.setup(self); punch = Punch.new(); add_child(punch); punch.setup(self); lid = Lid.new(); add_child(lid); lid.setup(self); hands = Hands.new(); add_child(hands); hands.setup(self); host = Host.new(); add_child(host); host.setup(self); _candles()
+	_portraits(); arms = Arms.new(); add_child(arms); arms.setup(self); clock = Clock.new(); add_child(clock); clock.setup(self); punch = Punch.new(); add_child(punch); punch.setup(self); lid = Lid.new(); add_child(lid); lid.setup(self); lid.lifted.connect(func(): solve(nearest(PLATE))); hands = Hands.new(); add_child(hands); hands.setup(self); host = Host.new(); add_child(host); host.setup(self); _candles()
 
 
 ## How wide it is to either side, and how high, that far along the passage (0..1): it grows by the same share with every step, which is what tells your eye that it doesn't.
@@ -264,14 +264,6 @@ static func _finger(s, q: Array, r: RandomNumberGenerator) -> void:
 
 
 # ------------------------------------------------------------------------------------------------------------- candles, and who holds them
-
-const CANDLE := preload("res://shaders/wonder_candle.gdshader")
-static var _wax: QuadMesh; static var _fire: ShaderMaterial
-## A flame [big] metres high, at the top of whatever it's on.
-static func flame(on: Node3D, at: Vector3, big: float) -> MeshInstance3D:
-	if _wax == null: _wax = QuadMesh.new(); _wax.size = Vector2(2, 2); _fire = ShaderMaterial.new(); _fire.shader = CANDLE
-	var m := MeshInstance3D.new(); m.name = "Flame"; m.mesh = _wax; m.material_override = _fire; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.position = at + Vector3(0, big * 0.36, 0); m.scale = Vector3.ONE * big; m.visibility_range_end = 90.0; on.add_child(m, true); return m
-
 
 ## A fat one, burned down crooked, its foot at [at]: how thick, how long.
 static func _tallow(s, at: Vector3, thick: float, long: float, r: RandomNumberGenerator) -> void:

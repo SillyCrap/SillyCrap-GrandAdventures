@@ -18,7 +18,7 @@ const LONG := 7.2; const HIGH := 1.30; const WIDE := 2.1
 
 
 static func own(parent: Node3D, key: String, draw: Callable, at: Vector3, turn := 0.0, far := 90.0, colours := {}, called := "") -> Node3D:
-	var n := MAKER.own("wonder " + key, {"style": "temple", "place": GRIMY if key.begins_with("puppet") else INDOORS if key.begins_with("red ") else PLACE, "seed": 7, "age": 0.95 if key.begins_with("puppet") else 0.12 if key.begins_with("red ") else 0.55, "lit": 1.0, "colours": colours}, draw, far); n.name = called if called != "" else key.to_pascal_case(); n.position = at; n.rotation.y = turn; parent.add_child(n, true)
+	var n := MAKER.own("wonder " + key, {"style": "temple", "place": GRIMY if key.begins_with("puppet") else INDOORS if key.begins_with("red ") or key.begins_with("in ") else PLACE, "seed": 7, "age": 0.95 if key.begins_with("puppet") else 0.12 if key.begins_with("red ") or key.begins_with("in ") else 0.55, "lit": 1.0, "colours": colours}, draw, far); n.name = called if called != "" else key.to_pascal_case(); n.position = at; n.rotation.y = turn; parent.add_child(n, true)
 	if key.begins_with("red "):                                           # (in a room there's nothing else to draw: phones get the round clock too)
 		var near := n.get_node("Near") as MeshInstance3D; var gone := maxf(near.visibility_range_end, 62.0); near.visibility_range_end = gone; (n.get_node("Far") as MeshInstance3D).visibility_range_begin = gone
 	return n

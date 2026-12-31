@@ -89,6 +89,14 @@ def scratch():
     return fade(room(out, 1.2, 1800, .30), .01, .5), 0.5
 
 
+def drag():
+    """Half a ton of stone with felt under it that wore through long ago, going over a board. (The chess hall's.)"""
+    n = int(2.4 * R); t = np.arange(n) / R; push = .55 + .45 * np.clip(low(noise(n), 5) * 60, -1, 1); grit = band(noise(n), 260, 1900) * (np.abs(low(noise(n), 90)) * 8) ** 1.5; bed = low(noise(n), 95) * 5.5
+    skip = np.zeros(n); at = .1
+    while at < 2.2: m = int(rng.uniform(.02, .06) * R); put(skip, at, band(noise(m), 90, 520) * np.hanning(m), 1.6); at += rng.uniform(.06, .2)
+    x = (grit * .8 + bed + skip) * push + .10 * np.sin(2 * np.pi * np.cumsum(168 + 22 * low(noise(n), 4) * 50) / R) * push ** 3; return fade(room(x, 1.6, 1500, .34), .05, .7), 0.55
+
+
 def creak():
     """A chair on a rope, with somebody's weight on it. (There's nobody on it.)"""
     out = np.zeros(int(4.4 * R))
@@ -129,7 +137,7 @@ def keep(name, y, loud):
     y = high(y, 28); y = y / np.abs(y).max() * loud; OUT.mkdir(parents=True, exist_ok=True); p = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(R), "-ac", "1", "-i", "-", "-c:a", "libvorbis", "-q:a", "3", "-map_metadata", "-1", str(OUT / (name + ".ogg"))], stdin=subprocess.PIPE); p.communicate(y.astype("<f4").tobytes()); print(f"{name:16s} {len(y) / R:5.1f} s  {(OUT / (name + '.ogg')).stat().st_size // 1024:4d} kB  rms {np.sqrt((y ** 2).mean()):.3f}")
 
 
-ALL = {"hum_loop": hum, "music_box": music_box, "breath": breath, "knock_three": lambda: knock([.62, .66], 1.0), "knock_back": lambda: knock([.6, .62, 1.9], 1.35), "scratch": scratch, "creak": creak, "clock_loop": clock}
+ALL = {"hum_loop": hum, "music_box": music_box, "breath": breath, "knock_three": lambda: knock([.62, .66], 1.0), "knock_back": lambda: knock([.6, .62, 1.9], 1.35), "scratch": scratch, "drag": drag, "creak": creak, "clock_loop": clock}
 if __name__ == "__main__":
     want = sys.argv[1:] or list(ALL) + list(WHISPERS)
     for w in want:

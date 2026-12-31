@@ -15,12 +15,18 @@ var box := AABB()                        # you're in there if you're in this
 var spot := Vector3.ZERO                 # where whoever it's all for will be, once there's somebody (Dot's, the quests)
 var air := {"mist": Color(0.08, 0.05, 0.05), "gloom": 0.35, "light": Color(0.9, 0.7, 0.55), "near": 8.0, "far": 70.0, "curve": 0.9}
 var body: StaticBody3D
+signal solved(by: Node3D)                # the hard work's done (Dot's: this is when there's somebody to meet)
+var done := false
 var _r := RandomNumberGenerator.new()
 
 
 ## The subclass: what's in it.
 func build(w: Node3D) -> Node3D: place = w; body = StaticBody3D.new(); body.name = "Floors"; body.add_to_group("land"); add_child(body); _make(); lit(self); return self
 func _make() -> void: pass
+
+func solve(by: Node3D) -> void:
+	if done: return
+	done = true; solved.emit(by)
 
 ## What a camera in here breathes (Wonderland's own is wonderland.gd's air()).
 var _sky: Environment
@@ -67,3 +73,9 @@ static var _dust: Texture2D
 static func dust() -> Texture2D:
 	if _dust == null: var n := FastNoiseLite.new(); n.seed = 9; n.frequency = 0.012; n.fractal_octaves = 4; var t := NoiseTexture2D.new(); t.width = 512; t.height = 512; t.seamless = true; t.generate_mipmaps = true; t.noise = n; _dust = t
 	return _dust
+
+## A flame, its foot at [at]: how big.
+static var _wax: QuadMesh; static var _fire: ShaderMaterial
+static func flame(on: Node3D, at: Vector3, big: float) -> MeshInstance3D:
+	if _wax == null: _wax = QuadMesh.new(); _wax.size = Vector2(2, 2); _fire = ShaderMaterial.new(); _fire.shader = load("res://shaders/wonder_candle.gdshader")
+	var m := MeshInstance3D.new(); m.name = "Flame"; m.mesh = _wax; m.material_override = _fire; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.position = at + Vector3(0, big * 0.36, 0); m.scale = Vector3.ONE * big; m.visibility_range_end = 90.0; on.add_child(m, true); return m

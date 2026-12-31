@@ -46,6 +46,7 @@ func along() -> void:
 	var s = main.stiffles; var way := [Vector3(70.0, 32.0, -75.0)]; way.append_array(LAND.WALK); way.append(Vector3(143.0, 33.3, -72.0)); way.append(Vector3(146.6, 33.33, -72.1))
 	await both(s, "along the cliff to the rope bridge", way)
 	await both(s, "out to the Hanging Teapot", [Vector3(113.0, 32.56, -81.8), Vector3(112.6, 32.56, -83.8), Vector3(111.0, 32.56, -86.2)])
+	s.global_position = Vector3(64.0, 32.6, -75.0)                       # (out of his way: it's a narrow walk, and whoever stands on it gets pushed off or does the pushing)
 	if main.get("larry"): await both(main.larry, "Larry, along the cliff", way)
 
 
