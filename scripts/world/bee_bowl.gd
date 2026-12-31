@@ -38,12 +38,29 @@ static func _show(to: Node3D, m: Mesh, paint: Material, layer: int) -> void: var
 
 
 ## The trees up there, into what's strewn about on the high mountain ([it], a baked_land.gd), before it's put up: snowy pines outside, and inside, where it's always warm, blossom.
+# Spatial bins are 6.5m, the largest exclusion radius. Any point satisfying
+# the original strict 3D distance test is in the same or an adjacent bin.
+# Preserve the original spot order, accepted-point count, RNG sequence,
+# exact distance test and batch order; do not approximate or thin scenery.
+static func _near_stood(p:Vector3,apart:float,bins:Dictionary,cell:Vector3i)->bool:
+	var squared:=apart*apart
+	for z in range(-1,2):
+		for y in range(-1,2):
+			for x in range(-1,2):
+				var key:=cell+Vector3i(x,y,z)
+				if not bins.has(key):continue
+				for q:Vector3 in bins[key]:
+					if q.distance_squared_to(p)<squared:return true
+	return false
+
 static func trees(it: Resource) -> void:
-	var spots: PackedFloat32Array = load(AT + "spots.res").get_meta("spots"); var here := there(); var r := RandomNumberGenerator.new(); r.seed = 12; var heaps := {}; var stood: Array[Vector3] = []
+	var spots: PackedFloat32Array = load(AT + "spots.res").get_meta("spots"); var here := there(); var r := RandomNumberGenerator.new(); r.seed = 12; var heaps := {}; var stood := {}; var stood_count := 0
 	for k in range(0, spots.size(), 5):
 		var p := Vector3(spots[k], spots[k + 1], spots[k + 2]); var inner := spots[k + 3] > 0.5; var kind: String = (["blossom", "blossom", "leaning pine", "bush"][r.randi() % 4] if inner else ["pine", "pine", "tall pine", "leaning pine"][r.randi() % 4]); var apart := 6.5 if inner else 4.2
-		if stood.any(func(q): return q.distance_squared_to(p) < apart * apart) or absf(p.x) < 8.0 and p.z > -12.0 and p.y < 16.0 or Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), Vector2(56, -112), Vector2(100, -98)).distance_to(Vector2(p.x, p.z)) < 24.0: continue      # (nor in the way in, or where the dolphins land)
-		stood.append(p); if HOW.lite and stood.size() % 5 > 1: continue                              # (two in five of them on a phone)
+		var bin:=Vector3i(floori(p.x/6.5),floori(p.y/6.5),floori(p.z/6.5))
+		if _near_stood(p,apart,stood,bin) or absf(p.x) < 8.0 and p.z > -12.0 and p.y < 16.0 or Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), Vector2(56, -112), Vector2(100, -98)).distance_to(Vector2(p.x, p.z)) < 24.0: continue      # (nor in the way in, or where the dolphins land)
+		if not stood.has(bin):stood[bin]=[]
+		stood[bin].append(p); stood_count+=1; if HOW.lite and stood_count % 5 > 1: continue                              # (two in five of them on a phone)
 		var w := here * p; var s := r.randf_range(0.55, 1.0) * (0.85 if inner else 1.0); var b := Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * s); var snow := 0.0 if inner else 0.85; w.y -= 0.35 * s; var cell := [kind, floori(w.x / 40.0), floori(w.z / 40.0)]
 		if not heaps.has(cell): heaps[cell] = [r.randi() % 3, PackedFloat32Array(), []]
 		heaps[cell][1].append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, w.x, b.x.y, b.y.y, b.z.y, w.y, b.x.z, b.y.z, b.z.z, w.z, 1.0, 1.0, 1.0, 1.0, r.randf(), snow, 0.15 if inner else 0.4, 0.5])); heaps[cell][2].append([Transform3D(b, w), snow])

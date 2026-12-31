@@ -29,9 +29,18 @@ func add(k: Dictionary, mm: MultiMesh, plain: MultiMesh, n: int, at: Transform3D
 	var solid: Variant = k.get("solid", ""); var s := at.basis.x.length()
 	if solid is String and solid == "": return
 	if solid is String:
-		if not _shapes.has(mesh): _shapes[mesh] = mesh.create_convex_shape(true, false)
-		if k.name in ["crag", "spire"]: if not _shapes.has([mesh]): _shapes[[mesh]] = mesh.create_trimesh_shape()
-		_put(me, _shapes[[mesh]] if _shapes.has([mesh]) else _shapes[mesh], at)
+		# Crags/spires use their original concave mesh, never the convex
+		# hull. Don't compute and retain an unused high-mountain hull.
+		if k.name in ["crag", "spire"]:
+			var exact_key := [mesh]
+			if not _shapes.has(exact_key): _shapes[exact_key] = mesh.create_trimesh_shape()
+			_put(me, _shapes[exact_key], at)
+		elif _shapes.has([mesh]):
+			# Preserve the original shared-mesh concave precedence.
+			_put(me, _shapes[[mesh]], at)
+		else:
+			if not _shapes.has(mesh): _shapes[mesh] = mesh.create_convex_shape(true, false)
+			_put(me, _shapes[mesh], at)
 	elif k.name == "stump" and mesh != null:
 		# A cut stump is short and irregular, unlike a standing trunk.
 		# The blanket 4m trunk cylinder used to block jumps several
