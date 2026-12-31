@@ -1,0 +1,8 @@
+# High mountain: exact ordinary startup work removed (Dec 31)
+
+This change is active in ordinary and candidate paths without enabling unverified chunk collision. No authored terrain, collision faces, tree count, positions, materials or quality profiles changed.
+
+- Bee Bowl's original quadratic 3D tree-spacing scan now uses 6.5m spatial bins with the existing exact distance test. Same original spot/acceptance/RNG/batch order. Native QA compares independent prior algorithm against actual spots and known native append identity: lite 327 instances, full 818; digest and complete source rows match. Final measured on native Linux lite 114.8→17.8ms, full 141.0→15.3ms (single-run scoped timings, not device performance).
+- Crag/spire physics now retains only the exact concave shape actually registered with PhysicsServer; previous unused convex hull allocation is omitted. Native QA checks all original high source 536 crag placements, exact PhysicsServer shape types/data/transforms and insertion indices. 730 unused convex points avoided across the source variants; baseline same native shape construction 21.8ms vs 7.7ms with shared mesh generation excluded. No change to actual physics or support.
+
+Run `godot --headless --path . --script res://tests/bee_bowl_spacing_qa.gd` and `... --script res://tests/high_crag_physics_qa.gd`. These are scoped source-native Godot checks, not full MountainLevel, LAN or OnePlus playtests. Existing full-path package fallback and signed certificate requirements remain unchanged; no claim to resolve Android runtime process kills or eliminate eager slope residency. Original source masters untouched. Existing source-based signatures must be regenerated before claiming new certificate package compatibility.
