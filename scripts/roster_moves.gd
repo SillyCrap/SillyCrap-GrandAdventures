@@ -61,7 +61,7 @@ const GUIDE := {
 	"ralph": "X · Frog spring and taunt\nHold X for honey haze\nRB · Hop; hold RB + X · Side kick",
 	"gomez": "X · Spinning sled check\nRB · Switchback; hold RB + X · Paw cross",
 	"cat_frantic": "X · Honey slap\nRB · Pounce; hold RB + X · Counter paw",
-	"super_slug": "Hold A to fly · X to ram foes\nStill RB · Honey milk\nMoving RB · Shell bank",
+	"super_slug": "Hold A to fly · X to ram foes\nStill RB · Honey milk\nMove RB · Shell bank; then X · Rebound",
 }
 static func hint(who: String, offline: bool) -> String:
 	if not offline:
@@ -160,7 +160,7 @@ func _hero_start(p)->void:
 func _buffer(p,kind:String)->void:
 	# One fresh edge, no hold-repeat or input-driven damage shortcut.
 	if buffered!="" or not CONTEXT.admitted(p):return
-	var ready:float=next_dodge if kind=="dodge" else next_attack
+	var ready:float=p._slug_ready if kind=="slug_check" else (next_dodge if kind=="dodge" else next_attack)
 	if ready-p.power_t>BUFFER_TIME:return
 	buffered=kind
 	buffered_until=p.power_t+BUFFER_TIME
@@ -173,6 +173,7 @@ func steer(p, inp: Dictionary, grounded: bool, dt: float) -> void:
 	var pressed := bool(inp.get("signature",false))
 	var strike := bool(inp.get("action",false))
 	var chord := HERO_ATTACK.has(who) and (pressed or bool(inp.get("signature_held",false))) and strike
+	var slug_chain:bool=who=="super_slug" and evading and strike and p.power.is_empty() and (phase()>=BUFFER_PHASE or pressed or bool(inp.get("signature_held",false)))
 	# Context and original specials retain priority. Explicit two-button
 	# combat chord only starts a native grounded hero strike.
 	if clip.is_empty() and chord and not inp.jump and not inp.interact and _hero_allowed(p,grounded):
@@ -206,8 +207,11 @@ func steer(p, inp: Dictionary, grounded: bool, dt: float) -> void:
 		elapsed += dt
 		# Late anticipation/recovery accepts exactly one next deliberate
 		# input, retaining existing cooldown and hit/guard windows.
-		if (phase()>=BUFFER_PHASE or (chord and evading)) and buffered.is_empty():
-			if chord and p.power.is_empty():
+		if (phase()>=BUFFER_PHASE or (chord and evading) or slug_chain) and buffered.is_empty():
+			if slug_chain:
+				_buffer(p,"slug_check")
+				if buffered=="slug_check":inp.action_held=false
+			elif chord and p.power.is_empty():
 				_buffer(p,"hero")
 				if buffered=="hero":inp.action_held=false
 			elif pressed and EVADE.has(who) and not strike and not inp.action_held:_buffer(p,"dodge")
@@ -225,6 +229,9 @@ func steer(p, inp: Dictionary, grounded: bool, dt: float) -> void:
 		if kind=="hero" and _hero_allowed(p,grounded):
 			_hero_start(p);inp.signature=false;inp.action=false;inp.action_held=false
 			return
+		if kind=="slug_check" and who=="super_slug" and grounded and p.power.is_empty() and p.model.swig<=0. and p.power_t>=p._slug_ready:
+			buffered="";buffered_until=-1.;inp.action=true;inp.signature=false;inp.action_held=false
+			return # Original procedural body check keeps actual encounter authority.
 		if kind=="strike" and p.power_t>=next_attack:
 			buffered="";buffered_until=-1.;inp.action=true;inp.signature=false
 			return # Pet._moves routes the original character-specific strike
