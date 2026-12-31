@@ -108,7 +108,7 @@ static func default_value(key: String) -> int:
 		"render_scale": return 85 if OS.has_feature("android") else 100
 		"shadow_quality": return 1 if OS.has_feature("android") else 2
 		"fluid_refraction": return 1 if supports_screen_reflections() and not OS.has_feature("android") else 0
-		"vsync", "bloom", "mesh_detail": return 1
+		"vsync", "bloom", "mesh_detail", "decorative_particle_rest", "opaque_panel_occlusion": return 1
 		"anisotropy": return int(ProjectSettings.get_setting("rendering/textures/default_filters/anisotropic_filtering_level", 2))
 		_: return 0
 

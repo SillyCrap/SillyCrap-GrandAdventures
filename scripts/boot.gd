@@ -54,6 +54,9 @@ func _warm_main_shaders() -> bool:
 func _start() -> void:
 	if get_tree().current_scene != self:
 		return
+	# Android GLES-specific shader variants are selected before any world or
+	# title terrain enters the live tree. Desktop keeps the original shaders.
+	preload("res://scripts/visual/android_land_shader_safety.gd").install(get_tree())
 	if DisplayServer.get_name() == "headless" or "--no-thread" in OS.get_cmdline_user_args():
 		_handoff(load(MAIN_SCENE) as PackedScene if _warm_main_shaders() else null)
 		return

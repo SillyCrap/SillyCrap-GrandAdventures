@@ -52,8 +52,10 @@ func run():
 	var rest_type=load("res://scripts/far_rest.gd")
 	var budget_type=load("res://scripts/world_budget.gd")
 	saves.load_settings()
-	check(saves.get_setting("decorative_particle_rest")==0 and saves.get_setting("opaque_panel_occlusion")==0,"independent fresh defaults off")
+	check(saves.get_setting("decorative_particle_rest")==1 and saves.get_setting("opaque_panel_occlusion")==1,"independent fresh defaults on")
 	check(gfx.clean_value("decorative_particle_rest",42)==0 and gfx.clean_value("opaque_panel_occlusion","yes")==0,"invalid values fail off")
+	saves.apply_settings(false)
+	check(panels.panel_requested() and panels.particle_requested(),"startup applies both default runtime requests")
 	var main:=FixtureMain.new()
 	root.add_child(main)
 	var level:=Node3D.new()
@@ -82,7 +84,14 @@ func run():
 	rest.gather(level)
 	var runtime:Node=rest.panel_runtime
 	runtime.refresh_now()
-	check(runtime.active_count()==0 and shell.get_node_or_null("CertifiedOpaquePanels")==null,"default off creates no occlusion resource and does not hide anything")
+	runtime.refresh_now()
+	check(runtime.active_count()==1 and rest.decorative_particles.enabled,"default requests activate eligible native proxy and effects rest")
+	saves.set_setting("opaque_panel_occlusion",0)
+	saves.set_setting("decorative_particle_rest",0)
+	check(runtime.active_count()==0 and not rest.decorative_particles.enabled,"explicit opt-out deactivates both runtime features")
+	# Disabling frees hidden old proxy via queue_free at end of frame.
+	await process_frame
+	await process_frame
 	saves.set_setting("opaque_panel_occlusion",1)
 	runtime.refresh_now()
 	runtime.refresh_now()
