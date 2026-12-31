@@ -107,11 +107,13 @@ func run() -> void:
 	await frames()
 	var menu = g.pause
 	expect(menu.is_open() and menu.title_settings and menu.page == "settings", "actual title modal settings")
-	tap(PAD, JOY_BUTTON_DPAD_DOWN)
-	await frames()
-	var volume := menu.pages.settings.find_child("SettingSlider_master", true, false) as HSlider
-	var music := menu.pages.settings.find_child("SettingSlider_music", true, false) as HSlider
-	var camera_slider := menu.pages.settings.find_child("CameraPick", true, false) as HSlider
+	await select_native(menu.menu_buttons.settings_audio)
+	tap(PAD, JOY_BUTTON_A)
+	await settle_turn(menu)
+	expect(menu.page=="settings_audio", "native controller opens Audio")
+	var volume := menu.pages.settings_audio.find_child("SettingSlider_master", true, false) as HSlider
+	var music := menu.pages.settings_audio.find_child("SettingSlider_music", true, false) as HSlider
+	var camera_slider := menu.pages.settings_gameplay.find_child("CameraPick", true, false) as HSlider
 	expect(root.gui_get_focus_owner() == volume and slider_highlight(menu, volume), "controller selects high-contrast full volume row")
 	var v := volume.value
 	tap(PAD, JOY_BUTTON_DPAD_LEFT)
@@ -130,11 +132,15 @@ func run() -> void:
 	mouse_tap(Vector2(rect.position.x + rect.size.x * .30, rect.get_center().y))
 	await frames()
 	expect(absf(volume.value - before) > .10 and root.gui_get_focus_owner() == volume and slider_highlight(menu, volume), "pointer/touch-emulated native slider changes and highlights")
+	menu._show("settings_gameplay")
+	await frames()
 	await select_native(camera_slider)
 	tap(PAD, JOY_BUTTON_DPAD_RIGHT)
 	await frames()
 	expect(slider_highlight(menu, camera_slider) and menu.settings_sliders[camera_slider].value.text == camera_script.VIEWS[int(camera_slider.value)][0], "camera slider has selected row and mode name")
 	# Reach graphics through the actual page button.
+	menu._show("settings")
+	await frames()
 	await select_native(menu.menu_buttons.graphics)
 	tap(PAD, JOY_BUTTON_A)
 	expect(menu.page_flipping and menu.page=="settings","native Select begins the same card turn before changing page")
@@ -182,20 +188,20 @@ func run() -> void:
 	g.open_menu(1); g.open_menu(2)
 	var one = g.menu_for(1)
 	var two = g.menu_for(2)
-	one._show("settings")
-	two._show("settings")
+	one._show("settings_audio")
+	two._show("settings_audio")
 	await frames()
-	var s1 := one.pages.settings.find_child("SettingSlider_master", true, false) as HSlider
-	var s2 := two.pages.settings.find_child("SettingSlider_music", true, false) as HSlider
+	var s1 := one.pages.settings_audio.find_child("SettingSlider_master", true, false) as HSlider
+	var s2 := two.pages.settings_audio.find_child("SettingSlider_music", true, false) as HSlider
 	one.remembered_focus = s1
-	two.remembered_focus = two.pages.settings.find_child("SettingSlider_master", true, false)
+	two.remembered_focus = two.pages.settings_audio.find_child("SettingSlider_master", true, false)
 	await frames()
 	tap(1, JOY_BUTTON_DPAD_DOWN)
 	await frames()
 	expect(slider_highlight(one, s1) and slider_highlight(two, s2), "separate split controller slider row markers")
 	var other_value := s2.value
-	var p1_music := one.pages.settings.find_child("SettingSlider_music", true, false) as HSlider
-	var p1_camera := one.pages.settings.find_child("CameraPick", true, false) as HSlider
+	var p1_music := one.pages.settings_audio.find_child("SettingSlider_music", true, false) as HSlider
+	var p1_camera := one.pages.settings_gameplay.find_child("CameraPick", true, false) as HSlider
 	var p1_camera_before := p1_camera.value
 	tap(1, JOY_BUTTON_DPAD_LEFT)
 	expect(is_equal_approx(p1_music.value, s2.value) and one.settings_sliders[p1_music].value.text == two.settings_sliders[s2].value.text and p1_camera.value == p1_camera_before, "device-wide audio updates other open menu immediately; per-seat camera stays intact")

@@ -55,18 +55,18 @@ func run() -> void:
 	root.add_child(menu); game.pause = menu; game.menus[1] = menu
 	menu.visible = true
 	menu.fieldbook_projection.show()
-	menu._show("settings")
+	menu._show("settings_audio")
 	await process_frame
-	menu.pages.settings.find_child("SettingSlider_master", true, false).grab_focus()
+	menu.pages.settings_audio.find_child("SettingSlider_master", true, false).grab_focus()
 	await capture("settings-slider-focus",menu)
 	menu._show("graphics_advanced")
 	await process_frame
 	menu.graphics_buttons.anisotropy.grab_focus()
 	await capture("advanced-graphics",menu)
 	root.size = Vector2i(420,700)
-	menu._show("settings")
+	menu._show("settings_gameplay")
 	await process_frame
-	menu.pages.settings.find_child("CameraPick", true, false).grab_focus()
+	menu.pages.settings_gameplay.find_child("CameraPick", true, false).grab_focus()
 	await capture("portrait-slider-focus",menu)
 	root.size = Vector2i(1280,720)
 	game.split = true
@@ -76,10 +76,10 @@ func run() -> void:
 	game.players.append(other)
 	var two = load("res://scripts/pause_menu.gd").new().setup(game)
 	root.add_child(two); game.menus[2] = two
-	two.visible = true; two.by_slot = 2; two._show("settings")
-	menu._show("settings")
-	menu.remembered_focus = menu.pages.settings.find_child("SettingSlider_master", true, false)
-	two.remembered_focus = two.pages.settings.find_child("SettingSlider_music", true, false)
+	two.visible = true; two.by_slot = 2; two._show("settings_audio")
+	menu._show("settings_audio")
+	menu.remembered_focus = menu.pages.settings_audio.find_child("SettingSlider_master", true, false)
+	two.remembered_focus = two.pages.settings_audio.find_child("SettingSlider_music", true, false)
 	await capture("split-slider-focus",menu)
 	menu.queue_free(); two.queue_free(); seat.view.free(); other.view.free()
 	game.queue_free()

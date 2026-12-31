@@ -159,7 +159,7 @@ func _process(dt:float)->void:
 		if android.permission_granted():
 			awaiting_permission=false;enabled_backend=true;status="Mic ready • on-device"
 		elif now>=retry_at:
-			_backend_unavailable("Android microphone not allowed. Tap Retry or Settings → Child microphone.")
+			_backend_unavailable("Android microphone not allowed. Tap Retry or Settings → Voice Conversation.")
 		_update_ui()
 		return
 	if not enabled_backend:return
@@ -177,7 +177,7 @@ func _process(dt:float)->void:
 		android.stop();retry_at=now+.8;status="Speech service timed out • retrying";last_voice_result="Speech service timed out";_update_ui();return
 	if OS.get_name()=="Android":
 		if not android.permission_granted():
-			_backend_unavailable("Android microphone not allowed. Tap Retry or Settings → Child microphone.");return
+			_backend_unavailable("Android microphone not allowed. Tap Retry or Settings → Voice Conversation.");return
 		if not android.active and android.start():
 			listening_since=now;android_last_state="starting";status="Starting on-device speech…"
 	else:
@@ -250,7 +250,7 @@ func _android_support(ok:bool,why:String)->void:
 		CHILD_MIC.request_android_permission()
 		awaiting_permission=true;retry_at=now+12.;status="Waiting for microphone permission"
 	else:
-		_backend_unavailable("Android microphone not allowed. Tap Retry or Settings → Child microphone.")
+		_backend_unavailable("Android microphone not allowed. Tap Retry or Settings → Voice Conversation.")
 	_update_ui()
 
 func _backend_unavailable(why:String)->void:
@@ -468,7 +468,7 @@ func _update_ui()->void:
 	caption.show()
 
 func _voice_caption(android_ui:bool)->String:
-	var message:=status if feature_enabled and not status.is_empty() else ("Voice near child only • nothing saved" if feature_enabled else "Child microphone OFF • Settings")
+	var message:=status if feature_enabled and not status.is_empty() else ("Voice near story characters only • nothing saved" if feature_enabled else "Voice conversation OFF • Settings")
 	if android_ui and feature_enabled and not last_voice_result.is_empty() and last_voice_result!=status:
 		message+="\nLast voice: "+last_voice_result
 	return message

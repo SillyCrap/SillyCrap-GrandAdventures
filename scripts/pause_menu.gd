@@ -155,7 +155,7 @@ var reset_prompt: Label
 var menu_buttons := {}
 var posters_back: Button
 var remembered_focus: Control
-const PAGE_PARENT := {"track_quest":"inventory","posters": "journal", "confirm": "game", "discard": "game", "graphics": "settings", "graphics_advanced": "graphics", "graphics_neural": "graphics", "extras": "settings", "dev_enable": "extras", "dev_cheats": "extras"}
+const PAGE_PARENT := {"track_quest":"inventory","posters": "journal", "confirm": "game", "discard": "game", "graphics": "settings", "graphics_advanced": "graphics", "graphics_neural": "graphics", "voice_conversation": "settings", "settings_audio": "settings", "settings_gameplay": "settings", "extras": "settings", "dev_enable": "extras", "dev_cheats": "extras"}
 const GRAPHICS_CHOICES := {
 	"output_resolution": ["Output Resolution"],
 	"render_scale": ["3D Render Scale", [50, 65, 75, 85, 100, 125, 150, 200], ["50%", "65%", "75%", "85%", "100%", "125%", "150%", "200%"]],
@@ -181,6 +181,7 @@ const GRAPHICS_CHOICES := {
 }
 const GRAPHICS_ADVANCED := ["frame_limit", "vsync", "scaling_filter", "anisotropy", "mesh_detail", "bloom", "ambient_occlusion", "indirect_light", "debanding", "asset_physics", "snow_footprints", "decorative_particle_rest", "opaque_panel_occlusion"]
 const GRAPHICS_PAGES := ["graphics", "graphics_advanced"]
+const SETTINGS_SLIDER_PAGES := ["settings_audio", "settings_gameplay"]
 
 var graphics_buttons := {}
 var graphics_help: Label
@@ -231,7 +232,10 @@ func setup(main_) -> PauseMenu:
 	pages.game = _game_page()
 	pages.confirm = _confirm_page()
 	pages.discard = _discard_page()
-	pages.settings = _settings_page(OS.get_name() == "Android")
+	pages.settings = _settings_page()
+	pages.settings_audio = _settings_audio_page()
+	pages.settings_gameplay = _settings_gameplay_page()
+	pages.voice_conversation = _voice_conversation_page(OS.get_name() == "Android")
 	pages.extras = _extras_page()
 	pages.dev_enable = _dev_enable_page()
 	pages.graphics = _graphics_page()
@@ -391,11 +395,15 @@ func _show(which: String, from := "", audible:=true) -> void:
 		"settings":
 			# Extras is an adventure-only category. The title has no cheat entry.
 			_extras_button.visible = not title_settings
-			# Start at the newly prominent microphone when entering from
-			# title or pause; returning from a subpage can follow its focus.
-			if is_instance_valid(child_mic_permission_button) and from.is_empty():
+			if from.is_empty():
 				(pages.settings as ScrollContainer).scroll_vertical = 0
 			_refresh_settings_sliders()
+		"settings_audio", "settings_gameplay":
+			(pages[which] as ScrollContainer).scroll_vertical = 0
+			_refresh_settings_sliders()
+		"voice_conversation":
+			(pages.voice_conversation as ScrollContainer).scroll_vertical = 0
+			_refresh_child_mic_controls()
 		"extras":
 			# The single visible cheat entry remains the same regardless of
 			# opt-in state; the next page explains offline/player permissions.
@@ -443,14 +451,14 @@ func _show(which: String, from := "", audible:=true) -> void:
 			_char(char_i, 0)
 			focus = char_back if pick_button.disabled else pick_button
 	# Visibility is seat-specific; fit after refreshing the page’s options.
-	if visible and which in ["main", "game", "journal", "inventory", "track_quest", "settings", "extras", "graphics", "graphics_advanced", "graphics_neural"]:
+	if visible and which in ["main", "game", "journal", "inventory", "track_quest", "settings", "settings_audio", "settings_gameplay", "voice_conversation", "extras", "graphics", "graphics_advanced", "graphics_neural"]:
 		_fit_to_player()
 		if which in ["main","inventory","journal","track_quest"]:
 			_adventure_refresh=0.0
 			_fit_to_player.call_deferred()
 	if which == "extras" and from in ["dev_cheats","dev_enable"] and _dev_settings_button.is_visible_in_tree():
 		focus = _dev_settings_button
-	if visible and which in ["settings", "extras", "graphics", "graphics_advanced"]:
+	if visible and which in ["settings", "settings_audio", "settings_gameplay", "voice_conversation", "extras", "graphics", "graphics_advanced"]:
 		_fit_to_player.call_deferred()
 	if from=="track_quest" and which=="inventory": focus=_fragment_use if not _fragment_use.disabled else null
 	if not from.is_empty() and menu_buttons.has(from):
@@ -667,6 +675,7 @@ func _fit_to_player() -> void:
 		_layout_journal(r.size)
 	if page == "chars":
 		_fit_roster_layout(r.size)
+
 	var k := clampf(minf(r.size.x / 1280.0, r.size.y / 720.0) * 1.35, 0.5, 1.0)   # (small views: the whole menu shrinks, still readable)
 	var list := pages[page].find_child("List", true, false) as Control if page != "" and pages.has(page) else null
 	if list:                                                          # and shrinks to fit everything on this page: no scrolling
@@ -675,7 +684,7 @@ func _fit_to_player() -> void:
 		var need := list.get_combined_minimum_size().y + vertical_safe
 		k = clampf(minf(k, r.size.y / need), 0.42, 1.0)
 		k = minf(k, r.size.x / (list.get_combined_minimum_size().x + safe_x))
-		if page in ["main","inventory","journal","track_quest","chars","settings","extras","graphics","graphics_advanced","graphics_neural"]:
+		if page in ["main","inventory","journal","track_quest","chars","settings","settings_audio","settings_gameplay","voice_conversation","extras","graphics","graphics_advanced","graphics_neural"]:
 			# Fit the content itself, not a 1280-wide reference screen. This
 			# recovers useful text size in portrait, split and P5 bubble seats.
 			k = minf(1.0,minf(r.size.y / need,r.size.x / (list.get_combined_minimum_size().x + safe_x)))
@@ -685,12 +694,7 @@ func _fit_to_player() -> void:
 			# of shrinking every row as owned collections grow.
 			var inv_width_fit := r.size.x / (list.get_combined_minimum_size().x + safe_x)
 			k = minf(1.0, minf(inv_width_fit, maxf(.65, r.size.y / 720.0)))
-		if page == "settings" and is_instance_valid(child_mic_permission_button):
-			# Android Settings has a real scrolling container. Prefer
-			# readable touch targets over crushing every row into a tiny
-			# single screen; keep width fitting for splits and narrow views.
-			var width_fit := r.size.x / (list.get_combined_minimum_size().x + safe_x)
-			k = minf(1.0, minf(width_fit, maxf(.70, r.size.y / 720.0)))
+
 	if page == "chars":
 		var row := pages.chars.get_child(0) as Control
 		k = minf(k, r.size.x / (row.get_combined_minimum_size().x + 24.0))
@@ -702,7 +706,8 @@ func _fit_to_player() -> void:
 	root_box.size = r.size / k
 	if is_instance_valid(map_count):
 		map_count.visible = not _plate_open and root_box.size.x >= 595.0
-	var cs := pages.settings.find_child("CameraPick", true, false) as HSlider
+	var game_settings := pages.get("settings_gameplay") as Control
+	var cs := game_settings.find_child("CameraPick", true, false) as HSlider if game_settings else null
 	if cs and pl and pl.cam:
 		cs.set_value_no_signal(pl.cam.view)
 		(cs.get_parent().get_child(2) as Label).text = PetCamera.VIEWS[pl.cam.view][0]
@@ -890,7 +895,7 @@ func _split_highlight() -> void:
 			split_ring.hide()
 		return
 	var control := _split_selection()
-	if not control or (page == "settings" and control is HSlider):
+	if not control or (page in SETTINGS_SLIDER_PAGES and control is HSlider):
 		if is_instance_valid(split_ring):
 			split_ring.hide()
 		return
@@ -934,7 +939,7 @@ func _input(e: InputEvent) -> void:
 		if e.is_pressed() and not e.is_echo():
 			_back_from_event(e)
 		return
-	if (page in ["chars", "settings", "inventory"] or page in GRAPHICS_PAGES or page == "graphics_neural") and e is InputEventKey and not e.is_echo() and _menu_navigation(e):
+	if (page in ["chars", "settings", "settings_audio", "settings_gameplay", "voice_conversation", "inventory"] or page in GRAPHICS_PAGES or page == "graphics_neural") and e is InputEventKey and not e.is_echo() and _menu_navigation(e):
 		get_viewport().set_input_as_handled()
 		return
 	if not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
@@ -962,7 +967,7 @@ func _input(e: InputEvent) -> void:
 		remembered_focus = current
 	elif is_instance_valid(remembered_focus) and remembered_focus.is_visible_in_tree():
 		remembered_focus.grab_focus()
-	if (title_settings or page in ["chars", "settings", "inventory"] or page in GRAPHICS_PAGES or page == "graphics_neural") and e is InputEventJoypadMotion:
+	if (title_settings or page in ["chars", "settings", "settings_audio", "settings_gameplay", "voice_conversation", "inventory"] or page in GRAPHICS_PAGES or page == "graphics_neural") and e is InputEventJoypadMotion:
 		# Use edge-triggered stick steps on the title's modal pages too, rather
 		# than relying on the viewport's gamepad repeat and directional focus.
 		get_viewport().set_input_as_handled()
@@ -1014,7 +1019,7 @@ func _menu_navigation(e: InputEvent) -> bool:
 			if page=="inventory" and is_instance_valid(tarot_album) and tarot_album.is_card_control(focus):
 				tarot_album.cycle(adjust)
 				return true
-			if page == "settings" and focus is HSlider:
+			if page in SETTINGS_SLIDER_PAGES and focus is HSlider:
 				focus.value += adjust * focus.step
 				return true
 			if page in GRAPHICS_PAGES and focus is Button:
@@ -2326,14 +2331,33 @@ func _return_to_title() -> void:
 	main.get_tree().reload_current_scene.call_deferred()
 
 
-func _settings_page(show_android_permission := false) -> Control:
+func _settings_page() -> Control:
 	var p := _panel("SETTINGS")
 	var col: VBoxContainer = p.find_child("List", true, false)
+	col.custom_minimum_size.x = 500.0
+	col.add_theme_constant_override("separation", 10)
 	col.add_child(p.get_meta("title"))
-	# Put speech access at the top on both Title and Pause.
-	_build_child_mic_controls(col, show_android_permission)
-	_build_child_ai_controls(col, show_android_permission)
-	_page_button("Graphics", col, "graphics")
+	_page_button("Graphics", col, "graphics").tooltip_text = "Display, materials, effects and performance."
+	_page_button("Audio", col, "settings_audio").tooltip_text = "Music, sound effects, character voices and narrator volume."
+	_page_button("Gameplay", col, "settings_gameplay").tooltip_text = "Camera, opening film, controller rumble and display mode."
+	var conversations := _page_button("Voice Conversation", col, "voice_conversation")
+	conversations.name = "VoiceConversationButton"
+	conversations.tooltip_text = "Talk to nearby story characters. Microphone access and optional local AI."
+	_extras_button = _page_button("Extras",col,"extras")
+	_extras_button.name = "ExtrasButton"
+	_extras_button.tooltip_text = "Optional adventure tools."
+	_extras_button.hide()
+	var build_version:=str(ProjectSettings.get_setting("application/config/version",""))
+	_dev_version_button = _button("Game Version "+build_version,col,_tap_dev_version)
+	_dev_version_button.name = "GameVersion"
+	_button("Back", col, _back)
+	return p
+
+
+func _settings_audio_page() -> Control:
+	var p := _panel("AUDIO")
+	var col: VBoxContainer = p.find_child("List", true, false)
+	col.add_child(p.get_meta("title"))
 	_init_slider_styles()
 	for e in [["Volume", "master"], ["Music", "music"], ["Sound effects", "effects"], ["Voices", "voices"]]:
 		var slider := HSlider.new()
@@ -2347,6 +2371,15 @@ func _settings_page(show_android_permission := false) -> Control:
 			SaveGame.set_setting(key, v)
 			value_label.text = "%d%%" % roundi(v * 100.0)
 			_sync_audio_slider(key))
+	_settings_toggle("narrator", "Narrator's voice", col)
+	_button("Back", col, _back)
+	return p
+
+
+func _settings_gameplay_page() -> Control:
+	var p := _panel("GAMEPLAY")
+	var col: VBoxContainer = p.find_child("List", true, false)
+	col.add_child(p.get_meta("title"))
 	var cs := HSlider.new()
 	cs.min_value = 0; cs.max_value = PetCamera.VIEWS.size() - 1; cs.step = 1
 	cs.tick_count = PetCamera.VIEWS.size(); cs.ticks_on_borders = true
@@ -2359,24 +2392,26 @@ func _settings_page(show_android_permission := false) -> Control:
 	adjust_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	adjust_hint.custom_minimum_size.x = 440
 	col.add_child(adjust_hint)
-	for e in [["Narrator's voice", "narrator"], ["Opening film", "intro_film"], ["Controller rumble", "rumble"], ["Fullscreen", "fullscreen"]]:
+	for e in [["Opening film", "intro_film"], ["Controller rumble", "rumble"], ["Fullscreen", "fullscreen"]]:
 		_settings_toggle(e[1], e[0], col)
-	_extras_button = _page_button("Extras",col,"extras")
-	_extras_button.name = "ExtrasButton"
-	_extras_button.tooltip_text = "Optional adventure tools."
-	_extras_button.hide()
-	var build_version:=str(ProjectSettings.get_setting("application/config/version",""))
-	_dev_version_button = _button("Game Version "+build_version,col,_tap_dev_version)
-	_dev_version_button.name = "GameVersion"
+	_button("Back", col, _back)
+	return p
+
+
+func _voice_conversation_page(show_android_permission := false) -> Control:
+	var p := _panel("VOICE CONVERSATION")
+	var col: VBoxContainer = p.find_child("List", true, false)
+	col.add_child(p.get_meta("title"))
+	_build_child_mic_controls(col, show_android_permission)
+	_build_child_ai_controls(col, show_android_permission)
 	_button("Back", col, _back)
 	return p
 
 
 func _build_child_mic_controls(col: Control, show_android_permission: bool) -> void:
-	# The former long switch below the audio/camera rows was easy to
-	# miss on phones. Both settings paths call the same native builder.
+	# Both title and pause reach this dedicated local conversation page.
 	child_mic_toggle = _settings_toggle("child_voice_conversation", CHILD_MIC.game_label(bool(SaveGame.get_setting("child_voice_conversation"))), col)
-	child_mic_toggle.tooltip_text = "Daughter and son only. Local microphone, nearby in gameplay. No audio is saved or sent. Android also needs system permission."
+	child_mic_toggle.tooltip_text = "Talk to the narrator’s daughter or son nearby in gameplay. No audio is saved or sent. Android also needs system microphone permission."
 	child_mic_toggle.custom_minimum_size.y = 52.0
 	if show_android_permission:
 		child_mic_permission_button = _button("", col, _request_child_mic_permission)
@@ -2416,7 +2451,7 @@ func _build_child_ai_controls(col:Control, android_ui:bool)->void:
 			if Engine.has_singleton("ChildLocalVoice"):
 				var local_voice=Engine.get_singleton("ChildLocalVoice")
 				if local_voice.has_method("import_voice_pack"):
-					var voice_button:=_button("Import local child voice pack",col,func():
+					var voice_button:=_button("Import local character voice pack",col,func():
 						child_voice_import_serial=int(Time.get_ticks_msec() & 0x7fffffff)
 						if is_instance_valid(child_voice_import_note):child_voice_import_note.text="Choose the local voice pack…"
 						local_voice.import_voice_pack(child_voice_import_serial))
@@ -2473,7 +2508,7 @@ func _child_ai_import_status(serial:int,status:String,_detail:String)->void:
 
 func _child_voice_import_status(serial:int,status:String,_problem:String)->void:
 	if serial!=child_voice_import_serial or not is_instance_valid(child_voice_import_note):return
-	child_voice_import_note.text="Local child voice pack installed" if status=="imported" else "Local voice pack: "+status.replace("_"," ")
+	child_voice_import_note.text="Local character voice pack installed" if status=="imported" else "Local voice pack: "+status.replace("_"," ")
 
 
 func _settings_toggle(key: String, title: String, col: Control) -> CheckButton:
@@ -2524,13 +2559,13 @@ func _refresh_child_mic_controls() -> void:
 	child_mic_permission_button.focus_mode = Control.FOCUS_ALL if state.can_request else Control.FOCUS_NONE
 	if is_instance_valid(child_mic_help) and child_mic_help.text != state.hint:
 		child_mic_help.text = state.hint
-		if page == "settings" and visible: _fit_to_player.call_deferred()
+		if page == "voice_conversation" and visible: _fit_to_player.call_deferred()
 
 
 func _request_child_mic_permission() -> void:
 	# Explicit local Settings tap only. It does not enable speech or open a
 	# recognizer. Normal proximity, cutscene, focus and menu gates still apply.
-	if OS.get_name() != "Android" or not visible or page != "settings": return
+	if OS.get_name() != "Android" or not visible or page != "voice_conversation": return
 	if not bool(SaveGame.get_setting("child_voice_conversation")): return
 	CHILD_MIC.request_android_permission()
 	_refresh_child_mic_controls()
@@ -2610,7 +2645,7 @@ func _settings_slider_row(parent: Control, slider: HSlider, title: String, key: 
 func _sync_audio_slider(key: String) -> void:
 	for pl in main.players:
 		var other = main.menu_for(pl.slot)
-		if not is_instance_valid(other) or other == self or not other.is_open() or other.page != "settings":
+		if not is_instance_valid(other) or other == self or not other.is_open() or other.page != "settings_audio":
 			continue
 		for slider: HSlider in other.settings_sliders:
 			var data: Dictionary = other.settings_sliders[slider]
@@ -2637,11 +2672,11 @@ func _refresh_settings_sliders() -> void:
 
 func _slider_highlight() -> void:
 	var next: HSlider
-	if visible and page == "settings":
+	if visible and page in SETTINGS_SLIDER_PAGES:
 		var selection := _split_selection()
 		if not main.local_split_menu_mode():
 			var native := get_viewport().gui_get_focus_owner()
-			if _split_focus_valid(native, pages.settings):
+			if _split_focus_valid(native, pages[page]):
 				selection = native
 		if selection is HSlider and settings_sliders.has(selection):
 			next = selection as HSlider
@@ -3687,12 +3722,14 @@ func _process(dt: float) -> void:
 			# adventure pages after that layout, not just the quest tracker.
 			_fit_to_player.call_deferred()
 	_split_highlight()
-	if visible and (page in GRAPHICS_PAGES or page == "settings"):
+	if visible and (page in GRAPHICS_PAGES or page in SETTINGS_SLIDER_PAGES or page in ["settings", "voice_conversation"]):
 		_graphics_refresh_time -= dt
 		if _graphics_refresh_time <= 0.0:
 			_graphics_refresh_time = 0.25
-			if page == "settings":
+			if page == "settings" or page in SETTINGS_SLIDER_PAGES:
 				_refresh_settings_sliders()
+			elif page == "voice_conversation":
+				_refresh_child_mic_controls()
 			else:
 				_refresh_graphics()
 	_graphics_highlight()

@@ -2,8 +2,9 @@ extends SceneTree
 ## Focused native QA: game preference/permission UI state and nearby actual
 ## conversation controller. Run with a disposable user profile; no physical
 ## Android speech service is simulated as working and no audio is captured.
-const MIC:=preload("res://scripts/story/child_mic_settings.gd")
-const CHAT:=preload("res://scripts/story/child_conversation.gd")
+var MIC
+var CHAT
+var SAVE
 var checks:=0
 var failures:=0
 class Board extends Node3D:
@@ -29,6 +30,8 @@ class Seat extends RefCounted:
 	var leaving:=false
 	var pet:Hero
 	var view:Control
+class SpeechStub extends RefCounted:
+	func speaking()->bool:return false
 class Child extends Node:
 	var available:=true
 	var body:CharacterBody3D
@@ -39,6 +42,8 @@ class Child extends Node:
 	var current_form:="daughter"
 	var network_point:=Vector3.ZERO
 	var face_overlay=null
+	var speech:=SpeechStub.new()
+	var giggle=null
 
 func _initialize()->void:run.call_deferred()
 func check(ok:bool, label:String)->void:
@@ -47,12 +52,15 @@ func check(ok:bool, label:String)->void:
 	print("CHILD MIC SETTINGS ", "PASS " if ok else "FAIL ", label)
 
 func run()->void:
-	SaveGame.settings=SaveGame.DEFAULTS.duplicate()
-	check(bool(SaveGame.get_setting("child_voice_conversation")) and MIC.game_label(true).ends_with("ON"),"default-on feature and clear text")
+	MIC=load("res://scripts/story/child_mic_settings.gd")
+	CHAT=load("res://scripts/story/child_conversation.gd")
+	SAVE=load("res://scripts/save_game.gd")
+	SAVE.settings=SAVE.DEFAULTS.duplicate()
+	check(bool(SAVE.get_setting("child_voice_conversation")) and MIC.game_label(true).ends_with("ON"),"default-on feature and clear text")
 	check(MIC.game_label(false).ends_with("OFF"),"saved OFF has independent clear label")
-	var allowed:=MIC.android_permission_presentation(false,true)
+	var allowed:Dictionary=MIC.android_permission_presentation(false,true)
 	check(allowed.label.contains("Allowed") and not allowed.can_request,"OS grant remains allowed when game feature is turned OFF")
-	var denied:=MIC.android_permission_presentation(true,false)
+	var denied:Dictionary=MIC.android_permission_presentation(true,false)
 	check(denied.label.contains("Allow access") and denied.can_request and denied.hint.contains("Android won't ask"),"OS denial separately offers user-directed request and system fallback")
 	check(not MIC.android_permission_presentation(false,false).can_request,"game OFF disables permission request")
 	check(not MIC.android_permission_presentation(true,true).can_request,"already granted permission not requested again")
@@ -61,7 +69,7 @@ func run()->void:
 	child.body=CharacterBody3D.new();board.add_child(child.body)
 	var seat:=Seat.new();seat.pet=Hero.new();board.add_child(seat.pet);seat.pet.position.x=2.
 	seat.view=Control.new();board.add_child(seat.view);board.players.append(seat)
-	var chat:=CHAT.new().setup(board,child);board.add_child(chat);chat.set_process(false)
+	var chat=CHAT.new().setup(board,child);board.add_child(chat);chat.set_process(false)
 	await physics_frame
 	chat.scan_left=0.;chat._process(.26)
 	check(chat.seat==seat and chat.feature_enabled and not chat.capture.enabled and not chat.android.active,"eligible nearby local seat gets panel without false headless listening")
@@ -72,12 +80,12 @@ func run()->void:
 	check(not chat.opted and not chat.enabled_backend and chat.toggle.text.begins_with("Retry mic"),"Android permission denial exposes real Retry instead of ON/Disable")
 	check(chat.caption.text.contains("Android microphone not allowed") and not chat.caption.text.contains("Off in Settings"),"Android denial clearly distinguished from in-game setting OFF")
 	chat._toggle()
-	check(chat.feature_enabled and bool(SaveGame.get_setting("child_voice_conversation")),"retry never silently inverts the game preference")
+	check(chat.feature_enabled and bool(SAVE.get_setting("child_voice_conversation")),"retry never silently inverts the game preference")
 	chat.opted=true
 	chat._toggle()
 	check(not chat.feature_enabled and not chat.opted and not chat.capture.enabled and not chat.android.active and chat.toggle.text.begins_with("Enable mic") and chat.caption.text.contains("OFF"),"disable stops session and updates persistent preference")
 	chat._toggle()
-	check(chat.feature_enabled and bool(SaveGame.get_setting("child_voice_conversation")),"enable restores preference without treating it as permission")
+	check(chat.feature_enabled and bool(SAVE.get_setting("child_voice_conversation")),"enable restores preference without treating it as permission")
 	board.menu_open=true;chat._process(.01)
 	check(chat.seat==null and not chat.capture.enabled and not chat.android.active,"open seat menu closes panel and microphone immediately")
 	board.menu_open=false;chat.scan_left=0.;chat._process(.26)
