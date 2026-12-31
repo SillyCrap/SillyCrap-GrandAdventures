@@ -5,6 +5,7 @@ extends RefCounted
 const MAKER := preload("res://scripts/buildings/building_maker.gd")
 const FINE := preload("res://scripts/visual/how_fine.gd")
 const PLACE := {"rock": 0.6, "wet": 0.3, "green": 0.5}
+const GRIMY := {"rock": 0.3, "wet": 0.5, "dark": 0.5}
 const IRON := {"bronze": Color("4b3a33"), "copper": Color("6a4030"), "dark": Color("16110f")}
 const TEA := {"glow": Color("a040ff"), "glow2": Color("58ff3c"), "cream": Color("efe6d4"), "blue_paint": Color("3c5f8f"), "wood": Color("5a3b26"), "gold": Color("cf9c44")}
 const BONE := {"cream": Color("d8ccb0"), "dark": Color("1a120e"), "bamboo": Color("b9a888")}
@@ -15,7 +16,7 @@ const LONG := 7.2; const HIGH := 1.30; const WIDE := 2.1
 
 
 static func own(parent: Node3D, key: String, draw: Callable, at: Vector3, turn := 0.0, far := 90.0, colours := {}, called := "") -> Node3D:
-	var n := MAKER.own("wonder " + key, {"style": "temple", "place": PLACE, "seed": 7, "age": 0.55, "lit": 1.0, "colours": colours}, draw, far); n.name = called if called != "" else key.to_pascal_case(); n.position = at; n.rotation.y = turn; parent.add_child(n, true); return n
+	var n := MAKER.own("wonder " + key, {"style": "temple", "place": GRIMY if key.begins_with("puppet") else PLACE, "seed": 7, "age": 0.95 if key.begins_with("puppet") else 0.55, "lit": 1.0, "colours": colours}, draw, far); n.name = called if called != "" else key.to_pascal_case(); n.position = at; n.rotation.y = turn; parent.add_child(n, true); return n
 
 
 static func says(on: Node3D, text: String, at: Vector3, size: float, tint := Color("20140c"), far := 45.0) -> Label3D:

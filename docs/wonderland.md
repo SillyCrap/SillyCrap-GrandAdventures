@@ -2,7 +2,7 @@
 
 **State: being built (Claude, from Dec 30).** Nothing of it is in the game yet: no way in, nothing to find. What's on main so far is this page.
 
-What the owner asked for, in their own words: "an Alice in wonderland tree that takes you to its inside down world"; "There should be doors. I don't have concepts to the other side other than that where you get new characters for the hard work. It should be a demented version of Alice in wonderland." And on Dec 30, late, when they'd seen the first pictures of it: "Make sure everything is errie here." Their picture: [refs/wonderland-owner-concept.jpg](refs/wonderland-owner-concept.jpg). The five characters: [CHARACTER_BIBLE](CHARACTER_BIBLE.md#wonderland--five-unlockable-characters-owner-dec-30-14341436-cst).
+What the owner asked for, in their own words: "an Alice in wonderland tree that takes you to its inside down world"; "There should be doors. I don't have concepts to the other side other than that where you get new characters for the hard work. It should be a demented version of Alice in wonderland." And on Dec 30, late, when they'd seen the first pictures of it: "Make sure everything is errie here." And: "A torn puppet that is dressed like alice". Their picture: [refs/wonderland-owner-concept.jpg](refs/wonderland-owner-concept.jpg). The five characters: [CHARACTER_BIBLE](CHARACTER_BIBLE.md#wonderland--five-unlockable-characters-owner-dec-30-14341436-cst).
 
 *Where it is stays between us: no sign, no map pin, no line of the narrator's that gives it away.*
 

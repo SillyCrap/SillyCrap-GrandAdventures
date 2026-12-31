@@ -191,6 +191,8 @@ The owner uploaded five original character concept images and confirmed these ar
 
 **How it feels (owner, Dec 30, late, to Claude, about the first pictures of Wonderland):** "Make sure everything is errie here." Everything in Wonderland is eerie: dim, quiet, and aware of you ([docs/wonderland.md](wonderland.md)). That goes for whatever's added to it as well.
 
+**The puppet (owner, same evening, to Claude):** "A torn puppet that is dressed like alice". A marionette in Alice's blue dress and apron, torn, with the stuffing coming out. It isn't anybody and it never speaks; it has no name but "the puppet". It hangs on its strings, and it only moves when nobody's looking.
+
 The original concept images remain in the owner's project Drive folder. Keep them as visual masters; no placeholder models. Exact beast-to-door/section/character assignments, key delivery or other proof gating, puzzles, movesets, character selection, persistence, contributor/co-op rules, and models remain to be designed or provided. Do not invent those details, grant characters automatically at beast defeat, or change existing roster slots. Claude owns Wonderland world/placement; Dot owns quest/reward integration and coordinates with Astra on eventual rig/motion. [Wonderland handoff](WONDERLAND_ENTRANCE_AND_ART_PLAN.md).
 
 ## The monks of the Monk Forest, and the meditating Stiffles (owner, Dec 30)

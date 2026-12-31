@@ -11,6 +11,7 @@ const AT := "res://assets/models/wonderland/"
 const FINE := preload("res://scripts/visual/how_fine.gd")
 const THINGS := preload("res://scripts/world/wonder_things.gd")
 const LIFE := preload("res://scripts/world/wonder_life.gd")
+const DREAD := preload("res://scripts/world/wonder_dread.gd")
 ## Round the table, the way up it's drawn: where, which way they look, who sits there. (The rabbit's late.)
 const SEATS := [[Vector3(-4.35, 0, 0.0), PI / 2, "rabbit"], [Vector3(-1.4, 0, 1.67), PI, "monkey"], [Vector3(1.4, 0, 1.67), PI, "badger"], [Vector3(4.35, 0, 0.0), -PI / 2, "rat"]]
 const PLACE := {"rock": 0.7, "green": 0.75, "wet": 0.5, "water": 0.2}
@@ -31,13 +32,19 @@ static func inside(at: Vector3) -> bool:
 	var p := at - HERE; return p.y > -4.0 and p.y < 103.0 and (p.y < 82.0 and p.x > -62.0 and p.x < 50.0 and absf(p.z) < 42.0 or Vector2(p.x, p.z).length() < 9.0)
 
 
-## What the air's like down here.
+## What the air's like down here: thick, and the green of something that's been left standing. You can see that there's a wall over there; you can't see what's on it.
+const MIST := Color(0.255, 0.315, 0.275); const GLOOM := 0.46
 static func air() -> Environment:
 	if _air == null:
-		var e := Environment.new(); _air = e; e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.56, 0.66, 0.61)
-		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.66, 0.76, 0.72); e.ambient_light_energy = 0.95; e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-		e.tonemap_mode = Environment.TONE_MAPPER_ACES; e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_DEPTH; e.fog_light_color = Color(0.56, 0.66, 0.61); e.fog_light_energy = 1.0; e.fog_depth_begin = 12.0; e.fog_depth_end = 125.0; e.fog_depth_curve = 1.15; e.fog_density = 0.92; e.fog_sky_affect = 1.0
+		var e := Environment.new(); _air = e; e.background_mode = Environment.BG_COLOR; e.background_color = MIST
+		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.60, 0.70, 0.66); e.ambient_light_energy = GLOOM; e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+		e.tonemap_mode = Environment.TONE_MAPPER_ACES; e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_DEPTH; e.fog_light_color = MIST; e.fog_light_energy = 1.0; e.fog_depth_begin = 7.0; e.fog_depth_end = 92.0; e.fog_depth_curve = 0.95; e.fog_density = 0.95; e.fog_sky_affect = 1.0
 	return _air
+
+
+## When the lanterns go out (wonder_dread.gd): 0 as it is, 1 as dark as it gets.
+func dim(much: float) -> void:
+	var e := air(); var c := MIST.lerp(Color(0.055, 0.080, 0.075), much); e.background_color = c; e.fog_light_color = c; e.ambient_light_energy = lerpf(GLOOM, 0.17, much); if _shaft: _shaft.set_shader_parameter("much", lerpf(SHINE, 0.02, much))
 
 
 static func paint() -> Material:
@@ -50,12 +57,16 @@ static func bark() -> Material:
 	return _bark
 
 
+var dread: Node3D
+var _shaft: ShaderMaterial; const SHINE := 0.17
+
+
 func build(_level = null) -> Node3D:
 	name = "Wonderland"; position = HERE
 	var body := StaticBody3D.new(); body.name = "Rock"; body.add_to_group("land"); add_child(body)
 	for q in ["ravine", "slab", "arch", "stones", "shaft"]: _rock(body, q)
 	for q in ["crown", "shaft_roots", "jaw"]: _rock(body, q, bark())
-	_things(); LIFE.build(self); _lights(); _mine(self)
+	_things(); LIFE.build(self); _lights(); dread = DREAD.new(); add_child(dread); dread.setup(self); _mine(self)
 	return self
 
 
@@ -64,6 +75,14 @@ func _rock(body: Node3D, which: String, skin: Material = null) -> void:
 	for q in load(AT + which + ("_light" if FINE.lite else "") + ".res").get_meta("blocks"):
 		var m := MeshInstance3D.new(); m.name = "Look_" + which; m.mesh = q[0]; m.material_override = skin if skin else paint(); body.add_child(m, true)
 	if ResourceLoader.exists(AT + which + "_solid.res"): var c := CollisionShape3D.new(); c.name = "Solid_" + which; c.shape = load(AT + which + "_solid.res"); body.add_child(c, true)
+
+
+## From [from], that way, till there's rock: [where, which way it faces].
+func struck(from: Vector3, way: Vector3) -> Array:
+	var hit := _spot("to %.2f %.2f %.2f %s" % [from.x, from.y, from.z, way.snapped(Vector3.ONE * 0.01)], func() -> Vector3:
+		var best := from + way * 24.0; var far := INF
+		for t in _faces(): var q = (t[0] as TriangleMesh).intersect_ray(from, way); if not q.is_empty() and from.distance_to(q.position) < far: far = from.distance_to(q.position); best = q.position
+		return best); return [hit, -way]
 
 
 var _grids := []
@@ -130,10 +149,13 @@ func _things() -> void:
 	var watch: Node3D = T.own(self, "watch", T.watch, Vector3(-4.2, 47.6, 7.4), PI / 2 + 0.2, 90.0, {"gold": Color("c99a3c")}, "Watch"); watch.scale = Vector3.ONE * 1.5
 
 
-## Daylight from nowhere: down the ravine, soft and green, and a little back up off the mist.
+## Not much of it: what comes down the hollow, cold and from too far up, and something green from underneath, where no light ought to be coming from.
 func _lights() -> void:
-	for q in [["WonderDay", Vector3(-52, 62, 0), Color(1.0, 0.96, 0.84), 1.15, not FINE.lite], ["OffTheMist", Vector3(38, -120, 0), Color(0.55, 0.70, 0.74), 0.32, false]]:
+	for q in [["WonderDay", Vector3(-60, 62, 0), Color(0.86, 0.95, 0.88), 0.62, not FINE.lite], ["FromBelow", Vector3(52, -120, 0), Color(0.40, 0.70, 0.42), 0.24, false]]:
 		var d := DirectionalLight3D.new(); d.name = q[0]; d.rotation_degrees = q[1]; d.light_color = q[2]; d.light_energy = q[3]; d.shadow_enabled = q[4]; d.directional_shadow_max_distance = 70.0; d.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child(d)
+	var cone := CylinderMesh.new(); cone.top_radius = 5.2; cone.bottom_radius = 11.0; cone.height = 58.0; cone.cap_top = false; cone.cap_bottom = false; cone.radial_segments = 40; cone.rings = 1; _shaft = ShaderMaterial.new(); _shaft.shader = load("res://shaders/wonder_shaft.gdshader"); _shaft.set_shader_parameter("much", SHINE)
+	var n := FastNoiseLite.new(); n.seed = 4; n.frequency = 0.012; n.fractal_octaves = 3; var dust := NoiseTexture2D.new(); dust.width = 256; dust.height = 256; dust.seamless = true; dust.generate_mipmaps = true; dust.noise = n; _shaft.set_shader_parameter("dust", dust)
+	for k in 2: var m := MeshInstance3D.new(); m.name = "Shaft"; m.mesh = cone; m.material_override = _shaft; m.position = Vector3(-2.0, 60.0, 0); m.scale = Vector3(1, 1, 1) if k == 0 else Vector3(0.55, 1.0, 0.55); m.rotation.y = k * 1.7; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m, true)
 
 
 ## Everything down here's on the light of its own.
