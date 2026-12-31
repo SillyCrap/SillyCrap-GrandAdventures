@@ -32,6 +32,7 @@ func setup(host:Node)->Node3D:
  add_child(liquid)
  add_child(preload("res://scripts/ambient/waterfall_soundscape.gd").new().setup(liquid))
  add_child(preload("res://scripts/ambient/dock_soundscape.gd").new().setup(host))
+ add_child(preload("res://scripts/ambient/city_soundscape.gd").new().setup(host))
  return self
 
 # Conservative local land bounds; cave uses its native passage shape.
