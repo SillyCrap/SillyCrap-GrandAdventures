@@ -30,6 +30,7 @@ func home_detail_step()->void:
 	if _home_pending.is_empty():return
 	_home_pending.pop_front().call()
 	if not _home_pending.is_empty():return
+	load("res://scripts/world/jade_yard.gd").market_strings(made)
 	# Return to the original assembly order without replacing any existing
 	# walls, opening props, roads or actors.
 	var order:Array=["Walls"]

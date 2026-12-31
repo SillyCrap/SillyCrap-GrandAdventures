@@ -39,7 +39,7 @@ func build(level,stream_options:Dictionary={},defer_detail:=false) -> HoneyBog:
 	name = "HoneyBog"
 	land = LAND.land().build(); land.name = "BogLand"; add_child(land); no_shade(land)
 	made = TOWN.build(self, LAND.ground_y,stream_options,defer_detail,_home_pending); made.merge(preload("res://scripts/world/bog_banks.gd").build(self, LAND.ground_y))
-	cave = preload("res://scripts/world/bog_cave.gd").build(); add_child(cave)
+	cave = preload("res://scripts/world/bog_cave.gd").build(defer_detail); add_child(cave)
 	haze = preload("res://scripts/world/honey_haze.gd").build(); add_child(haze)
 	cold = preload("res://scripts/world/bog_sneeze.gd").on(self)
 	pads = preload("res://scripts/liquid/lily_pads.gd").new().build({"level": LAND.HONEY, "patches": PADS, "big": BIG_PADS, "free": _room, "seed": 6}); add_child(pads)

@@ -9,18 +9,65 @@ const HONEY := -32.35
 const AT := "res://assets/models/bog/"
 const PLACE := {"green": 1.0, "wet": 0.5}
 
+const EYES:=preload("res://scripts/world/sky_point_interest.gd")
+const LEAD:=115.
+const FORCE:=100.
+var _picture_pending:=false
 var glow: OmniLight3D                 # in the mouth: it swells when the cave's about to sneeze
 
-static func build() -> Node3D:
-	var me = new(); me.name = "HoneyCaveMouth"; me._make(); return me
+static func build(cold_picture:=false) -> Node3D:
+	var me = new(); me.name = "HoneyCaveMouth"; me._picture_pending=cold_picture
+	if cold_picture:me._solid();me._light()
+	else:me._make()
+	return me
+
+func _ready()->void:set_process(_picture_pending)
+func picture_pending()->bool:return _picture_pending
+static func _near(at:Vector3,reach:float)->bool:
+	return not at.is_finite() or Vector2(at.x,at.z).distance_to(Vector2(BeeCavePassage.MOUTH.x,BeeCavePassage.MOUTH.z))<=reach
+func ensure_picture_arrival(at:Vector3)->void:
+	if _picture_pending and _near(at,FORCE):_publish_picture()
+func _process(_dt:float)->void:
+	if not _picture_pending:set_process(false);return
+	var host=get_tree().root.get_node_or_null("Main")
+	if not is_instance_valid(host) or not host.is_playing():return
+	if not FINE.lite or not FINE.plain_materials() or FINE.handheld!=1 or(is_instance_valid(host.net) and host.net.mode!=0):_publish_picture();return
+	for pet in host.all_pets():
+		if is_instance_valid(pet) and not pet.roster_dormant and _near(pet.global_position,LEAD):_publish_picture();return
+	for cam in EYES.cameras(host):
+		if _near(cam.global_position,LEAD):_publish_picture();return
+func _publish_picture()->void:
+	if not _picture_pending:return
+	# Original render-only native payload builds detached. Its real native
+	# Rock body and original sneeze-light have remained in the live world.
+	var temp:Node3D=get_script().new()
+	temp._rock_picture();temp._surface()
+	var growth_start:int=temp.get_child_count();temp._grow()
+	var nodes:=temp.get_children()
+	for i in nodes.size():
+		var n:Node=nodes[i];temp.remove_child(n);add_child(n)
+		if i<2:move_child(n,i)
+		elif i<growth_start:move_child(n,i+1)
+	temp.free();_picture_pending=false;set_process(false)
+	if not "--no-budget" in OS.get_cmdline_user_args():
+		var host=get_tree().root.get_node_or_null("Main")
+		var handheld:=bool(host._mobile_mode()) if is_instance_valid(host) and host.has_method("_mobile_mode") else FINE.lite
+		load("res://scripts/world_budget.gd").tidy(self,handheld)
 
 
 func _make() -> void:
+	_rock_picture();_solid();_surface();_light();_grow()
+
+func _rock_picture()->void:
 	var skin: Material = load("res://scripts/land/skin.gd").material(PLACE, "", false, {})
 	var near := _mesh("cave_rock", skin); var far := _mesh("cave_rock_far", skin); var room := FINE.swap(70.0, 26.0); near.visibility_range_end = room; far.visibility_range_begin = room; FINE.align_lod_bounds([near, far])
+
+func _solid()->void:
 	var body := StaticBody3D.new(); body.name = "Rock"; body.add_to_group("land"); var shape := CollisionShape3D.new(); shape.shape = load(AT + "cave_solid.res"); body.add_child(shape); add_child(body)
+
+func _surface()->void:
 	var wax := ShaderMaterial.new(); wax.shader = load("res://shaders/honeycomb.gdshader"); wax.set_shader_parameter("glow", 1.5); var comb := _mesh("cave_comb", wax); comb.visibility_range_end = 170.0
-	_honey(); _light(); _grow()
+	_honey()
 
 
 func _mesh(name_: String, paint: Material) -> MeshInstance3D: var m := MeshInstance3D.new(); m.name = name_.to_pascal_case(); m.mesh = load(AT + name_ + ".res"); m.material_override = paint; add_child(m); return m

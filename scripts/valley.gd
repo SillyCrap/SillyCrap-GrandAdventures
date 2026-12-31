@@ -363,6 +363,7 @@ func ensure_home_lowland_arrival(at:Vector3)->void:
 	# detail before transport applies its existing destination. Ground and
 	# checkpoint support were never removed.
 	if is_instance_valid(cave_chamber):cave_chamber.ensure_room_arrival(at)
+	if is_instance_valid(bog) and is_instance_valid(bog.cave):bog.cave.ensure_picture_arrival(at)
 	if HOME_INTEREST.inside(at):return
 	while home_detail_pending():_home_detail_step()
 

@@ -35,7 +35,7 @@ func run()->void:
 	check(jade.made.has_all(["Walls","GateHouse","Bakery","FixAHoof","Bookstall","BootShop","Streets","GoldenHall"]) and jade.made.Streets.has_node("GateStreet"),"real preflight needed native Jade props present before hydration")
 	check(bog.made.has_all(Array(bog_town.WALKS.keys())+bog_town.DOCKS.map(func(d):return d[0])+["RopeBridge","TeaStall"]),"actual Bog native support/boardwalk/dock/rope/tea stand resident")
 	if cold:
-		check(jade._home_pending.size()==7 and bog._home_pending.size()==bog_town.HOUSES.size()+bog_town.HUTS.size(),"22 real original house builds not constructed at home")
+		check(jade._home_pending.size()==jade.TOWN.HOME_DEFER_HOUSES.size() and bog._home_pending.size()==bog_town.HOUSES.size()+bog_town.HUTS.size(),"original deferred house builds not constructed at home")
 		check(not jade.made.has("PeachPagoda") and not bog.made.has("HoneyPotExchange") and not bog.made.has("GoldenPagoda"),"no hidden full-size model or placeholder")
 		var road_id:int=jade.made.Streets.get_instance_id()
 		var dock_id:int=bog.made.PagodaDock.get_instance_id()

@@ -52,7 +52,7 @@ static func bare() -> Array:
 	return out
 
 
-static func build(parent: Node3D, ground: Callable, made: Dictionary) -> void:
+static func build(parent: Node3D, ground: Callable, made: Dictionary, defer_market_strings:=false) -> void:
 	var on := func(p: Vector2, up := 0.0) -> Vector3: return Vector3(p.x, ground.call(p.x, p.y) + up, p.y)
 	var all := Node3D.new(); all.name = "Yards"; parent.add_child(all); made.Yards = all
 	for t in TOYS: made[t[0]] = load(PLAY + t[0] + ".gd").put(all, Transform3D(Basis(Vector3.UP, deg_to_rad(t[2])), on.call(t[1])))
@@ -65,11 +65,21 @@ static func build(parent: Node3D, ground: Callable, made: Dictionary) -> void:
 		var t: Array = THINGS[i]; var n := MAKER.piece(t[0], t[1], t[4] if t.size() > 4 else Vector3(1.4, 1.4, 1.2), {"style": "shop", "seed": i % 6 + 1, "place": PLACE, "trade": "general"}, 60.0); n.name = "%s%d" % [str(t[1]).to_pascal_case(), i]; n.position = on.call(t[2]); n.rotation.y = deg_to_rad(t[3]); all.add_child(n)
 	# the playground's fence, with the gap in it where everybody's always gone in anyway
 	for f in [[Vector2(-123.0, -81.0), Vector2(-123.0, -77.8)], [Vector2(-123.0, -74.8), Vector2(-123.0, -70.4)], [Vector2(-123.0, -70.4), Vector2(-136.8, -70.2)]]: MAKER.fence(all, PackedVector3Array([on.call(f[0]), on.call(f[1])]), "rails", "", 0.85, {"style": "house", "place": PLACE})
-	# strings of lanterns and flags over the market and Gate Street
-	var row: Array[Node3D] = []; for k in ["NoodleShop", "HoneyShop", "HatShop", "Bakery", "WeedShop", "GateHouse", "FixAHoof", "Bookstall", "BootShop", "TravellersGuild", "TownHall"]: if made.has(k): row.append(made[k])
-	JOINS.join(all, row, {"seed": 5, "bridges": 0.0, "strings": 1.0, "reach": 15.0, "what": ["lanterns", "lanterns", "lanterns", "flags"]})
+	# Do not generate a partial row: the authored order seeds the entire string pattern.
+	if not defer_market_strings:market_strings(made)
 	# the tea landing: boats don't come here any more, but everybody who swims does
 	var dock := load("res://scripts/buildings/swim_dock.gd").make({"up": 0.9, "seed": 5, "side": 0, "place": PLACE, "sticky": false, "wide": 3.2, "long": 3.0}) as Node3D; dock.name = "TeaLanding"; var land_ := Vector2(-110.6, -37.0); dock.position = Vector3(land_.x, ground.call(land_.x, land_.y) - 0.9 + 0.04, land_.y); all.add_child(dock); made.TeaLanding = dock
+
+
+static func market_strings(made:Dictionary)->void:
+	var all:Node3D=made.Yards
+	var row:Array[Node3D]=[]
+	for k in ["NoodleShop","HoneyShop","HatShop","Bakery","WeedShop","GateHouse","FixAHoof","Bookstall","BootShop","TravellersGuild","TownHall"]:
+		if made.has(k):row.append(made[k])
+	var added:=JOINS.join(all,row,{"seed":5,"bridges":0.0,"strings":1.0,"reach":15.0,"what":["lanterns","lanterns","lanterns","flags"]})
+	if made.has("TeaLanding"):
+		var index:int=made.TeaLanding.get_index()
+		for i in added.size():all.move_child(added[i],index+i)
 
 
 static func garden_paths(parent:Node3D,ground:Callable)->void:

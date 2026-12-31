@@ -36,7 +36,7 @@ func run()->void:
 	print("HOME_LOWLAND_PLAY ",JSON.stringify({"ms":Time.get_ticks_msec()-selected,"bytes":OS.get_static_memory_usage(),"peak":Performance.get_monitor(Performance.MEMORY_STATIC_MAX),"player":str(p.pet.global_position),"jade_pending":v.jade._home_pending.size(),"bog_pending":v.bog._home_pending.size()}))
 	var game=root.get_node("Game")
 	var home=main.level.find_child("StumpHomeFire",true,false)
-	check(v.home_detail_pending() and v.jade._home_pending.size()==7 and v.bog._home_pending.size()==v.bog.TOWN.HOUSES.size()+v.bog.TOWN.HUTS.size(),"actual home startup did not construct 22 distant original detailed owners")
+	check(v.home_detail_pending() and v.jade._home_pending.size()==v.jade.TOWN.HOME_DEFER_HOUSES.size() and v.bog._home_pending.size()==v.bog.TOWN.HOUSES.size()+v.bog.TOWN.HUTS.size(),"actual home startup did not construct distant original detailed owners")
 	check(is_instance_valid(home) and home.seat_pads.size()==5,"actual original five checkpoint pads")
 	check(game.opening_chapter.enrolled() and game.opening_chapter.world_certified(main),"actual original opening ambush and cast certified before Fresh play")
 	var native_street_id:int=v.jade.made.Streets.get_instance_id()

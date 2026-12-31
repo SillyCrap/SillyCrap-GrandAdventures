@@ -83,7 +83,7 @@ static func house_order(h:Array, ground:Callable)->Dictionary:
 	return {"order":o,"at":at,"turn":turn,"y":y,"plan":p}
 
 
-const HOME_DEFER_HOUSES := ["PeachPagoda","HillHouse1","HillHouse2","LanternWorkshop","HillTeahouse","HillHouse3","HillPavilion"]
+const HOME_DEFER_HOUSES := ["TravellersGuild","TownHall","HoneyShop","HatShop","WeedShop","PeachPagoda","HillHouse1","HillHouse2","LanternWorkshop","HillTeahouse","HillHouse3","HillPavilion"]
 
 static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}, defer_detail:=false, pending:Array=[]) -> Dictionary:
 	var made := {}; var corners := []; for p in LAND.WALL: corners.append(Vector3(p.x, LAND.TOWN, p.y))
@@ -92,7 +92,7 @@ static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}
 		if defer_detail and h[0] in HOME_DEFER_HOUSES: pending.append(_house.bind(parent,ground,stream_options,made,h))
 		else: _house(parent,ground,stream_options,made,h)
 	made.Streets = pave(parent,ground)
-	load("res://scripts/world/jade_yard.gd").build(parent, ground, made); return made
+	load("res://scripts/world/jade_yard.gd").build(parent, ground, made,defer_detail); return made
 
 
 static func _house(parent:Node3D,ground:Callable,stream_options:Dictionary,made:Dictionary,h:Array)->void:

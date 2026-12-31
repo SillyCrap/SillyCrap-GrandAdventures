@@ -36,9 +36,13 @@ func run()->void:
 	print("QUEEN_ROOM_PLAY ",JSON.stringify({"ms":Time.get_ticks_msec()-selected,"bytes":OS.get_static_memory_usage(),"peak":Performance.get_monitor(Performance.MEMORY_STATIC_MAX),"player":str(p.pet.global_position),"jade_pending":v.jade._home_pending.size(),"bog_pending":v.bog._home_pending.size()}))
 	var game=root.get_node("Game")
 	var home=main.level.find_child("StumpHomeFire",true,false)
-	check(v.home_detail_pending() and v.jade._home_pending.size()==7 and v.bog._home_pending.size()==v.bog.TOWN.HOUSES.size()+v.bog.TOWN.HUTS.size(),"actual home startup did not construct 22 distant original detailed owners")
+	check(v.home_detail_pending() and v.jade._home_pending.size()==v.jade.TOWN.HOME_DEFER_HOUSES.size() and v.bog._home_pending.size()==v.bog.TOWN.HOUSES.size()+v.bog.TOWN.HUTS.size(),"actual home startup did not construct distant original detailed owners")
 	check(is_instance_valid(home) and home.seat_pads.size()==5,"actual original five checkpoint pads")
 	check(game.opening_chapter.enrolled() and game.opening_chapter.world_certified(main),"actual original opening ambush and cast certified before Fresh play")
+	check(not v.jade.made.has("TownHall") and not v.jade.made.has("TravellersGuild") and v.jade.made.has_all(["GateHouse","NoodleShop","GoldenHall","Bakery","FixAHoof","Bookstall","BootShop","Streets"]),"actual additional market houses absent but original opening sightline and physical props retained")
+	check(v.bog.cave.picture_pending() and is_instance_valid(v.bog.cave.get_node_or_null("Rock")) and is_instance_valid(v.bog.cave.glow),"actual native Bog mouth pictures cold, original Rock and sneeze glow active")
+	var bog_rock_id:int=v.bog.cave.get_node("Rock").get_instance_id()
+	var bog_glow_id:int=v.bog.cave.glow.get_instance_id()
 	var cave:Node3D=v.cave_chamber
 	check(cave.room_pending() and not is_instance_valid(cave.turtle) and not is_instance_valid(v.queen_prompt),"actual genuine cave authored room remains cold after New")
 	var floor_id:int=cave.get_node("CaveFloor").get_instance_id()
@@ -52,6 +56,8 @@ func run()->void:
 	var old_pos:Vector3=p.pet.global_position
 	main.level.ensure_home_lowland_arrival(BeeCavePassage.MOUTH)
 	check(not cave.room_pending() and p.pet.global_position==old_pos,"real destination hook publishes original cave before moving hero")
+	check(not v.bog.cave.picture_pending() and v.bog.cave.get_node("Rock").get_instance_id()==bog_rock_id and v.bog.cave.glow.get_instance_id()==bog_glow_id and v.bog.cave.has_node("CaveRock"),"actual Bog mouth arrival publishes original rock/comb/growth with unchanged Rock and glow identity")
+	check(v.jade.made.has_all(["TravellersGuild","TownHall","HoneyShop","HatShop","WeedShop"]) and not v.home_detail_pending(),"actual complete native market and Bog details hydrated")
 	check(v.turtle==cave.turtle and v.queen_prompt==cave.prompt and is_instance_valid(cave.hall.get_node_or_null("WaxThrone")),"canonical Queen court, actor prompt and turtle published")
 	check(floor_id==cave.get_node("CaveFloor").get_instance_id() and shell_id==cave.find_child("TurtleStandingSurface",true,false).get_instance_id() and gate_id==cave.get_node("GrandBeeLatisGate").get_instance_id(),"actual native support and gate identity persisted")
 	for i in 3:await physics_frame
