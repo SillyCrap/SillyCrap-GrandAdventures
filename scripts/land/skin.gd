@@ -21,12 +21,46 @@ static func material(place: Dictionary, kind: String, inside: bool, order: Dicti
 	return m
 
 
-static func cover(land, root: Node3D) -> void:
-	var body := StaticBody3D.new(); body.name = "Ground"; body.add_to_group("land"); root.add_child(body); var skin: Material = land.skin(); var all := points(land)
-	for cz in range(0, land.g.d - 1, CELL):
-		for cx in range(0, land.g.w - 1, CELL):
-			var made := cell(land, all, cx, cz)
-			if not made.is_empty(): show(root, body, made, skin, CELL * land.g.step)
+static func cell_worker_budget(cells:int,logical:int,constrained:bool)->int:
+	# Same reserved CPU policy as the existing native scatter jobs. Keep
+	# at most two simultaneous cell scratch buffers on handheld profiles,
+	# and bounded waves even on large desktop CPUs.
+	var cpu:int=load("res://scripts/land/dress.gd").critical_worker_budget(cells,logical)
+	return mini(cpu,2 if constrained else 12)
+
+static func _cover_batch(land,all:Dictionary,where:Array,workers:int)->Array:
+	var made:Array=[];made.resize(where.size())
+	if workers<=1:
+		for i in where.size():made[i]=cell(land,all,where[i].x,where[i].y)
+		return made
+	# Existing BakedLand.of uses native Skin.cell on WorkerThreadPool.
+	# The precomputed source arrays/noise are read-only here; only one
+	# independent slot per worker is written. Scene and physics nodes
+	# are never created on these workers.
+	var work:=func(i:int)->void:made[i]=cell(land,all,where[i].x,where[i].y)
+	var job:=WorkerThreadPool.add_group_task(work,where.size(),workers,true,"Native land mesh cell wave")
+	WorkerThreadPool.wait_for_group_task_completion(job)
+	for i in where.size():
+		# A failed native worker must not leave a hole in the source terrain.
+		if not made[i] is Array:made[i]=cell(land,all,where[i].x,where[i].y)
+	return made
+
+static func cover(land,root:Node3D)->void:
+	var body:=StaticBody3D.new();body.name="Ground";body.add_to_group("land");root.add_child(body)
+	var skin:Material=land.skin()
+	var all:=points(land)
+	var where:Array[Vector2i]=[]
+	for cz in range(0,land.g.d-1,CELL):
+		for cx in range(0,land.g.w-1,CELL):where.append(Vector2i(cx,cz))
+	if where.is_empty():return
+	var workers:=maxi(1,cell_worker_budget(where.size(),OS.get_processor_count(),OS.has_feature("mobile") or FINE.lite))
+	# Publish the same cell, near, collision and far order as the original
+	# row-major loop. Release one wave before generating the next.
+	for begin in range(0,where.size(),workers):
+		var wave:=where.slice(begin,mini(begin+workers,where.size()))
+		var made:=_cover_batch(land,all,wave,workers)
+		for q in made:
+			if not q.is_empty():show(root,body,q,skin,CELL*land.g.step)
 
 
 ## A cell's two meshes, put up: the near one, and the plain one beyond [side] times a few.

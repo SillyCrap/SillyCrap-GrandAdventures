@@ -1,0 +1,21 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+SKIN CELLS PASS zero/single-core original safe fallback
+SKIN CELLS PASS handheld memory bounded to two native scratch jobs
+SKIN CELLS PASS desktop scales with existing work and CPU reservation
+SKIN CELLS PASS Jade Valley handheld exact original cell/mesh and collision count
+SKIN CELLS PASS Jade Valley handheld exact ordered original near/far native mesh arrays
+SKIN CELLS PASS Jade Valley handheld exact original ordered native collision triangle arrays
+SKIN CELLS PASS Jade Valley handheld exact original LOD boundaries/shared bounds
+SKIN CELLS COUNT Jade Valley handheld 15
+SKIN CELLS PASS Honey Bog handheld exact original cell/mesh and collision count
+SKIN CELLS PASS Honey Bog handheld exact ordered original near/far native mesh arrays
+SKIN CELLS PASS Honey Bog handheld exact original ordered native collision triangle arrays
+SKIN CELLS PASS Honey Bog handheld exact original LOD boundaries/shared bounds
+SKIN CELLS COUNT Honey Bog handheld 12
+SKIN CELLS PASS West Pass desktop exact original cell/mesh and collision count
+SKIN CELLS PASS West Pass desktop exact ordered original near/far native mesh arrays
+SKIN CELLS PASS West Pass desktop exact original ordered native collision triangle arrays
+SKIN CELLS PASS West Pass desktop exact original LOD boundaries/shared bounds
+SKIN CELLS COUNT West Pass desktop 9
+SKIN CELLS RESULT 15/15
+Existing critical_land_worker_qa.gd: exit0, actual Lantern source scatter exact=true, adaptive worker budget pass.
