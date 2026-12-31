@@ -12,7 +12,7 @@ const SLOT_DIR := "user://adventures"
 const SLOT_SCHEMA := 1
 const MAX_NAME_LENGTH := 32
 const SETTINGS := "user://settings.cfg"
-const DEFAULTS := {"master": 1.0, "effects": 1.0, "voices": 1.0, "music": .8, "narrator": true, "child_voice_conversation": true, "child_mic_permission_requested": false, "child_ai_experimental": false, "child_ai_provider": "", "child_ai_port": 11434, "child_ai_model": "", "intro_film": true, "rumble": true, "fullscreen": false, "camera": 1,
+const DEFAULTS := {"master": 1.0, "effects": 1.0, "voices": 1.0, "music": .8, "narrator": true, "child_voice_conversation": true, "child_mic_permission_requested": false, "child_ai_experimental": false, "child_ai_consent": "unset", "child_ai_auto": true, "child_ai_provider": "", "child_ai_port": 11434, "child_ai_model": "", "intro_film": true, "rumble": true, "fullscreen": false, "camera": 1,
 	"camera_p1": -1, "camera_p2": -1, "camera_p3": -1, "camera_p4": -1, "camera_p5": -1,
 	"render_scale": 100, "material_quality": 0, "texture_detail": 0, "shadow_quality": 2, "reflections": 0}   # (each player's own view; -1: the shared one)
 
@@ -399,8 +399,9 @@ static func set_setting(key: String, value) -> void:
 		else:
 			GameGraphics.apply_current()
 	else:
-		settings[key] = value
-		if key not in ["child_voice_conversation", "child_mic_permission_requested", "child_ai_experimental", "child_ai_provider", "child_ai_port", "child_ai_model"]:apply_settings(key == "fullscreen")
+		settings[key] = _clean_local_ai_setting(key,value)
+		if key=="child_ai_experimental" and value is bool:settings.child_ai_consent="allowed" if value else "disabled"
+		if key not in ["child_voice_conversation", "child_mic_permission_requested", "child_ai_experimental", "child_ai_consent", "child_ai_auto", "child_ai_provider", "child_ai_port", "child_ai_model"]:apply_settings(key == "fullscreen")
 	var cf := ConfigFile.new()
 	for k in settings:
 		cf.set_value("game", k, settings[k])
@@ -415,7 +416,22 @@ static func load_settings() -> void:
 	if cf.load(SETTINGS) == OK:
 		for k in settings:
 			var value = cf.get_value("game", k, settings[k])
-			settings[k] = GameGraphics.clean_value(k, value) if k in GameGraphics.OPTIONS else value
+			settings[k] = GameGraphics.clean_value(k, value) if k in GameGraphics.OPTIONS else _clean_local_ai_setting(k,value)
+		# Existing manual provider configuration is an explicit override.
+		if not cf.has_section_key("game","child_ai_auto") and str(settings.child_ai_provider)!="":settings.child_ai_auto=false
+		if not cf.has_section_key("game","child_ai_consent") and cf.has_section_key("game","child_ai_experimental"):settings.child_ai_consent="allowed" if settings.child_ai_experimental==true else "disabled"
+
+
+static func _clean_local_ai_setting(key:String,value:Variant)->Variant:
+	match key:
+		"child_ai_auto":return value if value is bool else false
+		"child_ai_consent":return value if value is String and value in ["unset","allowed","disabled"] else "disabled"
+		"child_ai_provider":return value if value is String and value in ["","ollama","llama_cpp","foundry_local","lm_studio"] else ""
+		"child_ai_port":return int(value) if value is int and (value==0 or (value>=1024 and value<=65535)) else 11434
+		"child_ai_model":
+			if value is String and (value.is_empty() or preload("res://scripts/story/child_ai_local_models.gd").safe_name(value,true)):return value
+			return ""
+	return value
 
 
 static func _apply_decorative_graphics() -> void:

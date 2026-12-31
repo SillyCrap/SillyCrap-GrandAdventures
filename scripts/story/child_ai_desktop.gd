@@ -4,7 +4,8 @@ extends Node
 signal checked(available: bool, why: String)
 signal result(serial: int, text: String, problem: String)
 
-const PROVIDERS := ["llama_cpp", "foundry_local", "ollama"]
+const LOCAL_MODELS=preload("res://scripts/story/child_ai_local_models.gd")
+const PROVIDERS := ["llama_cpp", "foundry_local", "ollama", "lm_studio"]
 const MAX_REPLY := 512
 const MAX_MESSAGE := 768
 const MAX_SYSTEM := 4096
@@ -22,6 +23,7 @@ var _epoch := 0
 var _http: HTTPRequest
 var _serial := -1
 var _messages: Array = []
+var _lm_metadata:Array[Dictionary]=[]
 
 func configure(provider: String, port: int, model: String, api_key: String = "") -> bool:
 	cancel()
@@ -37,8 +39,8 @@ func configure(provider: String, port: int, model: String, api_key: String = "")
 		_state = "invalid_configuration"
 		return false
 	var rx := RegEx.new()
-	rx.compile("^[A-Za-z0-9_./:+-]+$")
-	if not rx.search(model) or alias.begins_with("/") or alias.contains("..") or alias.contains("://") or alias.contains("cloud") or alias.contains("remote") or alias.contains("proxy"):
+	rx.compile("^[A-Za-z0-9_./:+@-]+$" if provider=="lm_studio" else "^[A-Za-z0-9_./:+-]+$")
+	if (provider=="lm_studio" and not LOCAL_MODELS.safe_name(model,true)) or not rx.search(model) or alias.begins_with("/") or alias.contains("..") or alias.contains("://") or alias.contains("cloud") or alias.contains("remote") or alias.contains("proxy"):
 		_state = "invalid_local_model"
 		return false
 	if api_key.length() > 256 or api_key.contains("\r") or api_key.contains("\n"):
@@ -111,6 +113,8 @@ func _probe() -> void:
 		path = "/openai/loadedmodels"
 	elif _provider == "ollama":
 		path = "/api/tags"
+	elif _provider=="lm_studio":
+		path="/api/v1/models"
 	_send(path, {}, CHECK_SECONDS, "probe")
 
 func _send(path: String, payload: Dictionary, timeout: float, phase: String) -> void:
@@ -118,7 +122,7 @@ func _send(path: String, payload: Dictionary, timeout: float, phase: String) -> 
 	var token := _epoch
 	var client := HTTPRequest.new()
 	client.max_redirects = 0
-	client.body_size_limit = MAX_BODY
+	client.body_size_limit = 1048576 if _provider=="lm_studio" and phase in ["probe","lm_visible"] else MAX_BODY
 	client.timeout = timeout
 	client.use_threads = true
 	client.accept_gzip = false
@@ -152,12 +156,24 @@ func _completed(code: int, response: int, _headers: PackedStringArray, body: Pac
 		return
 	var value: Variant = JSON.parse_string(body.get_string_from_utf8())
 	if phase == "probe":
+		if _provider=="lm_studio":
+			_lm_metadata=LOCAL_MODELS.lm_discovered(value)
+			if not _lm_metadata.any(func(row):return row.id==_model):
+				_fail("selected_local_model_unavailable");return
+			_send("/v1/models",{},CHECK_SECONDS,"lm_visible")
+			return
 		if not _matches_model(value):
 			_fail("selected_local_model_unavailable")
 			return
 		if _provider == "ollama":
 			_send("/api/show", {"model": _model}, CHECK_SECONDS, "ollama_show")
 			return
+		_probed()
+	elif phase=="lm_visible":
+		var candidates:=LOCAL_MODELS.lm_visible(_lm_metadata,value)
+		_lm_metadata.clear()
+		if not candidates.any(func(row):return row.id==_model):
+			_fail("selected_local_model_unavailable");return
 		_probed()
 	elif phase == "ollama_show":
 		if not value is Dictionary or _remote_fields(value) or not value.get("model_info") is Dictionary:
@@ -215,7 +231,7 @@ func _probed() -> void:
 		_send("/v1/chat/completions", {"model": _model, "messages": _messages, "stream": false, "max_tokens": 96, "temperature": 0.55}, REPLY_SECONDS, "reply")
 
 func _parse_reply(value: Variant) -> void:
-	if not value is Dictionary or value.get("model") != _model or _remote_fields(value):
+	if not value is Dictionary or value.get("model") != _model or _remote_fields(value) or (_provider=="lm_studio" and LOCAL_MODELS.remote_fields(value)):
 		_fail("wrong_or_invalid_local_model_reply")
 		return
 	var message: Variant

@@ -22,14 +22,34 @@ func configure(python_path: String, worker_path: String, model_path: String, voi
 	_paths = PackedStringArray([python_path, worker_path, model_path, voices_path])
 
 func _package_paths() -> PackedStringArray:
-	var base := OS.get_executable_path().get_base_dir().path_join("child_voice")
-	var executable:="python.exe" if OS.get_name()=="Windows" else "python"
-	if not FileAccess.file_exists(base.path_join(executable)):
-		# Explicitly installed device-local optional pack; never downloaded
-		# or created by the game. Useful with portable game archives.
-		base=ProjectSettings.globalize_path("user://child_voice")
-	var python_path := base.path_join(executable)
-	return PackedStringArray([python_path,base.path_join("worker.py"),base.path_join("kokoro-v1.0.onnx"),base.path_join("voices-v1.0.bin")])
+	# Preserve the old portable-root launcher convention. A user-created
+	# Windows venv has Scripts/python.exe (Linux venv/bin/python); accept
+	# that actual interpreter rather than copying a broken executable.
+	var windows:=OS.get_name()=="Windows"
+	var executable:="python.exe" if windows else "python"
+	var venv_path:="venv/Scripts/python.exe" if windows else "venv/bin/python"
+	var roots:=[OS.get_executable_path().get_base_dir().path_join("child_voice"),ProjectSettings.globalize_path("user://child_voice")]
+	for base:String in roots:
+		for name in [executable,venv_path]:
+			var paths:=PackedStringArray([base.path_join(name),base.path_join("worker.py"),base.path_join("kokoro-v1.0.onnx"),base.path_join("voices-v1.0.bin")])
+			var complete:=true
+			for path in paths:
+				if not FileAccess.file_exists(path):complete=false;break
+			if complete:return paths
+	var base:String=roots.back()
+	return PackedStringArray([base.path_join(executable),base.path_join("worker.py"),base.path_join("kokoro-v1.0.onnx"),base.path_join("voices-v1.0.bin")])
+
+func _approved_worker_hash()->String:
+	return "71cfeebecabb8e5a254ebf31805d2f5e2f37e9c1e4037748a8c76751686bd59c"
+
+func _offline_worker_verified()->bool:
+	# The legacy unguarded worker must never be launched just to check
+	# readiness. Exact source preflight keeps accidental outdated packs
+	# from starting ORT before the offline guard is active.
+	if _paths.size()!=4:return false
+	var worker:=String(_paths[1])
+	var guard:=worker.get_base_dir().path_join("local_voice_guard.py")
+	return FileAccess.file_exists(worker) and FileAccess.file_exists(guard) and FileAccess.get_sha256(worker)==_approved_worker_hash() and FileAccess.get_sha256(guard)=="f7c97f60d77815207221675387d07d3426d6b9a1f4e5332b5a4506785458cec4"
 
 func check_status() -> String:
 	if OS.get_name() == "Android":
@@ -49,6 +69,7 @@ func check_status() -> String:
 		for path in _paths:
 			if not FileAccess.file_exists(path):
 				return "unavailable"
+		if not _offline_worker_verified():return "unavailable"
 		_worker = Thread.new()
 		_state = "starting"
 		status_changed.emit(_state)
@@ -103,7 +124,7 @@ func _run() -> void:
 	var stdio: FileAccess = pipe["stdio"]
 	var hello_line := stdio.get_line()
 	var hello = JSON.parse_string(hello_line) if not hello_line.is_empty() else null
-	if not hello is Dictionary or hello.get("status","") != "ready":
+	if not hello is Dictionary or hello.get("status","") != "ready" or hello.get("offline_guard")!=true:
 		_set_state.call_deferred("unavailable")
 		if _pid > 0:
 			OS.kill(_pid)

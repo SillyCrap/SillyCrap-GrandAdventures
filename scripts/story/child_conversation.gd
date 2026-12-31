@@ -39,6 +39,8 @@ var toggle:Button
 var type_button:Button
 var finish_button:Button
 var ai_hint:Label
+var ai_setup_button:Button
+var asked_local_setup:=false
 var ai:Node
 var ai_giggle_pending:=false
 var ai_giggle_after:=0.0
@@ -195,7 +197,7 @@ func _leave_seat(keep_ai_history:=false)->void:
 	_stop_turn()
 	if is_instance_valid(ai) and not keep_ai_history:ai.suspend()
 	if is_instance_valid(panel):panel.queue_free()
-	panel=null;toggle=null;caption=null;input=null;type_button=null;finish_button=null;ai_hint=null;column=null
+	panel=null;toggle=null;caption=null;input=null;type_button=null;finish_button=null;ai_hint=null;ai_setup_button=null;asked_local_setup=false;column=null
 	seat=null;form="";enabled_backend=false;awaiting_permission=false;topic="";last_intent="";opted=false;suppressed_until_leave=false;last_voice_result=""
 	# Session opt-in remains only for the same numbered local seat. No mic
 	# or recognizer survives distance, cutscene, appearance/form changes.
@@ -323,6 +325,12 @@ func _dispatch_reply(words:String)->bool:
 	# Stop and goodbye must always be local deterministic commands; a
 	# generated answer can never override a microphone-off request.
 	if BANK.intent(words) in ["stop","goodbye"]:return _respond(words)
+	if words.strip_edges().is_empty():return false
+	# Only the actual spoken/typed interaction may authorize fresh local AI.
+	# Mere proximity and background microphone readiness never authorize it.
+	asked_local_setup=true
+	var detector=main.get_node_or_null("LocalAISetupAuto")
+	if is_instance_valid(detector) and detector.has_method("authorize_first_ask"):detector.authorize_first_ask()
 	_configure_ai()
 	if ai.enabled and ai.voice_wait:
 		status="Warming local voice";_update_ui();return false
@@ -445,9 +453,17 @@ func _build_ui()->void:
 	column.add_child(finish_button);finish_button.pressed.connect(_finish_android_turn)
 	caption=Label.new();caption.custom_minimum_size=Vector2(225,0);caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;caption.add_theme_font_size_override("font_size",15);column.add_child(caption)
 	ai_hint=Label.new();ai_hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;ai_hint.custom_minimum_size.x=225;ai_hint.add_theme_font_size_override("font_size",13);ai_hint.hide();column.add_child(ai_hint)
+	ai_setup_button=Button.new();ai_setup_button.text="Set up local AI";ai_setup_button.hide();column.add_child(ai_setup_button);ai_setup_button.pressed.connect(_open_local_setup)
 	input=LineEdit.new();input.max_length=240;input.placeholder_text="Say something to the child…";input.hide();column.add_child(input)
 	input.text_submitted.connect(func(words):input.clear();input.hide();input.release_focus();_dispatch_reply(words))
 	_update_ui()
+
+func _open_local_setup()->void:
+	if seat==null or not _child_available() or not _seat_ok(seat,RETAIN):return
+	var menu=main.menu_for(int(seat.slot)) if main.has_method("menu_for") else null
+	if not is_instance_valid(menu):menu=main.get("pause")
+	if is_instance_valid(menu) and menu.has_method("show_local_ai_setup"):
+		_stop_turn();menu.show_local_ai_setup(int(seat.slot))
 
 func _update_ui()->void:
 	if not is_instance_valid(panel):return
@@ -461,6 +477,10 @@ func _update_ui()->void:
 	if is_instance_valid(ai_hint) and is_instance_valid(ai):
 		ai_hint.visible=ai.enabled
 		ai_hint.text=ai.state if ai.available or ai.busy or ai.voice_wait else "Fixed replies • "+ai.state
+	if is_instance_valid(ai_setup_button) and is_instance_valid(ai):
+		var detector=main.get_node_or_null("LocalAISetupAuto") if is_instance_valid(main) else null
+		var ready:bool=is_instance_valid(detector) and detector.has_method("selection_ready_now") and detector.selection_ready_now() and detector.has_method("voice_files_ready") and detector.voice_files_ready()
+		ai_setup_button.visible=asked_local_setup and (not ai.enabled or not ready or (not ai.available and not ai.busy and not ai.voice_wait))
 	if is_instance_valid(finish_button):
 		finish_button.visible=OS.get_name()=="Android" and feature_enabled and opted and enabled_backend and android.active and android.hearing and not android.finishing and not replying()
 	if replying():return

@@ -11,6 +11,8 @@ def send(payload):
 
 def init():
     global engine, np, phonemizer, ffmpeg
+    from local_voice_guard import enforce
+    enforce()
     import numpy as np
     import phonemizer
     import onnxruntime as ort
@@ -41,6 +43,8 @@ def phonemes(text):
     return "".join(c for c in ipa if c in engine.tokenizer.vocab).strip()
 
 def synth(text, form):
+    from local_voice_guard import enforce
+    enforce()
     if not isinstance(text,str) or len(text)>MAX_TEXT or not text.strip():
         raise ValueError("Invalid reply length")
     if form not in ("daughter","son"):
@@ -73,7 +77,7 @@ def main():
     except Exception:
         send({"status":"unavailable","problem":"Voice runtime, model or pitch processor unavailable."})
         return 2
-    send({"status":"ready"})
+    send({"status":"ready","offline_guard":True})
     for line in sys.stdin:
         serial=-1
         try:

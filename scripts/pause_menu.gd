@@ -155,7 +155,9 @@ var reset_prompt: Label
 var menu_buttons := {}
 var posters_back: Button
 var remembered_focus: Control
-const PAGE_PARENT := {"track_quest":"inventory","posters": "journal", "confirm": "game", "discard": "game", "graphics": "settings", "graphics_advanced": "graphics", "graphics_neural": "graphics", "voice_conversation": "settings", "settings_audio": "settings", "settings_gameplay": "settings", "extras": "settings", "dev_enable": "extras", "dev_cheats": "extras"}
+var _local_ai_panel:Control
+const LOCAL_AI_PANEL=preload("res://scripts/story/child_ai_setup_panel.gd")
+const PAGE_PARENT := {"local_ai_setup":"voice_conversation","track_quest":"inventory","posters": "journal", "confirm": "game", "discard": "game", "graphics": "settings", "graphics_advanced": "graphics", "graphics_neural": "graphics", "voice_conversation": "settings", "settings_audio": "settings", "settings_gameplay": "settings", "extras": "settings", "dev_enable": "extras", "dev_cheats": "extras"}
 const GRAPHICS_CHOICES := {
 	"output_resolution": ["Output Resolution"],
 	"render_scale": ["3D Render Scale", [50, 65, 75, 85, 100, 125, 150, 200], ["50%", "65%", "75%", "85%", "100%", "125%", "150%", "200%"]],
@@ -236,6 +238,7 @@ func setup(main_) -> PauseMenu:
 	pages.settings_audio = _settings_audio_page()
 	pages.settings_gameplay = _settings_gameplay_page()
 	pages.voice_conversation = _voice_conversation_page(OS.get_name() == "Android")
+	if OS.get_name() in ["Windows","Linux"]:pages.local_ai_setup=_local_ai_setup_page()
 	pages.extras = _extras_page()
 	pages.dev_enable = _dev_enable_page()
 	pages.graphics = _graphics_page()
@@ -319,6 +322,8 @@ func _leave_page() -> void:
 		fieldbook_shells.erase(preview.get_meta("flip_card"))
 		preview.hide()
 		preview.queue_free()
+	elif page=="local_ai_setup" and is_instance_valid(_local_ai_panel):
+		_local_ai_panel.leave()
 	elif page == "posters":
 		_clear_posters()
 	elif page == "settings":
@@ -401,6 +406,9 @@ func _show(which: String, from := "", audible:=true) -> void:
 		"voice_conversation":
 			(pages.voice_conversation as ScrollContainer).scroll_vertical = 0
 			_refresh_child_mic_controls()
+		"local_ai_setup":
+			(pages.local_ai_setup as ScrollContainer).scroll_vertical=0
+			_local_ai_panel.open()
 		"extras":
 			# The single visible cheat entry remains the same regardless of
 			# opt-in state; the next page explains offline/player permissions.
@@ -448,14 +456,14 @@ func _show(which: String, from := "", audible:=true) -> void:
 			_char(char_i, 0)
 			focus = char_back if pick_button.disabled else pick_button
 	# Visibility is seat-specific; fit after refreshing the page’s options.
-	if visible and which in ["main", "game", "journal", "inventory", "track_quest", "settings", "settings_audio", "settings_gameplay", "voice_conversation", "extras", "graphics", "graphics_advanced", "graphics_neural"]:
+	if visible and which in ["main", "game", "journal", "inventory", "track_quest", "settings", "settings_audio", "settings_gameplay", "voice_conversation", "local_ai_setup", "extras", "graphics", "graphics_advanced", "graphics_neural"]:
 		_fit_to_player()
 		if which in ["main","inventory","journal","track_quest"]:
 			_adventure_refresh=0.0
 			_fit_to_player.call_deferred()
 	if which == "extras" and from in ["dev_cheats","dev_enable"] and _dev_settings_button.is_visible_in_tree():
 		focus = _dev_settings_button
-	if visible and which in ["settings", "settings_audio", "settings_gameplay", "voice_conversation", "extras", "graphics", "graphics_advanced"]:
+	if visible and which in ["settings", "settings_audio", "settings_gameplay", "voice_conversation", "local_ai_setup", "extras", "graphics", "graphics_advanced"]:
 		_fit_to_player.call_deferred()
 	if from=="track_quest" and which=="inventory": focus=_fragment_use if not _fragment_use.disabled else null
 	if not from.is_empty() and menu_buttons.has(from):
@@ -681,7 +689,7 @@ func _fit_to_player() -> void:
 		var need := list.get_combined_minimum_size().y + vertical_safe
 		k = clampf(minf(k, r.size.y / need), 0.42, 1.0)
 		k = minf(k, r.size.x / (list.get_combined_minimum_size().x + safe_x))
-		if page in ["main","inventory","journal","track_quest","chars","settings","settings_audio","settings_gameplay","voice_conversation","extras","graphics","graphics_advanced","graphics_neural"]:
+		if page in ["main","inventory","journal","track_quest","chars","settings","settings_audio","settings_gameplay","voice_conversation","local_ai_setup","extras","graphics","graphics_advanced","graphics_neural"]:
 			# Fit the content itself, not a 1280-wide reference screen. This
 			# recovers useful text size in portrait, split and P5 bubble seats.
 			k = minf(1.0,minf(r.size.y / need,r.size.x / (list.get_combined_minimum_size().x + safe_x)))
@@ -936,7 +944,7 @@ func _input(e: InputEvent) -> void:
 		if e.is_pressed() and not e.is_echo():
 			_back_from_event(e)
 		return
-	if (page in ["chars", "settings", "settings_audio", "settings_gameplay", "voice_conversation", "inventory"] or page in GRAPHICS_PAGES or page == "graphics_neural") and e is InputEventKey and not e.is_echo() and _menu_navigation(e):
+	if (page in ["chars", "settings", "settings_audio", "settings_gameplay", "voice_conversation", "local_ai_setup", "inventory"] or page in GRAPHICS_PAGES or page == "graphics_neural") and e is InputEventKey and not e.is_echo() and _menu_navigation(e):
 		get_viewport().set_input_as_handled()
 		return
 	if not (e is InputEventJoypadButton or e is InputEventJoypadMotion):
@@ -964,7 +972,7 @@ func _input(e: InputEvent) -> void:
 		remembered_focus = current
 	elif is_instance_valid(remembered_focus) and remembered_focus.is_visible_in_tree():
 		remembered_focus.grab_focus()
-	if (title_settings or page in ["chars", "settings", "settings_audio", "settings_gameplay", "voice_conversation", "inventory"] or page in GRAPHICS_PAGES or page == "graphics_neural") and e is InputEventJoypadMotion:
+	if (title_settings or page in ["chars", "settings", "settings_audio", "settings_gameplay", "voice_conversation", "local_ai_setup", "inventory"] or page in GRAPHICS_PAGES or page == "graphics_neural") and e is InputEventJoypadMotion:
 		# Use edge-triggered stick steps on the title's modal pages too, rather
 		# than relying on the viewport's gamepad repeat and directional focus.
 		get_viewport().set_input_as_handled()
@@ -2463,9 +2471,9 @@ func _build_child_mic_controls(col: Control, show_android_permission: bool) -> v
 func _build_child_ai_controls(col:Control, android_ui:bool)->void:
 	var toggle_ai:=_settings_toggle("child_ai_experimental","Local conversation AI (experimental)",col)
 	toggle_ai.name="SettingToggle_child_ai_experimental"
-	toggle_ai.tooltip_text="Use installed on-device AI and local character speech if both are ready; fixed replies otherwise. No cloud, download or transcript."
+	toggle_ai.tooltip_text="Use installed on-device AI and local character speech if both are ready; fixed replies otherwise. No cloud or transcript. Model downloads require an explicit setup action."
 	toggle_ai.custom_minimum_size.y=52.
-	var hint:=ADVENTURE.note("Optional local dialogue and voice packs. Fixed replies remain available if either is unavailable." if android_ui else "Select a running local model service and installed voice pack. Never sends speech to a remote endpoint.",16,ADVENTURE.TEAL)
+	var hint:=ADVENTURE.note("Optional local dialogue and voice packs. Fixed replies remain available if either is unavailable." if android_ui else "Auto checks installed local models. Set up or change your service below; fixed replies remain available.",16,ADVENTURE.TEAL)
 	hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;hint.custom_minimum_size.x=420.
 	col.add_child(hint)
 	if android_ui:
@@ -2497,43 +2505,28 @@ func _build_child_ai_controls(col:Control, android_ui:bool)->void:
 			if not Engine.has_singleton("ChildLocalAI") or not Engine.has_singleton("ChildLocalVoice"):
 				hint.text="This APK does not contain the optional local AI and voice plugins. Fixed replies still work."
 		return
-	var prefs:=VBoxContainer.new()
-	col.add_child(prefs)
-	prefs.visible=toggle_ai.button_pressed
-	toggle_ai.toggled.connect(func(on):
-		prefs.visible=on
-		if is_instance_valid(root_box):_fit_to_player.call_deferred())
-	var service:=OptionButton.new()
-	service.name="ChildAIProvider"
-	service.add_item("Select local AI service",0);service.add_item("Ollama (local model)",1);service.add_item("llama.cpp (local model)",2);service.add_item("Foundry Local",3)
-	var ids:=["","ollama","llama_cpp","foundry_local"]
-	var selected=ids.find(SaveGame.get_setting("child_ai_provider"))
-	service.select(maxi(0,selected))
-	prefs.add_child(service)
-	var port_row:=HBoxContainer.new();prefs.add_child(port_row)
-	var port_label:=Label.new();port_label.text="Loopback port";port_row.add_child(port_label)
-	var port_input:=LineEdit.new();port_input.name="ChildAIPort";port_input.placeholder_text="1–65535"
-	port_input.max_length=5;port_input.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	port_input.text=str(SaveGame.get_setting("child_ai_port"));port_row.add_child(port_input)
-	var save_port:=func():
-		var value:=port_input.text.strip_edges()
-		if value.is_valid_int() and int(value)>=1 and int(value)<=65535:SaveGame.set_setting("child_ai_port",int(value))
-	port_input.text_submitted.connect(func(_value):save_port.call())
-	port_input.focus_exited.connect(save_port)
-	var model_input:=LineEdit.new();model_input.name="ChildAIModel";model_input.placeholder_text="Exact installed model name"
-	model_input.max_length=128;model_input.text=str(SaveGame.get_setting("child_ai_model"));prefs.add_child(model_input)
-	var save_model:=func():
-		SaveGame.set_setting("child_ai_model",model_input.text.strip_edges().left(128))
-	model_input.text_submitted.connect(func(_value):save_model.call())
-	model_input.focus_exited.connect(save_model)
-	service.item_selected.connect(func(index):
-		SaveGame.set_setting("child_ai_provider",ids[index])
-		if index==1:port_input.text="11434"
-		elif index==2:port_input.text="9931"
-		elif index==3:
-			port_input.text=""
-			SaveGame.set_setting("child_ai_port",0)
-		save_port.call())
+	if OS.get_name() in ["Windows","Linux"]:
+		_page_button("Set up local AI",col,"local_ai_setup")
+
+
+func _local_ai_setup_page()->Control:
+	var p:=_panel("LOCAL AI SETUP")
+	var col:VBoxContainer=p.find_child("List",true,false)
+	col.add_child(p.get_meta("title"))
+	_local_ai_panel=LOCAL_AI_PANEL.new().setup(SaveGame.get_setting,SaveGame.set_setting,main.get_node_or_null("LocalAISetupAuto"),_fit_to_player)
+	col.add_child(_local_ai_panel)
+	_button("Back",col,_back)
+	return p
+
+
+# First explicit interaction may offer setup without leaving the game.
+func show_local_ai_setup(slot:int=1)->bool:
+	if not pages.has("local_ai_setup") or main.get("in_cutscene")==true:return false
+	if visible and by_slot!=slot:return false
+	if not visible:open(slot)
+	if not visible:return false
+	_show("local_ai_setup","voice_conversation")
+	return true
 
 
 func _child_ai_import_status(serial:int,status:String,_detail:String)->void:

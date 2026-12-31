@@ -395,6 +395,9 @@ func _physical_stream_refused(reason:String)->void:
 	get_tree().reload_current_scene.call_deferred()
 
 func _ready() -> void:
+	if OS.get_name() in ["Windows","Linux"]:
+		var auto_ai=preload("res://scripts/story/child_ai_setup_auto.gd").new().setup(SaveGame.get_setting,SaveGame.set_setting)
+		add_child(auto_ai)
 	_previous_runtime_notice=_runtime_health.previous_notice()
 	if not _previous_runtime_notice.is_empty():print("ANDROID PREVIOUS RUNTIME HEALTH ",JSON.stringify(_runtime_health.previous_sample()))
 	_windows_preview_distribution=WINDOWS_PREVIEW.requested() or WINDOWS_PREVIEW.distribution_hint()
