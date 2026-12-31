@@ -72,7 +72,7 @@ func light_up() -> void:
 	lit = true
 	var s = get_node_or_null("/root/Sfx")
 	if s:
-		s.loop_at("fire_loop",self,-10.0)
+		s.kettle_at(self)
 	brazier.set_ignited(true)
 	if use_summit_wisp:
 		brazier.set_summit_steam()

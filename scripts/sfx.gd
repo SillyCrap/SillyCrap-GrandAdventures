@@ -118,6 +118,39 @@ func loop_at(name_: String, parent: Node3D, db := -6.0) -> AudioStreamPlayer3D:
 	return p
 
 
+## The checkpoint kettle is a very small local simmer, never a fire crackle.
+## Configure before playback so a nearby or moving camera cannot hear a
+## transient loud frame. A missing optional recording stays silent.
+func kettle_at(parent: Node3D) -> AudioStreamPlayer3D:
+	if not is_instance_valid(parent):
+		return null
+	var existing := parent.get_node_or_null("KettleSimmer") as AudioStreamPlayer3D
+	if existing:
+		return existing
+	var clip := _pick("kettle_simmer_loop")
+	if not clip is AudioStreamOggVorbis:
+		return null
+	var p := AudioStreamPlayer3D.new()
+	p.name = "KettleSimmer"
+	p.bus = "Ambience"
+	p.position = Vector3(0.0,0.72,0.0)
+	p.unit_size = 1.25
+	p.max_distance = 8.0
+	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	p.volume_db = -18.0
+	p.max_db = -18.0
+	p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+	var loop := clip.duplicate() as AudioStreamOggVorbis
+	loop.loop = true
+	p.stream = loop
+	parent.add_child(p)
+	if p.is_inside_tree():
+		p.play()
+	else:
+		p.autoplay = true
+	return p
+
+
 ## Quiet recorded material contact; borrow the same bounded 3D voice pool.
 ## Returns false for missing assets so native contact can keep its old cue.
 func play_contact(name_: String, at: Vector3, db := -12.0, pitch := 1.0) -> bool:

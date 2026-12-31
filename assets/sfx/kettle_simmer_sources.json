@@ -1,0 +1,25 @@
+{
+  "asset": "kettle_simmer_loop.ogg",
+  "source": {
+    "title": "Small Broth in a Pot",
+    "author": "Joseph SARDIN",
+    "description": "A pot simmering gently.",
+    "page": "https://bigsoundbank.com/small-broth-in-a-pot-s0492.html",
+    "original_download": "https://bigsoundbank.com/UPLOAD/bwf-en/0492.wav",
+    "license": "CC0-1.0",
+    "license_page": "https://bigsoundbank.com/licenses.html",
+    "original_sha256": "0b99b692741ace853e5fb20304d1b4928d024bf9cfb6edf1139e6d72731ed680",
+    "original_sample_rate_hz": 48000,
+    "original_channels": 1,
+    "prior_project_provenance": "assets/sfx/ambient/water_honey_contact_sources.json"
+  },
+  "output": {
+    "seconds": 10.5,
+    "sample_rate_hz": 48000,
+    "channels": 1,
+    "decoded_rms_dbfs": -26.06,
+    "decoded_peak_dbfs": -14.12,
+    "sha256": "7a047076a7ac195ff35174b4dcb02e17437bdc49e8cb21d233293315d66b5311",
+    "processing": "105–2100 Hz bandpass, continuous original middle section, natural-state 1.3 s equal-amplitude crossfade, soft peak control. No synthesized sounds or added tracks."
+  }
+}
