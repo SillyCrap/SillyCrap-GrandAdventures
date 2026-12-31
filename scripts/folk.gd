@@ -593,7 +593,7 @@ func install_falls_folk(falls:Node)->void:
 
 ## Lantern Pass and Wind-Bell Fortress: what the six of the Pass do all day, the ten of the fort, and whoever's new.
 func install_saddle_folk(saddle:Node)->void:
-	if not is_instance_valid(saddle) or by_name.has("The Wish Clerk"):return
+	if not is_instance_valid(saddle) or not saddle.is_resident() or by_name.has("The Wish Clerk"):return
 	var start:=all.size()
 	load("res://scripts/world/saddle_folk.gd").build(self,saddle)
 	_guest_new_roster(start)
