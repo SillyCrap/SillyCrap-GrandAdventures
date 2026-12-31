@@ -1,0 +1,159 @@
+extends SceneTree
+const W:=preload("res://scripts/cosmetic_wardrobe.gd")
+const OLD:=preload("res://scripts/old_cosmetic_wardrobe.gd")
+const S:=preload("res://scripts/shop_stock.gd")
+const R:=preload("res://scripts/shop_site_registry.gd")
+const PLAN:=preload("res://scripts/high_lake_market_plan.gd")
+const FolkAdapter:=preload("res://review/folk_ledger_adapter.gd")
+class Hero extends Node3D:
+ var who:String
+ var owner_slot:int
+ var controlled:=true
+ var puppet:=false
+ var fainted:=false
+ var roster_dormant:=false
+ var bubble_visit
+ var frozen:=false
+ var death_active:=false
+class Keeper extends Node3D:
+ var hidden_for_player:=false
+class World extends Node3D:
+ var guest:=false
+ var in_cutscene:=false
+ var folk:Node
+ var players:Dictionary={}
+ func player(i:int):return players.get(i)
+ func is_playing():return true
+class Wallet extends RefCounted:
+ var gold:Dictionary={1:10,2:10,3:0,4:10,5:10}
+ func wallet_owner(p):return p.owner_slot
+ func spend_gold(cost:int,slot:int)->bool:
+  if gold[slot]<cost:return false
+  gold[slot]-=cost;return true
+var checks:=0
+var fails:=0
+func check(v:bool,label:String):
+ if v:checks+=1;print("PASS ",label)
+ else:fails+=1;printerr("FAIL ",label)
+func _initialize():run.call_deferred()
+func make_hero(world:World,slot:int,who:String,at:Vector3)->Hero:
+ var h:=Hero.new();h.who=who;h.owner_slot=slot;world.add_child(h);h.position=at;world.players[slot]={"pet":h,"leaving":false};return h
+# Real Copper Nose horizontal anchor: STAND=(-93.8,315 degrees,-529), .95 behind.
+# Y 112.05 is scoped stand height, not actual live terrain survey.
+const FORGE_AT:=Vector3(-93.12825,112.05,-529.67175)
+func seller_at(seller:String)->Vector3:
+ return FORGE_AT if seller=="Copper Nose" else PLAN.RELOCATED[seller].seller
+func customer_at(seller:String)->Vector3:
+ return FORGE_AT+Vector3(0,0,1.8) if seller=="Copper Nose" else PLAN.RELOCATED[seller].customer
+func vendor_known(seller:String,region:String)->bool:
+ if seller=="Copper Nose":return region=="Wind-Bell Fortress"
+ return seller in PLAN.RELOCATED and PLAN.RELOCATED[seller].region==region
+func add_keeper(world:World,seller:String)->Keeper:
+ if world.folk.by_name.has(seller):return world.folk.by_name[seller]
+ var k:=Keeper.new();world.folk.add_child(k);k.position=seller_at(seller);world.folk.by_name[seller]=k;return k
+func row_for(rows:Array,id:String)->Array:
+ for row in rows:
+  if row[0]==id:return row
+ return []
+func run():
+ var new_ids:Array=W.IDS.slice(OLD.IDS.size())
+ check(new_ids.size()==2 and W.IDS.size()==95 and W.CATALOG.size()==95 and W.stock_rows().size()==95,"95 distinct catalogue/stock keys")
+ check(W.IDS.slice(0,93)==OLD.IDS,"all 93 existing IDs and order")
+ var unchanged:=true
+ for id in OLD.IDS:
+  if W.CATALOG[id]!=OLD.CATALOG[id]:unchanged=false
+ check(unchanged,"all prior catalogue data exactly unchanged")
+ var roster:=["stiffles","larry","walter","ralph","belton","cheeks","ram","alf","casey","gomez","carl","cat_frantic","super_slug"]
+ for c in roster:check(W.character_ids(c).size()==(9 if c in ["stiffles","larry"] else 7),"catalogue per character "+c)
+ var world:=World.new();root.add_child(world)
+ var folk:=FolkAdapter.new();world.add_child(folk);world.folk=folk
+ var w:=W.new();var g:=Wallet.new()
+ var rows:=W.stock_rows();var old_rows:=OLD.stock_rows()
+ for id in new_ids:
+  var d:Dictionary=W.CATALOG[id]
+  check(d.price>=2 and d.price<=4 and d.slot in W.SLOTS,"valid affordable slot "+id)
+  check(vendor_known(d.vendor,d.region) and W.display_vendor(d.vendor)==d.vendor,"existing authored retailer "+id)
+  check(W.assets_present(id) and d.fit.size()==d.assets.size(),"all actual fitted assets "+id)
+  for filename in d.assets:
+   var packed:PackedScene=load(W.DIR+filename)
+   var asset:Node3D=packed.instantiate();root.add_child(asset)
+   check(not asset.find_children("*","MeshInstance3D",true,false).is_empty(),"native imported 3D geometry "+filename)
+   asset.free()
+  var stock_key:=S.item_key(d.vendor,id)
+  check(rows.has(stock_key) and rows[stock_key].price==d.price,"real stock price key "+id)
+ folk.rows=rows
+ check(folk.shop_stock.configure(rows,7,0),"native stock ledger configuration")
+ var old_stock:=S.new();check(old_stock.configure(old_rows,7,0),"legacy stock ledger")
+ var first:Dictionary=W.CATALOG[new_ids[0]]
+ var theft_key:=""
+ for key in old_rows:
+  if R.active_seller(old_rows[key].shop)==R.active_seller(first.vendor):
+   theft_key=key;break
+ check(not theft_key.is_empty(),"actual existing SKU at first shop")
+ old_stock._empty(theft_key,"thief")
+ for i in 35:old_stock.advance(1.,true,true)
+ folk.restore_shop_stock(old_stock.to_save())
+ check(folk.fallback_calls==0 and R.closed_seconds(folk.shop_stock,first.vendor)==145,"native old-shop migration preserves theft timer")
+ for slot in range(1,3):
+  var id:String=new_ids[slot-1]
+  var d:Dictionary=W.CATALOG[id]
+  var k:=add_keeper(world,d.vendor)
+  var at:Vector3=customer_at(d.vendor)
+  var h:=make_hero(world,slot,d.character,at)
+  var other_id:String=new_ids[2-slot]
+  var own_stock:=S.item_key(d.vendor,id)
+  check(not w.owns(slot,id) and folk.shop_stock.status(own_stock).quantity==3,"new SKU initially unowned and stocked "+id)
+  check(w.request(world,g,slot,other_id,"buy")=="unavailable" and g.gold[slot]==10,"wrong character denied "+id)
+  check(w.request(world,g,slot,id,"toggle")=="unavailable","unowned toggle denied "+id)
+  if R.closed_seconds(folk.shop_stock,d.vendor)>0:
+   check(w.request(world,g,slot,id,"buy")=="sold_out" and g.gold[slot]==10,"whole-shop theft blocks purchase "+id)
+   for i in 145:folk.shop_stock.advance(1.,true,true)
+  check(R.closed_seconds(folk.shop_stock,d.vendor)==0,"actual restock deadline opens "+id)
+  k.hidden_for_player=true;check(w.request(world,g,slot,id,"buy")=="too_far","hidden cashier denied "+id);k.hidden_for_player=false
+  h.owner_slot=5;check(w.request(world,g,slot,id,"buy")=="unavailable","incorrect wallet owner denied "+id);h.owner_slot=slot
+  h.position+=Vector3(0,0,20);check(w.request(world,g,slot,id,"buy")=="too_far","far counter denied "+id);h.position=at
+  var other:=make_hero(world,3,d.character,at)
+  check(w.request(world,g,3,id,"buy")=="no_gold" and folk.shop_stock.status(own_stock).quantity==3,"unfunded seat leaves stock "+id)
+  var prior:Array=[]
+  var slots:Dictionary={}
+  for old_id in OLD.character_ids(d.character):
+   var old_d:Dictionary=OLD.CATALOG[old_id]
+   if old_d.slot!=d.slot and not slots.has(old_d.slot) and W.assets_present(old_id):
+    slots[old_d.slot]=old_id;prior.append(old_id)
+  var old_back:=""
+  for old_id in OLD.character_ids(d.character):
+   if OLD.CATALOG[old_id].slot==d.slot and W.assets_present(old_id):
+    old_back=old_id;break
+  check(not old_back.is_empty(),"legacy existing back item available "+id)
+  var legacy_owned:Array=prior.duplicate();legacy_owned.append(old_back)
+  var legacy_slots:Dictionary=slots.duplicate();legacy_slots[d.slot]=old_back
+  var saved_slots:=w.to_save()
+  saved_slots[str(slot)]={"owned":legacy_owned,"equipped":{d.character:legacy_slots}}
+  w.restore(saved_slots)
+  check(row_for(w.projection(world,slot),id)==[id,false,false,true,3,"",0],"nearby private stock projection "+id)
+  check(row_for(w.projection(world,slot),other_id).is_empty(),"other hero not shown "+id)
+  check(w.request(world,g,slot,id,"buy")=="ok" and g.gold[slot]==10-d.price and w.owns(slot,id) and folk.shop_stock.status(own_stock).quantity==2,"actual permanent gold purchase "+id)
+  var equipped:=w.equipped_ids(slot,d.character)
+  check(id in equipped and equipped.size()==prior.size()+1 and old_back not in equipped and w.owns(slot,old_back),"replaces only old back slot and retains ownership "+id)
+  check(w.request(world,g,slot,id,"buy")=="already_owned" and g.gold[slot]==10-d.price,"duplicate gold debit denied "+id)
+  check(not w.owns(3,id),"separate player ownership "+id)
+  check(w.request(world,g,slot,id,"toggle")=="ok" and id not in w.equipped_ids(slot,d.character),"free remove "+id)
+  h.position+=Vector3(0,0,20);check(w.request(world,g,slot,id,"toggle")=="ok" and w.equipped_ids(slot,d.character)==equipped,"free off-counter equip "+id);h.position=at
+  var gold_before:int=g.gold[slot]
+  check(w.request(world,g,slot,old_back,"toggle")=="ok" and old_back in w.equipped_ids(slot,d.character) and id not in w.equipped_ids(slot,d.character) and g.gold[slot]==gold_before,"free legacy back replacement "+id)
+  check(w.request(world,g,slot,id,"toggle")=="ok" and w.equipped_ids(slot,d.character)==equipped and w.owns(slot,old_back) and g.gold[slot]==gold_before,"free mecha back re-equip preserves legacy ownership "+id)
+  check(W.validate_view(w.projection(world,slot),w.worn(world)),"same catalogue view valid "+id)
+  check(not OLD.validate_view(w.projection(world,slot),w.worn(world)),"old catalogue rejects new view "+id)
+  check(W.visual_ids([id,other_id,id],d.character)==[id],"remote visual dedup and character gate "+id)
+  var saved:=w.to_save();var restored:=W.new();restored.restore(saved)
+  check(restored.owns(slot,id) and not restored.owns(3,id) and restored.equipped_ids(slot,d.character)==equipped,"durable personal equipped save "+id)
+  world.in_cutscene=true;check(w.request(world,g,slot,id,"toggle")=="unavailable","cutscene guarded "+id);world.in_cutscene=false
+  h.puppet=true;check(w.request(world,g,slot,id,"toggle")=="unavailable","puppet guarded "+id);h.puppet=false
+  world.guest=true;check(w.request(world,g,slot,id,"toggle")=="unavailable","guest guarded "+id);world.guest=false
+  world.players.erase(3);other.free()
+ var final_save:=W.new();final_save.restore(w.to_save())
+ check(final_save.owns(1,new_ids[0]) and final_save.owns(2,new_ids[1]) and not final_save.owns(1,new_ids[1]) and not final_save.owns(2,new_ids[0]),"combined two-seat save retains independent personal ownership")
+ check(W.validate_view(w.projection(world,1),w.worn(world)) and W.validate_view(w.projection(world,2),w.worn(world)),"both selected-character views validate together")
+ world.free()
+ print("NATIVE WAVE25 CHECKS ",checks," PASS ",fails," FAIL")
+ quit(1 if fails else 0)

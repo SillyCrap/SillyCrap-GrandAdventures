@@ -1,0 +1,70 @@
+extends Node
+const WEAR=preload("res://scripts/cosmetic_wearable.gd")
+const HERO=preload("res://review/hero_adapter.gd")
+const ID="cloud_dock_larry_sky_scout_barding"
+var checks:=0
+var fails:=0
+func check(ok:bool,msg:String)->void:
+ checks+=1;fails+=0 if ok else 1;print("PASS " if ok else "FAIL ",msg)
+func _ready()->void:_run.call_deferred()
+func _run()->void:
+ var world:=Node3D.new();get_tree().root.add_child(world)
+ var env:=Environment.new();env.background_mode=Environment.BG_COLOR;env.background_color=Color("#26323a");env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.ambient_light_color=Color("#e0d8cf");env.ambient_light_energy=.65
+ var w:=WorldEnvironment.new();w.environment=env;world.add_child(w)
+ var sun:=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-35,-30,0);sun.light_energy=1.35;world.add_child(sun)
+ var key:=OmniLight3D.new();key.position=Vector3(-1.5,1.7,2.2);key.omni_range=7.;key.light_energy=1.8;key.light_color=Color("#ffe4c0");world.add_child(key)
+ var fill:=OmniLight3D.new();fill.position=Vector3(1.5,1.1,1.2);fill.omni_range=5.;fill.light_energy=.9;fill.light_color=Color("#bcd5ef");world.add_child(fill)
+ var cam:=Camera3D.new();world.add_child(cam);cam.make_current();cam.fov=39.
+ var actor=HERO.new();world.add_child(actor)
+ if not actor.load_exact("larry"):push_error("Original Larry import failed");get_tree().quit(1);return
+ await get_tree().process_frame
+ var sk:Skeleton3D=actor._find_skeleton(actor.model);sk.reset_bone_poses()
+ var ap:AnimationPlayer=actor.model.find_children("*","AnimationPlayer",true,false)[0]
+ preload("res://scripts/visual/larry_gait.gd").apply(ap,sk,actor.model,-.9515155)
+ check(ap.has_animation("larry_jab") and ap.has_animation("larry_dodge_l"),"actual original Larry gait and action library")
+ var wear=WEAR.new();check(wear.mount(actor,ID),"native production cosmetic mount")
+ if wear._mounts.size()!=1:get_tree().quit(1);return
+ var mount:BoneAttachment3D=wear._mounts[0]
+ check(mount.bone_idx==sk.find_bone("hips") and mount.find_children("*","CollisionObject3D",true,false).is_empty(),"original hips only, no collider")
+ var gear:MeshInstance3D=mount.find_children("*","MeshInstance3D",true,false)[0]
+ var mcount:=0;var tris:=0
+ for s in gear.mesh.get_surface_count():
+  var mat=gear.mesh.surface_get_material(s)
+  if mat is StandardMaterial3D and mat.albedo_texture and mat.normal_enabled and mat.normal_texture and mat.roughness_texture:mcount+=1
+  tris+=int(gear.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX].size()/3)
+ check(mcount==5 and mcount==gear.mesh.get_surface_count(),"5 real active imported PBR material sets")
+ check(tris>=1000 and tris<8500,"bounded ceramic/metal armor geometry "+str(tris))
+ check(wear.mount(actor,"cloud_dock_larry_emergency_chicken") and wear.mount(actor,"lantern_pass_larry_ear_socks") and wear.mount(actor,"bog_teaspoon_badge") and wear.mount(actor,"cloud_dock_larry_shearling_flight_gaiters"),"other four actual slots coexist")
+ check(wear._mounts.size()==7,"actual separate back, waist, ear, neck and feet mounts")
+ var protected:=["FL_hoof","FR_hoof","BL_hoof","BR_hoof","tail","mug"]
+ for b in protected:check(sk.find_bone(b)>=0,"protected source joint "+b)
+ var out:=OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else ""
+ for row in [["rest","",0.],["run","run",.45],["scoot","scoot",.50],["flight_start","leap",.06],["flight_middle","leap",.28],["flight_late","leap",.5],["walk","walk",.25],["crouch","crouch",.3],["rear","rear",.3],["jab","larry_jab",.16],["dodge","larry_dodge_l",.18],["dance","dance",.4],["idle","idle",.5],["headbutt","headbutt",.2]]:
+  ap.stop();sk.reset_bone_poses()
+  if row[1]!="":ap.play(row[1]);ap.seek(minf(row[2],ap.get_animation(row[1]).length),true);ap.advance(0.0);ap.pause()
+  sk.force_update_all_bone_transforms()
+  for n in 4:await get_tree().process_frame
+  var min_hoof:=INF;var min_tail:=INF;var min_mug:=INF
+  var bone_positions:Array[Vector3]=[]
+  for bone in protected:bone_positions.append(sk.to_global(sk.get_bone_global_pose(sk.find_bone(bone)).origin))
+  for s in gear.mesh.get_surface_count():
+   var verts:PackedVector3Array=gear.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+   for v in verts:
+    var p:=gear.to_global(v)
+    for i in 4:min_hoof=minf(min_hoof,p.distance_to(bone_positions[i]))
+    min_tail=minf(min_tail,p.distance_to(bone_positions[4]))
+    min_mug=minf(min_mug,p.distance_to(bone_positions[5]))
+  print("GAP ",row[0]," hooves ",min_hoof," tail ",min_tail," mug ",min_mug)
+  check(gear.global_transform.is_finite() and min_hoof>.18 and min_tail>.06 and min_mug>.06,"no lower leg, tail or mug contact "+row[0])
+  if out!="" and DisplayServer.get_name()!="headless" and row[0] in ["rest","run","scoot","flight_middle","jab"]:
+   cam.look_at_from_position(Vector3(1.7,.8,3.8),Vector3(0,.12,0))
+   for n in 4:await get_tree().process_frame
+   await RenderingServer.frame_post_draw
+   get_tree().root.get_texture().get_image().save_jpg(out+"/"+row[0]+".jpg",.95)
+   if row[0]=="rest":
+    cam.look_at_from_position(Vector3(1.0,.55,-1.30),Vector3(.05,.03,-.24))
+    for n in 4:await get_tree().process_frame
+    await RenderingServer.frame_post_draw
+    get_tree().root.get_texture().get_image().save_jpg(out+"/armor_detail.jpg",.95)
+ wear.clear();world.queue_free();await get_tree().process_frame
+ print("LARRY SKY SCOUT BARDING SUMMARY ",checks-fails,"/",checks);get_tree().quit(1 if fails else 0)

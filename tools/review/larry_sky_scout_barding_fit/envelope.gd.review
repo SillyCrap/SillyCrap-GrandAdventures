@@ -1,0 +1,39 @@
+extends Node
+const HERO=preload("res://review/hero_adapter.gd")
+func _ready()->void:
+ var actor=HERO.new();add_child(actor)
+ actor.load_exact("larry")
+ await get_tree().process_frame
+ var sk:Skeleton3D=actor._find_skeleton(actor.model);sk.reset_bone_poses()
+ var ap:AnimationPlayer=actor.model.find_children("*","AnimationPlayer",true,false)[0]
+ preload("res://scripts/visual/larry_gait.gd").apply(ap,sk,actor.model,-.9515155)
+ var body:MeshInstance3D=null
+ for m in actor.model.find_children("*","MeshInstance3D",true,false):
+  if m.skin!=null and (body==null or m.mesh.get_aabb().size.length()>body.mesh.get_aabb().size.length()):body=m
+ var arr=body.mesh.surface_get_arrays(0)
+ var vv:PackedVector3Array=arr[Mesh.ARRAY_VERTEX];var ii:PackedInt32Array=arr[Mesh.ARRAY_BONES];var ww:PackedFloat32Array=arr[Mesh.ARRAY_WEIGHTS]
+ var hip:=sk.find_bone("hips");var rest:=sk.get_bone_global_rest(hip)
+ var out:=FileAccess.open("user://posed_envelope.csv",FileAccess.WRITE)
+ out.store_line("clip,phase,x,y,z")
+ var samples:Array=[]
+ for i in vv.size():
+  var p:=vv[i]
+  if p.z<-.57 or p.z>.0 or p.y<-.2 or p.y>.24:continue
+  samples.append(i)
+ for clip in ["rest","idle","walk","run","scoot","leap","crouch","rear","headbutt","larry_jab","larry_dodge_l","dance"]:
+  for phase in [0.0,.25,.5,.75,1.0]:
+   ap.stop();sk.reset_bone_poses()
+   if clip!="rest":ap.play(clip);ap.seek(ap.get_animation(clip).length*phase,true);ap.advance(0.0);ap.pause()
+   sk.force_update_all_bone_transforms()
+   var actual:=rest*sk.get_bone_global_pose(hip).affine_inverse()
+   for i in samples:
+    var p:=Vector3.ZERO
+    for b in 4:
+     var w:=ww[i*4+b]
+     if w<=0.:continue
+     var bi:=ii[i*4+b];var bn:=body.skin.get_bind_bone(bi)
+     if bn<0:bn=sk.find_bone(body.skin.get_bind_name(bi))
+     p+=((sk.get_bone_global_pose(bn)*body.skin.get_bind_pose(bi))*vv[i])*w
+    p=actual*p
+    out.store_line("%s,%s,%s,%s,%s"%[clip,phase,p.x,p.y,p.z])
+ out.close();get_tree().quit()

@@ -1,0 +1,8 @@
+# blender -b MASTER.blend -P dump_armor.py -- armor_parts.json
+import bpy,json,sys
+parts=[]
+for o in bpy.data.objects:
+ if o.type=='MESH':
+  v=[o.matrix_world@a.co for a in o.data.vertices]
+  parts.append({'name':o.name,'verts':[(float(a.x),float(a.z),float(-a.y)) for a in v]})
+open(sys.argv[-1],'w').write(json.dumps(parts))

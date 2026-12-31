@@ -1,0 +1,89 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS 95 distinct catalogue/stock keys
+PASS all 93 existing IDs and order
+PASS all prior catalogue data exactly unchanged
+PASS catalogue per character stiffles
+PASS catalogue per character larry
+PASS catalogue per character walter
+PASS catalogue per character ralph
+PASS catalogue per character belton
+PASS catalogue per character cheeks
+PASS catalogue per character ram
+PASS catalogue per character alf
+PASS catalogue per character casey
+PASS catalogue per character gomez
+PASS catalogue per character carl
+PASS catalogue per character cat_frantic
+PASS catalogue per character super_slug
+PASS valid affordable slot wind_bell_stiffles_storm_ram_barding
+PASS existing authored retailer wind_bell_stiffles_storm_ram_barding
+PASS all actual fitted assets wind_bell_stiffles_storm_ram_barding
+PASS native imported 3D geometry stiffles_wind_bell_storm_ram_barding_shoulder.glb
+PASS native imported 3D geometry stiffles_wind_bell_storm_ram_barding_haunch.glb
+PASS real stock price key wind_bell_stiffles_storm_ram_barding
+PASS valid affordable slot cloud_dock_larry_sky_scout_barding
+PASS existing authored retailer cloud_dock_larry_sky_scout_barding
+PASS all actual fitted assets cloud_dock_larry_sky_scout_barding
+PASS native imported 3D geometry larry_cloud_dock_sky_scout_barding.glb
+PASS real stock price key cloud_dock_larry_sky_scout_barding
+PASS native stock ledger configuration
+PASS legacy stock ledger
+PASS actual existing SKU at first shop
+PASS native old-shop migration preserves theft timer
+PASS new SKU initially unowned and stocked wind_bell_stiffles_storm_ram_barding
+PASS wrong character denied wind_bell_stiffles_storm_ram_barding
+PASS unowned toggle denied wind_bell_stiffles_storm_ram_barding
+PASS whole-shop theft blocks purchase wind_bell_stiffles_storm_ram_barding
+PASS actual restock deadline opens wind_bell_stiffles_storm_ram_barding
+PASS hidden cashier denied wind_bell_stiffles_storm_ram_barding
+PASS incorrect wallet owner denied wind_bell_stiffles_storm_ram_barding
+PASS far counter denied wind_bell_stiffles_storm_ram_barding
+PASS unfunded seat leaves stock wind_bell_stiffles_storm_ram_barding
+PASS legacy existing back item available wind_bell_stiffles_storm_ram_barding
+PASS nearby private stock projection wind_bell_stiffles_storm_ram_barding
+PASS other hero not shown wind_bell_stiffles_storm_ram_barding
+PASS actual permanent gold purchase wind_bell_stiffles_storm_ram_barding
+PASS replaces only old back slot and retains ownership wind_bell_stiffles_storm_ram_barding
+PASS duplicate gold debit denied wind_bell_stiffles_storm_ram_barding
+PASS separate player ownership wind_bell_stiffles_storm_ram_barding
+PASS free remove wind_bell_stiffles_storm_ram_barding
+PASS free off-counter equip wind_bell_stiffles_storm_ram_barding
+PASS free legacy back replacement wind_bell_stiffles_storm_ram_barding
+PASS free mecha back re-equip preserves legacy ownership wind_bell_stiffles_storm_ram_barding
+PASS same catalogue view valid wind_bell_stiffles_storm_ram_barding
+PASS old catalogue rejects new view wind_bell_stiffles_storm_ram_barding
+PASS remote visual dedup and character gate wind_bell_stiffles_storm_ram_barding
+PASS durable personal equipped save wind_bell_stiffles_storm_ram_barding
+PASS cutscene guarded wind_bell_stiffles_storm_ram_barding
+PASS puppet guarded wind_bell_stiffles_storm_ram_barding
+PASS guest guarded wind_bell_stiffles_storm_ram_barding
+PASS new SKU initially unowned and stocked cloud_dock_larry_sky_scout_barding
+PASS wrong character denied cloud_dock_larry_sky_scout_barding
+PASS unowned toggle denied cloud_dock_larry_sky_scout_barding
+PASS actual restock deadline opens cloud_dock_larry_sky_scout_barding
+PASS hidden cashier denied cloud_dock_larry_sky_scout_barding
+PASS incorrect wallet owner denied cloud_dock_larry_sky_scout_barding
+PASS far counter denied cloud_dock_larry_sky_scout_barding
+PASS unfunded seat leaves stock cloud_dock_larry_sky_scout_barding
+PASS legacy existing back item available cloud_dock_larry_sky_scout_barding
+PASS nearby private stock projection cloud_dock_larry_sky_scout_barding
+PASS other hero not shown cloud_dock_larry_sky_scout_barding
+PASS actual permanent gold purchase cloud_dock_larry_sky_scout_barding
+PASS replaces only old back slot and retains ownership cloud_dock_larry_sky_scout_barding
+PASS duplicate gold debit denied cloud_dock_larry_sky_scout_barding
+PASS separate player ownership cloud_dock_larry_sky_scout_barding
+PASS free remove cloud_dock_larry_sky_scout_barding
+PASS free off-counter equip cloud_dock_larry_sky_scout_barding
+PASS free legacy back replacement cloud_dock_larry_sky_scout_barding
+PASS free mecha back re-equip preserves legacy ownership cloud_dock_larry_sky_scout_barding
+PASS same catalogue view valid cloud_dock_larry_sky_scout_barding
+PASS old catalogue rejects new view cloud_dock_larry_sky_scout_barding
+PASS remote visual dedup and character gate cloud_dock_larry_sky_scout_barding
+PASS durable personal equipped save cloud_dock_larry_sky_scout_barding
+PASS cutscene guarded cloud_dock_larry_sky_scout_barding
+PASS puppet guarded cloud_dock_larry_sky_scout_barding
+PASS guest guarded cloud_dock_larry_sky_scout_barding
+PASS combined two-seat save retains independent personal ownership
+PASS both selected-character views validate together
+NATIVE WAVE25 CHECKS 86 PASS 0 FAIL

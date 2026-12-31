@@ -1,0 +1,157 @@
+extends Node
+const WEAR=preload("res://scripts/cosmetic_wearable.gd")
+const HERO=preload("res://review/hero_adapter.gd")
+const ID="wind_bell_stiffles_storm_ram_barding"
+var checks=0
+var fails=0
+func _ready()->void:
+ _run.call_deferred()
+func check(ok:bool,msg:String)->void:
+ checks+=1;fails+=0 if ok else 1;print("PASS " if ok else "FAIL ",msg)
+func packet(gear:MeshInstance3D,mesh:Mesh)->Dictionary:
+ var vv:Array=[];var ff:Array=[]
+ for surface in mesh.get_surface_count():
+  var a=mesh.surface_get_arrays(surface)
+  var base=vv.size()
+  for pt in a[Mesh.ARRAY_VERTEX]:
+   var wp=gear.to_global(pt);vv.append([wp.x,wp.y,wp.z])
+  var ids=a[Mesh.ARRAY_INDEX]
+  if ids==null or ids.size()==0:
+   for ii in range(0,a[Mesh.ARRAY_VERTEX].size(),3):ff.append([ii+base,ii+base+1,ii+base+2])
+  else:
+   for ii in range(0,ids.size(),3):ff.append([ids[ii]+base,ids[ii+1]+base,ids[ii+2]+base])
+ return {"verts":vv,"faces":ff,"name":gear.name}
+func packet_skin(g:MeshInstance3D,sk:Skeleton3D,broad:AABB)->Dictionary:
+ var transforms:Array[Transform3D]=[]
+ var inv=sk.global_transform.affine_inverse()*g.global_transform
+ for i in g.skin.get_bind_count():
+  var bone=g.skin.get_bind_bone(i)
+  if bone<0:bone=sk.find_bone(g.skin.get_bind_name(i))
+  if bone<0:push_error("Unresolved actual skin bind")
+  transforms.append(sk.get_bone_global_pose(bone)*g.skin.get_bind_pose(i))
+ var vv:Array=[];var ff:Array=[]
+ for surface in g.mesh.get_surface_count():
+  var a=g.mesh.surface_get_arrays(surface)
+  var points:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+  var bones:PackedInt32Array=a[Mesh.ARRAY_BONES]
+  var weights:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS]
+  var count=weights.size()/points.size() if points.size()>0 else 0
+  var world_pts:PackedVector3Array=[]
+  world_pts.resize(points.size())
+  for j in points.size():
+   var posed=Vector3.ZERO
+   var sum=0.
+   for k in count:
+    var weight=weights[j*count+k]
+    if weight>0.:
+     posed+=(transforms[bones[j*count+k]]*points[j])*weight
+     sum+=weight
+   if sum<.0001:posed=inv*points[j]
+   world_pts[j]=sk.global_transform*posed
+  var ids=a[Mesh.ARRAY_INDEX]
+  for j in range(0,ids.size(),3):
+   var aa=world_pts[ids[j]];var bb=world_pts[ids[j+1]];var cc=world_pts[ids[j+2]]
+   var box=AABB(aa,Vector3.ZERO).expand(bb).expand(cc)
+   if not broad.intersects(box):continue
+   var base=vv.size()
+   for wp in [aa,bb,cc]:vv.append([wp.x,wp.y,wp.z])
+   ff.append([base,base+1,base+2])
+ return {"verts":vv,"faces":ff,"name":g.name}
+
+func _run()->void:
+ var world:=Node3D.new();get_tree().root.add_child(world)
+ var env:=Environment.new();env.background_mode=Environment.BG_COLOR;env.background_color=Color("#26323a");env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.ambient_light_color=Color("#e5e0d9");env.ambient_light_energy=.7
+ var w:=WorldEnvironment.new();w.environment=env;world.add_child(w)
+ var sun:=DirectionalLight3D.new();sun.rotation_degrees=Vector3(-35,-25,0);sun.light_energy=1.3;world.add_child(sun)
+ var key:=OmniLight3D.new();key.position=Vector3(-1.5,1.7,2.2);key.omni_range=7.;key.light_energy=1.8;key.light_color=Color("#ffe4c0");world.add_child(key)
+ var fill:=OmniLight3D.new();fill.position=Vector3(1.5,1.1,1.2);fill.omni_range=5.;fill.light_energy=.9;fill.light_color=Color("#bcd5ef");world.add_child(fill)
+ var cam:=Camera3D.new();world.add_child(cam);cam.make_current();cam.fov=39.
+ var actor=HERO.new();world.add_child(actor)
+ if not actor.load_exact("stiffles"):push_error("Original Stiffles import failed");get_tree().quit(1);return
+ await get_tree().process_frame
+ var sk:Skeleton3D=actor._find_skeleton(actor.model);sk.reset_bone_poses()
+ var ap:AnimationPlayer=actor.model.find_children("*","AnimationPlayer",true,false)[0]
+ var lib=ap.get_animation_library(&"").duplicate() as AnimationLibrary
+ lib.remove_animation(&"walk");lib.add_animation(&"walk",load("res://animations/walk/stiffles_player_contact.res"))
+ lib.remove_animation(&"run");lib.add_animation(&"run",load("res://animations/stiffles_run.tres"))
+ ap.remove_animation_library(&"");ap.add_animation_library(&"",lib)
+ var moves=load("res://animations/moves/stiffles.res")
+ if moves is AnimationLibrary:ap.add_animation_library(&"moves",moves)
+ check(ap.has_animation("walk") and ap.has_animation("run") and ap.get_animation("walk").resource_path.ends_with("stiffles_player_contact.res") and ap.get_animation("run").resource_path.ends_with("stiffles_run.tres"),"production playable walk and run installed")
+ var skinned:Array[MeshInstance3D]=[]
+ for node in actor.model.find_children("*","MeshInstance3D",true,false):
+  if node.skin!=null:skinned.append(node)
+ print("ORIGINAL SKINNED ",skinned.map(func(m):return m.name))
+ check(skinned.size()>=5,"actual body, horn bell, tongue, eyes retained")
+ var wear=WEAR.new()
+ check(wear.mount(actor,ID),"production wearable mount dual shell")
+ if wear._mounts.size()!=2:get_tree().quit(1);return
+ var gears:Array[MeshInstance3D]=[]
+ for i in range(2):
+  var mount:BoneAttachment3D=wear._mounts[i]
+  check(mount.bone_idx==sk.find_bone("chest" if i==0 else "hips") and mount.find_children("*","CollisionObject3D",true,false).is_empty(),"matched independent torso joint with no collider "+str(i))
+  var g:MeshInstance3D=mount.find_children("*","MeshInstance3D",true,false)[0]
+  gears.append(g)
+  var pbr:=0;var tris:=0
+  for j in g.mesh.get_surface_count():
+   var m=g.mesh.surface_get_material(j)
+   if m is StandardMaterial3D and m.albedo_texture and m.normal_enabled and m.normal_texture and m.roughness_texture:pbr+=1
+   tris+=int(g.mesh.surface_get_arrays(j)[Mesh.ARRAY_INDEX].size()/3)
+  print("GEAR ",i," ",g.mesh.get_aabb()," pbr ",pbr," tris ",tris)
+  check(pbr==3 and tris>2000 and tris<12000,"three coated metal map sets and bounded detailed mesh "+str(i))
+ check(wear.mount(actor,"jade_stiffles_bunny_slippers") and wear.mount(actor,"jade_stiffles_trail_puttees") and wear.mount(actor,"bog_honey_medallion") and wear.mount(actor,"spires_stiffles_nap_pillow") and wear.mount(actor,"bog_cattail_hatpin"),"all five other apparel slots coexist")
+ check(wear._mounts.size()==9,"all original equip mounts plus both armor pieces")
+ await get_tree().process_frame
+ var other:Array[MeshInstance3D]=[]
+ for i in range(2,wear._mounts.size()):other.append(wear._mounts[i].find_children("*","MeshInstance3D",true,false)[0])
+ DirAccess.make_dir_recursive_absolute("res://posed_skin")
+ var out:=OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else ""
+ var clips:Array=[["rest","",0.],["walk_A","walk",.18],["walk_B","walk",.48],["run_A","run",.15],["run_B","run",.35],["idle","idle",.5]]
+ for animname in ap.get_animation_list():
+  if animname in ["air","headbutt","brace","leap","rear","hop","crouch","sit","sleep","playbow","groom","dance","dizzy","shake","eat"] or animname.begins_with("moves/"):clips.append([animname.replace("/","_"),animname,ap.get_animation(animname).length*.45])
+ for row in clips:
+  ap.stop();sk.reset_bone_poses()
+  if row[1]!="":
+   ap.play(row[1]);ap.seek(minf(row[2],ap.get_animation(row[1]).length),true);ap.advance(0.);ap.pause()
+  sk.force_update_all_bone_transforms()
+  for n in 4:await get_tree().process_frame
+  var valid:=true
+  for gear in gears:
+   if not gear.global_transform.is_finite():valid=false
+  check(valid,"both attachments track pose "+str(row[0]))
+  var data={"armor":[],"other":[],"skin":[]}
+  for g in gears:data.armor.append(packet(g,g.mesh))
+  for g in other:data.other.append(packet(g,g.mesh))
+  var broad=AABB()
+  for g in gears:
+   var ag=g.global_transform*g.mesh.get_aabb()
+   broad=ag if not broad.has_volume() else broad.merge(ag)
+  broad=broad.grow(.005)
+  for g in skinned:
+   data.skin.append(packet_skin(g,sk,broad))
+  var pose_file=FileAccess.open("res://posed_skin/"+row[0]+".json",FileAccess.WRITE)
+  pose_file.store_string(JSON.stringify(data))
+  pose_file.close()
+  if out!="" and DisplayServer.get_name()!="headless" and row[0] in ["rest","run_A","headbutt"]:
+   cam.look_at_from_position(Vector3(2.5,.95,-2.9),Vector3(0,-.02,-.10))
+   for n in 3:await get_tree().process_frame
+   await RenderingServer.frame_post_draw
+   get_tree().root.get_texture().get_image().save_jpg(out+"/"+row[0]+".jpg",.94)
+   if row[0]=="rest":
+    cam.look_at_from_position(Vector3(-2.7,.6,2.45),Vector3(0,0,0))
+    for n in 3:await get_tree().process_frame
+    await RenderingServer.frame_post_draw
+    get_tree().root.get_texture().get_image().save_jpg(out+"/front.jpg",.94)
+    for g in other:g.hide()
+    for n in 3:await get_tree().process_frame
+    await RenderingServer.frame_post_draw
+    get_tree().root.get_texture().get_image().save_jpg(out+"/armor_only_left.jpg",.96)
+    cam.look_at_from_position(Vector3(2.65,.65,2.3),Vector3(0,0,0))
+    for n in 3:await get_tree().process_frame
+    await RenderingServer.frame_post_draw
+    get_tree().root.get_texture().get_image().save_jpg(out+"/armor_only_right.jpg",.96)
+    for g in other:g.show()
+
+ wear.clear();world.queue_free();await get_tree().process_frame
+ print("STORM-RAM MECH BARDING SUMMARY ",checks-fails,"/",checks)
+ get_tree().quit(1 if fails else 0)

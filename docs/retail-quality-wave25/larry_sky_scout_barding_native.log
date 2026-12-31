@@ -1,0 +1,44 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual original Larry gait and action library
+PASS native production cosmetic mount
+PASS original hips only, no collider
+PASS 5 real active imported PBR material sets
+PASS bounded ceramic/metal armor geometry 7812
+PASS other four actual slots coexist
+PASS actual separate back, waist, ear, neck and feet mounts
+PASS protected source joint FL_hoof
+PASS protected source joint FR_hoof
+PASS protected source joint BL_hoof
+PASS protected source joint BR_hoof
+PASS protected source joint tail
+PASS protected source joint mug
+GAP rest hooves 0.7776592373848 tail 0.21702027320862 mug 0.31041726469994
+PASS no lower leg, tail or mug contact rest
+GAP run hooves 0.70607990026474 tail 0.2170202434063 mug 0.31041729450226
+PASS no lower leg, tail or mug contact run
+GAP scoot hooves 0.5487357378006 tail 0.21702030301094 mug 0.31041729450226
+PASS no lower leg, tail or mug contact scoot
+GAP flight_start hooves 0.67982238531113 tail 0.21702027320862 mug 0.31041726469994
+PASS no lower leg, tail or mug contact flight_start
+GAP flight_middle hooves 0.68109118938446 tail 0.21702019870281 mug 0.31041723489761
+PASS no lower leg, tail or mug contact flight_middle
+GAP flight_late hooves 0.68273633718491 tail 0.21702025830746 mug 0.31041726469994
+PASS no lower leg, tail or mug contact flight_late
+GAP walk hooves 0.74900478124619 tail 0.2170202434063 mug 0.31041729450226
+PASS no lower leg, tail or mug contact walk
+GAP crouch hooves 0.67405319213867 tail 0.21702025830746 mug 0.31041726469994
+PASS no lower leg, tail or mug contact crouch
+GAP rear hooves 0.76198416948318 tail 0.21702028810978 mug 0.31041726469994
+PASS no lower leg, tail or mug contact rear
+GAP jab hooves 0.68247097730637 tail 0.21702028810978 mug 0.31041729450226
+PASS no lower leg, tail or mug contact jab
+GAP dodge hooves 0.54048025608063 tail 0.21702025830746 mug 0.31041729450226
+PASS no lower leg, tail or mug contact dodge
+GAP dance hooves 0.69085693359375 tail 0.21702027320862 mug 0.31041726469994
+PASS no lower leg, tail or mug contact dance
+GAP idle hooves 0.76593923568726 tail 0.21702027320862 mug 0.31041726469994
+PASS no lower leg, tail or mug contact idle
+GAP headbutt hooves 0.62547922134399 tail 0.21702027320862 mug 0.31041726469994
+PASS no lower leg, tail or mug contact headbutt
+LARRY SKY SCOUT BARDING SUMMARY 27/27

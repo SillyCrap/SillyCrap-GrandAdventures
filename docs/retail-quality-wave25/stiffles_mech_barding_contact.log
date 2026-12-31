@@ -1,0 +1,28 @@
+PASS air armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[93, 0, 0, 0, 0], [99, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS brace armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[92, 0, 0, 0, 0], [99, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS crouch armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[89, 0, 0, 0, 0], [101, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS dance armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[84, 0, 0, 0, 0], [114, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS dizzy armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[93, 0, 0, 0, 0], [99, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS eat armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[93, 0, 0, 0, 0], [99, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS groom armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[94, 0, 0, 0, 0], [67, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS headbutt armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[89, 0, 0, 0, 0], [101, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS hop armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[93, 0, 0, 0, 0], [99, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS idle armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[89, 0, 0, 0, 0], [99, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS leap armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[91, 0, 0, 0, 0], [139, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS moves_lazy_skip_l armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[105, 0, 0, 0, 0], [113, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS moves_lazy_skip_r armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[95, 0, 0, 0, 0], [87, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS playbow armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[60, 0, 0, 0, 0], [116, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS rear armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[93, 0, 0, 0, 0], [99, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS rest armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[93, 0, 0, 0, 0], [99, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS run_A armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[92, 0, 0, 0, 0], [99, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS run_B armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[93, 0, 0, 0, 0], [99, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS shake armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[94, 0, 0, 0, 0], [67, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS sit armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[94, 0, 0, 0, 0], [141, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS sleep armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[93, 0, 0, 0, 0], [99, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS walk_A armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[88, 0, 0, 0, 0], [104, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+PASS walk_B armor 0 gear [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]] body_pad_contact [[90, 0, 0, 0, 0], [110, 0, 0, 0, 0]] outside_pad_zone [0, 0]
+SKIN NAMES ['Meshy_AI_Goofy_Goat_with_Bell_20261214_texture', 'StifflesBrassBell', 'StifflesArticulatedTongue', 'StifflesEyeL', 'StifflesEyeR']
+CONTACT SUMMARY 23 / 23
+Blender 4.3.2
+
+Blender quit

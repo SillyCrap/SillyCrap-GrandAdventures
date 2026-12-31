@@ -1,0 +1,38 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS production playable walk and run installed
+ORIGINAL SKINNED [&"Meshy_AI_Goofy_Goat_with_Bell_20261214_texture", &"StifflesBrassBell", &"StifflesArticulatedTongue", &"StifflesEyeL", &"StifflesEyeR"]
+PASS actual body, horn bell, tongue, eyes retained
+PASS production wearable mount dual shell
+PASS matched independent torso joint with no collider 0
+GEAR 0 [P: (-0.30699, -0.368963, -0.129186), S: (0.64098, 0.558843, 0.213152)] pbr 3 tris 7820
+PASS three coated metal map sets and bounded detailed mesh 0
+PASS matched independent torso joint with no collider 1
+GEAR 1 [P: (-0.33599, -0.325963, -0.162175), S: (0.705101, 0.441878, 0.296454)] pbr 3 tris 7388
+PASS three coated metal map sets and bounded detailed mesh 1
+PASS all five other apparel slots coexist
+PASS all original equip mounts plus both armor pieces
+PASS both attachments track pose rest
+PASS both attachments track pose walk_A
+PASS both attachments track pose walk_B
+PASS both attachments track pose run_A
+PASS both attachments track pose run_B
+PASS both attachments track pose idle
+PASS both attachments track pose air
+PASS both attachments track pose brace
+PASS both attachments track pose crouch
+PASS both attachments track pose dance
+PASS both attachments track pose dizzy
+PASS both attachments track pose eat
+PASS both attachments track pose groom
+PASS both attachments track pose headbutt
+PASS both attachments track pose hop
+PASS both attachments track pose leap
+PASS both attachments track pose moves_lazy_skip_l
+PASS both attachments track pose moves_lazy_skip_r
+PASS both attachments track pose playbow
+PASS both attachments track pose rear
+PASS both attachments track pose shake
+PASS both attachments track pose sit
+PASS both attachments track pose sleep
+STORM-RAM MECH BARDING SUMMARY 32/32

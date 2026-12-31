@@ -1,0 +1,15 @@
+# python validate_envelope.py posed_envelope.csv armor_parts.json
+import pandas as pd,numpy as np,json,sys
+from scipy.spatial import ConvexHull
+d=pd.read_csv(sys.argv[1]);P=d[['x','y','z']].to_numpy();n=0;plates=0
+for part in json.load(open(sys.argv[2])):
+ name=part['name'];v=np.array(part['verts'])
+ if not any(k in name for k in ['ceramic','Ceramic','gasket','facet','ridge','guard']):continue
+ plates+=1
+ mask=((P>=v.min(0)-.001)&(P<=v.max(0)+.001)).all(1)
+ if not mask.any():continue
+ Q=P[mask];hull=ConvexHull(v);dep=(Q@hull.equations[:,:3].T+hull.equations[:,3]).max(1);m=dep<-.001
+ if m.any():
+  print(name,m.sum(),'max inside',round(dep[m].min(),4), 'poses',d[mask][m]['clip'].unique());n+=m.sum()
+print('POINTS',len(P),'PLATES',plates,'SAMPLED DEEP INTERSECTIONS',n)
+sys.exit(1 if n else 0)
