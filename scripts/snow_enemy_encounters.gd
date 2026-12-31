@@ -683,6 +683,14 @@ func _end_attempt(id: String, bury: bool) -> void:
 	if group.has("attack_after"):group.attack_after.clear()
 	if not group.stretch.is_empty() and not group.pending_rearm:group.diagnostic="selected_waiting_for_entry"
 
+## Soft camera focus is read-only. Real membership is the director ledger,
+## never inferred from proximity on authority. Guest copies are explicitly
+## host-fed visual interest; no camera decision can enroll or damage a seat.
+func camera_threat_for(actor:Node3D,p:Node3D,guest:bool)->bool:
+	if guest:return main.guest and actor.network_replica and actor.combat_camera_member and actor.get_parent()==self
+	var id:String=actor.zone_id
+	return _belongs(actor,id) and is_local_player(p) and zones[id].occupants.get(_seat(p))==p and _enemy_seen_by_remote(actor,p)
+
 func _belongs(actor: Node3D, id: String) -> bool:
 	return zones.has(id) and zones[id].active and is_instance_valid(actor) and actor in zones[id].pack and actor.life > 0
 

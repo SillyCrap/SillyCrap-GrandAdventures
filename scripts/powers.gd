@@ -288,7 +288,7 @@ static func punch(who: Node3D, dir: Vector3, target_only:Node3D=null) -> Node3D:
 static func knock(o: Node3D, dir: Vector3, force: float, by: Node3D = null, impact_haptics := true, town_kind:String="") -> void:
 	if o is Pet:
 		if not (by is Npc and not town_kind.is_empty() and by.townfolk_damage(o,dir,force,town_kind)):
-			(o as Pet).knocked(dir * force, by != null and "power" in by and by.power != "")
+			(o as Pet).knocked(dir * force, by != null and "power" in by and by.power != "",by as Pet)
 	elif o.has_method("get_hit"):
 		o.get_hit(dir, force * 1.2, by)                              # flinch or flat on their back, then they react
 	var main = o.get_tree().root.get_node_or_null("Main") if o.is_inside_tree() else null

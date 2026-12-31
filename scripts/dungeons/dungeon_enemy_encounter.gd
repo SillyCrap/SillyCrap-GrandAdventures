@@ -190,6 +190,9 @@ func _index(actor:Node3D)->int:
  for id in actors:
   if actors[id]==actor:return id
  return -1
+func camera_threat_for(actor:Node3D,p:Node3D,guest:bool)->bool:
+ if guest:return active and not authority and _seat(p)>0 and _index(actor)>=0 and actor.network_replica and actor.zone_id==visit_key
+ return _belongs(actor) and _eligible(p) and _seen(actor,p) and _point(_arena_for(actor),p.global_position)
 func _belongs(actor:Node3D)->bool:
  return _playing() and is_instance_valid(actor) and _index(actor)>=0 and not actor.network_replica and actor.life>0 and actor.zone_id==visit_key
 func _arena_for(actor:Node3D)->Dictionary:

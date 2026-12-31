@@ -75,6 +75,8 @@ const DEFEAT_SNOW := preload("res://scripts/effects/snow_defeat_splat.gd")
 static var commander_snow_meshes:Array[ArrayMesh]=[]
 var network_replica := false
 var _network_revision := -1
+var _combat_camera_received_ms := -100000
+var combat_camera_member := false
 var _network_position := Vector3.ZERO
 var _network_mesh := Transform3D.IDENTITY
 var controller: Node3D
@@ -552,6 +554,7 @@ func build(owner_: Node3D, zone: String, at: Vector3, is_commander: bool, roster
  if is_instance_valid(dimensional_fx):dimensional_fx.set_phase("buried")
  _play("emerge" if is_instance_valid(anim) and anim.has_animation("emerge") else "idle")
  add_to_group("snow_ambush_enemy")
+ add_to_group("combat_camera_threat")
  return self
 
 func _snow_puff() -> void:
@@ -1548,6 +1551,18 @@ func _apply_splat_wire(event:Variant)->void:
  mesh_root.hide()
 
 
+## Read-only camera presentation: a guest sees only its authenticated vicinity
+## replica and expires a stale visual. Host must actually own its encounter seat.
+func combat_camera_threat(p:Node3D,guest:bool)->bool:
+ if life<=0 or burrow_left>0. or emerge_left>emerge_duration*.65 or not visible:return false
+ if network_replica:
+  if not guest or _network_revision<0 or Time.get_ticks_msec()-_combat_camera_received_ms>1500:return false
+  if is_instance_valid(controller) and controller.has_method("camera_threat_for"):
+   return controller.camera_threat_for(self,p,true)
+  return false
+ if guest or not is_instance_valid(controller) or not controller.has_method("camera_threat_for"):return false
+ return controller.camera_threat_for(self,p,false)
+
 ## Host visual state. One small Variant row per actor; no arbitrary resource paths.
 func network_row() -> Array:
  var clip:String=anim.assigned_animation if is_instance_valid(anim) else ""
@@ -1568,12 +1583,14 @@ func make_network_replica() -> void:
 
 ## Always supplied by host; stale reordered UDP rows never resurrect an
 ## actor. The first reliable row installs pose immediately before exposure.
-func apply_network_row(row:Array, revision:int) -> bool:
+func apply_network_row(row:Array, revision:int, camera_member:=false) -> bool:
  if not network_replica or revision<=_network_revision or row.size()!=14:return false
  if not row[0] is Vector3 or not row[1] is Transform3D or not row[0].is_finite() or not row[1].is_finite():return false
  var first:=_network_revision<0
  var was_burrowing:=burrow_left>0.
  _network_revision=revision
+ _combat_camera_received_ms=Time.get_ticks_msec()
+ combat_camera_member=camera_member
  _network_position=row[0]
  _network_mesh=row[1]
  if first:

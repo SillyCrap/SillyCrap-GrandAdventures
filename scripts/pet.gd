@@ -68,6 +68,34 @@ const LAN_LOOP_MOTION := preload("res://scripts/visual/lan_loop_motion.gd")
 var _lan_loop_motion := LAN_LOOP_MOTION.new()
 signal camera_rebase
 signal hard_screen_impact(push: Vector3)
+# Ephemeral presentation-only provenance from accepted player contact.
+var combat_contact_serial := 0
+var _combat_attacker: WeakRef
+var _combat_contact_until := 0
+func note_combat_aggressor(source: Pet) -> void:
+	if not is_instance_valid(source) or source==self or not is_inside_tree() or not source.is_inside_tree():return
+	var main=get_tree().root.get_node_or_null("Main")
+	if not Specials.authoritative_player(self,main) or not Specials.authoritative_player(source,main):return
+	if menu_input_blocked or source.menu_input_blocked or not can_return_to_checkpoint() or not source.can_return_to_checkpoint():return
+	combat_contact_serial+=1
+	_combat_attacker=weakref(source)
+	_combat_contact_until=Time.get_ticks_msec()+5000
+	if is_instance_valid(main.net) and main.net.has_method("combat_contact_hint"):main.net.combat_contact_hint(self,source)
+## Authenticated host-only presentation relay. Never calls knock/squish/damage.
+func apply_guest_combat_aggressor(source:Pet)->bool:
+	if not is_instance_valid(source) or source==self or not puppet or not source.puppet or not source.visible or not is_inside_tree() or not source.is_inside_tree():return false
+	var main=get_tree().root.get_node_or_null("Main")
+	if not is_instance_valid(main) or not main.guest or not is_instance_valid(main.net) or not main.net.is_guest():return false
+	var pl=main.player(1)
+	if pl==null or pl.pet!=self or pl.leaving:return false
+	if menu_input_blocked or frozen or fainted or death_active:return false
+	combat_contact_serial+=1
+	_combat_attacker=weakref(source)
+	_combat_contact_until=Time.get_ticks_msec()+5000
+	return true
+func combat_aggressor() -> Node3D:
+	if _combat_attacker==null or Time.get_ticks_msec()>_combat_contact_until:return null
+	return _combat_attacker.get_ref() as Node3D
 const DEATH_RAGDOLL := preload("res://scripts/death_ragdoll.gd")
 const DEATH_IMPACT := preload("res://scripts/death_impact_fx.gd")
 const HARD_FATAL_SPEED := 34.0
@@ -1832,11 +1860,11 @@ func _physics_process(dt: float) -> void:
 		elif o is Smashable and (power == "giant" or flat_before.length() > 8.0):
 			o.smash(true)                                       # a giant (or anyone going flat out) goes straight through
 		elif scooting and o is Pet and c.get_normal().dot(facing) < -0.3:
-			(o as Pet).knocked(facing * 0.7)                    # bowled over by a scooting llama
+			(o as Pet).knocked(facing * 0.7,false,self)         # bowled over by a scooting llama
 		elif o != null and o.has_method("shake") and flat_before.length() > 5.0 and head_on:
 			o.shake()                                           # bumped a tree: snow falls off
 		elif butt > 0.0 and o is Pet and c.get_normal().dot(facing) < -0.3:
-			(o as Pet).knocked(facing)                          # head-butted: over they go
+			(o as Pet).knocked(facing,false,self)              # head-butted: over they go
 			butt = 0.0
 			velocity.x = -facing.x * 3.0
 			velocity.z = -facing.z * 3.0
@@ -2221,6 +2249,7 @@ func _cheeks_honk_burst(main) -> void:
 		# A small hop and shuffle, not a ragdoll or a sustained loss of input.
 		best.velocity += _cheeks_honk_heading * 3.8 + Vector3.UP * 1.6
 		best.squish()
+		best.note_combat_aggressor(self)
 
 
 
@@ -2255,6 +2284,7 @@ func _chef_slap() -> bool:
 	to.y = 0.0
 	var side := facing.cross(Vector3.UP).normalized()
 	hit.squish()
+	hit.note_combat_aggressor(self)
 	hit.velocity += (side*.83+to.normalized()*.56)*3.3 + Vector3.UP*1.3
 	_chef_slap_ready = power_t+1.65
 	_chef_slap_until = power_t+.43
@@ -2413,6 +2443,7 @@ func _casey_strike(at: Vector3) -> void:
 		_casey_contacts[o.get_instance_id()] = true
 		if o is Pet:
 			o.squish()
+			o.note_combat_aggressor(self)
 			o.velocity += (dir*.7+_casey_bottle.strike_heading.cross(Vector3.UP)*.55)*3.7+Vector3.UP*1.4
 		elif o.has_method("smash"):
 			_smash_contact(o,false,at,-dir)
@@ -2679,7 +2710,7 @@ func _hit_folk(o: Node, speed_: float) -> void:
 ## Stiffles' charge meets something.
 func _charge_hit(o: Object, speed_: float, at := Vector3.INF, normal := Vector3.ZERO) -> void:
 	if o is Pet:
-		(o as Pet).knocked(facing * 1.4)                        # bowled clean over
+		(o as Pet).knocked(facing * 1.4,false,self)             # bowled clean over
 		_fx("punch", 0.0, 0.9, 0.6)
 		charging = maxf(0.0, charging - 0.15)
 		return
@@ -2836,10 +2867,11 @@ func fade(k: float) -> void:
 
 ## Knocked over along [dir]. Ordinarily that's a topple where they stand; [big] (a power-up: gloves, a giant)
 ## really sends them.
-func knocked(dir: Vector3, big := false) -> void:
+func knocked(dir: Vector3, big := false, source: Pet = null) -> void:
 	if death_active:return
 	if frozen and (has_meta("dolphin_ride") or has_meta("ferry_fare_denial")) and not fainted:
 		return
+	if is_instance_valid(source):note_combat_aggressor(source)
 	if rig:
 		if big:
 			hard_screen_impact.emit(dir * 8.0 + Vector3.UP * 4.5)

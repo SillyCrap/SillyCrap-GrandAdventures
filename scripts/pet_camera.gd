@@ -64,6 +64,7 @@ const DRAG_PITCH := 0.0045
 const RECENTER_AFTER := 2.5            # leave the camera where you put it this long before easing back behind them
 const STEER_SETTLE := 0.25            # wait for residual velocity/facing after releasing rear or side input
 var _steer_hold := 0.0
+var _combat_focus := preload("res://scripts/combat/soft_focus.gd").new()
 var shake_t := 0.0
 var arm: SpringArm3D
 var cam: Camera3D
@@ -90,6 +91,7 @@ var frame_offset := Vector2.ZERO        # leaning the view off-centre (player 5'
 
 func setup(t: Pet, player_prefix: String) -> PetCamera:
 	target = t
+	_combat_focus.reset(t)
 	if not t.camera_rebase.is_connected(snap):t.camera_rebase.connect(snap)
 	process_physics_priority = 100
 	prefix = player_prefix
@@ -428,6 +430,7 @@ func follow(t: Pet) -> void:
 	if is_instance_valid(_screen_impact): _screen_impact.bind_target(t)
 	if is_instance_valid(target) and target.camera_rebase.is_connected(snap):target.camera_rebase.disconnect(snap)
 	target = t
+	_combat_focus.reset(t)
 	if not t.camera_rebase.is_connected(snap):t.camera_rebase.connect(snap)
 	_ride = null; _ride_mix = 0.0; _ride_restore_pitch = false
 	_reset_rail()
@@ -451,6 +454,7 @@ func shake(seconds: float) -> void:
 func snap() -> void:
 	if is_instance_valid(_screen_impact): _screen_impact.rebase()
 	if target:
+		_combat_focus.reset(target)
 		_reset_rail()
 		_reset_target_sample(target.global_position)
 		global_position = target.global_position + Vector3(0, pivot_h, 0)
@@ -611,6 +615,7 @@ func _process(dt: float) -> void:
 	if not is_instance_valid(target):
 		return
 	if not active:
+		_combat_focus.reset(target)
 		global_position = target.global_position + Vector3(0, pivot_h, 0)
 		return
 	var look := Vector2.ZERO if menu_input_blocked else Input.get_vector(prefix + "look_left", prefix + "look_right", prefix + "look_up", prefix + "look_down")
@@ -663,7 +668,11 @@ func _process(dt: float) -> void:
 	var on_rail:=is_instance_valid(_rail_body) and not is_instance_valid(_ride)
 	_rail_mix=lerpf(_rail_mix,1.0 if on_rail else 0.0,1.-exp(-dt*8.0))
 	var can_recenter := _can_recenter(dt)
-	if not on_rail and _rail_mix<.05 and not is_instance_valid(_ride) and idle_look > RECENTER_AFTER and flat.length() > 2.0 and can_recenter:
+	var steer := Input.get_vector(prefix+"left",prefix+"right",prefix+"up",prefix+"down") if not menu_input_blocked else Vector2.ZERO
+	var focus_blocked := menu_input_blocked or on_rail or _rail_mix>=.05 or is_instance_valid(_ride) or _ride_mix>.05
+	var focus_turn: float = _combat_focus.step(target,dt,yaw,steer,aimed or has_grip,focus_blocked)
+	yaw += focus_turn
+	if not _combat_focus.active and not on_rail and _rail_mix<.05 and not is_instance_valid(_ride) and idle_look > RECENTER_AFTER and flat.length() > 2.0 and can_recenter:
 		var behind := atan2(-target.facing.x, -target.facing.z)
 		yaw = lerp_angle(yaw, behind, minf(1.0, 0.9 * dt))
 	if not is_instance_valid(_ride):

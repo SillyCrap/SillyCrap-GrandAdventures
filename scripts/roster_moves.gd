@@ -288,6 +288,7 @@ func contact(p) -> void:
 		contacts[hit.rid] = true
 		if pet:
 			obj.squish()
+			if obj.has_method("note_combat_aggressor"):obj.note_combat_aggressor(p)
 			var lift := 3.5 if p.who == "belton" else 1.45
 			var shove := dir*force*3.8
 			if p.who == "gomez":

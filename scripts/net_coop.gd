@@ -24,7 +24,7 @@ const UI_FEEDBACK := preload("res://scripts/ui_feedback.gd")
 # Protocol 15 introduced resident dungeon scope rows. A Hall-only peer
 # would reject a newly advertised Knives surface/offer despite the same
 # codec schema, so do not silently admit mixed allowlist builds.
-const PROTO := 21 # Authenticated resident Spicy Jui aim and one-shot presentation
+const PROTO := 22 # Authenticated per-seat combat camera interest and incoming PvP presentation
 const PROTOCOL_AUTH_TIMEOUT := 5.0
 var _protocol_verified:Dictionary={}
 const MAX_GUESTS := 4
@@ -51,6 +51,8 @@ var incompatible_builds:Dictionary={}
 var guests := {}                    # host: peer id -> {slot, jumps, actions, last}
 var my_slot := 0                    # client: which player we are in the host's world
 var my_pet_name := ""
+var _combat_hint_stamp := 0
+var _combat_hint_seen := -1
 var _jui_revision:=-1
 var _jui_pending_revision:=-1
 var _jui_pending_parts:={}
@@ -942,6 +944,7 @@ func join(address: String) -> bool:
 	multiplayer.multiplayer_peer = peer
 	my_slot = 0
 	my_pet_name = ""
+	_combat_hint_seen = -1
 	jumps=0
 	actions=0
 	interactions=0
@@ -1362,6 +1365,7 @@ func stop() -> void:
 	mode = Mode.OFF
 	my_slot = 0
 	my_pet_name = ""
+	_combat_hint_seen = -1
 	join_deadline_ms = 0
 	for id in guests.keys():
 		var pl = main.player(guests[id].slot)
@@ -1522,6 +1526,31 @@ func _read_discovery(socket: PacketPeerUDP, hosting: bool) -> void:
 			invited[ip] = true
 			host_found.emit(ip, found[ip].name)
 
+# ------------------------------------------------------------------ per-seat combat camera presentation
+# Only an accepted contact on the host calls this relay. No request RPC;
+# no client damage or ability to target an arbitrary remote recipient.
+func combat_contact_hint(victim:Pet,source:Pet)->void:
+	if mode!=Mode.HOST or not Specials.authoritative_player(victim,main) or not Specials.authoritative_player(source,main):return
+	for id in guests:
+		var slot:=int(guests[id].slot)
+		var seat=main.player(slot)
+		if seat==null or seat.pet!=victim or seat.leaving or not seat.remote or not _protocol_verified.has(id):continue
+		if not snow_remote_ready(slot):return
+		_combat_hint_stamp+=1
+		rpc_id(id,"_combat_contact_guest",_combat_hint_stamp,slot,victim.char_name,source.char_name)
+		return
+
+@rpc("authority","reliable")
+func _combat_contact_guest(stamp:int,slot:int,victim:String,source:String)->void:
+	if not is_guest() or not _protocol_verified.has(1) or slot!=my_slot or victim!=my_pet_name or stamp<=_combat_hint_seen or source==victim:return
+	var seat=main.player(1)
+	if seat==null or seat.leaving or not is_instance_valid(seat.pet) or seat.pet.char_name!=victim:return
+	var matches:Array=[]
+	for actor in main.all_pets():
+		if is_instance_valid(actor) and actor.char_name==source:matches.append(actor)
+	if matches.size()!=1 or not matches[0] is Pet:return
+	if seat.pet.apply_guest_combat_aggressor(matches[0]):_combat_hint_seen=stamp
+
 # ------------------------------------------------------------------ shared ordinary trail encounters
 
 func snow_remote_ready(slot:int) -> bool:
@@ -1570,26 +1599,27 @@ func _sync_snow_enemies() -> void:
 		for actor_id in nearby:
 			var actor=nearby[actor_id]
 			var row:Array=actor.network_row()
+			var camera_member:bool=is_instance_valid(actor.controller) and actor.controller.has_method("camera_threat_for") and actor.controller.camera_threat_for(actor,pl.pet,false)
 			if not known.has(actor_id):
 				known[actor_id]={"stamp":_snow_stamp,"ready":false,"sent":Time.get_ticks_msec(),"splat_sent":not row[13].is_empty()}
-				rpc_id(id,"_snow_spawn",actor_id,_snow_stamp,actor.zone_id,actor.origin,actor.commander,row)
+				rpc_id(id,"_snow_spawn",actor_id,_snow_stamp,actor.zone_id,actor.origin,actor.commander,row,camera_member)
 			elif not known[actor_id].get("splat_sent",false) and not row[13].is_empty():
 				# Keep defeat impact reliable even if every ordinary UDP pose
 				# in its short final animation window is dropped.
 				known[actor_id].splat_sent=true
-				rpc_id(id,"_snow_defeat_pose",actor_id,_snow_stamp,row)
+				rpc_id(id,"_snow_defeat_pose",actor_id,_snow_stamp,row,false)
 			elif known[actor_id].ready:
-				rpc_id(id,"_snow_pose",actor_id,_snow_stamp,row)
+				rpc_id(id,"_snow_pose",actor_id,_snow_stamp,row,camera_member)
 			elif Time.get_ticks_msec()-int(known[actor_id].sent)>=1000:
 				# A title join may still be constructing its local world.
 				# Re-send idempotent admission, never enable damage without ACK.
 				known[actor_id].sent=Time.get_ticks_msec()
-				rpc_id(id,"_snow_spawn",actor_id,int(known[actor_id].stamp),actor.zone_id,actor.origin,actor.commander,row)
+				rpc_id(id,"_snow_spawn",actor_id,int(known[actor_id].stamp),actor.zone_id,actor.origin,actor.commander,row,camera_member)
 		g.snow_known=known
 
 
 @rpc("authority","reliable")
-func _snow_spawn(actor_id:int, stamp:int, zone:String, origin:Vector3, commander:bool, row:Array) -> void:
+func _snow_spawn(actor_id:int, stamp:int, zone:String, origin:Vector3, commander:bool, row:Array, camera_member:=false) -> void:
 	if not is_guest() or row.size()!=14:return
 	if stamp<=int(_snow_revisions.get(actor_id,-1)):
 		if is_instance_valid(_snow_replicas.get(actor_id)):rpc_id(1,"_snow_ready",actor_id,stamp)
@@ -1603,7 +1633,7 @@ func _snow_spawn(actor_id:int, stamp:int, zone:String, origin:Vector3, commander
 	var actor=script.new().build(director,zone,origin,commander,1,zone=="opening_lowland_approach")
 	actor.make_network_replica()
 	director.add_child(actor,true)
-	if not actor.apply_network_row(row,stamp):
+	if not actor.apply_network_row(row,stamp,camera_member):
 		actor.queue_free()
 		return
 	_snow_replicas[actor_id]=actor
@@ -1621,18 +1651,18 @@ func _snow_ready(actor_id:int, stamp:int) -> void:
 
 
 @rpc("authority","unreliable")
-func _snow_pose(actor_id:int, stamp:int, row:Array) -> void:
+func _snow_pose(actor_id:int, stamp:int, row:Array, camera_member:=false) -> void:
 	if not is_guest() or stamp<=int(_snow_revisions.get(actor_id,-1)):return
 	var actor=_snow_replicas.get(actor_id)
-	if is_instance_valid(actor) and actor.apply_network_row(row,stamp):
+	if is_instance_valid(actor) and actor.apply_network_row(row,stamp,camera_member):
 		_snow_revisions[actor_id]=stamp
 
 
 @rpc("authority","reliable")
-func _snow_defeat_pose(actor_id:int,stamp:int,row:Array)->void:
+func _snow_defeat_pose(actor_id:int,stamp:int,row:Array,camera_member:=false)->void:
 	# Same monotonic receiver as ordinary poses. Either channel can win;
 	# the replica's one-shot splat flag prevents replay or resurrection.
-	_snow_pose(actor_id,stamp,row)
+	_snow_pose(actor_id,stamp,row,camera_member)
 
 
 @rpc("authority","reliable")

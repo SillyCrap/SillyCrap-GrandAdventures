@@ -45,6 +45,7 @@ func setup_live(owner:Node,seat:int,pet:Pet,controller:Node)->bool:
  collision_layer=0;collision_mask=0
  _rift()
  _label()
+ add_to_group("combat_camera_threat")
  return true
 
 func _rift()->void:
@@ -174,6 +175,9 @@ func network_row(viewer_slot:int)->Array:
  var st:Dictionary=battle.snapshot()
  return [wire_id,slot,global_position,model.rotation.y,str(anim.assigned_animation),anim.current_animation_position,anim.speed_scale,anim.is_playing(),model.scale,st.health,player_hits if viewer_slot==slot else -1,emerge_left,guard_age,guard_axis,defeated,fx,hit_popup.text if hit_time>0. else "",hit_time]
  
+func combat_camera_threat(p:Node3D,guest:bool)->bool:
+ return not guest and p==player and not defeated and emerge_left<.8 and _valid_player() and _authority_context()
+
 func _authority_context()->bool:
  return is_instance_valid(director) and director.active_boss==self and is_instance_valid(main) and main.is_playing() and not main.guest
 
