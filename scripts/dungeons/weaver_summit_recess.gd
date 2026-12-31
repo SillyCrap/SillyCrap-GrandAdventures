@@ -71,9 +71,9 @@ func build(origin:Vector3,pad:Vector3,yaw:float,pad_size:Vector2,pad_depth:float
  name="WeaverSummitRockRecess";position=origin;rotation.y=yaw
  # One sculpted outcrop as big as strata() says it has to be (tools/land/sculpt_gate_rock.py).
  var outcrop:=GATE_STONE.outcrop(self,"weaver",load("res://scripts/world/falls_land.gd").HOW);outcrop.set_meta("weaver_summit_rock_shell",true);shell.append(outcrop)
- var doc:=GLTFDocument.new();var state:=GLTFState.new()
- if doc.append_from_file(GATE_MODEL,state)!=OK:return false
- gate_art=doc.generate_scene(state) as Node3D;add_child(gate_art)
+ gate_art=GATE_STONE.native_compact_gate(GATE_MODEL)
+ if gate_art==null:return false
+ add_child(gate_art)
  var mi:MeshInstance3D=gate_art.find_children("*","MeshInstance3D",true,false)[0]
  var mt:=gate_art.global_transform.affine_inverse()*mi.global_transform
  var fs:=FACES.extract(mi.mesh)

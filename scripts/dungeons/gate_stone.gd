@@ -47,3 +47,18 @@ static func outcrop(gate: Node3D, which: String, place: Dictionary) -> StaticBod
 			if light: m.visibility_range_begin = 60.0
 			else: m.visibility_range_end = 60.0
 	return body
+
+## Exact raw compact gate for recesses: their authentic lower-course collision
+## relies on GLTFDocument's original arrays, not compressed editor meshes.
+static func native_compact_gate(source_path: String) -> Node3D:
+	const GEOMETRY := "res://assets/models/dungeons/hidden_paifang/compact_paifang_geometry.json"
+	if FileAccess.file_exists(GEOMETRY):
+		var doc := GLTFDocument.new()
+		var state := GLTFState.new()
+		if doc.append_from_buffer(FileAccess.get_file_as_bytes(GEOMETRY), GEOMETRY.get_base_dir()+"/", state) == OK:
+			var built := doc.generate_scene(state) as Node3D
+			if built != null: return built
+	var original := GLTFDocument.new()
+	var original_state := GLTFState.new()
+	if original.append_from_file(source_path, original_state) != OK: return null
+	return original.generate_scene(original_state) as Node3D
