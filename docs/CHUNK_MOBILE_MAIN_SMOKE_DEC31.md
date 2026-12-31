@@ -23,3 +23,43 @@ Timing and memory in this run (headless native, not device metrics):
 - At immediate process exit, dummy renderer dependency/RID and ObjectDB leak warnings were emitted; no runtime script error or crash was demonstrated by this smoke. These exit warnings do not establish or rule out a live Android resource leak.
 
 See the filtered original profiler/check transcript in `CHUNK_MOBILE_MAIN_SMOKE_DEC31.log`. Current dominant eager region residency is hundreds of MB, while source scatter compaction alone is ~5.3MB conditional native traced reduction. Do not claim Android crashes resolved. Further meaningful memory reduction should focus on exact jointly certified terrain/scatter residency and real device telemetry, not disabling original gameplay geometry.
+
+## 06:51 CST integration recheck after combat and local AI changes
+
+Repeated the same documented staged title/fresh-world/mobile-budget smoke in a new disposable profile after updating all 18 changed production GDScript files since the original smoke commit `aa8ec776a93006c82fa5430c156099e77deafd22` to their exact main blobs at `a9efa6f26319ae5b98e9cef752c9031ffff375ec`. This includes combat residency, map narrator generation, desktop Auto setup, confirmed deletion, Main and PauseMenu. The preexisting fixture's world/import assets and prior optimization sources were reused; no claim of a fresh complete Git checkout or new Android APK installation. One preliminary eager-mode invocation used the wrong flags and was deliberately interrupted; the results below are the corrected invocation with the original documented flags.
+
+**22/22 passed, exit 0**, no runtime script errors in the checked log. Headless elapsed 211.472s, final traced 2.509 GB, peak 2.572 GB, 71,750 nodes. Same five-seat cold-region/wake and object identity checks passed. This is integration smoke, not a device crash diagnosis or benchmark. Wardrobe changes were not yet included.
+
+```text
+STARTUP_PROFILE startup 0.005ms
+STARTUP_PROFILE title_shell 8871.911ms
+STARTUP_PROFILE title_visible 9913.891ms
+PASS actual selected title interactive
+PASS actual fresh named adventure picker
+STARTUP_PROFILE build_start 10009.072ms
+STARTUP_PROFILE detached_build_done 138291.935ms
+STARTUP_PROFILE registration_start 138292.604ms
+STARTUP_PROFILE world_ready 159843.085ms
+STARTUP_PROFILE build_count=1 phases={ "startup": 0.005, "title_shell": 8871.911, "title_visible": 9913.891, "build_start": 10009.072, "detached_build_done": 138291.935, "registration_start": 138292.604, "world_ready": 159843.085 }
+PASS actual cold mobile-budget Main reached gameplay
+PASS ordinary selected fresh-local startup, no unsigned streaming
+PASS exact one world build
+PASS actual Canyon coupled settlement stays cold with authentic vista
+PASS all unrelated passenger regions remain cold
+PASS real mobile-lite/plain profile retained
+PASS real full slope terrain/Things present
+PASS native source launch retains inspection rows as designed
+PASS actual local seat 2 created with view
+PASS actual local seat 3 created with view
+PASS actual local seat 4 created with view
+PASS actual local seat 5 created with view
+PASS five actual home seats leave distant Canyon cold
+PASS actual fifth seat wakes complete Canyon region
+PASS Canyon bridge and original coupled supports restore
+PASS original saved gameplay objects unchanged after wake
+PASS actual five surveyed restore pads SouthBankSurveyFire
+PASS actual five surveyed restore pads NorthBankSurveyFire
+PASS actual five surveyed restore pads ChasmBellTowerFire
+PASS real startup guard reports Ready after gameplay frames
+WHOLE MAIN MOBILE SMOKE 22/22 elapsed_ms=211472 static=2509045759 peak=2572353238.0 nodes=71750.0
+```
