@@ -41,7 +41,7 @@ static func ollama_tags(value:Variant)->Array[Dictionary]:
 		var digest:Variant=row.get("digest")
 		if not positive_size(row.get("size")) or not digest is String or digest.length()<32 or not details is Dictionary or details.get("format")!="gguf":continue
 		var id:String=row.model
-		if not out.any(func(item):return item.id==id):out.append({"id":id,"bytes":int(row.size),"loaded":false})
+		if not out.any(func(item):return item.id==id):out.append({"id":id,"bytes":int(row.size),"digest":digest,"loaded":false})
 	return out
 
 static func ollama_show(value:Variant,expected:String)->bool:
@@ -94,3 +94,74 @@ static func voice_files_status(exe_dir:String,user_dir:String,windows:bool)->Str
 					return "Update guarded local voice pack • playback not tested"
 			return "Voice pack files present • playback not tested"
 	return "Voice pack missing • fixed character replies available"
+
+
+# Process-local leases prevent a simultaneous game conversation from
+# acquiring a model while the owner is explicitly removing its disk tag.
+# External application activity is checked separately through /api/ps.
+static var _using:Dictionary={}
+static var _removing:Dictionary={}
+
+static func _key(port:int,model:String)->String:return "%d:%s"%[port,model]
+
+static func _live_owners(rows:Dictionary)->Dictionary:
+	for id in rows.keys():
+		if not is_instance_valid(rows[id].get_ref()):rows.erase(id)
+	return rows
+
+static func begin_use(owner:Object,port:int,model:String)->bool:
+	var key:=_key(port,model)
+	if removal_in_progress(port,model):return false
+	var rows:Dictionary=_using.get(key,{})
+	_live_owners(rows);rows[owner.get_instance_id()]=weakref(owner);_using[key]=rows
+	return true
+
+static func end_use(owner:Object)->void:
+	for key in _using.keys():
+		var rows:Dictionary=_live_owners(_using[key])
+		rows.erase(owner.get_instance_id())
+		if rows.is_empty():_using.erase(key)
+
+static func model_in_use(port:int,model:String)->bool:
+	var key:=_key(port,model)
+	if not _using.has(key):return false
+	var rows:Dictionary=_live_owners(_using[key])
+	if rows.is_empty():_using.erase(key);return false
+	return true
+
+static func removal_in_progress(port:int,model:String)->bool:
+	var key:=_key(port,model)
+	if not _removing.has(key):return false
+	if not is_instance_valid(_removing[key].get_ref()):_removing.erase(key);return false
+	return true
+
+static func begin_removal(owner:Object,port:int,model:String)->bool:
+	if model_in_use(port,model) or removal_in_progress(port,model):return false
+	_removing[_key(port,model)]=weakref(owner)
+	return true
+
+static func end_removal(owner:Object)->void:
+	for key in _removing.keys():
+		var current:Variant=_removing[key].get_ref()
+		if not is_instance_valid(current) or current==owner:_removing.erase(key)
+
+# Validating /api/ps is mandatory. Unknown rows/metadata must not be treated
+# as evidence of an idle engine. Alias tags with identical digest may share data.
+static func removal_idle(value:Variant,model:String,digest:String)->bool:
+	if not value is Dictionary or not value.get("models") is Array:return false
+	for row in value.models:
+		if not row is Dictionary:return false
+		var name:Variant=row.get("model",row.get("name"))
+		var fingerprint:Variant=row.get("digest")
+		if not name is String or name.is_empty() or not fingerprint is String or fingerprint.length()<32:return false
+		if name==model or row.get("name")==model or fingerprint==digest:return false
+	return true
+
+static func raw_tag_absent(value:Variant,model:String)->bool:
+	if not value is Dictionary or not value.get("models") is Array:return false
+	for row in value.models:
+		if not row is Dictionary:return false
+		var name:Variant=row.get("model",row.get("name"))
+		if not name is String or name.is_empty():return false
+		if name==model or row.get("name")==model:return false
+	return true

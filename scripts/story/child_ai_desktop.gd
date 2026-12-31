@@ -69,6 +69,7 @@ func check() -> void:
 func request(serial: int, system: String, history: Array) -> bool:
 	if _http != null or serial < 0 or _provider.is_empty() or not _valid_history(system, history):
 		return false
+	if _provider=="ollama" and not LOCAL_MODELS.begin_use(self,_port,_model):return false
 	_serial = serial
 	_messages = [{"role": "system", "content": system}]
 	for row: Dictionary in history:
@@ -93,6 +94,7 @@ func _valid_history(system: String, history: Array) -> bool:
 	return true
 
 func cancel() -> void:
+	LOCAL_MODELS.end_use(self)
 	_epoch += 1
 	if is_instance_valid(_http):
 		_http.cancel_request()
@@ -253,6 +255,7 @@ func _parse_reply(value: Variant) -> void:
 	if reply.is_empty() or reply.length() > MAX_REPLY or reply.contains("<think>") or reply.contains("</think>"):
 		_fail("invalid_local_reply")
 		return
+	LOCAL_MODELS.end_use(self)
 	var serial := _serial
 	_serial = -1
 	_messages.clear()
@@ -260,6 +263,7 @@ func _parse_reply(value: Variant) -> void:
 	result.emit(serial, reply, "")
 
 func _fail(problem: String) -> void:
+	LOCAL_MODELS.end_use(self)
 	_state = problem
 	var serial := _serial
 	_serial = -1

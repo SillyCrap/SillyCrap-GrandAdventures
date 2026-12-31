@@ -103,3 +103,16 @@ func voice_files_ready()->bool:
 
 static func voice_status()->String:
 	return MODELS.voice_files_status(OS.get_executable_path().get_base_dir().path_join("child_voice"),ProjectSettings.globalize_path("user://child_voice"),OS.get_name()=="Windows")
+
+
+func invalidate_deleted(provider:String,port:int,model:String)->void:
+	var affected:bool=chosen.get("provider")==provider and chosen.get("id")==model
+	if affected:_ready_model=false;chosen.clear()
+	if _running:
+		affected=true
+		# Do not publish a candidate captured before deletion; a new explicit
+		# Check or next launch may discover other installed models normally.
+		_cancel()
+	if affected:
+		status="Selected model removed • check for other installed models"
+		changed.emit()

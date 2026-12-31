@@ -25,6 +25,12 @@ var _help:Button
 var _status_label:Label
 var _voice:Label
 var _enable:Button
+var _delete:Button
+var _remove_confirm:Button
+var _remove_cancel:Button
+var _remove_note:Label
+var _remove_snapshot:Dictionary={}
+var _removal_prompt:=false
 var _active:=false
 var _model_ids:Array[String]=[]
 var _current_service:="auto"
@@ -38,6 +44,7 @@ func setup(getter:Callable,setter:Callable,detector:Node,fit:Callable)->Control:
 	_transport=TRANSPORT.new();add_child(_transport)
 	_transport.changed.connect(_refresh)
 	_transport.selection_ready.connect(_selected)
+	_transport.model_removed.connect(_removed)
 	_service=OptionButton.new();_service.name="LocalAIService"
 	_service.add_theme_font_size_override("font_size",22)
 	for label in SERVICE_LABELS:_service.add_item(label)
@@ -55,6 +62,12 @@ func setup(getter:Callable,setter:Callable,detector:Node,fit:Callable)->Control:
 	_manual=LineEdit.new();_manual.name="ManualLocalModel";_manual.max_length=128;_manual.placeholder_text="Exact installed model ID";add_child(_manual)
 	_manual.text_changed.connect(func(_value):_refresh_selection())
 	_use=_button("Use selected model",_choose)
+	_delete=_button("Delete Model",_offer_remove)
+	_delete.name="DeleteLocalModel"
+	_remove_note=_note("",Color("#F6D397"));_remove_note.hide()
+	_remove_cancel=_button("Cancel",_cancel_remove);_remove_cancel.hide()
+	_remove_confirm=_button("Delete this model",_confirm_remove);_remove_confirm.hide()
+	_remove_confirm.add_theme_color_override("font_color",Color("#FFB4AD"))
 	_status_label=_note("Checking…",Color("#BFE9F8"))
 	_voice=_note("",Color("#68DFCA"))
 	_enable=_button("Enable local AI conversation",func():
@@ -100,6 +113,7 @@ func open()->void:
 
 func leave()->void:
 	_active=false
+	_removal_prompt=false;_remove_snapshot.clear()
 	_transport.cancel(false)
 
 func _default_port()->String:
@@ -111,6 +125,8 @@ func _default_port()->String:
 	return ""
 
 func _service_changed(index:int)->void:
+	if _transport.removal_committed():return
+	_cancel_remove()
 	_transport.cancel(false)
 	_current_service=SERVICES[index]
 	_service.select(index)
@@ -147,6 +163,40 @@ func _selected(provider:String,port:int,model:String)->void:
 	_save.call("child_ai_model",model)
 	_status_label.text="Selected "+model+" • voice pack separate"
 
+func _offer_remove()->void:
+	if _current_service=="lm_studio":
+		_status_label.text="Manage downloaded disk models in LM Studio (My Models). Unload only frees memory, not disk space."
+		if _fit.is_valid():_fit.call_deferred()
+		return
+	if _current_service!="ollama" or _transport.busy or _models.selected<0 or _models.selected>=_model_ids.size():return
+	var id:String=_model_ids[_models.selected]
+	for row in _transport.candidates:
+		if row.id==id:
+			_remove_snapshot=row.duplicate()
+			_removal_prompt=true
+			_remove_note.text="Delete Ollama model:\n%s\nReported model size: %s bytes (%.2f GB). Shared model files may mean less disk space is freed. Other apps using this model may be affected. Continue?"%[id,str(row.bytes),float(row.bytes)/1000000000.]
+			_refresh()
+			_remove_cancel.grab_focus() # safe default; no delete on simply opening the prompt
+			return
+
+func _cancel_remove()->void:
+	_removal_prompt=false;_remove_snapshot.clear()
+	_refresh()
+
+func _confirm_remove()->void:
+	if not _removal_prompt or _remove_snapshot.is_empty():return
+	var snapshot:=_remove_snapshot.duplicate()
+	_removal_prompt=false;_remove_snapshot.clear()
+	_transport.remove_confirmed(snapshot)
+	_refresh()
+
+func _removed(provider:String,port:int,model:String)->void:
+	# Runs even if the page was closed after the explicit request.
+	if _get.call("child_ai_provider")==provider and int(_get.call("child_ai_port"))==port and _get.call("child_ai_model")==model:
+		_save.call("child_ai_model","")
+	if is_instance_valid(_auto) and _auto.has_method("invalidate_deleted"):_auto.invalidate_deleted(provider,port,model)
+	_status_label.text="Removed %s • choose another local model"%model
+
 func _download_clicked()->void:
 	if _suggest.selected>=0:_transport.download(MODELS.SUGGESTIONS[_suggest.selected].id)
 
@@ -169,7 +219,7 @@ func _refresh()->void:
 	_service.disabled=_transport.busy
 	_port.editable=not _transport.busy
 	_check.disabled=_transport.busy
-	_cancel.visible=_transport.busy
+	_cancel.visible=_transport.busy and not _transport.removal_committed()
 	_progress.visible=_transport.pulling
 	_progress.value=_transport.progress*100.
 	if auto_mode:
@@ -195,8 +245,16 @@ func _refresh()->void:
 	_models.disabled=_transport.busy or _model_ids.is_empty()
 	_suggest.visible=_current_service=="ollama" and _transport.connected
 	_download.visible=_suggest.visible
+	_delete.visible=detected and _transport.connected
+	_delete.text="Manage models in LM Studio" if _current_service=="lm_studio" else "Delete Model"
+	_delete.disabled=_transport.busy or (_current_service=="ollama" and _model_ids.is_empty())
 	_suggest.disabled=_transport.busy
 	_refresh_selection()
+	_remove_note.visible=_removal_prompt;_remove_cancel.visible=_removal_prompt;_remove_confirm.visible=_removal_prompt
+	if _removal_prompt:
+		for control in [_service,_port.get_parent(),_check,_models,_manual,_use,_delete,_status_label,_voice,_enable,_help,_suggest,_download,_progress,_cancel]:control.hide()
+	else:
+		_service.show();_status_label.show();_voice.show()
 	if _fit.is_valid() and _active:_fit.call_deferred()
 
 func _refresh_selection()->void:
