@@ -29,7 +29,8 @@ func run():
 		["lantern_town",Vector3(0,0,3)],
 		["original_lookout",Vector3(0,0,54)],
 		["cloud_dock",Vector3(55,32,-58)],
-		["jade_mine",Vector3(-40,-205,-116)],
+		# Native-verified east shoulder of JadeRoute.EXCHANGE_WALK, not the solid Exchange kettle.
+		["jade_mine",Vector3(-38,-205,-118)],
 		["wind_bell",Vector3(-97,112,-521)],
 		["haunted_mansion",Vector3(-24,159,-688)],
 	]
@@ -38,6 +39,8 @@ func run():
 		if not pos.is_finite():
 			printerr("DESTINATIONS missing floor ",row);quit(3);return
 		p.global_position=pos;p.velocity=Vector3.ZERO;p.forced={"move":Vector3.ZERO}
+		if row[0]=="jade_mine" and not await wait_for(func():return p.is_on_floor() and not p.frozen,180):
+			printerr("DESTINATIONS mine fixture never reached actual supported lane ",p.global_position);quit(12);return
 		if not await wait_for(func():return d.travel.town==row[0] and d.travel.phase==TRAVEL.Phase.PRESENT,1200):
 			printerr("DESTINATIONS FAIL ",row," ",d.arrival_status()," P1 ",p.global_position);quit(4);return
 		if d.body.get_instance_id()!=before or not d.body.visible or d.shadow_active or d.body.global_position.distance_to(p.global_position)<3.2:

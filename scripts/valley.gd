@@ -308,13 +308,19 @@ static func clear(x: float, z: float) -> bool:
 ## How far down you can go here before you've fallen off the world (the valley's lower than the town;
 ## the bee cave's far below everything).
 static func fall_limit(at: Vector3) -> float:
+	# The deep mine is an independent vertical world layer. The surface
+	# chasm and waterfall lost() tests intentionally describe horizontal
+	# footprints, so classify underground actors before using those tests.
+	# The original underground lethal plane stays at -230.
+	if at.y < -150.0:
+		return -230.0
 	if CANYON.lost(at): return CANYON.fall_limit(at)                       # (a long way down, the chasm: it isn't over till you're near the bottom)
 	if FALLS.lost(at): return FALLS.fall_limit(at)                         # (and the gorge at Two Falls Camp, the same)
 	if ROYAL_PATH.inside(at, 3.0):
 		return ROYAL_PATH.ORIGIN.y - 8.0
 	if BeeCavePassage.protects_fall(at):
 		return CAVE.y - 10.0
-	if at.y < -150.0 or (at.y<0.0 and preload("res://scripts/jade_bores.gd").contains(at)):                                                   # independent underground spaces, e.g. Jadeite Mine
+	if at.y<0.0 and preload("res://scripts/jade_bores.gd").contains(at):                                                   # independent underground spaces, e.g. Jadeite Mine
 		return -230.0
 	if at.x < -20.0 and at.z > -150.0 and at.z < 10.0 or STUMP_WOOD.has(at.x, at.z):
 		return Y - 12.0

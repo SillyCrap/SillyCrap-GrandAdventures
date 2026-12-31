@@ -1,8 +1,10 @@
 extends SceneTree
 ## godot --headless --fixed-fps 60 --script tests/five_regions_qa.gd
 ## With a display, append -- /absolute/path.png to save the five-player layout.
+# P2 stands on the native-verified east shoulder of JadeRoute.EXCHANGE_WALK,
+# never inside the solid JadeExchangeHallFire kettle at (-40,-205,-116).
 const FEET := [
-	Vector3(-3.3,.15,4.1), Vector3(-40,-204.85,-116),
+	Vector3(-3.3,.15,4.1), Vector3(-38,-204.85,-118),
 	Vector3(-181,-58.32,-192.5), Vector3(-83,70.45,-417.5),
 	Vector3(-161.5,-31.12,-53.4)
 ]
@@ -57,6 +59,8 @@ func _run() -> void:
 		print("P",pl.slot," ",pet.char_name," at ",pet.global_position, " far=",cam.cam.far, " ", pl.vp.size)
 		_check(pet.global_position.distance_to(FEET[i]) < 4.0, "Unexpected region transfer")
 		_check(pl.vp.use_occlusion_culling, "Missing per-view occlusion setting")
+		if i == 1:
+			_check(pet.is_on_floor(), "Mine discovery fixture must settle on the actual signed walking lane")
 		_check(pl.route_hint.visible == (i == 1), "Mine directions leaked or missing")
 		if i == 1 or i == 2:
 			_check(cam.cam.far <= 140, "Surface world still in range underground")

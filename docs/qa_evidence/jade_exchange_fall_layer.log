@@ -1,0 +1,51 @@
+Native discovery scope (exit 0)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+EXCHANGE DISCOVERY PASS corrected fixture is exact authored signed route waypoint
+EXCHANGE DISCOVERY PASS surface canyon horizontal footprint actually overlaps the deep mine
+EXCHANGE DISCOVERY PASS deep layer retains its original lethal floor rather than canyon's surface
+EXCHANGE DISCOVERY PASS ordinary surface canyon fall limit unchanged at the same XZ
+EXCHANGE DISCOVERY PASS original test spawn intersects actual solid kettle
+EXCHANGE DISCOVERY PASS unconfirmed footing does not award a mine pin
+LARRY NATIVE AT (-38.0, -204.9997, -118.0) grounded true expected (-38.0, -204.85, -118.0)
+EXCHANGE DISCOVERY PASS actual Larry grounds at corrected five-region fixture
+EXCHANGE DISCOVERY PASS grounded P2 produces fresh discovery event
+EXCHANGE DISCOVERY PASS party gets pin, other seat marker stays independent
+EXCHANGE DISCOVERY PASS repeat grounded observation never re-awards discovery
+EXCHANGE DISCOVERY PASS actual supported lane classifies as daughter mine destination
+EXCHANGE DISCOVERY PASS narrator fixture ray hits native chamber floor, not kettle
+STIFFLES NATIVE AT (-38.0, -204.9997, -118.0) grounded true floor (-38.0, -205.0, -118.0) town jade_mine
+EXCHANGE DISCOVERY PASS actual Stiffles grounded at corrected daughter destination
+EXCHANGE DISCOVERY PASS other seat can visit shared mine without duplicate discovery
+EXCHANGE DISCOVERY QA 14/14
+
+Native signed lane scope (exit 0)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+OLD LINE Stiffles (-39.40337, -204.9991, -126.148)
+OLD CONTACT /root/JadeNativeScope/@StaticBody3D@157 at (-40.0, -205.5, -122.0) normal (0.0, 1.0, 0.0)
+OLD CONTACT /root/JadeNativeScope/@StaticBody3D@157 at (-40.0, -205.5, -122.0) normal (0.0, 1.0, 0.0)
+OLD LINE Larry (-39.4, -204.9996, -115.1092)
+OLD CONTACT /root/JadeNativeScope/JadeExchangeHallFire/BrazierContact at (-40.0, -204.985, -116.0) normal (0.231172, 0.0, 0.972913)
+OLD CONTACT /root/JadeNativeScope/@StaticBody3D@157 at (-40.0, -205.5, -122.0) normal (0.0, 1.0, 0.0)
+PASS Stiffles (-40.0, -204.9991, -98.0) dst (-40.0, -205.0, -98.0)
+PASS Stiffles (-39.42592, -204.9991, -102.6297) dst (-39.38, -205.0, -103.0)
+PASS Stiffles (-39.38329, -204.9991, -107.6129) dst (-39.38, -205.0, -108.0)
+PASS Stiffles (-38.11876, -204.9991, -112.543) dst (-38.0, -205.0, -113.0)
+PASS Stiffles (-38.00913, -204.9991, -117.5236) dst (-38.0, -205.0, -118.0)
+PASS Stiffles (-39.26958, -204.9991, -122.5658) dst (-39.38, -205.0, -123.0)
+PASS Stiffles (-39.37189, -204.9991, -127.5465) dst (-39.38, -205.0, -128.0)
+PASS Stiffles (-41.62436, -204.9991, -130.6733) dst (-41.88, -205.0, -131.0)
+PASS Stiffles (-41.86947, -204.9991, -134.3038) dst (-41.88, -205.0, -134.7)
+CHECKPOINT ACTUAL TRIGGER Stiffles true
+PASS Larry (-40.0, -204.9991, -98.0) dst (-40.0, -205.0, -98.0)
+PASS Larry (-39.42595, -204.9991, -102.6294) dst (-39.38, -205.0, -103.0)
+PASS Larry (-39.38317, -204.9991, -107.6291) dst (-39.38, -205.0, -108.0)
+PASS Larry (-38.10673, -204.9991, -112.5905) dst (-38.0, -205.0, -113.0)
+PASS Larry (-38.00703, -204.9991, -117.588) dst (-38.0, -205.0, -118.0)
+PASS Larry (-39.26479, -204.9991, -122.5533) dst (-39.38, -205.0, -123.0)
+PASS Larry (-39.37166, -204.9991, -127.5508) dst (-39.38, -205.0, -128.0)
+PASS Larry (-41.60743, -204.9991, -130.6541) dst (-41.88, -205.0, -131.0)
+PASS Larry (-41.86672, -204.9991, -134.2222) dst (-41.88, -205.0, -134.7)
+CHECKPOINT ACTUAL TRIGGER Larry true
+OLD LARRY BOWL CONTACT true; NEW SIGNED LANE PASS
