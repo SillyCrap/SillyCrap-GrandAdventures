@@ -185,19 +185,26 @@ static func ladder(s, r: RandomNumberGenerator, _look, _p, long: float, wide := 
 # ---------------------------------------------------------------------------------------------- doors and an arch
 
 ## The red one: planks in an arch of stones, iron straps, a ring. It stands on y 0 and you'd go in along -z.
+static func red_edge(x: float) -> float: return 2.25 + sqrt(maxf(0.98 * 0.98 - x * x, 0.0)) * 0.96
+## Only what's round it: the stones, with nothing in them.
 static func red_door(s, r: RandomNumberGenerator, _look, _p) -> void:
 	_deep(s); var w := 0.98; var up := 2.25
-	var edge := func(x: float) -> float: return up + sqrt(maxf(w * w - x * x, 0.0)) * 0.96
-	for k in 6: var x0 := -w + k * w / 3.0; var x1 := x0 + w / 3.0 - 0.012; var y0: float = edge.call(x0 * 0.999); var y1: float = edge.call(x1 * 0.999); var z := r.randf_range(-0.012, 0.012); _plank(s, x0, x1, y0, y1, z)
-	for q in [[0.55, 1.45], [2.05, 1.45]]:
-		s.box(Vector3(q[1], 0.13, 0.035), Vector3(-w + q[1] * 0.5 + 0.02, q[0], 0.085), "dark"); s.egg(Vector3(-w + q[1] + 0.05, q[0], 0.085), Vector3(0.10, 0.11, 0.025), "dark", Basis.IDENTITY, 8, 5)
-		for k in 5: s.egg(Vector3(-w + 0.16 + k * 0.29, q[0], 0.112), Vector3(0.028, 0.028, 0.02), "bronze", Basis.IDENTITY, 7, 4)
-	s.box(Vector3(0.24, 0.34, 0.04), Vector3(0.70, 1.28, 0.085), "dark"); s.box(Vector3(0.035, 0.10, 0.02), Vector3(0.70, 1.20, 0.108), "bronze"); link(s, Vector3(0.70, 1.33, 0.13), Basis.IDENTITY, 0.12)
-	# the stones round it
 	for x: float in [-1.0, 1.0]:
-		for k in 6: var wide := 0.44 + 0.12 * ((k + int(x > 0)) % 2); s.box(Vector3(wide, 0.40, 0.50), Vector3(x * (w + 0.03 + wide * 0.5), 0.19 + 0.392 * k, r.randf_range(-0.02, 0.03)), "hewn", Basis(Vector3.UP, r.randf_range(-0.03, 0.03)))
-	for k in 9: var a := PI * (k + 0.5) / 9.0; var turn := Basis(Vector3.BACK, a - PI / 2); s.box(Vector3(0.43, 0.48 + (0.12 if k == 4 else 0.0), 0.52 + (0.08 if k == 4 else 0.0)), Vector3(cos(a), sin(a) * 0.97, 0) * (w + 0.26) + Vector3(0, up + 0.02, r.randf_range(-0.01, 0.02)), "hewn", turn)
-	s.box(Vector3(2.9, 0.22, 1.0), Vector3(0, -0.10, 0.22), "hewn"); s.box(Vector3(2.2, 3.4, 0.1), Vector3(0, 1.6, -0.12), "dark"); s.solid(Vector3(3.0, 3.8, 0.5), Vector3(0, 1.8, -0.06)); s.solid(Vector3(2.9, 0.22, 1.0), Vector3(0, -0.10, 0.22))
+		for k in 6: var wide := 0.44 + 0.12 * ((k + int(x > 0)) % 2); s.box(Vector3(wide, 0.385, 0.50), Vector3(x * (w + 0.03 + wide * 0.5), 0.19 + 0.392 * k, r.randf_range(-0.03, 0.04)), "hewn", Basis(Vector3.UP, r.randf_range(-0.05, 0.05)) * Basis(Vector3.BACK, r.randf_range(-0.02, 0.02)))
+		s.solid(Vector3(0.6, 3.8, 0.5), Vector3(x * (w + 0.33), 1.8, 0))
+	for k in 9: var a := PI * (k + 0.5) / 9.0; var turn := Basis(Vector3.BACK, a - PI / 2 + r.randf_range(-0.03, 0.03)); s.box(Vector3(0.42, 0.48 + (0.12 if k == 4 else 0.0), 0.52 + (0.08 if k == 4 else 0.0)), Vector3(cos(a), sin(a) * 0.97, 0) * (w + 0.26) + Vector3(0, up + 0.02, r.randf_range(-0.02, 0.03)), "hewn", turn)
+	s.box(Vector3(2.9, 0.22, 1.0), Vector3(0, -0.10, 0.22), "hewn"); s.solid(Vector3(3.0, 0.6, 0.5), Vector3(0, 3.55, 0)); s.solid(Vector3(2.9, 0.22, 1.0), Vector3(0, -0.10, 0.22))
+
+
+## And the door itself, from its hinges (0) to its latch (1.96): boards, straps, a ring. Shut it's one piece; from behind it's just wood.
+static func red_leaf(s, r: RandomNumberGenerator, _look, _p) -> void:
+	_deep(s); var w := 0.98; s.at = Transform3D(Basis.IDENTITY, Vector3(w, 0, 0))
+	for k in 6: var x0 := -w + k * w / 3.0; var x1 := x0 + w / 3.0 - 0.012; _plank(s, x0, x1, red_edge(x0 * 0.999), red_edge(x1 * 0.999), r.randf_range(-0.012, 0.012))
+	for k in 12: var x0 := -w + k * w / 6.0; var x1 := x0 + w / 6.0; s.quad(Vector3(x1, 0.01, 0.0), Vector3(x0, 0.01, 0.0), Vector3(x0, red_edge(x0 * 0.999), 0.0), Vector3(x1, red_edge(x1 * 0.999), 0.0), "wood"); s.quad(Vector3(x0, 0.01, 0.01), Vector3(x1, 0.01, 0.01), Vector3(x1, red_edge(x1 * 0.999), 0.01), Vector3(x0, red_edge(x0 * 0.999), 0.01), "dark")
+	for q in [[0.55, 1.45], [2.05, 1.45]]:
+		s.box(Vector3(q[1], 0.13, 0.035), Vector3(-w + q[1] * 0.5 + 0.02, q[0], 0.085), "dark"); s.egg(Vector3(-w + q[1] + 0.05, q[0], 0.085), Vector3(0.10, 0.11, 0.025), "dark", Basis.IDENTITY, 8, 5); s.box(Vector3(1.86, 0.20, 0.05), Vector3(0, q[0], -0.03), "wood")
+		for k in 5: s.egg(Vector3(-w + 0.16 + k * 0.29, q[0], 0.112), Vector3(0.028, 0.028, 0.02), "bronze", Basis.IDENTITY, 7, 4)
+	s.box(Vector3(0.24, 0.34, 0.04), Vector3(0.70, 1.28, 0.085), "dark"); s.box(Vector3(0.035, 0.10, 0.02), Vector3(0.70, 1.20, 0.108), "bronze"); link(s, Vector3(0.70, 1.33, 0.13), Basis.IDENTITY, 0.12); s.at = Transform3D.IDENTITY
 
 
 static func _plank(s, x0: float, x1: float, y0: float, y1: float, z: float) -> void:

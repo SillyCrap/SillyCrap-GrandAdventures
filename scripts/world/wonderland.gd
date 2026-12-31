@@ -12,6 +12,7 @@ const FINE := preload("res://scripts/visual/how_fine.gd")
 const THINGS := preload("res://scripts/world/wonder_things.gd")
 const LIFE := preload("res://scripts/world/wonder_life.gd")
 const DREAD := preload("res://scripts/world/wonder_dread.gd")
+const DOORS := preload("res://scripts/world/wonder_doors.gd")
 ## Round the table, the way up it's drawn: where, which way they look, who sits there. (The rabbit's late.)
 const SEATS := [[Vector3(-4.35, 0, 0.0), PI / 2, "rabbit"], [Vector3(-1.4, 0, 1.67), PI, "monkey"], [Vector3(1.4, 0, 1.67), PI, "badger"], [Vector3(4.35, 0, 0.0), -PI / 2, "rat"]]
 const PLACE := {"rock": 0.7, "green": 0.75, "wet": 0.5, "water": 0.2}
@@ -58,6 +59,7 @@ static func bark() -> Material:
 
 
 var dread: Node3D
+var doors: Node3D                      # (wonder_doors.gd: who knocks, who answers, and what's behind them)
 var _shaft: ShaderMaterial; const SHINE := 0.17
 
 
@@ -66,7 +68,7 @@ func build(_level = null) -> Node3D:
 	var body := StaticBody3D.new(); body.name = "Rock"; body.add_to_group("land"); add_child(body)
 	for q in ["ravine", "slab", "arch", "stones", "shaft"]: _rock(body, q)
 	for q in ["crown", "shaft_roots", "jaw"]: _rock(body, q, bark())
-	_things(); LIFE.build(self); _lights(); dread = DREAD.new(); add_child(dread); dread.setup(self); _mine(self)
+	_things(); LIFE.build(self); _lights(); dread = DREAD.new(); add_child(dread); dread.setup(self); doors = DOORS.new(); add_child(doors); doors.setup(self); _mine(self)
 	return self
 
 
@@ -131,11 +133,9 @@ func _things() -> void:
 	# the cage under the slab, with its door shut; and the ladder down from it
 	var slab: Array = plan_.isles.slab; T.own(self, "cage", T.cage, Vector3(slab[0], slab[1] - 7.3, slab[2]), 0.0, 130.0, iron.merged(bone), "Cage"); T.own(self, "ladder long", T.ladder.bind(9.2), Vector3(slab[0], slab[1] - 12.4, slab[2]), PI / 2, 80.0, {}, "CageLadder")
 	# the red door, up on its ledge, with everything round it that ought to tell you no
-	var red: Array = plan_.ledges.red; var at := Vector3(red[0], red[3], red[1] + 2.5); var door := Node3D.new(); door.name = "RedOne"; door.position = at; door.rotation.y = PI; door.scale = Vector3.ONE * 1.6; add_child(door); T.own(door, "red door", T.red_door, Vector3.ZERO, 0.0, 110.0, {"red_paint": Color("a62a20"), "dark": Color("2a211d")}, "RedDoor"); T.own(door, "wire", T.wire.bind(1.95, 3.6), Vector3(0, 0, 0.35), 0.0, 60.0, iron, "Wire")
+	var red: Array = plan_.ledges.red; var at := Vector3(red[0], red[3], red[1] + 2.5); var door := Node3D.new(); door.name = "RedOne"; door.position = at; door.rotation.y = PI; door.scale = Vector3.ONE * 1.6; add_child(door); T.own(door, "door red", T.red_door, Vector3.ZERO, 0.0, 110.0, {"hewn": Color("666a5e")}, "RedDoor"); T.own(door, "wire", T.wire.bind(1.95, 3.6), Vector3(0, 0, 0.35), 0.0, 60.0, iron, "Wire")
 	for q in [[Vector3(2.0, 3.0, 0.25), 0.25], [Vector3(-2.0, 2.0, 0.25), -0.3]]: T.own(door, "skull %s" % q[1], func(s, _r, _l, _p): T._deep(s); T.skull(s, Transform3D(Basis(Vector3.BACK, q[1]).scaled(Vector3.ONE * 1.2), Vector3.ZERO)), q[0], 0.0, 90.0, bone, "Skull")
 	T.own(self, "ladder door", T.ladder.bind(11.5, 0.9), Vector3(red[0] - 0.4, red[3] + 0.05, red[1] - red[2] - 0.35), 0.0, 90.0, {}, "DoorLadder"); var tag: Node3D = T.own(door, "tag", T.tag, Vector3(1.75, 0.95, 0.62), -0.1, 80.0, {"label": Color("c9a878")}, "TasteMe"); T.says(tag, "TASTE ME", Vector3(0.02, 0, 0.035), 0.0042); tag.rotation.z = -0.35
-	# the door that's a chessboard, on the other side, and what's left of the looking-glass
-	var chess: Array = plan_.ledges.chess; var b := T.own(self, "chess door", T.chess_door, Vector3(chess[0] + 0.4, chess[3] - 0.05, chess[1] - 1.6), -0.45, 110.0, {"cream": Color("ddd2ba"), "dark": Color("191614"), "copper": Color("6a3f2c"), "trim": Color("4a2c1e")}, "ChessDoor"); b.rotation = Vector3(-0.20, -0.30, 0.07); b.scale = Vector3.ONE * 1.5
 	# the one with the teeth
 	var jaw: Array = plan_.jaw; T.own(self, "teeth", func(s, _r, _l, _p):
 		T._deep(s); for q in plan_.teeth: T.tooth(s, Vector3(q[0][0] - jaw[0], q[0][1] - jaw[1], q[0][2] - jaw[2]), Vector3(q[1][0], q[1][1], q[1][2]).normalized(), q[2] * 1.25, q[3] * 1.35)

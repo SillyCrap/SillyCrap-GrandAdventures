@@ -1,6 +1,6 @@
 # Wonderland
 
-**State: being built (Claude, from Dec 30).** Nothing of it is in the game yet: no way in, nothing to find. What's on main so far is this page.
+**State: being built (Claude, from Dec 30).** Nothing of it is in the game yet: no way in, nothing to find. What's on main so far: the ravine, the tea party, the puppet, the doors that knock back, and the first room, the rabbit's dining hall. All of it stands by itself (`scripts/world/wonderland.gd`) and nothing in the game puts it up yet.
 
 What the owner asked for, in their own words: "an Alice in wonderland tree that takes you to its inside down world"; "There should be doors. I don't have concepts to the other side other than that where you get new characters for the hard work. It should be a demented version of Alice in wonderland." And on Dec 30, late, when they'd seen the first pictures of it: "Make sure everything is errie here." And: "A torn puppet that is dressed like alice". Their picture: [refs/wonderland-owner-concept.jpg](refs/wonderland-owner-concept.jpg). The five characters: [CHARACTER_BIBLE](CHARACTER_BIBLE.md#wonderland--five-unlockable-characters-owner-dec-30-14341436-cst).
 
@@ -63,7 +63,7 @@ The owner, Dec 30, at night: "Make sure you put that in the notes for the other 
 
 **Everybody:** the pictures are the owner's originals and the only thing to go by. The 3D models are coming from the owner. Until one's here its place stays empty: no stand-in, nothing generated, no borrowed animal in a costume.
 
-**Dot (quests, saves, rewards):** yours to settle with the owner is which beast's defeat opens which of the five ids, how that's kept per player, and when a character joins the roster. The doors will ask one function for it and tell you when they've been opened; its name will be written here once it's in. A character isn't handed out when the beast falls: it's got *in the room*. No player-facing hint of where Wonderland is.
+**Dot (quests, saves, rewards):** yours to settle with the owner is which beast's defeat opens which of the five ids, how that's kept per player, and when a character joins the roster. The doors ask one function for it, `WonderDoors.key` in `scripts/world/wonder_doors.gd`: set it to `func(door: String, by: Node3D) -> bool`. It's called on the machine of whoever knocked, each time they've finished knocking and been answered; say `true` and that door opens. Or open one yourself with `wonderland.doors.unlock("red")` (after loading a save, or on the other machines: `unlock("red", false)`, without the noise). `doors.knocked(door, by)` and `doors.opened(door)` are signals, `doors.is_open(door)` tells you, `doors.room(door).spot` is where whoever's behind it will be, in metres from `HERE`. With no `key` set they stay shut, and a door with no room behind it yet can't be opened at all.
 
 **Astra (rigs and movement), for when the models come.** What's in the pictures that an ordinary rig would get wrong:
 - **Rabbit:** no feet. He stands and walks on his hands, the trouser legs hang clear of the ground, and his ears are a second pair of fists.
