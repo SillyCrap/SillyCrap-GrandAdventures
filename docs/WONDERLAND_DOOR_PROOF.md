@@ -21,3 +21,6 @@ The proof map is deliberately empty: all five doors return false, even if all cu
  
 ## Test scope
 `tests/wonderland_door_proof_qa.gd` uses actual Game wallet serialization/migration, current Main/Player/Pet scripts on scoped already-ready nodes, and the existing quest seat registry. It checks local seat isolation, legacy and malformed records, guest denial, registered and revoked remote ownership, forged actors, all five unmapped doors closed and unchanged wallet bytes. A registered guest roster fixture is not an actual physical ENet connection or a Wonderland scene playtest. No save file or world data is changed.
+
+## Who calls it (Claude, Dec 31)
+`scripts/world/wonder_doors.gd` does, for the live `Main`: after somebody's knocked on a door, and for whoever comes near one that's been opened (asked again about once a second). A door never opens for a seat without proof; somebody without it can follow one who has it through the open door. What that means for who gets the character in the room is still for the room's reward to check. Wonderland itself isn't put up in the game yet.

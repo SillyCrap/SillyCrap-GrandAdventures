@@ -1,9 +1,10 @@
 extends Node3D
 ## Wonderland's doors (docs/wonderland.md), and what's behind them. You knock; and something knocks back, once more than you did. Whether it opens isn't theirs to say.
 ##
-## FOR THE QUESTS (Dot): these doors open for nobody by themselves. Set [key] to something that's asked every time anybody has knocked, `func(door: String, by: Node3D) -> bool`; say yes and it opens.
-## Or say it yourself, with `unlock(door)` (when a save's loaded: `unlock(door, false)`, without the noise). The doors: IDS. [signal knocked] and [signal opened] tell you what's happened; `room(door).spot` is where
-## whoever's behind it will be (metres from wonderland.gd's HERE). Once it's been opened a door opens for everybody that comes near it, and shuts behind them again.
+## FOR THE QUESTS (Dot): what they ask is scripts/story/wonderland_door_proof.gd, `has_door_proof(main, pet, door)`, on the machine the world's running on: about whoever knocked, and about whoever comes near it later.
+## The one it's been opened for opens it just by coming; their friends get in behind them; and it always lets you out. Anything else that wants to answer instead sets [key], `func(door: String, by: Node3D) -> bool`.
+## `unlock(door)` opens it for everybody (for a guest's machine, that's been told so by the host: `unlock(door, false)`, without the noise). The doors: IDS. [signal knocked] and [signal opened] tell you what's happened;
+## `room(door).spot` is where whoever's behind it will be (metres from wonderland.gd's HERE).
 ##
 ## What's behind a door is only there while it's open or somebody's in it.
 
@@ -11,6 +12,7 @@ const IDS := ["red", "chess", "gate", "cage", "mouth"]
 const ROOMS := {"red": "res://scripts/world/wonder_red.gd", "chess": "res://scripts/world/wonder_chess.gd", "gate": "res://scripts/world/wonder_smoke.gd", "cage": "res://scripts/world/wonder_court.gd", "mouth": "res://scripts/world/wonder_opera.gd"}
 const THINGS := preload("res://scripts/world/wonder_things.gd")
 const LIFE := preload("res://scripts/world/wonder_life.gd")
+const PROOF := "res://scripts/story/wonderland_door_proof.gd"
 const SOUNDS := "res://assets/audio/wonderland/"
 const NEAR := 6.0                      # this close to a door that's been unlocked, and it opens
 const ANSWER := 1.15                   # how long it waits, to be sure that you've done knocking
@@ -42,8 +44,20 @@ func room(door: String) -> Node3D:
 func is_open(door: String) -> bool: return doors.has(door) and doors[door].unlocked
 func unlock(door: String, loudly := true) -> bool:
 	if is_open(door) or not has_room(door): return false
-	doors[door].unlocked = true; if loudly: doors[door].clack(); opened.emit(door)
+	doors[door].unlocked = true; doors[door].free = true; if loudly: doors[door].clack(); opened.emit(door)
 	return true
+
+
+## May they? (Asked again every second or so that they're standing there.)
+var _said := {}
+func may(door: String, by: Node3D) -> bool:
+	if doors.has(door) and doors[door].free: return true
+	if by == null or not has_room(door): return false
+	var ask := [door, by.get_instance_id()]; var now := Time.get_ticks_msec(); if _said.has(ask) and now - _said[ask][0] < 1200: return _said[ask][1]
+	var yes := false
+	if key.is_valid(): yes = key.call(door, by) == true
+	else: var main := get_tree().root.get_node_or_null("Main"); yes = main != null and ResourceLoader.exists(PROOF) and load(PROOF).has_door_proof(main, by, door) == true
+	_said[ask] = [now, yes]; return yes
 
 
 ## Whose room is that in ("": nobody's)?
@@ -55,15 +69,16 @@ func where(at: Vector3) -> String:
 ## Somebody's knocked, and it's gone quiet again: once more than that, from the other side. And then they've either got the key or they haven't.
 func _answered(d: Door, by: Node3D) -> void:
 	knocked.emit(d.id, by); if not is_instance_valid(d): return
-	if has_room(d.id) and key.is_valid() and key.call(d.id, by) == true: unlock(d.id)
-	elif place.dread and by and _r.randf() < 0.4: place.dread.whisper(by)
+	_said.clear()
+	if may(d.id, by): if not d.unlocked: d.unlocked = true; d.clack(); opened.emit(d.id)
+	if not d.unlocked and place.dread and by and _r.randf() < 0.4: place.dread.whisper(by)
 
 
 func _process(dt: float) -> void:
 	var here := LIFE.pets(self)
 	for id in doors:
 		var d: Door = doors[id]; var inside: bool = rooms.has(id) and here.any(func(p): return rooms[id].inside(p.global_position + Vector3.UP * 0.3))
-		d.wide = d.unlocked and (d.stays or here.any(func(p): return p.global_position.distance_to(d.at()) < (NEAR if d.open < 0.5 else NEAR + 2.5)))
+		d.wide = d.unlocked and (d.stays or here.any(func(p): return p.global_position.distance_to(d.at()) < (NEAR if d.open < 0.5 else NEAR + 2.5) and (d.open > 0.5 or inside and rooms[id].inside(p.global_position + Vector3.UP * 0.3) or may(id, p))))
 		if d.wide and d.open == 0.0 and not rooms.has(id): room(id)
 		if rooms.has(id):
 			var on: bool = inside or d.open > 0.0 and here.any(func(p): return p.global_position.distance_to(d.at()) < 60.0); var n: Node3D = rooms[id]
@@ -81,7 +96,7 @@ func _process(dt: float) -> void:
 class Door extends AnimatableBody3D:
 	const LIFE = preload("res://scripts/world/wonder_life.gd")
 	const THINGS = preload("res://scripts/world/wonder_things.gd")
-	var id := ""; var of: Node3D; var unlocked := false; var wide := false; var stays := false; var open := 0.0       # (stays: open once is open for good)
+	var id := ""; var of: Node3D; var unlocked := false; var free := false; var wide := false; var stays := false; var open := 0.0       # (stays: open once is open for good)
 	var rest := Transform3D.IDENTITY; var middle := Vector3(0, 1.6, 0)                                                 # (where you'd knock, as it stands)
 	var knocks := 0; var answers := 0; var shook := 0.0; var secs := 3.4; var _since := 0.0; var _by: Node3D; var _voice: AudioStreamPlayer3D; var _creak: AudioStreamPlayer3D; var _left := 0; var _wait := 0.0; var _stir := false; var _talk := 0.0
 	func setup(w: Node3D) -> void:
