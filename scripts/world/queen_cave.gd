@@ -42,6 +42,40 @@ var _hall_cold:=false
 var _hall_request:=false
 var _hall_attempted:=false
 var _hall_skin:Material
+# The sealed native cave floor and original turtle support are published
+# even when the hidden-home start does not yet need the actual room.
+var _room_cold:=false
+var _room_support:StaticBody3D
+const ROOM_LEAD:=65.
+const ROOM_FORCE:=45.
+
+static func _room_near(at:Vector3,lead:float)->bool:
+	if not at.is_finite():return true
+	var flat:=Vector2(at.x,at.z)
+	return Rect2(Vector2(ROOM.position.x,ROOM.position.z),Vector2(ROOM.size.x,ROOM.size.z)).grow(lead).has_point(flat) or flat.distance_to(Vector2(BeeCavePassage.MOUTH.x,BeeCavePassage.MOUTH.z))<=lead
+
+func room_pending()->bool:return _room_cold
+
+func ensure_room_arrival(at:Vector3)->void:
+	if _room_cold and _room_near(at,ROOM_FORCE):_publish_room()
+
+func _publish_room()->void:
+	if not _room_cold:return
+	# Build the authentic room detached, as during eager world construction.
+	# Preserve both original native floor bodies, no placeholder platform.
+	_room_cold=false
+	spots=load(AT+"spots.res")
+	_rock_picture()
+	_lake();_asleep();_honey();_bridges();COURT.build(hall,belly);made=YARD.build(hall,way,spots,ground);_light();_word();AIR.build(self,made);layers(way);layers(hall,true);_dusk()
+	add_child(hall);move_child(hall,0);add_child(way);move_child(way,1)
+	if FINE.lite:_lighter(true)
+	if not "--no-budget" in OS.get_cmdline_user_args():
+		var host=get_tree().root.get_node_or_null("Main")
+		var handheld:=bool(host._mobile_mode()) if is_instance_valid(host) and host.has_method("_mobile_mode") else FINE.lite
+		load("res://scripts/world_budget.gd").tidy(self,handheld)
+	var parent=get_parent()
+	if is_instance_valid(parent) and parent.has_method("cave_room_published"):parent.cave_room_published(self)
+	set_process(false)
 
 static func _hall_near(at:Vector3,lead:float)->bool:
 	return at.is_finite() and Rect2(Vector2(ROOM.position.x,ROOM.position.z),Vector2(ROOM.size.x,ROOM.size.z)).grow(lead).has_point(Vector2(at.x,at.z))
@@ -69,6 +103,15 @@ func _hall_ready()->PackedScene:
 	return ResourceLoader.load_threaded_get(HALL_STATIC_PATH) as PackedScene if state==ResourceLoader.THREAD_LOAD_LOADED else null
 
 func _process(_dt:float)->void:
+	if _room_cold:
+		var host=get_tree().root.get_node_or_null("Main")
+		if not is_instance_valid(host) or not host.is_playing():return
+		if not FINE.lite or not FINE.plain_materials() or FINE.handheld!=1 or (is_instance_valid(host.net) and host.net.mode!=0):_publish_room();return
+		for pet in host.all_pets():
+			if is_instance_valid(pet) and not pet.roster_dormant and _room_near(pet.global_position,ROOM_LEAD):_publish_room();return
+		for cam in EYES.cameras(host):
+			if _room_near(cam.global_position,ROOM_LEAD):_publish_room();return
+		return
 	# No residual scene handle when the ordinary owner is fully resident.
 	if not _hall_cold:
 		_hall_ready()
@@ -96,6 +139,9 @@ func _process(_dt:float)->void:
 		_hall_prefetch()
 
 func _exit_tree()->void:
+	if _room_cold:
+		hall.free();way.free()
+		_room_cold=false
 	# The engine has no cancellation. Drain only when leaving the world,
 	# never blocking the approach waiting for decoration.
 	if _hall_request:
@@ -184,8 +230,15 @@ var prompt: Label3D                                # "Talk to the Queen" (quests
 static var _deep := PackedFloat32Array(); static var _deep_at := PackedFloat32Array()
 
 
-static func build(rock_artifact: Resource = null, host_verified := false, spawn_interest:Dictionary={}) -> Node3D:
-	var me = new(); me.name = "BeeCavern"; me.position = HOME; me._rock_artifact = rock_artifact; me._rock_host_verified = host_verified; me._hall_cold = rock_artifact==null and not host_verified and may_defer_hall(spawn_interest); me._make(); return me
+static func build(rock_artifact: Resource = null, host_verified := false, spawn_interest:Dictionary={}, cold_room:=false) -> Node3D:
+	var me = new(); me.name = "BeeCavern"; me.position = HOME; me._rock_artifact = rock_artifact; me._rock_host_verified = host_verified
+	me._room_cold = cold_room and rock_artifact==null and not host_verified
+	me._hall_cold = not me._room_cold and rock_artifact==null and not host_verified and may_defer_hall(spawn_interest)
+	if me._room_cold:
+		me.hall.name="Hall";me.way.name="WayDown"
+		me._rock_floor();me._room_support=me._turtle_support();me.add_child(me._room_support)
+	else:me._make()
+	return me
 
 
 func _make() -> void:
@@ -194,8 +247,9 @@ func _make() -> void:
 
 
 ## For phones: only the rock throws shadows (it's what keeps the sun off you down here), and the big sculpted things go over to their plainer selves sooner.
-func _lighter() -> void:
-	for g in find_children("*", "GeometryInstance3D", true, false):
+func _lighter(room_only:=false) -> void:
+	var geometry:=hall.find_children("*", "GeometryInstance3D", true, false)+way.find_children("*", "GeometryInstance3D", true, false) if room_only else find_children("*", "GeometryInstance3D", true, false)
+	for g in geometry:
 		if not String(g.name).begins_with("Rock"): g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for g in turtle.find_children("*", "MeshInstance3D", true, false) + [hall.find_child("PatchworkQuilt", true, false), hall.find_child("WaxThrone", true, false), hall.find_child("Cushion", true, false)]: g.lod_bias = 0.3
 
@@ -210,6 +264,11 @@ static func layers(node: Node, of_hall := false) -> void:
 # ------------------------------------------------------------------ the rock
 
 func _rock() -> void:
+	# Signed optional rock path still owns its exact analytic support.
+	if _rock_picture():return
+	_rock_floor()
+
+func _rock_picture() -> bool:
 	var skin: Material = load("res://scripts/land/skin.gd").material(PLACE, "", true, {"stone": STONE})
 	if _rock_artifact != null and _rock_host_verified:
 		var candidate = ROCK_STREAM.new()
@@ -218,12 +277,15 @@ func _rock() -> void:
 			_stone=TriangleMesh.new();_stone.create_from_faces(candidate.analytic_faces())
 			for block in load(AT+("rock_light_down.res" if FINE.lite else "rock_down.res")).get_meta("blocks"):
 				var m:=MeshInstance3D.new();m.name="Rock";m.mesh=block;m.material_override=skin;way.add_child(m,true)
-			return
+			return true
 		candidate.free()
 	if _hall_cold:_hall_skin=skin
 	else:_hall_rock(skin)
 	for q in [["down", way]]:
 		for block in load(AT + ("rock_light_" if FINE.lite else "rock_") + q[0] + ".res").get_meta("blocks"): var m := MeshInstance3D.new(); m.name = "Rock"; m.mesh = block; m.material_override = skin; q[1].add_child(m, true)
+	return false
+
+func _rock_floor()->void:
 	var body := StaticBody3D.new(); body.name = "CaveFloor"; body.add_to_group("land"); var shape := CollisionShape3D.new(); shape.shape = load(AT + "solid.res"); body.add_child(shape); add_child(body)
 
 
@@ -283,7 +345,12 @@ func _asleep() -> void:
 	turtle = load("res://assets/models/props/turtle_rigged.glb").instantiate(); turtle.name = "SleepingTurtle"; turtle.scale = TURTLE_SIZE; turtle.position = TURTLE; turtle.rotation.y = PI * 0.25
 	for m: MeshInstance3D in turtle.find_children("*", "MeshInstance3D", true, false): var skin := m.get_active_material(0); m.mesh = load(AT + "turtle.res"); m.set_surface_override_material(0, null); m.mesh.surface_set_material(0, skin)      # (the same turtle, on the same bones, nine times as fine)
 	var hide_ := preload("res://scripts/bee_colossus_turtle.gd"); hide_.close_to = true; hide_.apply_to(turtle); hide_.close_to = false; hall.add_child(turtle)
-	var body := StaticBody3D.new(); body.name = "TurtleStandingSurface"; var shape := CollisionShape3D.new(); var solid := ConcavePolygonShape3D.new(); solid.set_faces(_shell()); solid.backface_collision = true; shape.shape = solid; body.add_child(shape); hall.add_child(body)
+	if is_instance_valid(_room_support):
+		remove_child(_room_support);hall.add_child(_room_support);_room_support=null
+	else:hall.add_child(_turtle_support())
+
+func _turtle_support()->StaticBody3D:
+	var body := StaticBody3D.new(); body.name = "TurtleStandingSurface"; var shape := CollisionShape3D.new(); var solid := ConcavePolygonShape3D.new(); solid.set_faces(_shell()); solid.backface_collision = true; shape.shape = solid; body.add_child(shape); return body
 
 
 static var _top: TriangleMesh; static var _stone: TriangleMesh; static var _faces := PackedVector3Array()

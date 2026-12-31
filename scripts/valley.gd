@@ -341,7 +341,7 @@ func build(level, cave_artifact: Resource = null, cave_host_verified := false, s
 	var defer_detail:bool=HOME_INTEREST.may_defer(spawn_interest,stream_options)
 	jade = JADE.new().build(level,stream_options,defer_detail)
 	add_child(jade)
-	_cavern(cave_artifact,cave_host_verified,spawn_interest)
+	_cavern(cave_artifact,cave_host_verified,spawn_interest,defer_detail)
 	bog = HoneyBog.new().build(level,stream_options,defer_detail)
 	add_child(bog)
 	set_process(home_detail_pending())
@@ -362,6 +362,7 @@ func ensure_home_lowland_arrival(at:Vector3)->void:
 	# Unexpected explicit arrival outside the home envelope: native complete
 	# detail before transport applies its existing destination. Ground and
 	# checkpoint support were never removed.
+	if is_instance_valid(cave_chamber):cave_chamber.ensure_room_arrival(at)
 	if HOME_INTEREST.inside(at):return
 	while home_detail_pending():_home_detail_step()
 
@@ -393,13 +394,17 @@ func _trail_dressing(terrain) -> void:
 
 ## The Queen's cave, all of it (world/queen_cave.gd), what covers you in it, who notices you've come, and the sealed gate at the back.
 const CAVE_LAYER := 2
-func _cavern(cave_artifact: Resource = null, cave_host_verified := false, spawn_interest:Dictionary={}) -> void:
-	cave_chamber = QUEEN_CAVE.build(cave_artifact,cave_host_verified,spawn_interest); add_child(cave_chamber); turtle = cave_chamber.turtle; nest = CAVE + QUEEN_CAVE.nest(); queen_prompt = cave_chamber.prompt
+func _cavern(cave_artifact: Resource = null, cave_host_verified := false, spawn_interest:Dictionary={},cold_room:=false) -> void:
+	cave_chamber = QUEEN_CAVE.build(cave_artifact,cave_host_verified,spawn_interest,cold_room); add_child(cave_chamber); turtle = cave_chamber.turtle; nest = CAVE + QUEEN_CAVE.nest(); queen_prompt = cave_chamber.prompt
 	var points := BeeCavePassage.centerline(); points.append(CAVE)            # (the shelter's last point is the middle of the hall)
 	cave_shelter = CaveShelter.new().setup(points, 4.7, 27.0, CAVE_R + 6.0); add_to_group(CaveShelter.OWNER_GROUP)
 	cave_entry = BeeCavePassage.ROUTE[-2]; mouth_area = Area3D.new(); mouth_area.name = "BeeCaveDiscovery"; var cs := CollisionShape3D.new(); var bounds := BoxShape3D.new(); bounds.size = Vector3(11.0, 5.0, 4.5); cs.shape = bounds; mouth_area.add_child(cs)
 	mouth_area.position = cave_entry + Vector3(0, 2.2, -1.5); mouth_area.body_entered.connect(_on_bee_cave_discovered); add_child(mouth_area)
 	var gate := preload("res://scripts/bee_latis_gate.gd").new(); gate.name = "GrandBeeLatisGate"; gate.position = ROYAL_PATH.ORIGIN - CAVE; gate.rotation.y = ROYAL_PATH.YAW; cave_chamber.add_child(gate)
+
+
+func cave_room_published(cave:Node3D)->void:
+	if cave==cave_chamber:turtle=cave.turtle;queen_prompt=cave.prompt
 
 
 ## How deep in honey somebody down there is, 0..1 (specials.gd: it slows you).
