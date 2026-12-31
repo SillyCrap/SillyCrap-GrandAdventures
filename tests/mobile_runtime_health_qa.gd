@@ -1,0 +1,57 @@
+extends SceneTree
+const HEALTH=preload("res://scripts/mobile_runtime_health.gd")
+class FixtureRuntime extends Node:
+	func attached_ids()->PackedStringArray:return PackedStringArray(["a","b"])
+	func ids()->PackedStringArray:return PackedStringArray(["a","b","c"])
+class FixtureHost extends Node:
+	var runtimes:Array=[]
+var checks:=0
+var errors:=0
+func check(ok:bool,label:String)->void:
+	checks+=1
+	if not ok:errors+=1;printerr("FAIL ",label)
+func _initialize()->void:
+	var path:="user://test_mobile_runtime_health.json"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var h=HEALTH.new(path,true)
+	check(h.previous_sample().is_empty(),"new session")
+	var host:=FixtureHost.new()
+	var rt:=FixtureRuntime.new();host.add_child(rt);host.runtimes.append(rt)
+	h.tick(0.0,true,"play",true,host)
+	var row:Dictionary=h.previous_sample()
+	check(row.get("status")=="playing","immediate heartbeat")
+	check(row.get("streamed")==1,"stream mode")
+	check(row.get("resident_cells")==2 and row.get("total_cells")==3,"actual stream residency counts")
+	host.free()
+	check(row.get("seconds")==0,"elapsed")
+	check(row.has_all(["static_mb","available_mb","video_mb","nodes","objects","resources"]),"diagnostic metrics")
+	h.tick(7.0,true,"paused",false)
+	check(h.previous_sample().get("phase")=="play","no early write")
+	h.tick(8.1,true,"paused",false)
+	check(h.previous_sample().get("phase")=="paused","next sample")
+	check(h.previous_sample().get("seconds")==15,"elapsed preserved")
+	check(not h.previous_notice().is_empty(),"title notice")
+	h.suspend()
+	check(h.previous_sample().is_empty(),"background not reported as interruption")
+	h.tick(60,true,"play",false)
+	check(h.previous_sample().is_empty(),"background time ignored")
+	h.resume()
+	h.tick(0.0,true,"cutscene",false)
+	check(h.previous_sample().get("phase")=="cutscene","resume fresh sample")
+	check(h.previous_sample().get("seconds")==15,"background time not counted")
+	h.finish()
+	check(h.previous_sample().is_empty(),"clean exit")
+	h.tick(0.0,true,"play",false)
+	h.tick(.25,false,"play",false)
+	check(h.previous_sample().is_empty(),"return to title")
+	var f:=FileAccess.open(path,FileAccess.WRITE)
+	f.store_string("not json");f.close()
+	check(h.previous_sample().is_empty(),"malformed fails closed")
+	f=FileAccess.open(path,FileAccess.WRITE);f.store_string("x".repeat(2049));f.close()
+	check(h.previous_sample().is_empty(),"oversize fails closed")
+	var disabled=HEALTH.new(path,false)
+	disabled.tick(1,true,"play",false)
+	check(disabled.previous_sample().is_empty(),"disabled does not report")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	print("QA ",checks-errors,"/",checks)
+	quit(errors)

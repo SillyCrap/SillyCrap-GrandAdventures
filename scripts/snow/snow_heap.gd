@@ -144,7 +144,7 @@ func _physics_process(dt: float) -> void:
 	for p in tree.get_nodes_in_group("pet") + tree.get_nodes_in_group("folk"):
 		if not p is CharacterBody3D: continue
 		if inside(p.global_position, 0.6) and absf(p.global_position.y - global_position.y) < 6.0: _wade(p, dt)
-		elif _in.has(p): _in.erase(p); p.remove_meta(&"snowed")
+		elif _in.has(p): _leave_snow(p)
 	if busy.size != Vector2i.ZERO:
 		_slump(); _changed = true
 		if busy.size.x * busy.size.y < 300: _slump()
@@ -177,7 +177,10 @@ func _settle(dt: float) -> void:
 ## Somebody going through it.
 func _wade(p: CharacterBody3D, dt: float) -> void:
 	var tall: float = p.body_h if "body_h" in p else p.height if "height" in p else 1.2
-	if not _in.has(p): _in[p] = [0.0, 0.0]; p.tree_exited.connect(func(): _in.erase(p), CONNECT_ONE_SHOT)
+	if not _in.has(p):
+		_in[p]=[0.0,0.0]
+		var cleanup:=_forget_snow_actor.bind(p)
+		if not p.tree_exited.is_connected(cleanup):p.tree_exited.connect(cleanup,CONNECT_ONE_SHOT)
 	var s: Array = _in[p]; var v := p.velocity; var flat := Vector3(v.x, 0, v.z); var at := p.global_position; var deep := top(at) - at.y
 	if not p.is_on_floor() and deep < 0.05: s[0] = minf(s[0], v.y); p.remove_meta(&"snowed"); return
 	var hard := clampf(-s[0] / 12.0, 0.0, 1.0); s[0] = 0.0; var k := clampf(maxf(deep, depth(at + flat.limit_length(1.0) * tall * 0.4) * 0.9) / (tall * 0.6), 0.0, 1.0)      # (what's in front holds you back)
@@ -186,6 +189,18 @@ func _wade(p: CharacterBody3D, dt: float) -> void:
 	var out := dig(at + flat * dt, tall * (0.20 + 0.10 * hard + (0.08 if slide else 0.0)), feet + 0.02, flat * (1.6 if slide else 1.0), 1.0); s[1] += out
 	if hard > 0.25: _throw(at, 4 + int(12 * hard * k), 1.4 + 2.6 * hard, Vector3.ZERO, tall)
 	elif s[1] > 0.012 * tall and flat.length() > 1.2: s[1] = 0.0; _throw(at + flat.normalized() * tall * 0.3 + Vector3.UP * deep * 0.6, 1 + int(flat.length() * 0.5) + (3 if slide else 0), 0.5 + flat.length() * 0.28, flat.normalized(), tall)
+
+
+# The actor can enter and leave many times without ever exiting the tree.
+# Do not accumulate a new connection on every crossing.
+func _forget_snow_actor(p:Node)->void:
+	_in.erase(p)
+
+
+func _leave_snow(p:Node)->void:
+	_in.erase(p);p.remove_meta(&"snowed")
+	var cleanup:=_forget_snow_actor.bind(p)
+	if p.tree_exited.is_connected(cleanup):p.tree_exited.disconnect(cleanup)
 
 
 func _index(where: Vector3) -> int: var c := _cell(where); return clampi(int(c.y + 0.5), 0, long - 1) * wide + clampi(int(c.x + 0.5), 0, wide - 1)

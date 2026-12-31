@@ -15,7 +15,9 @@ const MOST := 24
 const STRINGS := 20
 static var _me: Node
 static var _paints := {}
-static var _told: Array[ShaderMaterial] = []
+# Ring subscriptions do not own streamed/retired surfaces or their textures.
+static var _told: Array[WeakRef] = []
+static var _told_mutex:=Mutex.new()
 var rings := PackedVector4Array()
 var now := 0.0
 var _live: Array[Vector4] = []
@@ -42,7 +44,28 @@ static func _sfx() -> Node: return (Engine.get_main_loop() as SceneTree).root.ge
 static func sea(who: Node, where: Callable) -> void: one().seas.append([who, where])
 
 
-static func tell(m: ShaderMaterial) -> void: one(); if not m in _told: _told.append(m); _me._changed = true
+static func tell(m: ShaderMaterial) -> void:
+	if m==null:return
+	one()
+	_told_mutex.lock()
+	var found:=false
+	for i in range(_told.size()-1,-1,-1):
+		var live:=_told[i].get_ref() as ShaderMaterial
+		if live==null:_told.remove_at(i)
+		elif live==m:found=true
+	if not found:_told.append(weakref(m))
+	_told_mutex.unlock()
+	_me._changed=true
+
+static func _live_told()->Array[ShaderMaterial]:
+	var live:Array[ShaderMaterial]=[]
+	_told_mutex.lock()
+	for i in range(_told.size()-1,-1,-1):
+		var mat:=_told[i].get_ref() as ShaderMaterial
+		if mat==null:_told.remove_at(i)
+		else:live.append(mat)
+	_told_mutex.unlock()
+	return live
 
 
 func _init() -> void: rings.resize(MOST); process_priority = 5
@@ -60,7 +83,7 @@ func _process(dt: float) -> void:
 	if _changed:
 		_changed = false; var where := Vector4(INF, INF, -INF, -INF)
 		for i in _live.size(): var q := _live[i]; rings[i] = q; where = Vector4(minf(where.x, q.x), minf(where.y, q.y), maxf(where.z, q.x), maxf(where.w, q.y))
-		for m in _told:
+		for m in _live_told():
 			m.set_shader_parameter("wet_count", _live.size())
 			if not _live.is_empty(): m.set_shader_parameter("wet_rings", rings); m.set_shader_parameter("wet_where", where)
 	if not strings.is_empty(): _pull(dt)
@@ -133,7 +156,11 @@ static func wade(p: CharacterBody3D, deep: float, kind: String, level: float, dt
 	if not (previous is Array and previous.size()==4 and previous[0]==frame and previous[1]!="water" and float(previous[2])>0.0):
 		p.set_meta(&"water_shake_liquid_touch",[frame,kind,actual_depth,wet_visual])
 	var me = one(); var tall := _tall(p)
-	if not me.steps.has(p): me.steps[p] = [9.0, false, true, minf(p.velocity.y, 0.0), me.now]; p.tree_exited.connect(func(): me.steps.erase(p), CONNECT_ONE_SHOT)
+	if not me.steps.has(p):
+		me.steps[p]=[9.0,false,true,minf(p.velocity.y,0.0),me.now]
+		# Re-entering water creates a fresh step record, not another retained closure.
+		var cleanup:Callable=me._forget_wading_actor.bind(p)
+		if not p.tree_exited.is_connected(cleanup):p.tree_exited.connect(cleanup,CONNECT_ONE_SHOT)
 	var s: Array = me.steps[p]; var v := p.velocity; var flat := Vector2(v.x, v.z); var at := Vector3(p.global_position.x, level, p.global_position.z); var sticky := kind == "honey"; s[4] = me.now; p.set_meta(&"wading", 1.0 - (0.62 if sticky else 0.42) * smoothstep(0.0, tall * 0.45, deep + (0.10 if sticky else 0.0)) if drags else 1.0)
 	if not p.is_on_floor() and v.y < -0.5: s[2] = true; s[3] = minf(s[3], v.y); return
 	if s[2]:
@@ -152,8 +179,14 @@ static func wade(p: CharacterBody3D, deep: float, kind: String, level: float, dt
 		if flat.length() > 3.0: me._burst(foot + Vector3(ahead.x, 0, ahead.y) * 0.2, 0.10 + 0.04 * flat.length(), kind)
 
 
+func _forget_wading_actor(p:Node)->void:
+	steps.erase(p)
+
+
 func _out(p: Node) -> void:
 	steps.erase(p); p.remove_meta(&"wading")
+	var cleanup:=_forget_wading_actor.bind(p)
+	if p.tree_exited.is_connected(cleanup):p.tree_exited.disconnect(cleanup)
 	if _runs.has(p) and _runs[p][0] > 1.5: var sfx = _sfx(); if sfx: sfx.play_stream(load("res://assets/audio/bog/honey_squelch.ogg"), p.global_position, -9.0, randf_range(1.0, 1.25))
 
 

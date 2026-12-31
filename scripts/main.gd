@@ -127,6 +127,9 @@ const TITLE_VACANT := -2
 var cast: Cast                     # a player's view on their own phone / Steam Deck (SillyPad second screen)
 const MOBILE_BUDGET := preload("res://scripts/mobile_play_budget.gd")
 const MOBILE_STARTUP_GUARD := preload("res://scripts/mobile_startup_guard.gd")
+const MOBILE_RUNTIME_HEALTH := preload("res://scripts/mobile_runtime_health.gd")
+var _runtime_health := MOBILE_RUNTIME_HEALTH.new()
+var _previous_runtime_notice := ""
 const STARTUP_PROGRESS := preload("res://scripts/startup_progress.gd")
 const STAGED_TITLE_GATE := preload("res://scripts/startup_title_gate.gd")
 var _startup_gate := STAGED_TITLE_GATE.new()
@@ -301,6 +304,9 @@ func _update_startup_status() -> void:
 		else:message=_android_preview_notice
 		if not _android_interrupted_stage.is_empty() and _startup_gate.phase==STAGED_TITLE_GATE.Phase.SHELL:
 			message+="\nPrevious attempt stopped at: "+_android_interrupted_stage
+	if state==State.TITLE and not _previous_runtime_notice.is_empty():
+		message+="\n"+_previous_runtime_notice
+		_startup_status.show()
 	if state==State.TITLE and not SPAWN_REGION_INTEREST.retry_notice.is_empty():
 		message+="\n"+SPAWN_REGION_INTEREST.retry_notice
 		_startup_status.show()
@@ -389,6 +395,8 @@ func _physical_stream_refused(reason:String)->void:
 	get_tree().reload_current_scene.call_deferred()
 
 func _ready() -> void:
+	_previous_runtime_notice=_runtime_health.previous_notice()
+	if not _previous_runtime_notice.is_empty():print("ANDROID PREVIOUS RUNTIME HEALTH ",JSON.stringify(_runtime_health.previous_sample()))
 	_windows_preview_distribution=WINDOWS_PREVIEW.requested() or WINDOWS_PREVIEW.distribution_hint()
 	if _windows_preview_distribution:
 		_windows_preview_notice="Windows streaming hardware test • provisional, not fully verified" if WINDOWS_PREVIEW.requested() else "Windows hardware preview • ordinary launch; use the preview launcher"
@@ -755,6 +763,7 @@ func _restore_root_3d() -> void:
 
 
 func _exit_tree() -> void:
+	_runtime_health.finish()
 	_restore_root_3d()
 
 
@@ -764,6 +773,10 @@ func _mobile_mode() -> bool:
 
 ## Android's Back button (and B on many pads, which Android turns into Back): the pause menu, never "quit".
 func _notification(what: int) -> void:
+	if _runtime_health!=null:
+		if what == NOTIFICATION_APPLICATION_PAUSED:_runtime_health.suspend()
+		elif what == NOTIFICATION_APPLICATION_RESUMED:_runtime_health.resume()
+		elif what == NOTIFICATION_WM_CLOSE_REQUEST:_runtime_health.finish()
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and _building_apart:
 		_leave_mid_build()
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and pause:
@@ -1484,6 +1497,11 @@ func _show_local_notice(pl: Player, message: String) -> void:
 
 
 func _process(dt: float) -> void:
+	if MOBILE_RUNTIME_HEALTH.supported():
+		# Startup failures retain their existing, more specific breadcrumb.
+		var playing:=state!=State.TITLE and not MOBILE_STARTUP_GUARD._active and not players.is_empty()
+		var phase:="cutscene" if in_cutscene else ("paused" if menu_for(1)!=null else "play")
+		_runtime_health.tick(dt,playing,phase,is_instance_valid(world_stream_host),world_stream_host)
 	match state:
 		State.PLAYING:
 			_tick_initial_hint(dt)
