@@ -9,11 +9,16 @@ const DETAIL_DB:=-12.0
 const FLOOR_DB:=-60.0
 const POLL:=0.25
 const REACH:=44.0
+const HUT_SOURCE_REACH:=26.0
+const HUT_SOURCE_UNIT:=4.0
+const HUT_GAIN:=-9.0
 const UNIT:=13.0
 # Source-based acoustic spots, not new gameplay positions. Vertical checks
 # prevent a surface traveler from waking a cave or dock above/below them.
 const ANCHORS={
- "hut":[Vector3(-275.5,-26.0,-11.5),Vector3(-244.0,-26.0,-24.0),Vector3(-219.0,-27.0,-35.0)],
+ # First hut ambience belongs among the trees west of the home yard, not
+ # directly above the checkpoint kettle at (-275.5,-28,-11.5).
+ "hut":[Vector3(-300.0,-26.0,-11.5),Vector3(-244.0,-26.0,-24.0),Vector3(-219.0,-27.0,-35.0)],
  "bog":[Vector3(-174.0,-30.5,-65.5),Vector3(-181.0,-30.0,-96.0),Vector3(-195.5,-30.0,-112.0),Vector3(-155.0,-30.7,-89.0)],
  "cave":[Vector3(-180.7,-33.4,-147.2),Vector3(-177.6,-41.4,-162.8),Vector3(-181.0,-48.4,-181.0),Vector3(-181.0,-57.0,-204.0)],
  "dock":[Vector3(55.4,33.0,-61.4),Vector3(60.0,33.0,-85.0),Vector3(83.6,29.4,-75.6),Vector3(143.4,34.3,-71.4)],
@@ -81,9 +86,11 @@ func desired()->Dictionary:
   var s:=spot(pet.global_position)
   if s.is_empty():continue
   var gain:=0.0
-  if s.zone=="hut" and is_instance_valid(main.level):
-   var home=main.level.get("home")
-   if is_instance_valid(home) and home.has_method("indoors") and home.indoors(pet.global_position):gain=-9.0
+  if s.zone=="hut":
+   gain=HUT_GAIN
+   if is_instance_valid(main.level):
+    var home=main.level.get("home")
+    if is_instance_valid(home) and home.has_method("indoors") and home.indoors(pet.global_position):gain-=9.0
   var old:Dictionary=wanted.get(s.key,{})
   s.gain=maxf(gain,float(old.get("gain",-60.0)))
   wanted[s.key]=s
@@ -98,11 +105,15 @@ func _stream(k:String,detail:bool)->AudioStream:
   clip.loop=true
  return clip
 
-func _make_player(at:Vector3,clip:AudioStream)->AudioStreamPlayer3D:
+func _make_player(at:Vector3,clip:AudioStream,zone_:String)->AudioStreamPlayer3D:
  var p:=AudioStreamPlayer3D.new()
  p.bus="Ambience" if AudioServer.get_bus_index("Ambience")>=0 else "Master"
  p.unit_size=UNIT
  p.max_distance=REACH
+ if zone_=="hut":
+  p.unit_size=HUT_SOURCE_UNIT
+  p.max_distance=HUT_SOURCE_REACH
+  p.max_db=DETAIL_DB+HUT_GAIN
  p.attenuation_model=AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
  p.doppler_tracking=AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
  p.volume_db=FLOOR_DB
@@ -114,8 +125,8 @@ func _make_player(at:Vector3,clip:AudioStream)->AudioStreamPlayer3D:
 func _open(s:Dictionary)->void:
  var bed_clip:=_stream(s.zone,false)
  if bed_clip==null:return
- var bed:=_make_player(s.at,bed_clip)
- var detail:=_make_player(s.at,_stream(s.zone,true))
+ var bed:=_make_player(s.at,bed_clip,s.zone)
+ var detail:=_make_player(s.at,_stream(s.zone,true),s.zone)
  bed.play(_rng.randf_range(0.0,maxf(0.0,bed_clip.get_length()-1.0)))
  leases[s.key]={"bed":bed,"detail":detail,"target":BED_DB+s.gain,"gain":s.gain,"next":_rng.randf_range(16.0,42.0)}
 
