@@ -21,7 +21,33 @@ const GROUND := preload("res://scripts/land/ground.gd")
 @export var maps := {}                    # what dress.gd works out from that (how steep, the foot of a cliff...)
 @export var order := {}                   # what doesn't fit in a file (functions) is left out of it
 @export var cells: Array[Array] = []      # [near mesh, plain mesh] each
-@export var strewn := {}                  # a kind's name -> [[which make, buffer], ...], a cell's worth each
+# Mobile ordinary builds may compact this CPU-only author payload after
+# the full scene is published. Every source access transparently restores
+# the exact same Variant dictionary (including all source row ordering).
+# It is never a substitute for an actual streaming package.
+var _scatter_packs:Dictionary={}
+var _scatter_raw_bytes:=0
+var _scatter_packed_bytes:=0
+var _scatter_pack_us:=0
+var _scatter_pack_peak:=0
+@export var strewn := {}:                 # kind -> original variant, buffer, placements
+	get:
+		if not _scatter_packs.is_empty():
+			var restored:Dictionary={}
+			for kind in _scatter_packs:
+				var entry:Array=_scatter_packs[kind]
+				var raw:PackedByteArray=entry[1].decompress(entry[0],FileAccess.COMPRESSION_ZSTD)
+				var rows:Variant=bytes_to_var(raw) if not raw.is_empty() else null
+				if not rows is Array:
+					push_error("In-memory original slope scatter restore failed: "+String(kind))
+					return strewn
+				restored[kind]=rows
+			strewn=restored
+			_scatter_packs={};_scatter_raw_bytes=0;_scatter_packed_bytes=0
+		return strewn
+	set(value):
+		strewn=value
+		_scatter_packs={};_scatter_raw_bytes=0;_scatter_packed_bytes=0
 @export var notes := {}                   # whatever else the one who made it wants kept
 var _land
 var _stream_geometry_changed := false
@@ -159,7 +185,101 @@ func build() -> Node3D:
 	for q in cells: SKIN.show(root, body, q, skin, SKIN.CELL * step)
 	if not strewn.is_empty(): DRESS.dress(it, root, strewn,resource_path=="res://assets/land/high_mountain.res")
 	if notes.has("works"): load("res://scripts/land/features/water.gd").surface(it, root); load("res://scripts/land/wayside.gd").build(it, root)
-	root.set_meta("land", it); return root
+	root.set_meta("land", it)
+	if OS.has_feature("android") and OS.has_feature("template"): compact_published_scatter(root)
+	return root
+
+
+## Only the exact ordinary full slope scene qualifies. Things owns the
+## physical and interaction records, MultiMesh owns the render buffers,
+## and Lawn keeps its live land/maps. Keep authored masters untouched.
+## Source tools retain the original dictionary unless explicitly testing.
+func compact_published_scatter(root:Node3D, source_test:=false)->bool:
+	if not (OS.has_feature("android") and OS.has_feature("template")) and not (source_test and OS.is_debug_build() and not OS.has_feature("template")):return false
+	if not resource_path in ["res://assets/land/high_mountain.res","res://assets/land/lower_slopes.res"] or not is_instance_valid(root) or root.has_meta("cell_stream") or root.get_meta("land",null)!=_land:return false
+	if not _scatter_packs.is_empty():return true
+	if strewn.is_empty():return false
+	var things=root.get_node_or_null("Things");var lawn=root.get_node_or_null("Lawn")
+	if not is_instance_valid(things) or not is_instance_valid(lawn) or things.land!=_land or lawn.land!=_land:return false
+	var expected:Dictionary={}
+	for k in DRESS.chosen(_land):
+		if k.get("near",false) or not strewn.has(k.name):continue
+		var n:=0
+		for row in strewn[k.name]:
+			if row.size()!=3 or row[1].size()!=20*row[2].size():return false
+			n+=row[2].size()
+		if n>0:expected[k.name]=n
+	var actual:Dictionary={}
+	for item in things.list:
+		var name:String=item[0].name
+		actual[name]=actual.get(name,0)+1
+	if expected!=actual or expected.is_empty():return false
+	# Keep the real previous high-water mark. Check each individual kind's
+	# conservative serialization and compression/decompression budgets
+	# against current headroom; earlier packed kinds are already counted
+	# by the memory monitor. No aggregate whole-mountain scratch guess.
+	var available:=int(OS.get_memory_info().get("available",-1))
+	if available>=0 and available<64*1024*1024:return false
+	var previous_peak:=int(Performance.get_monitor(Performance.MEMORY_STATIC_MAX))
+	# If the export does not expose usable traced allocation counters,
+	# retention is safer than guessing that a temporary copy fits.
+	if previous_peak<=0 or int(Performance.get_monitor(Performance.MEMORY_STATIC))<=0:return false
+	# Local only, no disk/cache writes or external object decode. The
+	# original dictionary remains authoritative until every pack succeeds.
+	var packed:Dictionary={};var raw_total:=0;var packed_total:=0
+	var start:=Time.get_ticks_usec();var before:=int(Performance.get_monitor(Performance.MEMORY_STATIC));var peak:=before
+	for kind in strewn:
+		var rows:Variant=strewn[kind]
+		if not rows is Array:return false
+		var count:=0
+		for row in rows:
+			if not row is Array or row.size()!=3 or not row[0] is int or not row[1] is PackedFloat32Array or not row[2] is Array or row[1].size()!=20*row[2].size():return false
+			for item in row[2]:if not item is Array or item.size()!=2 or not item[0] is Transform3D or not (item[1] is float or item[1] is int):return false
+			count+=row[2].size()
+		# Known scalar/array/Transform3D source schema: native serialized
+		# rows use 152B per placement plus 28B per batch. Reserve 192/64,
+		# twice the estimated array for serializer scratch, and 128KiB.
+		var bound:int=192*count+64*rows.size()+128*1024
+		if bound>16*1024*1024 or not _scatter_static_room(previous_peak,2*bound):return false
+		var raw:=var_to_bytes(rows)
+		if raw.is_empty() or raw.size()>bound:return false
+		peak=maxi(peak,int(Performance.get_monitor(Performance.MEMORY_STATIC)))
+		var size:=raw.size()
+		if not _scatter_static_room(previous_peak,size+128*1024):return false
+		# Exact round-trip is authenticated by SHA-256 after the original
+		# bytes have been released. Avoid keeping two raw copies at once.
+		var raw_digest:=_scatter_digest(raw)
+		if raw_digest.size()!=32:return false
+		var bytes:=raw.compress(FileAccess.COMPRESSION_ZSTD)
+		if bytes.is_empty():return false
+		peak=maxi(peak,int(Performance.get_monitor(Performance.MEMORY_STATIC)))
+		raw=PackedByteArray()
+		if not _scatter_static_room(previous_peak,size+128*1024):return false
+		var verified:=bytes.decompress(size,FileAccess.COMPRESSION_ZSTD)
+		peak=maxi(peak,int(Performance.get_monitor(Performance.MEMORY_STATIC)))
+		if verified.size()!=size or _scatter_digest(verified)!=raw_digest:return false
+		verified=PackedByteArray()
+		if previous_peak>0 and int(Performance.get_monitor(Performance.MEMORY_STATIC_MAX))>previous_peak:return false
+		packed[kind]=[size,bytes];raw_total+=size;packed_total+=bytes.size()
+	# Don't spend mobile residency on a pack without meaningful savings.
+	if packed_total>=raw_total*0.75:return false
+	strewn={}
+	_scatter_raw_bytes=raw_total;_scatter_packed_bytes=packed_total;_scatter_packs=packed
+	_scatter_pack_us=Time.get_ticks_usec()-start;_scatter_pack_peak=peak-before
+	return true
+
+
+static func _scatter_static_room(previous_peak:int,extra:int)->bool:
+	var used:=int(Performance.get_monitor(Performance.MEMORY_STATIC))
+	return previous_peak>0 and used>0 and previous_peak-used>=extra
+
+
+static func _scatter_digest(bytes:PackedByteArray)->PackedByteArray:
+	var h:=HashingContext.new();h.start(HashingContext.HASH_SHA256);h.update(bytes);return h.finish()
+
+
+func compact_scatter_stats()->Dictionary:
+	return {"raw_bytes":_scatter_raw_bytes,"packed_bytes":_scatter_packed_bytes,"compacted":not _scatter_packs.is_empty(),"pack_us":_scatter_pack_us,"sampled_peak_extra":_scatter_pack_peak}
 
 
 ## Real LowerSlopes / HighMountain entry point. Absent/stale sidecar or

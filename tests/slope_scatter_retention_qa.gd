@@ -50,6 +50,16 @@ func _run()->void:
 	var file_sha:=FileAccess.get_sha256(path)
 	var start:=Time.get_ticks_msec();var scene:Node3D=bake.build();print("built ",Time.get_ticks_msec()-start," ms; genuine build static=",memory()," peak=",int(Performance.get_monitor(Performance.MEMORY_STATIC_MAX)))
 	var body=scene.get_node("Ground");var things=scene.get_node("Things");var count:int=things.list.size()
+	if "immediate" in args:
+		# No scene digest or extra QA allocations before the production-style
+		# compaction guard. This is the exact first post-build decision.
+		var before_build:=memory();var peak_build:=int(Performance.get_monitor(Performance.MEMORY_STATIC_MAX))
+		check(bake.compact_published_scatter(scene,true),"immediate true post-build headroom adopts")
+		var after_build:=memory();var stats_build:Dictionary=bake.compact_scatter_stats();var new_peak:=int(Performance.get_monitor(Performance.MEMORY_STATIC_MAX))
+		check(after_build<before_build and new_peak<=peak_build,"immediate retained reduction without a new prior traced peak")
+		print("IMMEDIATE high=",high," before=",before_build," after=",after_build," delta=",before_build-after_build," prior_peak=",peak_build," after_peak=",new_peak," ",stats_build)
+		print("IMMEDIATE RESTORE us=",restore_duration(bake));check(source_digest(bake)==original,"immediate pack restores exact original source")
+		scene.free();print("IMMEDIATE RETENTION ",checks-fails,"/",checks);quit(fails);return
 	check(not bake.compact_scatter_stats().compacted,"ordinary source inspection remains on")
 	if high:print("BASE TREADS ",scene.get_meta("weaver_summit_treads_exact",false)," / ",scene.get_meta("dragon_highlake_tread_exact",false))
 	var scene_before:=scene_digest(scene);var before:=memory();var peak_before:=int(Performance.get_monitor(Performance.MEMORY_STATIC_MAX));check(bake.compact_published_scatter(scene,true),"ordinary fully published scene compacts explicitly")
