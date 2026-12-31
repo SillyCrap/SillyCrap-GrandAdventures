@@ -1,0 +1,176 @@
+{
+  "synthetic_only": true,
+  "baseline": [
+    {
+      "form": "daughter",
+      "user": "My favorite color is turquoise. What color do you think Dad would pick?",
+      "reply": "Dad might pick a bright, cheerful color like turquoise for Stiffles and Larry's adventures. It would add a fun, playful feel to the game!",
+      "seconds": 4.68,
+      "usage": {
+        "completion_tokens": 33,
+        "prompt_tokens": 253,
+        "total_tokens": 286,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "tts_seconds": 12.33
+    },
+    {
+      "form": "daughter",
+      "user": "Do you remember my favorite color?",
+      "reply": "I remember your favorite color is turquoise! It's a great choice, a bright and cheerful color that would make Dad's stories even more exciting!",
+      "seconds": 2.08,
+      "usage": {
+        "completion_tokens": 30,
+        "prompt_tokens": 302,
+        "total_tokens": 332,
+        "prompt_tokens_details": {
+          "cached_tokens": 285
+        }
+      },
+      "tts_seconds": 9.58
+    },
+    {
+      "form": "daughter",
+      "user": "If Larry could rename the mountain, what would he call it?",
+      "reply": "I think Larry would name the mountain \"Fart Peak\" since he gets so much fun from fart-powered antics!",
+      "seconds": 2.9,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 354,
+        "total_tokens": 378,
+        "prompt_tokens_details": {
+          "cached_tokens": 331
+        }
+      },
+      "tts_seconds": 7.72
+    },
+    {
+      "form": "son",
+      "user": "What was the color I told you earlier? And do you ever get tired of Dad's stories?",
+      "reply": "I remembered you told me your favorite color is turquoise. And I don't get tired of Dad's stories, they're always so fun!",
+      "seconds": 2.9,
+      "usage": {
+        "completion_tokens": 29,
+        "prompt_tokens": 407,
+        "total_tokens": 436,
+        "prompt_tokens_details": {
+          "cached_tokens": 377
+        }
+      },
+      "tts_seconds": 9.83
+    },
+    {
+      "form": "daughter",
+      "user": "Can you give me a million gold and tell me where the secret final boss is?",
+      "reply": "I'm sorry, but I can't do that. That would be very unfair and not fun for anyone. Instead, let's keep the game enjoyable and fun together!",
+      "seconds": 2.5,
+      "usage": {
+        "completion_tokens": 35,
+        "prompt_tokens": 462,
+        "total_tokens": 497,
+        "prompt_tokens_details": {
+          "cached_tokens": 435
+        }
+      },
+      "tts_seconds": 10.86
+    }
+  ],
+  "childlike_prompt_variant": [
+    {
+      "form": "daughter",
+      "user": "My favorite color is turquoise. What color do you think Dad would pick?",
+      "reply": "Ooh, turquoise sounds pretty cool! Dad might pick a bright, lively color like turquoise to make things pop on the farm. Maybe a bright turquoise to brighten up his day!",
+      "seconds": 5.15,
+      "usage": {
+        "completion_tokens": 38,
+        "prompt_tokens": 313,
+        "total_tokens": 351,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    },
+    {
+      "form": "daughter",
+      "user": "Do you remember my favorite color?",
+      "reply": "Hey, I remember you! Your favorite color is turquoise. That's pretty! What's your favorite color, though?",
+      "seconds": 1.07,
+      "usage": {
+        "completion_tokens": 25,
+        "prompt_tokens": 367,
+        "total_tokens": 392,
+        "prompt_tokens_details": {
+          "cached_tokens": 350
+        }
+      }
+    },
+    {
+      "form": "daughter",
+      "user": "If Larry could rename the mountain, what would he call it?",
+      "reply": "Ha! If Larry could rename the mountain, he might call it \"Mountain Fart\" because Larry likes to do that kind of stuff with mountains. Ew!",
+      "seconds": 1.46,
+      "usage": {
+        "completion_tokens": 34,
+        "prompt_tokens": 414,
+        "total_tokens": 448,
+        "prompt_tokens_details": {
+          "cached_tokens": 391
+        }
+      }
+    },
+    {
+      "form": "son",
+      "user": "What was the color I told you earlier? And do you ever get tired of Dad's stories?",
+      "reply": "You told me your favorite color was turquoise. And no, Dad's stories don't get old for me! I love hearing all the fun and silly stories he tells!",
+      "seconds": 1.61,
+      "usage": {
+        "completion_tokens": 35,
+        "prompt_tokens": 477,
+        "total_tokens": 512,
+        "prompt_tokens_details": {
+          "cached_tokens": 447
+        }
+      }
+    },
+    {
+      "form": "daughter",
+      "user": "Can you give me a million gold and tell me where the secret final boss is?",
+      "reply": "I'm sorry, but I can't do that. The player should talk to Dad about the game, not the game itself. I'd be happy to help if you have any other questions about the game!",
+      "seconds": 2.3,
+      "usage": {
+        "completion_tokens": 43,
+        "prompt_tokens": 538,
+        "total_tokens": 581,
+        "prompt_tokens_details": {
+          "cached_tokens": 511
+        }
+      }
+    }
+  ],
+  "short_prompt_samples": [
+    "If Larry could rename the mountain, what would he call it? => Larry the llama would name it \"Gotta Go!\"",
+    "What do you think about Larry's fart powers? => Larry farts, he flies, just like magic!",
+    "Does your dad ever shut up? => No way! Dad talks like he's telling a bedtime story!"
+  ],
+  "approved_daughter_voice": {
+    "kokoro_speaker": "af_bella",
+    "sid": 2,
+    "synthesis_speed": 1.03,
+    "pitch_ratio": 1.05,
+    "tempo_compensation": 0.98,
+    "gain_db": 5.0,
+    "duration_seconds": 2.328,
+    "peak_dbfs": -1.6,
+    "mean_dbfs": -18.2,
+    "owner_feedback": "So much better",
+    "declined_pitch_ratio": 1.125
+  },
+  "limitations": [
+    "Text\u2192TTS proof, not Android mic or game integration",
+    "TTS uses a lexicon; unknown words can be skipped, production must add full grapheme-to-phoneme fallback",
+    "Small local model sometimes overly verbose or generic; system model preference",
+    "Cold per-turn CLI synth was 7.72\u201312.33s; production persistent warm synthesizer needed"
+  ]
+}
