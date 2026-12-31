@@ -36,6 +36,7 @@ var panel:PanelContainer
 var column:VBoxContainer
 var toggle:Button
 var type_button:Button
+var finish_button:Button
 var caption:Label
 var input:LineEdit
 var reply_player:AudioStreamPlayer
@@ -149,9 +150,10 @@ func _process(dt:float)->void:
 		elif not recognizing:status="Waiting for quiet • microphone off"
 		_update_ui();return
 	if now<retry_at:return
-	if OS.get_name()=="Android" and android.active and now-listening_since>(30. if android.device_ready else 12.):
-		# Only the recognizer owns speech endpointing. Never cancel an actual
-		# spoken sentence merely because a fixed eight-second window elapsed.
+	if OS.get_name()=="Android" and android.active and now-listening_since>(8. if android.finishing else (30. if android.device_ready else 12.)):
+		# Prefer natural endpointing. At the existing long-session limit,
+		# finish an actual captured turn instead of throwing it away.
+		if _finish_android_turn():return
 		android.stop();retry_at=now+.8;status="Speech service timed out • retrying";last_voice_result="Speech service timed out";_update_ui();return
 	if OS.get_name()=="Android":
 		if not android.permission_granted():
@@ -171,7 +173,7 @@ func _attach_seat(pl)->void:
 func _leave_seat()->void:
 	_stop_turn()
 	if is_instance_valid(panel):panel.queue_free()
-	panel=null;toggle=null;caption=null;input=null;type_button=null;column=null
+	panel=null;toggle=null;caption=null;input=null;type_button=null;finish_button=null;column=null
 	seat=null;form="";enabled_backend=false;awaiting_permission=false;topic="";last_intent="";opted=false;suppressed_until_leave=false;last_voice_result=""
 	# Session opt-in remains only for the same numbered local seat. No mic
 	# or recognizer survives distance, cutscene, appearance/form changes.
@@ -237,6 +239,12 @@ func _utterance(pcm:PackedByteArray)->void:
 	recognizing=true;status="Recognizing locally..."
 	if not desktop.recognize(pcm):recognizing=false;retry_at=now+.4
 	_update_ui()
+
+func _finish_android_turn()->bool:
+	if not opted or not enabled_backend or seat==null or not _child_available() or _narrator_busy():return false
+	if not android.finish():return false
+	listening_since=now;status="Finishing speech • on-device"
+	_update_ui();return true
 
 func _android_turn_state(state:String)->void:
 	if not opted or seat==null or not _child_available():return
@@ -331,6 +339,8 @@ func _build_ui()->void:
 	type_button=Button.new();type_button.text="Type";row.add_child(type_button);type_button.pressed.connect(func():
 		input.visible=not input.visible
 		if input.visible:input.grab_focus())
+	finish_button=Button.new();finish_button.text="Done speaking";finish_button.hide()
+	column.add_child(finish_button);finish_button.pressed.connect(_finish_android_turn)
 	caption=Label.new();caption.custom_minimum_size=Vector2(225,0);caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;caption.add_theme_font_size_override("font_size",15);column.add_child(caption)
 	input=LineEdit.new();input.max_length=240;input.placeholder_text="Say something to the child…";input.hide();column.add_child(input)
 	input.text_submitted.connect(func(words):input.clear();input.hide();input.release_focus();_respond(words))
@@ -345,6 +355,8 @@ func _update_ui()->void:
 	if not feature_enabled:toggle.text="Enable mic"+shortcut
 	elif not opted:toggle.text="Retry mic"+shortcut
 	else:toggle.text="Disable mic"+shortcut
+	if is_instance_valid(finish_button):
+		finish_button.visible=OS.get_name()=="Android" and feature_enabled and opted and enabled_backend and android.active and android.hearing and not android.finishing and not replying()
 	if replying():return
 	caption.text=_voice_caption(OS.get_name()=="Android")
 	caption.show()

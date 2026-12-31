@@ -16,6 +16,20 @@ class Bundle extends RefCounted:
  func getFloatArray(_key:String):return PackedFloat32Array([.92])
 class LowConfidenceBundle extends Bundle:
  func getFloatArray(_key:String):return PackedFloat32Array([.20])
+class UiActivity extends RefCounted:
+ var jobs:Array[Callable]=[]
+ func runOnUiThread(action:Callable):jobs.append(action)
+ func flush():
+  while not jobs.is_empty():jobs.pop_front().call()
+class AndroidRuntimeFixture extends RefCounted:
+ func createRunnableFromGodotCallable(action:Callable):return action
+class RecognizerFixture extends RefCounted:
+ var finishes:=0
+ var cancels:=0
+ var destroys:=0
+ func stopListening():finishes+=1
+ func cancel():cancels+=1
+ func destroy():destroys+=1
 class Board extends Node3D:
  var players:Array=[]
  var in_cutscene:=false
@@ -122,6 +136,35 @@ func run():
  chat._stop_turn();chat.opted=true;chat.enabled_backend=true;chat.form="daughter";actor.current_form="daughter";chat.last_intent=""
  chat.input.text_submitted.emit("hello")
  check(chat.response_count==3 and chat.reply_player.playing and chat.reply_player.stream.resource_path.ends_with("daughter_hello.ogg"),"real Type input signal triggers the same daughter voice")
+ chat._stop_turn();chat.opted=true;chat.enabled_backend=true;chat.last_intent=""
+ var ui=UiActivity.new();stt.activity=ui;stt.runtime=AndroidRuntimeFixture.new()
+ var rec=RecognizerFixture.new();stt.recognizer=rec;stt.active=true;stt.generation=60;stt.hearing=true;stt.device_ready=true
+ listener=STT.Listener.new();listener.target=weakref(stt);listener.serial=60;stt.listener=listener
+ var before_results=results.size()
+ chat.finish_button.pressed.emit()
+ check(stt.finishing and stt.active and stt.generation==60 and chat.status.begins_with("Finishing"),"manual endpoint preserves the active callback and does not cancel")
+ check(not chat._finish_android_turn(),"duplicate finish rejected")
+ ui.flush()
+ check(rec.finishes==1 and rec.cancels==0 and stt.active,"UI-thread stopListening requests captured speech result")
+ listener.onBeginningOfSpeech();await process_frame
+ check(not stt.hearing and stt.finishing,"stale hearing event cannot reopen a finished turn")
+ listener.onResults(Bundle.new());await process_frame;ui.flush()
+ check(results.size()==before_results+1 and chat.response_count==4 and chat.reply_player.playing and rec.destroys==1,"delayed final callback plays actual daughter and then releases service")
+ chat._stop_turn();ui.flush();chat.opted=true;chat.enabled_backend=true
+ rec=RecognizerFixture.new();stt.recognizer=rec;stt.active=true;stt.generation=70;stt.hearing=true;stt.device_ready=true
+ listener=STT.Listener.new();listener.target=weakref(stt);listener.serial=70;stt.listener=listener
+ check(chat._finish_android_turn(),"watchdog uses the same graceful finish path")
+ listener.onEndOfSpeech();ui.flush();await process_frame
+ check(rec.finishes==0 and stt.active,"natural end before queued finish avoids duplicate endpoint")
+ chat._stop_turn();ui.flush()
+ rec=RecognizerFixture.new();stt.recognizer=rec;stt.active=true;stt.generation=80;stt.hearing=true;stt.device_ready=true
+ listener=STT.Listener.new();listener.target=weakref(stt);listener.serial=80;stt.listener=listener
+ board.in_cutscene=true
+ check(not chat._finish_android_turn() and rec.finishes==0,"cutscene forbids finish")
+ board.in_cutscene=false
+ check(chat._finish_android_turn(),"ordinary finish queued before leave")
+ chat._leave_seat();ui.flush()
+ check(rec.finishes==0 and rec.destroys==1 and not stt.active,"leaving invalidates queued finish and releases microphone")
  chat._disable();check(chat.last_voice_result.is_empty(),"mic off clears outcome");chat._stop_turn();AudioServer.remove_bus_effect(voice_bus,AudioServer.get_bus_effect_count(voice_bus)-1);board.queue_free();await process_frame;await process_frame
  print("CHILD ANDROID REPLY QA ",checks-failures,"/",checks)
  quit(1 if failures else 0)

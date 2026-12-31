@@ -8,6 +8,7 @@ var generation:=0
 var active:=false
 var device_ready:=false
 var hearing:=false
+var finishing:=false
 var supported:=false
 var runtime
 var activity
@@ -19,6 +20,7 @@ var proxy
 class Listener extends RefCounted:
 	var target:WeakRef
 	var serial:int
+	var ended:=false
 	func post(text:String,problem:String)->void:
 		var node=target.get_ref()
 		if is_instance_valid(node):node.call_deferred("_deliver",serial,text,problem)
@@ -29,8 +31,9 @@ class Listener extends RefCounted:
 	func onBeginningOfSpeech():state("hearing")
 	func onRmsChanged(_rms):pass
 	func onBufferReceived(_buffer):pass # never retain audio or route it over network
-	func onEndOfSpeech():state("processing")
+	func onEndOfSpeech():ended=true;state("processing")
 	func onError(code:int):
+		ended=true
 		if code in [6,7]:post("","")
 		elif code==8:state("busy");post("","")
 		elif code==3:post("","Android could not record microphone audio (code 3).")
@@ -39,6 +42,7 @@ class Listener extends RefCounted:
 		elif code==13:post("","English (US) offline speech unavailable (code 13). Check installed offline languages.")
 		else:post("","On-device speech recognition unavailable (code %d)."%code)
 	func onResults(bundle):
+		ended=true
 		if bundle==null:post("","");return
 		var words=bundle.getStringArrayList("results_recognition")
 		var confidence=bundle.getFloatArray("confidence_scores")
@@ -96,7 +100,7 @@ func permission_granted()->bool:
 
 func start()->bool:
 	if not supported or not permission_granted() or activity==null or active:return false
-	active=true;device_ready=false;hearing=false;generation+=1
+	active=true;device_ready=false;hearing=false;finishing=false;generation+=1
 	var serial:=generation
 	activity.runOnUiThread(runtime.createRunnableFromGodotCallable(func():_start_ui(serial)))
 	return true
@@ -128,8 +132,28 @@ func _start_ui(serial:int)->void:
 	recognizer.startListening(intent)
 	if wrapper.get_exception()!=null:call_deferred("_deliver",serial,"","On-device speech service couldn't start.")
 
+## Request a result from speech already captured, without cancelling the
+## active RecognitionListener. Normal provider endpointing remains preferred.
+func finish()->bool:
+	if not active or not hearing or finishing or activity==null or runtime==null:return false
+	finishing=true;hearing=false
+	var serial:=generation
+	activity.runOnUiThread(runtime.createRunnableFromGodotCallable(func():_finish_ui(serial)))
+	return true
+
+func _finish_ui(serial:int)->void:
+	if serial!=generation or not active or not finishing:return
+	# A natural end/result may have arrived on the UI thread while queued.
+	if listener!=null and listener.ended:return
+	if recognizer==null:
+		call_deferred("_deliver",serial,"","On-device speech service disappeared.")
+		return
+	recognizer.stopListening()
+	if wrapper!=null and wrapper.get_exception()!=null:
+		call_deferred("_deliver",serial,"","On-device speech service could not finish listening.")
+
 func stop()->void:
-	generation+=1;active=false;device_ready=false;hearing=false
+	generation+=1;active=false;device_ready=false;hearing=false;finishing=false
 	if activity!=null and runtime!=null:
 		activity.runOnUiThread(runtime.createRunnableFromGodotCallable(_release_ui))
 
@@ -140,6 +164,7 @@ func _release_ui()->void:
 
 func _state(serial:int,value:String)->void:
 	if serial!=generation or not active:return
+	if finishing and value in ["ready","hearing"]:return
 	match value:
 		"ready":device_ready=true
 		"hearing":device_ready=true;hearing=true

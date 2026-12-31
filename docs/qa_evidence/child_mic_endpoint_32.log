@@ -1,0 +1,36 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CHILD ANDROID PASS actual Voice bus routes to unmuted Master
+CHILD ANDROID PASS queued start is not ready
+CHILD ANDROID PASS actual readiness callback updates visible status
+CHILD ANDROID PASS speech-start callback updates visible status
+CHILD ANDROID PASS end of speech enters recognition
+CHILD ANDROID PASS erased Java-like string explicitly decoded, delivered once
+CHILD ANDROID PASS real recorded Bella reply starts while narrator disabled
+CHILD ANDROID PASS imported OGG stream has real duration
+CHILD ANDROID PASS successful recognition records only reply outcome
+CHILD ANDROID PASS reply routes to the actual Voice bus
+CHILD ANDROID MIX frames=20480 peak=0.5749636888504
+CHILD ANDROID PASS genuine daughter reply produces audible signal on Voice bus
+CHILD ANDROID PASS late callback rejected by generation
+CHILD ANDROID PASS low-confidence speech never fabricated
+CHILD ANDROID PASS no-match outcome retained
+CHILD ANDROID PASS Android caption retains previous outcome across listening retry without desktop change
+CHILD ANDROID PASS busy service explicitly retries without false listening
+CHILD ANDROID PASS busy outcome distinct from no match
+CHILD ANDROID PASS offline language failure actionable; no cloud fallback
+CHILD ANDROID PASS late recognition suppressed in cutscene
+CHILD ANDROID PASS distinct male clip plays with narrator off
+CHILD ANDROID PASS real Type input signal triggers the same daughter voice
+CHILD ANDROID PASS manual endpoint preserves the active callback and does not cancel
+CHILD ANDROID PASS duplicate finish rejected
+CHILD ANDROID PASS UI-thread stopListening requests captured speech result
+CHILD ANDROID PASS stale hearing event cannot reopen a finished turn
+CHILD ANDROID PASS delayed final callback plays actual daughter and then releases service
+CHILD ANDROID PASS watchdog uses the same graceful finish path
+CHILD ANDROID PASS natural end before queued finish avoids duplicate endpoint
+CHILD ANDROID PASS cutscene forbids finish
+CHILD ANDROID PASS ordinary finish queued before leave
+CHILD ANDROID PASS leaving invalidates queued finish and releases microphone
+CHILD ANDROID PASS mic off clears outcome
+CHILD ANDROID REPLY QA 32/32
