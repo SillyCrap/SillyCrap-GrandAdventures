@@ -49,6 +49,10 @@ class Fixed extends "res://scripts/mountain_locals.gd".Resident:
 		facing = lerp_angle(facing, to, minf(1.0, dt * 7.0)); model_root.rotation.y = facing; squash = lerpf(squash, 0.0, minf(1.0, dt * 8.0)); flinch = maxf(flinch - dt, 0.0)
 		if _was == Vector3.ZERO: _was = model_root.scale
 		model_root.scale = Vector3(1.0 - squash * 0.4, 1.0 + squash, 1.0 - squash * 0.4) * _was; _drive_anim(pace, dt)
+		# Seated and perched residents own their placement and never call
+		# Npc._animate or move_and_slide. Keep those scripted poses intact.
+		if _town_reaction:
+			_town_reaction.tick(self, pace, dt, true)
 
 	func _where(_dt: float) -> Vector3: return routine[0][0]
 	func _look() -> float: return float(routine[0][3])

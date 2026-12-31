@@ -61,8 +61,13 @@ static func on_model(model: Node3D, offset: float, key := "", actor: Node3D = nu
 			if part.find_blend_shape_by_name(&"CheeksShout")>=0:
 				pose.bill=part
 				break
-	if key == "casey" and sk.find_bone("casey_playable_jaw")>=0:
-		pose.jaw=sk.find_bone("casey_playable_jaw")
+	if key == "casey":
+		# The town sculpt has a different bind skeleton but the same X
+		# hinge. Don't build a second lower-lip morph over its weighted jaw.
+		if sk.find_bone("casey_playable_jaw") >= 0:
+			pose.jaw = sk.find_bone("casey_playable_jaw")
+		elif sk.find_bone("casey_npc_jaw") >= 0:
+			pose.jaw = sk.find_bone("casey_npc_jaw")
 	if key == "alf" and sk.has_node("CastMaterials"):
 		pose.jaw = sk.find_bone("alf_jaw")
 	if key == "carl" and sk.find_bone("carl_wing.L") >= 0:
