@@ -8,6 +8,10 @@ extends Node3D
 const SKIN := preload("res://scripts/land/skin.gd")
 const OPT_IN := "--experimental-baked-cell-stream"
 enum CellState { MISSING, ATTACHED, READY, FAILED, PREPARED }
+## Synchronous invalidation BEFORE any previously certified physical
+## provider is removed. Existing monotone readers never emit this.
+signal physical_residency_invalidated(epoch:int,key:String)
+var _physical_residency_epoch:=0
 
 var _entries: Dictionary = {}
 var _generation := ""
@@ -239,3 +243,28 @@ func can_arrive(at: Vector3, required: PackedStringArray = PackedStringArray()) 
 		if not is_instance_valid(body) or not body.is_inside_tree() or body.is_queued_for_deletion():
 			return false
 	return true
+
+## Only an already independently protected retirement caller may use
+## this native teardown helper. Caller must have installed the original
+## skyline proxy and proved all complete owner/seat/transport interests.
+## No existing signed or ordinary caller activates physical retirement.
+func _retire_native_cell(key:String)->bool:
+	if not is_inside_tree() or OS.get_thread_caller_id()!=OS.get_main_thread_id() or state(key)!=CellState.READY:return false
+	var row:Dictionary=_entries[key]
+	var chunk:Node3D=row.node
+	var body:StaticBody3D=row.body
+	if not is_instance_valid(chunk) or chunk.get_parent()!=self or not chunk.is_inside_tree() or chunk.is_queued_for_deletion() or not is_instance_valid(body) or not body.is_inside_tree() or body.is_queued_for_deletion() or PhysicsServer3D.body_get_shape_count(body.get_rid())!=1:return false
+	# Old own-collider certification and cached host positive admissions
+	# become invalid before unregistering the actual native collision.
+	row.state=CellState.MISSING
+	row.node=null
+	row.body=null
+	row.attached_frame=-1
+	_attaching.erase(key)
+	_physical_residency_epoch+=1
+	physical_residency_invalidated.emit(_physical_residency_epoch,key)
+	remove_child(chunk)
+	chunk.queue_free()
+	return true
+
+func physical_residency_epoch()->int:return _physical_residency_epoch

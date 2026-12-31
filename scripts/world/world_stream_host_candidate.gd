@@ -22,6 +22,7 @@ var actor_cover:={}
 var actor_cold_wait:={}
 var cached_cold_denials:=0
 var cached_motion:=0
+var residency_invalidations:=0
 var admitted:=false
 var setup_failure:=""
 var initial_blocker:=""
@@ -92,6 +93,7 @@ func setup(level:Node3D)->bool:
   var runtime:Node3D=root.get_meta("cell_stream")
   if not is_instance_valid(runtime):
    setup_failure="original terrain runtime missing";return false
+  if not _bind_physical_residency(runtime):setup_failure="physical invalidation contract missing";return false
   runtimes.append(runtime)
  for owner in level.get_tree().get_nodes_in_group("building_stream_owner"):
   if level.is_ancestor_of(owner):building_owners.append(owner)
@@ -241,8 +243,8 @@ static func motion(body:CharacterBody3D,delta:Vector3,radius:float,height:float)
  # proximity, owner publication/state, actor identity or sweep exit
  # invalidates this deny immediately; never cache an admission.
  if active._cached_cold_deny(body,box):return false
- # Monotone one-way residency. A previously certified enclosing physical
- # volume cannot lose any provider in this candidate (no eviction).
+ # Legacy one-way residency keeps this fast path. Any future admitted
+ # retirement synchronously invalidates all cached physical admissions.
  if active.actor_cover.has(id) and active.actor_cover[id].encloses(box):
   active.cached_motion+=1;return true
  if not active._check_box(box,body):return false
@@ -521,3 +523,31 @@ func allow_material_profile(lite:bool,plain:bool,handheld:int)->bool:
 
 func diagnostic()->Dictionary:
  return {"checks":checks,"waits":waits,"lower_seen":lower_seen,"high_seen":high_seen,"actor_count":actor_ids.size(),"cached_motion":cached_motion,"building_owners":building_owners.size(),"cave_owners":cave_owners.size(),"owner_waits":owner_waits,"cached_cold_denials":cached_cold_denials,"cold_wait_actors":actor_cold_wait.size()}
+
+## Actual setup binds each exact native terrain provider before admission.
+## The same synchronous callback is required for future scatter retirement.
+## Legacy monotone providers never emit this, so their existing hot path
+## and physical certificate checks remain unchanged.
+func _bind_physical_residency(runtime:Node)->bool:
+ if not is_instance_valid(runtime) or not runtime.has_signal("physical_residency_invalidated"):return false
+ if not runtime.is_connected("physical_residency_invalidated",_on_physical_residency_invalidated):
+  runtime.connect("physical_residency_invalidated",_on_physical_residency_invalidated)
+ return true
+
+func _on_physical_residency_invalidated(_epoch:int,_key:String)->void:
+ actor_cover.clear()
+ actor_cold_wait.clear()
+ residency_invalidations+=1
+
+## Future retirement caller obtains a fresh complete real host union, not
+## a stale/ad-hoc seat list. No existing signed provider calls it.
+func retirement_interest()->Dictionary:
+ if not admitted:return {}
+ var main=get_parent()
+ var interest:=SEATS.retirement_snapshot(main)
+ if interest.is_empty():return {}
+ var points:Dictionary=interest.points
+ for p in get_tree().get_nodes_in_group("pet"):
+  if not p is CharacterBody3D or not _actor_verified(p) or SEATS.assigned(main,p):continue
+  _interest_points(points,p)
+ return interest

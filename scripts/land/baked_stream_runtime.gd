@@ -383,3 +383,15 @@ func owns_ready_floor(body:Variant,at:Vector3)->bool:
 	for key in interested(at,.05):
 		if state(key)==CellState.READY and _entries[key].body==body:return true
 	return false
+
+## Future verified retirement must also forget old per-cell scheduling
+## and certification retry state. Legacy one-way admission is unchanged.
+func _retire_native_cell(key:String)->bool:
+	if not super._retire_native_cell(key):return false
+	_probe_retries.erase(key)
+	_probe_retry_at.erase(key)
+	_requested.erase(key)
+	_exact_requested.erase(key)
+	_prefetch_requested.erase(key)
+	_interest_initialized=false
+	return true

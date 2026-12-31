@@ -128,3 +128,6 @@ func release(peer_id:int)->void:
 	# Requests and already published native cells are monotone; cancelling a
 	# pending join cannot evict an occupied route, ride, escort or quest cell.
 	_pending.erase(peer_id)
+
+## No eviction while an authentic remote destination is being certified.
+func has_pending()->bool:return not _pending.is_empty()

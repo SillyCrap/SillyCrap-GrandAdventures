@@ -60,3 +60,38 @@ static func collect(main:Node)->Dictionary:
 			var cam:Camera3D=seat.vp.get_camera_3d()
 			if is_instance_valid(cam) and cam.global_position.is_finite():cameras[cam.global_position]=true
 	return {"points":points,"cameras":cameras,"slots":slots}
+
+## Strict complete physical-interest snapshot for a future retirement
+## caller. Existing visibility/prefetch collect remains unchanged.
+## During any roster/arrival/cinematic transition, retain all terrain.
+## A remote seat is still verified by actor() against real host ENet.
+static func retirement_snapshot(main:Node)->Dictionary:
+	if not is_instance_valid(main) or not main.is_inside_tree() or main.get("guest") or not main.has_method("is_playing") or not main.is_playing() or main.get("starting") or main.get("in_cutscene"):return {}
+	var transfer=main.get("_stream_remote_admission")
+	var reservation=main.get("_stream_remote_reservation")
+	if not transfer is Dictionary or not transfer.is_empty() or not is_instance_valid(reservation) or not reservation.has_method("has_pending") or reservation.has_pending():return {}
+	if main.players.is_empty() or main.players.size()>5:return {}
+	var snapshot:=collect(main)
+	if snapshot.slots.size()!=main.players.size() or snapshot.points.is_empty():return {}
+	var remote_count:=0
+	for seat in main.players:
+		var body:=actor(main,seat)
+		if body==null or snapshot.slots.get(seat.slot)!=body.get_instance_id():return {}
+		var p:Vector3=body.global_position
+		if main.has_method("dungeon_surface_interest"):
+			var source:Vector3=main.dungeon_surface_interest(int(seat.slot))
+			if source.is_finite():p=source
+		if not p.is_finite() or not snapshot.points.has(p):return {}
+		if seat.remote:remote_count+=1
+		else:
+			var camera_ready:bool=is_instance_valid(seat.cam) and seat.cam is Node3D and seat.cam.global_position.is_finite() and snapshot.cameras.has(seat.cam.global_position)
+			if "vp" in seat and is_instance_valid(seat.vp):
+				var actual:Camera3D=seat.vp.get_camera_3d()
+				camera_ready=camera_ready or (is_instance_valid(actual) and actual.global_position.is_finite() and snapshot.cameras.has(actual.global_position))
+			if not camera_ready:return {}
+	var net=main.get("net")
+	if is_instance_valid(net) and net.mode==net.Mode.CLIENT:return {}
+	if is_instance_valid(net) and net.mode==net.Mode.HOST:
+		if net.get_script()==null or net.get_script().resource_path!="res://scripts/net_coop.gd" or not is_instance_valid(net.peer) or net.guests.size()!=remote_count or net.multiplayer.get_peers().size()!=remote_count:return {}
+	elif remote_count!=0:return {}
+	return snapshot

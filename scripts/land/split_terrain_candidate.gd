@@ -243,15 +243,11 @@ func _retire_if_unoccupied(key:String)->bool:
 	proxy.material_override=_material
 	proxy.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(proxy)
+	if not _retire_native_cell(key):
+		remove_child(proxy);proxy.queue_free()
+		return false
 	_far[key]=proxy
-	row.state=CellState.MISSING
-	row.node=null
-	row.body=null
-	row.attached_frame=-1
 	row.pair=[]
-	_attaching.erase(key)
-	remove_child(chunk)
-	chunk.queue_free()
 	_retired_ids[key]=true
 	_evictions+=1
 	return true
