@@ -5,16 +5,57 @@ extends Node
 ## Main has completed its last startup stage, even on a fast device.
 const COVER := preload("res://scripts/startup_progress.gd")
 const MAIN_SCENE := "res://scenes/main.tscn"
+# The exported raw shaders exist in the PCK, but a threaded GDScript compile
+# can fail to preload them. Acquire the actual resources on the main thread.
+const MAIN_SHADER_WARMUP := [
+	"res://shaders/rider_waite_boundary.gdshader",
+	"res://shaders/niu_mirror_boundary.gdshader",
+	"res://shaders/xianhe_reverse_water_review.gdshader",
+	"res://shaders/xianhe_bridge_membrane_review.gdshader",
+	"res://scripts/story/opening_queen_anime.gdshader",
+	"res://scripts/story/opening_archive_print.gdshader",
+]
 var cover: COVER
+var _main_shader_refs: Array[Shader] = []
 
 func _ready() -> void:
 	call_deferred("_start")
+
+## If a packaged raw file is visible through FileAccess but the resource
+## loader failed to register it, register a Shader from those exact bytes.
+## Never substitute a different shader or invent a missing effect.
+func _recover_raw_shader(path: String) -> Shader:
+	if not FileAccess.file_exists(path):
+		return null
+	var code := FileAccess.get_file_as_string(path)
+	if code.strip_edges().is_empty():
+		return null
+	var shader := Shader.new()
+	shader.code = code
+	shader.take_over_path(path)
+	return shader if ResourceLoader.load(path, "Shader") == shader else null
+
+func _warm_main_shaders() -> bool:
+	assert(OS.get_thread_caller_id()==OS.get_main_thread_id())
+	if _main_shader_refs.size() == MAIN_SHADER_WARMUP.size():
+		return true
+	_main_shader_refs.clear()
+	for path: String in MAIN_SHADER_WARMUP:
+		var shader := ResourceLoader.load(path, "Shader") as Shader
+		if shader == null:
+			shader = _recover_raw_shader(path)
+		if shader == null:
+			push_error("Startup could not load required shader: "+path)
+			_main_shader_refs.clear()
+			return false
+		_main_shader_refs.append(shader)
+	return true
 
 func _start() -> void:
 	if get_tree().current_scene != self:
 		return
 	if DisplayServer.get_name() == "headless" or "--no-thread" in OS.get_cmdline_user_args():
-		_handoff(load(MAIN_SCENE) as PackedScene)
+		_handoff(load(MAIN_SCENE) as PackedScene if _warm_main_shaders() else null)
 		return
 	SaveGame.load_settings()
 	SaveGame.apply_settings(false)
@@ -25,6 +66,10 @@ func _start() -> void:
 	# Let the real decoder present a first frame before competing for CPU/renderer resources.
 	# A disabled/unsupported movie is a bounded no-op, never a startup prerequisite.
 	await cover.first_film_frame()
+	# Keep strong references through the worker's GDScript preload resolution.
+	if not _warm_main_shaders():
+		_handoff(null)
+		return
 	var request := ResourceLoader.load_threaded_request(MAIN_SCENE, "PackedScene", false)
 	if request == OK:
 		while ResourceLoader.load_threaded_get_status(MAIN_SCENE) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
