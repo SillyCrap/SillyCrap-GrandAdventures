@@ -1,4 +1,20 @@
 extends "res://tests/boots_pants_labyrinth_scope_qa.gd"
+# Production NPCs stream authentic model/animation leases near players.
+# Check persistent identity immediately, then the real imported rig once a
+# player reaches the temple. Never force a model mount in this fixture.
+func hush_rig_ready(quiet)->bool:
+ if not is_instance_valid(quiet) or not quiet.has_visual() or not is_instance_valid(quiet.anim):return false
+ if not quiet.anim.has_animation("idle") or not quiet.anim.has_animation("sit"):return false
+ var skeletons:Array=quiet.model.find_children("*","Skeleton3D",true,false)
+ return not skeletons.is_empty() and skeletons[0].get_bone_count()>0 and quiet.collision_layer==0
+
+func wait_hush_rig(quiet)->bool:
+ var until:=Time.get_ticks_msec()+18000
+ while Time.get_ticks_msec()<until:
+  if hush_rig_ready(quiet) and quiet.is_on_floor():return true
+  await physics_frame
+ return false
+
 func run()->void:
  var game=load("res://scenes/main.tscn").instantiate()
  game.force_mobile_budget=true;root.add_child(game);current_scene=game
@@ -41,12 +57,34 @@ func run()->void:
  var entry:Vector3=hall.to_global(Vector3(0,.015,3.12))
  var inside:Vector3=hall.get_node("ShelfHouse/QuietHallCenter").global_position
  var quiet=game.folk.by_name.get("Brother Hush")
- if quiet==null or quiet.anim==null or quiet.routine.size()!=3 or quiet.collision_layer!=0:
-  print("FROST QUIET HALL MONK missing or not a real nonblocking rig");quit(13);return
+ if not is_instance_valid(quiet) or quiet.char_name!="Brother Hush" or not game.folk.all.has(quiet) or quiet.visual_path()!="res://assets/models/stiffles.glb" or not quiet.authentic_visual_available() or quiet.routine.size()!=3 or quiet.collision_layer!=0:
+  print("FROST QUIET HALL persistent real monk missing, wrong identity/asset/routine, or blocking");quit(13);return
+ var hush_id:int=quiet.get_instance_id()
+ var hush_home:Vector3=hall.to_local(quiet.home)
+ if absf(hush_home.y)>.3 or absf(hush_home.x)>4.1 or absf(hush_home.z)>2.4:
+  print("FROST QUIET HALL MONK home is outside room ",hush_home);quit(13);return
+ print("FROST QUIET HALL persistent nonblocking identity; initial visual resident=",quiet.has_visual()," stream=",quiet.stream_visual," home=",hush_home)
  var court_test:=[Vector3(-84.,mountain.land_face_y(-84.,-763.),-763.),Vector3(toe.x+(toe.x-top.x)*.27,mountain.land_face_y(toe.x+(toe.x-top.x)*.27,toe.z+(toe.z-top.z)*.27),toe.z+(toe.z-top.z)*.27),toe,top,entry,inside,entry,top,toe,Vector3(-84.,mountain.land_face_y(-84.,-763.),-763.)]
  # The game may retain another player near the previous checkpoint; stage
  # each independently ONCE, then use real movement and interact only.
  var p1=game.player(1).pet
+ if "--hush-only" in OS.get_cmdline_user_args():
+  # Scoped actual Main smoke: stand at the original public courtyard once,
+  # let production streaming/physics run normally, then physically enter
+  # and return via the unchanged original staircase.
+  p1.global_position=court_test[0]+Vector3.UP*.16;p1.velocity=Vector3.ZERO;p1.forced={"move":Vector3.ZERO}
+  for f in 25:await physics_frame
+  if not await wait_hush_rig(quiet):
+   print("FROST QUIET HALL MONK nearby real stream lease or floor failed");quit(13);return
+  if quiet.get_instance_id()!=hush_id or game.folk.by_name.get("Brother Hush")!=quiet:
+   print("FROST QUIET HALL MONK replaced persistent identity");quit(13);return
+  print("FROST QUIET HALL MONK nearby authentic visual, grounded, same identity ",quiet.cur_anim," ",quiet.global_position)
+  if not await walk(p1,game,court_test,"FROST HUSH scoped physical hall entry/exit"):quit(3);return
+  var q:Vector3=hall.to_local(quiet.global_position)
+  if not hush_rig_ready(quiet) or not quiet.is_on_floor() or absf(q.y)>.3 or absf(q.x)>4.1 or absf(q.z)>2.4:
+   print("FROST QUIET HALL MONK failed during public approach ",q);quit(13);return
+  print("FROST HUSH STREAM SCOPE PASS native Main lease and same nonblocking grounded monk throughout local hall route ",q)
+  game.queue_free();await process_frame;quit();return
  var p2=game.join(2,1).pet
  for i in 2:
   var p=p1 if i==0 else p2
@@ -67,9 +105,13 @@ func run()->void:
    print("FROSTBITE real penguin action cycles ",stage.catches," active ",stage.active)
    if not stage.active or stage.catches<1:print("FROSTBITE snowball action failed");quit(12);return
   if not await walk(p,game,path.slice(bell_i+1),"FROST MAIN P%d courtyard"%(i+1)):quit(2);return
+  if not await wait_hush_rig(quiet):
+   print("FROST QUIET HALL MONK nearby real stream lease or floor failed");quit(13);return
+  if quiet.get_instance_id()!=hush_id or game.folk.by_name.get("Brother Hush")!=quiet:
+   print("FROST QUIET HALL MONK replaced persistent identity");quit(13);return
   if not await walk(p,game,court_test,"FROST MAIN P%d hall stairs and interior"%(i+1)):quit(3);return
   var q:Vector3=hall.to_local(quiet.global_position)
-  if not quiet.is_on_floor() or absf(q.y)>.3 or absf(q.x)>4.1 or absf(q.z)>2.4:
+  if not hush_rig_ready(quiet) or not quiet.is_on_floor() or absf(q.y)>.3 or absf(q.x)>4.1 or absf(q.z)>2.4:
    print("FROST QUIET HALL MONK left room ",q);quit(13);return
   print("FROST HALL MONK PASS ",quiet.cur_anim," grounded inside ",q)
   var back:=path.duplicate();back.reverse()
