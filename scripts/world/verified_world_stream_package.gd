@@ -349,3 +349,16 @@ func verify_live_owners(level:Node3D,buildings:Array,caves:Array)->bool:
 	if not is_instance_valid(actual) or not level.is_ancestor_of(actual) or cave.get_parent()!=actual or actual.transform!=Transform3D(Basis.IDENTITY,load("res://scripts/bee_cave_passage.gd").CHAMBER):return _live_owner_refused("original cave transform")
 	if not live_cave_payload_matches(_base.cave_artifact,proof,_profile.get("lite",false),cave.get("_mobile_profile")):return _live_owner_refused("cave profile/source/face proof")
 	return true
+
+## Optional data-only seam for a future jointly-certified split package.
+## Existing v1 signed packages lack this typed scope field and return null.
+## Scope digest is already verified against both combined and terrain
+## manifests by open(); no unsigned draft can select this path.
+func split_data(owner:String):
+	if not is_verified_for_stream() or _windows_preview or _android_preview:return null
+	var bindings=_scope.get("split_payloads",{})
+	if not bindings is Dictionary or bindings.size()!=2 or not bindings.has_all(["lower","high"]) or not owner in ["lower","high"]:return null
+	var record=bindings.get(owner)
+	if not record is Dictionary:return null
+	var expected:String=_scope.owner_registry.lower if owner=="lower" else _base.high_plan.source_sha
+	return load("res://scripts/land/bound_slope_data.gd").open_bound_data(owner,record,_gate._manifest.artifacts,expected)

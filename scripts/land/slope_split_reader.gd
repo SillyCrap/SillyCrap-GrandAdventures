@@ -26,7 +26,7 @@ static func file_size(path:String)->int:
 static func safe_directory(path:String)->bool:
 	return (path.begins_with("user://land_cell_packs/") or path.begins_with("res://assets/land/cell_packs/") or path.begins_with("res://assets/prebaked_cache/terrain_split/")) and not path.contains("..") and not path.contains("\\") and not path.ends_with("/")
 static func safe_source(path:String)->bool:
-	return (path.begins_with("res://assets/land/") or path.begins_with("user://")) and path.ends_with(".res") and not path.contains("..") and not path.contains("\\")
+	return (path.begins_with("res://assets/land/") or path.begins_with("user://") or path=="res://assets/prebaked_cache/terrain_stream/high_prepared.res") and path.ends_with(".res") and not path.contains("..") and not path.contains("\\")
 static func row_key(i:int,box:AABB)->String:
 	return "compact_%d@%.3f,%.3f,%.3f,%.3f"%[i,box.position.x,box.position.z,box.end.x,box.end.z]
 static func bounds_ok(b:Variant,area:=false)->bool:
