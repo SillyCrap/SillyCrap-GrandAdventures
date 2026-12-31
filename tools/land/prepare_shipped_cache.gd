@@ -108,12 +108,12 @@ func _run():
 		load("res://scripts/mats.gd").set_handheld_materials(true)
 		load("res://scripts/terrain.gd").set_handheld_materials(true)
 	var lower_sha=String(args.get("lower_sha",""))
-	var source_info=cache.source_context(lower_sha)
+	var lower_info=_info("res://assets/land/lower_slopes.res")
 	var building_source=bake.source_context()
-	if source_info.is_empty() or building_source.is_empty():fail("exact current source identity unavailable");return
+	if lower_info.is_empty() or lower_info.sha256!=lower_sha or building_source.is_empty():fail("exact current source identity unavailable");return
 	var imports=_imports(bake,target=="Android")
 	if imports.is_empty():fail("complete selected imported dependency bytes unavailable");return
-	var manifest={"schema":1,"profile":{"engine_hash":Engine.get_version_info().hash,"engine_string":Engine.get_version_info().string,"game_version":str(ProjectSettings.get_setting("application/config/version","")),"os":target,"arch":"arm64" if target=="Android" else "x86_64","features":["android","android_physical_preview"] if target=="Android" else (["windows"] if physical=="preview" else []),"lite":fine.lite,"plain":fine.plain_materials(),"handheld":fine.handheld},"artifacts":{},"imports":imports,"regions":{},"building_source":building_source,"lower":_info("res://assets/land/lower_slopes.res")}
+	var manifest={"schema":1,"profile":{"engine_hash":Engine.get_version_info().hash,"engine_string":Engine.get_version_info().string,"game_version":str(ProjectSettings.get_setting("application/config/version","")),"os":target,"arch":"arm64" if target=="Android" else "x86_64","features":["android","android_physical_preview"] if target=="Android" else (["windows"] if physical=="preview" else []),"lite":fine.lite,"plain":fine.plain_materials(),"handheld":fine.handheld},"artifacts":{},"imports":imports,"regions":{},"building_source":building_source,"lower":lower_info}
 	var author_tools={}
 	for path in ["res://tools/land/prepare_shipped_cache.gd","res://tools/land/region_bake_cache.gd","res://tools/land/baked_cell_pack.gd"]:
 		var hash=FileAccess.get_sha256(path)
@@ -128,6 +128,8 @@ func _run():
 	if selected.is_empty():fail("no regions");return
 	for region in selected:
 		if not cache.REGIONS.has(region) or manifest.regions.has(region):fail("unknown/duplicate owner "+region);return
+		var source_info=cache.source_context(lower_sha,region)
+		if source_info.is_empty():fail("exact region dependency identity unavailable "+region);return
 		var source="user://region_bakes/%s_proof.res"%region
 		var folder="user://land_cell_packs/%s_proof"%region
 		var reader=packer.new()
@@ -188,6 +190,6 @@ func _run():
 	var digest=FileAccess.get_sha256(mpath)
 	if digest.length()!=64 or not _write(stage.path_join("signature.gd"),("extends RefCounted\nconst MANIFEST_SHA=\""+digest+"\"\n").to_utf8_buffer()):fail("compiled signature source write");return
 	if DirAccess.rename_absolute(ProjectSettings.globalize_path(stage),ProjectSettings.globalize_path(out))!=OK:fail("atomic stage publish");return
-	print("PACKAGE_STAGE_OK target=",target," version=",manifest.profile.game_version," regions=",manifest.regions.size()," buildings=",building_count," artifacts=",manifest.artifacts.size()," imported_payloads=",imports.size()," physical_stream=",physical," manifest_sha=",digest," building_source=",building_source," scripts_sha=",source_info.scripts_sha," out=",out)
+	print("PACKAGE_STAGE_OK target=",target," version=",manifest.profile.game_version," regions=",manifest.regions.size()," buildings=",building_count," artifacts=",manifest.artifacts.size()," imported_payloads=",imports.size()," physical_stream=",physical," manifest_sha=",digest," building_source=",building_source," region_identity_schema=",cache.SCHEMA," out=",out)
 	quit(0)
 

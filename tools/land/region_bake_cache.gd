@@ -9,35 +9,17 @@ const SOURCE := preload("res://tools/land/region_cache_source.gd")
 var stump_boundary_report := {}
 var stump_boundary_samples := PackedFloat64Array()
 
-func _tree_files(path: String,out: Array[String]) -> bool:
-	var dir := DirAccess.open(path)
-	if dir == null:
-		return false
-	for file in dir.get_files():
-		if file.get_extension()=="gd":
-			out.append(path.path_join(file))
-	for folder in dir.get_directories():
-		if not folder.begins_with(".") and not _tree_files(path.path_join(folder),out):
-			return false
-	return true
-
-## Conservative exact source fingerprint. A future release may embed a
-## validated build-time digest of these sources to avoid repeated file I/O,
-## but this proof deliberately refuses unavailable source files.
-func source_context(expected_lower: String) -> Dictionary:
-	if expected_lower.length()!=64 or not LOWER.there() or not FileAccess.file_exists(LOWER.FILE) or FileAccess.get_sha256(LOWER.FILE)!=expected_lower:
+## Require the exact current lower file at author invocation, but do not
+## incorporate its whole-file digest into a reusable region artifact. Pin
+## this region's direct generation dependencies and its seam-height cells.
+func source_context(expected_lower: String,region:String) -> Dictionary:
+	if not IDENTITY.hash_ok(expected_lower) or not LOWER.there() or not FileAccess.file_exists(LOWER.FILE) or FileAccess.get_sha256(LOWER.FILE)!=expected_lower:
 		return {}
-	var paths: Array[String] = []
-	if not _tree_files("res://scripts",paths) or paths.is_empty():
-		return {}
-	paths.sort()
-	var pairs: Array = []
-	for path in paths:
-		var h := FileAccess.get_sha256(path)
-		if h.length()!=64:return {}
-		pairs.append([path,h])
-	var ver := Engine.get_version_info()
-	return {"schema":SCHEMA,"engine":String(ver.get("string","")),"engine_hash":String(ver.get("hash","")),"scripts_sha":_sha(var_to_bytes(pairs)),"script_count":paths.size(),"lower_sha":expected_lower}
+	var deps:=IDENTITY.dependencies(region)
+	var local:=IDENTITY.region_cells(LOWER.baked(),region)
+	if deps.is_empty() or local.is_empty():return {}
+	var ver:=Engine.get_version_info()
+	return {"schema":SCHEMA,"region":region,"engine":String(ver.get("string","")),"engine_hash":String(ver.get("hash","")),"dependencies_sha":deps.sha,"dependency_count":deps.count,"lower_cells_sha":local.sha,"lower_cell_count":local.count}
 
 ## Exact old-piece callback used by terrain.gd when the shipped lower bake
 ## exists. Refuse CLI generation if a static region has already been planned
@@ -126,7 +108,7 @@ func write_source(land,region: String,expected_lower: String,path: String) -> Di
 	if not path.begins_with("user://region_bakes/") or ".." in path or path.get_extension()!="res" or FileAccess.file_exists(path):
 		return {}
 	if land==null or land.has_meta("maps") or land.has_meta("meshes"):return {}
-	var source_info := source_context(expected_lower)
+	var source_info := source_context(expected_lower,region)
 	var cert := context(land,region,source_info)
 	if cert.is_empty():return {}
 	var data := generate_payload(land)
@@ -146,7 +128,7 @@ func write_source(land,region: String,expected_lower: String,path: String) -> Di
 ## exposing any generated payload; no live node or land-state mutation.
 func read_exact(land,region: String,expected_lower: String,source_path: String,pack_dir: String) -> Dictionary:
 	if land==null or land.has_meta("meshes") and not land.get_meta("meshes").is_empty():return {}
-	var source_info := source_context(expected_lower)
+	var source_info := source_context(expected_lower,region)
 	var cert := context(land,region,source_info)
 	if cert.is_empty():return {}
 	var reader := PACKER.new()

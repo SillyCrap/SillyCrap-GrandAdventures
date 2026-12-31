@@ -5,7 +5,8 @@ extends RefCounted
 const ROOT="res://assets/prebaked_cache/"
 const MANIFEST=ROOT+"manifest.json"
 const SIGNATURE=ROOT+"signature.gd"
-const SCHEMA=1
+const SCHEMA=1 # signed package envelope; individual region context schema is versioned separately.
+const REGION_IDENTITY=preload("res://scripts/land/cache/region_cache_identity.gd")
 const MAX_MANIFEST=4*1024*1024
 var _manifest:Dictionary={}
 var _validated:Dictionary={}
@@ -109,7 +110,7 @@ func open(lite:bool,plain:bool,handheld:int,allow_editor_probe:=false)->bool:
 		var rec=data.regions[region]
 		if not rec is Dictionary or not rec.has_all(["context","source_sha","generation","cells"]) or not rec.context is Dictionary or not _hash_valid(rec.source_sha) or not rec.generation is String or int(rec.cells)<=0:return _reject("invalid region record")
 		var c=rec.context
-		if not c.has_all(["schema","region","planned_sha","source","quality_lite","quality_handheld","live_plan_required","water_features_preserved","rivers","roads","bridges","caves"]) or c.region!=region or not _hash_valid(c.planned_sha) or not c.source is Dictionary or not c.source.has_all(["schema","engine","engine_hash","scripts_sha","script_count","lower_sha"]) or not _hash_valid(c.source.scripts_sha) or c.source.engine_hash!=profile.engine_hash or c.source.engine!=profile.engine_string or not _hash_valid(c.source.lower_sha):return _reject("invalid region source context")
+		if not c.has_all(["schema","region","planned_sha","source","quality_lite","quality_handheld","live_plan_required","water_features_preserved","rivers","roads","bridges","caves"]) or c.region!=region or c.schema!=REGION_IDENTITY.SCHEMA or not _hash_valid(c.planned_sha) or REGION_IDENTITY.normalize_source(c.source,region).is_empty() or c.source.engine_hash!=profile.engine_hash or c.source.engine!=profile.engine_string:return _reject("invalid region source context")
 	for rel in data.artifacts:
 		if not rel is String or not _relative(rel) or not data.artifacts[rel] is Dictionary or not _hash_valid(data.artifacts[rel].get("sha256")):return _reject("invalid artifact allowlist")
 	for path in data.imports:
@@ -136,17 +137,16 @@ func source_info(region:String)->Dictionary:
 	var context=_manifest.regions[region].get("context",{})
 	var lower=_manifest.get("lower",{})
 	if not lower is Dictionary or not _verify("res://assets/land/lower_slopes.res",lower):return {}
-	var source=context.get("source",{})
-	if not source is Dictionary or source.get("lower_sha")!=lower.sha256 or not _hash_valid(source.get("scripts_sha","")):return {}
-	# JSON numeric types are normalized for the original native hash contract.
-	return {"schema":int(source.schema),"engine":str(source.engine),"engine_hash":str(source.engine_hash),"scripts_sha":str(source.scripts_sha),"script_count":int(source.script_count),"lower_sha":str(source.lower_sha)}
+	# Keep the full signed final lower file byte identity as an immutable
+	# package admission gate. Only the reusable region artifact identity is
+	# local; a modified live package must not be partially trusted.
+	return REGION_IDENTITY.normalize_source(context.get("source",{}),region)
 func _context_matches(context:Dictionary,expected:Dictionary)->bool:
 	for key in ["schema","region","planned_sha","quality_lite","quality_handheld","live_plan_required","water_features_preserved","rivers","roads","bridges","caves"]:
 		if not context.has(key) or not expected.has(key) or context[key]!=expected[key]:return false
-	var a=context.get("source",{});var b=expected.get("source",{})
-	for key in ["schema","engine","engine_hash","scripts_sha","script_count","lower_sha"]:
-		if not a.has(key) or not b.has(key) or a[key]!=b[key]:return false
-	return true
+	var a:=REGION_IDENTITY.normalize_source(context.get("source",{}),str(context.get("region","")))
+	var b:=REGION_IDENTITY.normalize_source(expected.get("source",{}),str(expected.get("region","")))
+	return not a.is_empty() and a==b
 func header_index(region:String,live_context:Dictionary)->Dictionary:
 	if source_info(region).is_empty() or not _manifest.regions.has(region):return {}
 	var rec=_manifest.regions[region]

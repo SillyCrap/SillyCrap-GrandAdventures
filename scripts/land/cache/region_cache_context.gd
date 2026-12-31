@@ -6,8 +6,9 @@ const SKIN := preload("res://scripts/land/skin.gd")
 const DRESS := preload("res://scripts/land/dress.gd")
 const LOWER := preload("res://scripts/world/lower_slopes.gd")
 const FINE := preload("res://scripts/visual/how_fine.gd")
-const SCHEMA := 1
-const REGIONS := {"lantern":"res://scripts/world/lantern_land.gd","jade":"res://scripts/world/jade_land.gd","bog":"res://scripts/world/bog_land.gd","farm":"res://scripts/world/farm_land.gd","dock":"res://scripts/world/dock_land.gd","stump":"res://scripts/world/stump_wood.gd"}
+const IDENTITY := preload("res://scripts/land/cache/region_cache_identity.gd")
+const SCHEMA := IDENTITY.SCHEMA
+const REGIONS := IDENTITY.REGIONS
 var _bad := false
 
 func _sha(bytes: PackedByteArray) -> String:
@@ -75,7 +76,7 @@ func _noise_state(land) -> Dictionary:
 ## no serialized callables, hydrology or dynamic feature topology.
 func context(land,region: String,source_info: Dictionary) -> Dictionary:
 	_bad=false
-	if land==null or not REGIONS.has(region) or source_info.is_empty() or not land.g.h is PackedFloat32Array or land.g.h.size()!=land.g.w*land.g.d:
+	if land==null or not REGIONS.has(region) or IDENTITY.normalize_source(source_info,region)!=source_info or source_info.is_empty() or not land.g.h is PackedFloat32Array or land.g.h.size()!=land.g.w*land.g.d:
 		return {}
 	var state := {"schema":SCHEMA,"region":region,"source":source_info,"w":land.g.w,"d":land.g.d,"step":land.g.step,"from":land.g.from,"h":land.g.h,"layers":_nonzero_layers(land),"holes":land.g.holes,"open":land.get_meta("open",PackedByteArray()),"mouths":land.mouths,"seed":land.seed_,"place":land.place,"floors":land.floors,"scatter":land.order.get("scatter",{}),"put":land.order.get("put",{}),"dress":land.order.get("dress",true),"noise":_noise_state(land),"registry":_kind_state(),"lite":FINE.lite,"handheld":FINE.handheld,"plain_materials":FINE.plain_materials()}
 	var ordered = _canonical(state)
