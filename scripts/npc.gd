@@ -41,6 +41,7 @@ var queen_honey_fx: Node3D
 var _queen_rest_y := INF
 var face_pose: SkeletonModifier3D
 var _town_reaction: TOWN_REACTION
+var _alt_reaction: TOWN_REACTION
 var alt_face_pose: SkeletonModifier3D
 var speech: Speech
 var voice: AudioStream
@@ -357,6 +358,8 @@ func release_visual() -> void:
 		guitar_visual=null
 	face_pose=null;alt_face_pose=null
 	_town_reaction = null
+	_alt_reaction = null
+	_ambient_until = -1.0
 	_water_shake_motion=null
 	anim=null;main_anim=null;alt_anim=null
 	queen_wing_lines=null;queen_honey_fx=null;_queen_wing_clock=null;_queen_body_motion=null
@@ -389,6 +392,7 @@ func _find_anim(n: Node) -> AnimationPlayer:
 ## Play the rig's "act" (a punch, a flip, a peck, a strum...) once, then back to walking about.
 func play_act() -> void:
 	if anim and anim.has_animation("act"):
+		_ambient_until = -1.0
 		anim.play("act", 0.08)
 		anim.speed_scale = 1.0
 		cur_anim = "act"
@@ -398,6 +402,7 @@ func play_act() -> void:
 ## Play one of the rig's one-off moves for [secs] (it holds on its last frame), then back to the cycles.
 func hold(move: String, secs: float) -> void:
 	if anim and anim.has_animation(move):
+		_ambient_until = -1.0
 		anim.play(move, 0.1)
 		anim.speed_scale = 1.0
 		cur_anim = move
@@ -406,6 +411,19 @@ func hold(move: String, secs: float) -> void:
 
 var next_fidget := 0.0
 var fidgets := 0                    # (tests)
+var _ambient_until := -1.0
+
+
+func _current_reaction() -> TOWN_REACTION:
+	return _alt_reaction if is_instance_valid(alt) and alt.visible else _town_reaction
+
+
+func _play_cycle(want: String) -> void:
+	var reaction := _current_reaction()
+	if reaction and state != "flung" and not is_instance_valid(riding) and power.is_empty() \
+			and reaction.match_stride(anim, want):
+		return
+	anim.play(want, 0.2)
 
 func _brock_seat(seated: bool) -> void:
 	if not is_instance_valid(alt) or not is_instance_valid(anim):return
@@ -428,6 +446,18 @@ func _drive_anim(flat: float, dt: float) -> void:
 				anim.play("sit")
 				cur_anim = "sit"
 			return
+	# Only interrupt the automatically scheduled idle. A story cue can
+	# explicitly hold the very same clip, including its final frame.
+	var talking := false
+	if _ambient_until >= 0.0 or (state == "idle" and flat <= .15 and clock > next_fidget):
+		var face := _current_face()
+		talking = (speech and speech.speaking()) or (face and face.speech_age < face.speech_length)
+	if _ambient_until >= 0.0:
+		if act_until != _ambient_until or cur_anim != "fidget" or clock >= _ambient_until:
+			_ambient_until = -1.0
+		elif flat > .15 or state != "idle" or talking:
+			act_until = 0.0
+			_ambient_until = -1.0
 	if clock < act_until and state != "flung":                       # a one-off move playing out
 		return
 	var want := "idle"
@@ -458,17 +488,18 @@ func _drive_anim(flat: float, dt: float) -> void:
 			return
 	var wet_idle:bool=is_instance_valid(_water_shake_motion) and _water_shake_motion.is_full()
 	if want=="idle" and wet_idle and _water_shake_motion.wants_authored():want="shake"
-	if want == "idle" and state == "idle" and anim.has_animation("fidget") and clock > next_fidget and not wet_idle:   # their own little thing
+	if want == "idle" and state == "idle" and anim.has_animation("fidget") and clock > next_fidget and not wet_idle and not talking:
 		next_fidget = clock + randf_range(9.0, 20.0)
 		if next_fidget > 0.0 and clock > 3.0:
 			anim.play("fidget", 0.25)
 			cur_anim = "fidget"
 			anim.speed_scale = 1.0
 			act_until = clock + anim.get_animation("fidget").length
+			_ambient_until = act_until
 			fidgets += 1
 			return
 	if want != cur_anim or not anim.is_playing():
-		anim.play(want, 0.2)
+		_play_cycle(want)
 		cur_anim = want
 	if want in ["bear_boxing_shuffle","bear_gorilla_run"]:
 		# Match the actual escalating chase speed and smooth changes,
@@ -620,8 +651,8 @@ func _physics_process(dt: float) -> void:
 			if _brock_patrol and is_instance_valid(alt) and not net_anim.is_empty():
 				_brock_seat(net_anim == "sit")
 			if anim and net_anim != "" and net_anim != cur_anim and anim.has_animation(net_anim):
+				_play_cycle(net_anim)
 				cur_anim = net_anim
-				anim.play(net_anim, 0.2)
 			if role=="bear" and is_instance_valid(anim) and extra.has("checkpoint_bear_net_rate"):
 				anim.speed_scale=float(extra["checkpoint_bear_net_rate"])
 			if _queen_wing_clock != null:
@@ -1883,6 +1914,8 @@ func _mount_alt(model_name: String,bundle:PackedScene=null) -> void:
 	model_root.add_child(alt)
 	alt_anim = _find_anim(alt)
 	alt_face_pose = preload("res://scripts/face_pose.gd").on_model(alt, phase, model_name, self)
+	if alt_anim and alt_face_pose and model_name == "cat_honey":
+		_alt_reaction = TOWN_REACTION.attach(alt_face_pose.get_parent(), model_name, role)
 	preload("res://scripts/character_walk.gd").apply(alt_anim, model_name)
 	main_anim = anim
 	if alt_anim:
@@ -1899,6 +1932,13 @@ func _swap(to_alt: bool) -> void:
 	if to_alt and not is_instance_valid(alt):mount_chef_alt()
 	if alt == null:
 		return
+	if alt.visible != to_alt:
+		var previous := _current_reaction()
+		if previous:
+			previous.reset()
+		if _ambient_until >= 0.0 and act_until == _ambient_until:
+			act_until = 0.0
+		_ambient_until = -1.0
 	alt.visible = to_alt
 	model.visible = not to_alt
 	anim = alt_anim if to_alt else main_anim
@@ -2917,6 +2957,7 @@ func _animate(dt: float) -> void:
 		if is_instance_valid(main) and preload("res://scripts/story/voice_scene_gate.gd").cinematic(main):accept=false
 		_water_shake_motion.tick(dt,accept,is_on_floor() and flat<.15,is_on_floor() and flat>2.2)
 	_drive_anim(flat, dt)
+	var reaction := _current_reaction()
 	var queen_resting := is_finite(_queen_rest_y) and absf(global_position.y-_queen_rest_y-.009)<.031 and absf(velocity.y)<.14
 	if _queen_wing_clock != null:
 		_queen_wing_state(queen_resting,dt)
@@ -2943,9 +2984,11 @@ func _animate(dt: float) -> void:
 			bob = absf(sin(phase)) * 0.07 * height if moving else 0.0
 	if moving:
 		pitch += clampf(flat * 0.04, 0.0, 0.18)                       # lean into the walk
-	elif speech and speech.speaking() and state in ["idle", "walk"]:  # talking: little nods and gestures, and
-		pitch += sin(clock * 7.0) * 0.035 + 0.03                        # turned to whoever they're talking to
-		yaw_wig += sin(clock * 2.3) * 0.08
+	elif speech and speech.speaking() and state in ["idle", "walk"]:
+		# On articulated residents keep the feet planted during a line.
+		if not reaction:
+			pitch += sin(clock * 7.0) * 0.035 + 0.03
+			yaw_wig += sin(clock * 2.3) * 0.08
 		var to = extra.get("talking_to")
 		if to != null and is_instance_valid(to):
 			var d: Vector3 = to.global_position - global_position
@@ -3016,8 +3059,8 @@ func _animate(dt: float) -> void:
 		model_root.rotation.x += sin(clock * 2.1) * 0.08                # (wobbling a bit, as you would)
 	var s := 1.0 + squash
 	model_root.scale = Vector3(1.0 / sqrt(maxf(s, 0.4)), s, 1.0 / sqrt(maxf(s, 0.4)))
-	if _town_reaction:
-		_town_reaction.tick(self, flat, dt)
+	if reaction:
+		reaction.tick(self, flat, dt)
 
 
 func _queen_wing_state(resting: bool, dt: float) -> void:

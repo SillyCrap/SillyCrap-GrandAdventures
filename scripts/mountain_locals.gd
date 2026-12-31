@@ -54,6 +54,8 @@ class Resident extends Npc:
 			_greet_again=clock+32.0
 			_talking_to=nearby
 			_talk_until=clock+(2.1 if pressed else 1.35)
+			if _town_reaction:
+				_town_reaction.greet(nearby)
 
 
 ## Call last inside Folk._ready, after the established roster/farm nodes and
