@@ -120,6 +120,8 @@ var _pause_location: Label
 var _inventory := {}
 const JUI_CONVERSION := preload("res://scripts/jui_conversion_runtime.gd")
 const JUI_STATE := preload("res://scripts/jui_conversion_state.gd")
+const WONDERLAND_PROOF := preload("res://scripts/story/wonderland_door_proof.gd")
+var _wonderland_keys: VBoxContainer
 var _jui_buttons:Dictionary={}
 var _jui_tool_buttons:Dictionary={}
 var _doc_quest_button:Button
@@ -1486,6 +1488,9 @@ func _inventory_page() -> Control:
 	_talisman_panel.add_child(ADVENTURE.section("MARTY • DIMENSIONAL DEVICE",ADVENTURE.VIOLET))
 	_talisman_note=ADVENTURE.note("Jade Chrono Talisman • personal, permanent. Use near a discovered dimensional tear.",16,ADVENTURE.DIM);_talisman_panel.add_child(_talisman_note)
 	_talisman_button=_button("Use Jade Chrono Talisman",_talisman_panel,_jui_action.bind("","use_talisman"));_talisman_button.name="UseJadeChronoTalisman";ADVENTURE.button_style(_talisman_button,ADVENTURE.VIOLET)
+	_wonderland_keys=load("res://scripts/ui/wonderland_key_inventory.gd").new()
+	col.add_child(_wonderland_keys)
+	_wonderland_keys.setup(WONDERLAND_PROOF)
 	_inventory.cargo=ADVENTURE.card(col,"cargo","Quest cargo",ADVENTURE.TEAL,"Nothing carried by this player.")
 	_inventory.nearby_shop=ADVENTURE.card(col,"gold","Nearby vendor",ADVENTURE.HONEY,"Walk to a counter to see its stock.")
 	_counter_buttons.clear()
@@ -1591,6 +1596,7 @@ func _jui_refresh()->void:
 	var equipped:String=row.equipped
 	var pending:bool=main.guest and is_instance_valid(main.net) and main.net._jui_request_serial!=main.net._jui_request_ack
 	_refresh_talisman(view,ready,pending)
+	_refresh_wonderland_keys()
 	ADVENTURE.update(_inventory.jui,"Collected from ordinary wild berries; 10 per conversion." if ready else "Waiting for host","%d"%row.berries if ready else "—")
 	var note:="Equipped: %s • LB / H (P1) / KP9 (P2) / Jui touch button."%JUI_STATE.LABELS[equipped] if equipped!="" else "No converted charge equipped."
 	if not near:note+=" Stand by Professor Chan (Doc) inside the mansion to convert."
@@ -1627,6 +1633,17 @@ func _jui_refresh()->void:
 	if remembered_focus in (_jui_buttons.values()+_jui_tool_buttons.values()+[_doc_quest_button,_doc_machine_button,_talisman_button]) and (not remembered_focus.visible or remembered_focus.disabled):
 		remembered_focus=_inventory_back
 		if visible and page=="inventory" and not main.local_split_menu_mode():remembered_focus.grab_focus.call_deferred()
+
+func _refresh_wonderland_keys()->void:
+	if not is_instance_valid(_wonderland_keys):return
+	var view:=_jui_projection()
+	var ready:=JUI_CONVERSION.valid_view(view)
+	var testing:bool=not main.guest and DEV_CHEATS.wonderland_keys(main,by_slot)
+	# Keep the mystery until the device is earned; developer mode can preview
+	# even before Marty acceptance. No coordinates or door/character spoilers.
+	_wonderland_keys.visible=testing or (ready and view[2].has_talisman)
+	_wonderland_keys.display_rows(WONDERLAND_PROOF.inventory_rows(view[2] if ready else null,testing))
+
 
 func _refresh_talisman(view:Array,ready:bool,pending:bool)->void:
 	if not is_instance_valid(_talisman_panel):return
@@ -2136,6 +2153,7 @@ func _dev_cheats_page() -> Control:
 	_button("TAROTALL — Preview / Hide Deck",col,func(): _dev_apply(DEV_CHEATS.TAROT_CODE)).name = "TarotPreviewCode"
 	_button("TAROTTEST — Tarot Boss Testing",col,func(): _dev_apply(DEV_CHEATS.TAROT_TEST_CODE)).name = "TarotTestCode"
 	_button("BEASTTEST — Dimension Beast Testing",col,func(): _dev_apply(DEV_CHEATS.BEAST_TEST_CODE)).name = "BeastTestCode"
+	_button("WONDERKEYS — All Five Test Keys",col,func(): _dev_apply(DEV_CHEATS.WONDERLAND_KEYS_CODE)).name = "WonderlandKeysCode"
 	dev_disable_all=_button("Disable All Cheats",col,_disable_all_cheats);dev_disable_all.name="DisableAllCheats";ADVENTURE.button_style(dev_disable_all,ADVENTURE.HONEY)
 	dev_code = LineEdit.new()
 	dev_code.name = "DevCodeEntry"
@@ -2160,6 +2178,7 @@ func _dev_cheats_page() -> Control:
 
 func _dev_apply(code: String) -> void:
 	dev_status.text = DEV_CHEATS.run_code(main,by_slot,code)
+	_refresh_wonderland_keys()
 	_dev_refresh()
 
 

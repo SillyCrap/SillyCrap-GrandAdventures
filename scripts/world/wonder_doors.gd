@@ -44,7 +44,7 @@ func room(door: String) -> Node3D:
 func is_open(door: String) -> bool: return doors.has(door) and doors[door].unlocked
 func unlock(door: String, loudly := true) -> bool:
 	if is_open(door) or not has_room(door): return false
-	doors[door].unlocked = true; doors[door].free = true; if loudly: doors[door].clack(); opened.emit(door)
+	doors[door].unlocked = true; doors[door].test_open = false; doors[door].free = true; if loudly: doors[door].clack(); opened.emit(door)
 	return true
 
 
@@ -61,6 +61,26 @@ func may(door: String, by: Node3D) -> bool:
 
 
 ## Whose room is that in ("": nobody's)?
+# Test-only openings must not become the permanent stays-open latch.
+# No geometry or earned-door behavior changes, and an occupant can always exit.
+func has_test_open() -> bool:
+	for d in doors.values():
+		if d.test_open:return true
+	return false
+
+
+func _earned(door: String, by: Node3D) -> bool:
+	if key.is_valid():return key.call(door,by)==true # explicit isolated Claude fixture
+	var main := get_tree().root.get_node_or_null("Main")
+	return main != null and ResourceLoader.exists(PROOF) and load(PROOF).earned_door_proof(main,by,door)
+
+
+func _live_proof(door: String, by: Node3D) -> bool:
+	if key.is_valid():return key.call(door,by)==true
+	var main := get_tree().root.get_node_or_null("Main")
+	return main != null and ResourceLoader.exists(PROOF) and load(PROOF).has_door_proof(main,by,door)
+
+
 func where(at: Vector3) -> String:
 	for q in rooms: if rooms[q].inside(at): return q
 	return ""
@@ -70,7 +90,13 @@ func where(at: Vector3) -> String:
 func _answered(d: Door, by: Node3D) -> void:
 	knocked.emit(d.id, by); if not is_instance_valid(d): return
 	_said.clear()
-	if may(d.id, by): if not d.unlocked: d.unlocked = true; d.clack(); opened.emit(d.id)
+	if may(d.id, by):
+		var earned := _earned(d.id,by)
+		if not d.unlocked:
+			d.unlocked = true; d.test_open = not earned
+			if d.test_open and not is_in_group("wonderland_test_door_lease"):add_to_group("wonderland_test_door_lease")
+			d.clack(); opened.emit(d.id)
+		elif d.test_open and earned:d.test_open=false
 	if not d.unlocked and place.dread and by and _r.randf() < 0.4: place.dread.whisper(by)
 
 
@@ -78,6 +104,22 @@ func _process(dt: float) -> void:
 	var here := LIFE.pets(self)
 	for id in doors:
 		var d: Door = doors[id]; var inside: bool = rooms.has(id) and here.any(func(p): return rooms[id].inside(p.global_position + Vector3.UP * 0.3))
+		if d.test_open:
+			var nearby := here.filter(func(p):return p.global_position.distance_to(d.at()) < NEAR+2.5)
+			if nearby.any(func(p):return _earned(id,p)):d.test_open=false; d.unlocked=true
+			elif not nearby.any(func(p):return _live_proof(id,p)):
+				# Keep open for people already inside, never turn the test
+				# into a permanent shared latch; re-check without stale cache.
+				_said.clear()
+				if not inside:
+					d.unlocked=false
+					if d.open==0.0:d.test_open=false
+				else:
+					d.wide=true
+					continue
+		if has_test_open():
+			if not is_in_group("wonderland_test_door_lease"):add_to_group("wonderland_test_door_lease")
+		elif is_in_group("wonderland_test_door_lease"):remove_from_group("wonderland_test_door_lease")
 		d.wide = d.unlocked and (d.stays or here.any(func(p): return p.global_position.distance_to(d.at()) < (NEAR if d.open < 0.5 else NEAR + 2.5) and (d.open > 0.5 or inside and rooms[id].inside(p.global_position + Vector3.UP * 0.3) or may(id, p))))
 		if d.wide and d.open == 0.0 and not rooms.has(id): room(id)
 		if rooms.has(id):
@@ -96,7 +138,7 @@ func _process(dt: float) -> void:
 class Door extends AnimatableBody3D:
 	const LIFE = preload("res://scripts/world/wonder_life.gd")
 	const THINGS = preload("res://scripts/world/wonder_things.gd")
-	var id := ""; var of: Node3D; var unlocked := false; var free := false; var wide := false; var stays := false; var open := 0.0       # (stays: open once is open for good)
+	var id := ""; var of: Node3D; var unlocked := false; var test_open := false; var free := false; var wide := false; var stays := false; var open := 0.0       # (stays: open once is open for good)
 	var rest := Transform3D.IDENTITY; var middle := Vector3(0, 1.6, 0)                                                 # (where you'd knock, as it stands)
 	var knocks := 0; var answers := 0; var shook := 0.0; var secs := 3.4; var _since := 0.0; var _by: Node3D; var _voice: AudioStreamPlayer3D; var _creak: AudioStreamPlayer3D; var _left := 0; var _wait := 0.0; var _stir := false; var _talk := 0.0
 	func setup(w: Node3D) -> void:

@@ -1,0 +1,55 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS actual Game restored three owner receipts
+PASS split seat two sees only own receipt
+PASS legacy pre-device progress yields no proof
+PASS malformed duplicate receipt yields no proof
+PASS fifth seat separate receipt
+PASS caller cannot mutate player ledger
+PASS exact owner delegated mapping
+PASS canonical three personal receipts admit mapped doors
+PASS unsupported Huli/Yang remain fail closed
+PASS split seat owns only its key
+PASS unknown door and beast-as-door denied
+PASS five key slots from three saved receipts
+PASS actual visible inventory cards and count
+PASS five actual vector key textures
+PASS absent and owned labels distinguish state
+PASS actual PauseMenu compiles with key UI and named code
+PASS code unavailable without opt-in
+PASS existing primary seat offline opt-in
+PASS typed code activates exact seat
+PASS test code is personal
+PASS all five test door proofs available
+PASS test code never creates reward proof
+PASS test keys and permanent keys visible separately
+PASS active test keys block existing save and LAN admission path
+PASS actual touch/controller cheat menu button
+PASS actual named button toggles off
+PASS actual named button toggles on
+PASS actual available gate room admitted; missing rooms not invented
+PASS actual knock opens test-only gate without permanent latch
+PASS second code toggles temporary proof off
+PASS occupant retains safe exit; save/LAN blocked during unreleased preview
+PASS stays-open test gate closes after occupant leaves
+PASS closed preview removes lease and allows normal save
+PASS toggle keeps real receipt
+PASS genuine owner can normally unlock gate after preview
+PASS disable all clears every test seat
+PASS disable all does not strip earned keys
+PASS guest local saved wallet cannot authorize host opening
+PASS cutscene cannot admit doors
+PASS invalid prefix cannot rely on wallet slot clamp
+PASS unregistered guest seat denied
+PASS host without guest registration denied
+PASS registered remote seat reads only own authoritative receipt
+PASS remote registered receipt opens only mapped cage
+PASS revoked guest cannot read retained wallet
+PASS leaving seat denied
+PASS forged controller prefix cannot borrow another seat
+PASS puppet denied
+PASS fake authority/actor denied
+PASS all proof queries leave full wallets unchanged
+WONDERLAND KEYS 50/50
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)

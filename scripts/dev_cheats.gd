@@ -9,6 +9,7 @@ const TAROT_CODE := "TAROTALL"
 const TAROT_TEST_CODE := "TAROTTEST"
 const BEAST_TEST_CODE := "BEASTTEST"
 const NIU_SITE_CODE := "NIUSITE"
+const WONDERLAND_KEYS_CODE := "WONDERKEYS"
 const NIU_SITE_SCRIPT := "res://scripts/dev_niu_hu_site_preview.gd"
 const NIU_ID := "niu_hu_crushing_chasm"
 const ARENA := preload("res://scripts/dev_encounter_arena.gd")
@@ -22,6 +23,7 @@ var force_roster := false
 var tarot_preview_seats := {}
 var tarot_test_seats := {}
 var beast_test_seats := {}
+var wonderland_key_seats := {}
 var practice_visits := {}
 var overlook: Node3D
 var visits := {}
@@ -72,12 +74,19 @@ static func tarot_preview(owner, slot: int) -> bool:
 	return session != null and session.tarot_preview_seats.get(slot,null)==owner.player(slot)
 
 
+## A seat-owned ephemeral key set, never written to Game or network.
+static func wonderland_keys(owner, slot: int) -> bool:
+	if not is_instance_valid(owner) or not available(owner,slot):return false
+	var session = owner.get_node_or_null(SESSION_NAME)
+	return session != null and session.wonderland_key_seats.get(slot,null)==owner.player(slot)
+
+
 static func run_code(owner, slot: int, raw: String) -> String:
 	if not available(owner, slot):
 		return "Developer codes require opt-in and offline play."
 	var code := raw.strip_edges().to_upper()
-	if code not in [ROSTER_CODE, GATE_CODE, TAROT_CODE, TAROT_TEST_CODE, BEAST_TEST_CODE, NIU_SITE_CODE]:
-		return "Unknown code. Try ROSTERALL, BEELANTIS, TAROTALL, TAROTTEST, BEASTTEST or NIUSITE."
+	if code not in [ROSTER_CODE, GATE_CODE, TAROT_CODE, TAROT_TEST_CODE, BEAST_TEST_CODE, NIU_SITE_CODE, WONDERLAND_KEYS_CODE]:
+		return "Unknown code. Try ROSTERALL, BEELANTIS, TAROTALL, TAROTTEST, BEASTTEST, NIUSITE or WONDERKEYS."
 	var session = owner.get_node_or_null(SESSION_NAME)
 	if session == null:
 		session = (load("res://scripts/dev_cheats.gd") as Script).new()
@@ -93,6 +102,12 @@ static func run_code(owner, slot: int, raw: String) -> String:
 			return "Tarot preview off. Only your obtained cards are visible."
 		session.tarot_preview_seats[slot] = owner.player(slot)
 		return "Tarot preview on for this player. No keys awarded or saved."
+	if code == WONDERLAND_KEYS_CODE:
+		if wonderland_keys(owner,slot):
+			session.wonderland_key_seats.erase(slot)
+			return "Wonderland test keys off. Earned keys kept."
+		session.wonderland_key_seats[slot] = owner.player(slot)
+		return "All five Wonderland test keys ready for this seat. Temporary only; turn off before saving or joining LAN."
 	if code == NIU_SITE_CODE:return session._toggle_niu_site(slot)
 	if code in [TAROT_TEST_CODE,BEAST_TEST_CODE]:
 		var mode: String="tarot" if code==TAROT_TEST_CODE else "beast"
@@ -114,7 +129,8 @@ func has_visitors() -> bool:
 	_prune_visits()
 	_prune_practice()
 	_prune_niu_gate()
-	return not visits.is_empty() or not practice_visits.is_empty() or is_instance_valid(niu_gate)
+	_prune_wonderland_keys()
+	return not visits.is_empty() or not practice_visits.is_empty() or is_instance_valid(niu_gate) or not wonderland_key_seats.is_empty() or (is_inside_tree() and not get_tree().get_nodes_in_group("wonderland_test_door_lease").is_empty())
 
 
 func is_visiting(slot: int) -> bool:
@@ -321,10 +337,16 @@ func _dev_niu_rift_traverse(gate:Node3D)->void:
 		gate.pending=false
 		if main.has_method("_flash"):main._flash(message)
 
+func _prune_wonderland_keys() -> void:
+	for slot in wonderland_key_seats.keys():
+		if not is_instance_valid(main) or not wonderland_keys(main,int(slot)):wonderland_key_seats.erase(slot)
+
+
 func _process(_dt: float) -> void:
 	if is_instance_valid(main):
 		_prune_practice()
 		_prune_niu_gate()
+		_prune_wonderland_keys()
 
 ## P1 owns the shared dev opt-in. This is a single deliberate action, and
 ## clears all transient cheats across seats without changing legitimate data.
@@ -339,6 +361,7 @@ static func disable_all(owner, slot: int) -> String:
 		for seat in owner.players:
 			var menu=owner.menu_for(seat.slot)
 			if is_instance_valid(menu) and menu.has_method("_refresh_tarot"):menu._refresh_tarot()
+			if is_instance_valid(menu) and menu.has_method("_refresh_wonderland_keys"):menu._refresh_wonderland_keys()
 	return "All cheats disabled. Earned items and adventure progress kept."
 
 func _disable_all() -> void:
@@ -348,7 +371,7 @@ func _disable_all() -> void:
 	for slot in visits.keys():
 		var record: Array=visits[slot];var seat=main.player(int(slot))
 		if seat!=null and seat==record[0] and is_instance_valid(seat.pet):_move(seat,record[1],record[2])
-	visits.clear(); tarot_preview_seats.clear(); tarot_test_seats.clear(); beast_test_seats.clear(); force_roster=false
+	visits.clear(); tarot_preview_seats.clear(); tarot_test_seats.clear(); beast_test_seats.clear(); wonderland_key_seats.clear(); force_roster=false
 	if is_instance_valid(overlook):overlook.queue_free();overlook=null
 
 
