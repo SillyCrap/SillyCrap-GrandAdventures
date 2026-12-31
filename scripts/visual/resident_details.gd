@@ -22,6 +22,7 @@ const PIVOTS := {
 	"chick": [Vector3(-.05,.873,-.079)],
 	"yak": [Vector3(-.150,.73,.863), Vector3(.314,.73,.60)],
 }
+var _station_draft := false
 var actor: CharacterBody3D
 var face: SkeletonModifier3D
 var body: MeshInstance3D
@@ -39,6 +40,16 @@ var _opening := 0.
 
 
 static func attach(root: Node3D, pose: SkeletonModifier3D, model: String, owner_actor: CharacterBody3D) -> void:
+	_mount(root,pose,model,owner_actor,false)
+
+
+# The station draft has a visual lease and no Npc body. Its StationShift
+# supplies the drinking envelope and its head still drives both ribbons.
+static func attach_draft(root: Node3D, shift: SkeletonModifier3D) -> void:
+	_mount(root,shift,"yak",null,true)
+
+
+static func _mount(root: Node3D, pose: SkeletonModifier3D, model: String, owner_actor: CharacterBody3D, draft: bool) -> void:
 	if not RESPONSE.has(model):
 		return
 	var sk := pose.get_parent() as Skeleton3D
@@ -50,6 +61,7 @@ static func attach(root: Node3D, pose: SkeletonModifier3D, model: String, owner_
 	var motion = load("res://scripts/visual/resident_details.gd").new()
 	motion.name = "ResidentDetails"
 	motion.actor = owner_actor
+	motion._station_draft = draft
 	motion.face = pose
 	motion.body = fitted
 	motion.key = model
@@ -102,15 +114,18 @@ func _clear() -> void:
 func _process_modification_with_delta(dt: float) -> void:
 	if dt <= 0. or not is_instance_valid(body) or not is_instance_valid(face):
 		return
-	if dt > .125 or not is_visible_in_tree() or not body.is_visible_in_tree() or actor.hidden_for_player \
-			or actor.state in ["down","flung"] or actor.fall > 0. or actor.flinch > 0.:
+	if dt > .125 or not is_visible_in_tree() or not body.is_visible_in_tree():
+		_clear()
+		return
+	if not _station_draft and (not is_instance_valid(actor) or actor.hidden_for_player \
+			or actor.state in ["down","flung"] or actor.fall > 0. or actor.flinch > 0.):
 		_clear()
 		return
 	var sk := get_skeleton()
 	var frame: Basis = (sk.global_basis * sk.get_bone_global_pose(_anchor).basis * _rest.back().basis).orthonormalized()
-	var local: Vector3 = frame.inverse() * actor.velocity
+	var local: Vector3 = Vector3.ZERO if _station_draft else frame.inverse() * actor.velocity
 	var speed := Vector2(local.x, -local.z)
-	var here := actor.global_position
+	var here := sk.global_position if _station_draft else actor.global_position
 	if not frame.is_finite() or not speed.is_finite() or not here.is_finite():
 		_clear()
 		return
@@ -130,7 +145,7 @@ func _process_modification_with_delta(dt: float) -> void:
 	# Read the real dialogue or eating envelope. A new clip never inherits
 	# a stuck last vowel. Cheeks retains his authored shout during a drill.
 	var target := 0.
-	if face.active and not face._protected():
+	if face.active and (_station_draft or not face._protected()):
 		target = clampf(face.mouth_amount * (1.32 if key in ["chick","cheeks"] else 1.18), 0., 1.)
 	if key == "cheeks" and actor.anim and actor.anim.current_animation in [&"act", &"special", &"chick_rally"]:
 		target = 1.

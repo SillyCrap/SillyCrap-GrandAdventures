@@ -3612,6 +3612,11 @@ func _animate(dt: float) -> void:
 			fidget = ""; idle_t = 0.0
 	if rig and rig.ragdolling:
 		want = "shake" if rig.recovering else "held"
+	elif frozen and has_meta(&"two_spoons_pose"):
+		# Blend custody poses through the ordinary locomotion and snapshot path.
+		want = str(get_meta(&"two_spoons_pose"))
+		if want in ["sit","brace","held"] and not anim.has_animation(want):
+			want = "crouch"
 	elif dozing:
 		want = "sleep"
 	elif celebrating:

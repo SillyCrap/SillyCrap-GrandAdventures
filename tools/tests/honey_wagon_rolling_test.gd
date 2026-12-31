@@ -94,5 +94,9 @@ func _run() -> void:
 		var old:float=ridge._wheel_motion._pivots[0].rotation.z
 		ridge.s+=.24;ridge._place()
 		check(absf(ridge._wheel_motion._pivots[0].rotation.z-old)>.03,"actual ridge patrol _place rolls")
+	# _wake() runs without building the street in this fixture. Its
+	# detached art helper would otherwise survive the entire wagon.
+	if is_instance_valid(ridge._art) and not ridge._art.get_parent():
+		ridge._art.free()
 	test.free()
 	get_tree().quit(0 if failures==0 else 1)

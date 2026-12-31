@@ -35,7 +35,7 @@ func run():
 		pet.set("forced",{"move":Vector3.ZERO,"interact":true})
 		for i in 8:await physics_frame
 		if not pet.frozen or other.frozen or g.gold_for(slot)!=gold_before-1 or g.gold_for(3-slot)!=others:printerr("BOG PAY FAIL ",slot);quit(3);return
-		for i in 134:await physics_frame
+		for i in ceili(local.Toss.TOTAL*Engine.physics_ticks_per_second)+12:await physics_frame
 		if pet.frozen or other.frozen or pet.has_meta(local.META):printerr("BOG RELEASE FAIL ",slot);quit(4);return
 		var back:=bog_route.duplicate();back.reverse()
 		for goal in back:

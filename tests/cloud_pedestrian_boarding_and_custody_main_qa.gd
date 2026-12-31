@@ -230,14 +230,19 @@ func order(service,p,other,slot:int,label:String)->bool:
  if not check(began and p.frozen and p.has_meta(service.META) and not other.frozen and g.gold_for(slot)==before-1 and g.gold_for(3-slot)==others,label+" real input charged exact independent purse, owns custody"):return false
  var entered:=Engine.get_physics_frames()
  var sample:=[]
- for i in 145:
+ var duration:float=service.HOLD if is_instance_valid(service.ridge_lane) else service.Toss.TOTAL
+ var expected:=roundi(duration*Engine.physics_ticks_per_second)
+ var hold:=roundi(service.HOLD*Engine.physics_ticks_per_second)
+ var seated:=0
+ for i in expected+12:
   await physics_frame
-  if i in [0,29,59,89,118] and p.has_meta(service.META):
+  if p.has_meta(service.META) and p.global_position.distance_to(service._seat())<.001:seated+=1
+  if i in [0,29,59,89,118,180,204] and p.has_meta(service.META):
    sample.append([i,p.global_position,service._seat(),p.get("cur_anim"),service.dialogue.text])
   if service.release_count>released:break
  var ticks:=Engine.get_physics_frames()-entered
- var clear:bool=not p.frozen and not p.has_meta(service.META) and not other.frozen and service.release_count==released+1 and p.global_position.distance_to(origin)<.35 and ticks>=118 and ticks<=122
- print("ARREST OBSERVED ",label," held_frames=",ticks," release_origin=",origin," final=",p.global_position," live pose/caption samples=",sample)
+ var clear:bool=not p.frozen and not p.has_meta(service.META) and not other.frozen and service.release_count==released+1 and p.global_position.distance_to(origin)<.35 and absi(ticks-expected)<=2 and absi(seated-hold)<=2
+ print("ARREST OBSERVED ",label," seated_frames=",seated," total_frames=",ticks," release_origin=",origin," final=",p.global_position," live pose/caption samples=",sample)
  if not check(clear,label+" 2-second real hold, returned safely, other seat unchanged"):return false
  await spin(12)
  return check(p.is_on_floor(),label+" real grounded release")

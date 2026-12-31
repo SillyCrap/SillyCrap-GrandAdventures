@@ -1,4 +1,4 @@
-extends "res://tests/npc_performance_qa.gd"
+extends SceneTree
 ## godot --headless --fixed-fps 60 -s tests/resident_details_qa.gd
 ## Exercise the imported mesh and live Npc signals. Inspect the actual bind
 ## transforms, including the displacement of the weighted lower lip vertices.
@@ -6,8 +6,38 @@ const DETAILS := preload("res://scripts/visual/resident_details.gd")
 const NAMES := ["mayor_chuanshan", "cheeks", "chick", "yak"]
 
 
-func _spawn(key: String) -> Npc:
-	var actor := Npc.new()
+const CAST := {"mayor_chuanshan":"mayor_chuanshan", "cheeks":"cheeks", "chick":"chick", "yak":"yak"}
+var passed := 0
+var failed := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func check(ok: bool, label: String) -> void:
+	if ok:
+		passed += 1
+	else:
+		failed += 1
+		printerr("FAIL ",label)
+
+
+func _ground(n: CharacterBody3D) -> void:
+	n.set_physics_process(false)
+	n.next_fidget = INF
+	await physics_frame
+	n.position.y = .003
+	n.velocity = Vector3.DOWN * 3.0
+	n.move_and_slide()
+	n.velocity = Vector3.ZERO
+	check(n.is_on_floor(), n.name + " grounded")
+
+
+func _spawn(key: String) -> CharacterBody3D:
+	# In a standalone -s run the Game autoload first becomes available
+	# after initialization. Resolve Npc here so its wallet calls compile.
+	var actor: CharacterBody3D = load("res://scripts/npc.gd").new()
 	actor.setup({"model":key, "role":CAST[key], "name":"Resident", "height":1.,
 		"vary":false, "at":Vector3.ZERO, "face":0.}, null)
 	root.add_child(actor)
@@ -18,7 +48,7 @@ func _spawn(key: String) -> Npc:
 	return actor
 
 
-func _advance(actor: Npc, dt: float) -> void:
+func _advance(actor: CharacterBody3D, dt: float) -> void:
 	actor.clock += dt
 	actor._animate(dt)
 	actor.anim.advance(dt)
@@ -56,7 +86,7 @@ func _lip_samples(d: DETAILS) -> Array[Vector4]:
 func _motion(key: String, hz: int) -> void:
 	var dt := 1. / hz
 	var n := await _spawn(key)
-	var sk := n.face_pose.get_skeleton()
+	var sk: Skeleton3D = n.face_pose.get_skeleton()
 	var d := sk.get_node_or_null("ResidentDetails") as DETAILS
 	var label := "%s %d Hz " % [key,hz]
 	check(is_instance_valid(d), label + "mounted")
@@ -148,4 +178,4 @@ func _run() -> void:
 			await _motion(key,hz)
 	ground.free()
 	print("RESIDENT DETAIL SUMMARY ",passed,"/",passed + failed)
-	quit(1 if failed else 0)
+	quit(1 if failed or passed < 201 else 0)

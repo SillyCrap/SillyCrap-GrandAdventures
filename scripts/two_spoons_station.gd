@@ -242,7 +242,9 @@ func _wagon_and_attendant() -> void:
 	if attendant:
 		_ground(attendant,.004)
 
-	_actor("yak",wagon,Vector3(0,0,3.45),0.,1.52,"WagonDraft")
+	var draft := _actor("yak",wagon,Vector3(0,0,3.45),0.,1.52,"WagonDraft")
+	if model:
+		preload("res://scripts/visual/patrol_step.gd").install(model,draft)
 
 func _actor(asset: String, parent: Node3D, at: Vector3, yaw: float, size: float, label: String) -> Node3D:
 	var path:="res://assets/models/folk/%s.glb"%asset
@@ -266,8 +268,17 @@ func _process(dt:float)->void:
 	_actor_survey=.4
 	var close:=false
 	var radius:=110.0 if _actor_near else 90.0
+	var customer: Node3D
+	var nearest := 4.*4.
+	var post := get_node_or_null("StationAttendant") as Node3D
 	for p in get_tree().get_nodes_in_group("pet"):
-		if p.visible and p.global_position.distance_squared_to(global_position)<radius*radius:close=true;break
+		if not p.visible or p.global_position.distance_squared_to(global_position)>=radius*radius:continue
+		close=true
+		if not post:continue
+		var dist := post.global_position.distance_squared_to(p.global_position)
+		if dist<nearest:
+			nearest=dist
+			customer=p
 	_actor_near=close
 	for row:Array in _actor_leases:
 		var node:Node3D=row[0]
@@ -276,11 +287,12 @@ func _process(dt:float)->void:
 			var packed:=load(row[1]) as PackedScene
 			if packed==null:continue
 			node.add_child(packed.instantiate())
-			if node.name=="StationAttendant":
-				var player:=node.find_child("AnimationPlayer",true,false) as AnimationPlayer
-				if is_instance_valid(player) and player.has_animation("idle"):player.get_animation("idle").loop_mode=Animation.LOOP_LINEAR;player.play("idle")
+			preload("res://scripts/visual/station_shift.gd").start(node,get_node_or_null("LocalHoneyCounterService"))
 		elif not close:
 			for child:Node in node.get_children():child.free()
+	if close and post:
+		var shift := post.find_child("StationShift",true,false)
+		if shift:shift.visitor=customer
 
 func _ground(node: Node3D, clearance := .035) -> void:
 	var at := node.global_position

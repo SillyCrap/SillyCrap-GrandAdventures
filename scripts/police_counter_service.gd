@@ -2,7 +2,11 @@ extends Node3D
 ## Both local Honey Patrol services use one paid joke per counter.
 ## Ridge orders are only available during the existing parked milk stop.
 const PRICE := 1
-const HOLD := 2.0
+const Toss := preload("res://scripts/visual/police_toss.gd")
+const Step := preload("res://scripts/visual/patrol_step.gd")
+const HOLD := Toss.HOLD
+var _toss: Toss
+var _step: Node3D
 const REACH := 1.65
 const COUNTER := Vector2(-159.03,-41.03) # end of the verified pedestrian spur
 const META := &"two_spoons_custody"
@@ -24,6 +28,7 @@ var paid_count := 0
 var release_count := 0
 var milk_refills := 0
 var _replica_left := 0.0
+var _pail_home := Vector3.ZERO
 
 static func install(site: Node3D) -> Node3D:
 	var service := new()
@@ -31,6 +36,7 @@ static func install(site: Node3D) -> Node3D:
 	service.station = site
 	service.wagon = site.get_node("PatrolWagon")
 	service.draft = site.get_node_or_null("PatrolWagon/WagonDraft")
+	service._step = service.wagon.get_node_or_null("AuthoredHoneyPatrolWagon/CustodyStep")
 	site.add_child(service)
 	return service
 
@@ -81,6 +87,7 @@ func _rest_milk() -> void:
 	if not is_instance_valid(milk) or not is_instance_valid(draft):return
 	var at:=draft.global_position + wagon.global_basis.x*.65
 	at.y=station.terrain.ground_y(at.x,at.z)+.025
+	_pail_home = at
 	milk.global_position=at
 
 func _main():
@@ -111,6 +118,7 @@ func _physics_process(dt: float) -> void:
 		_talk_left=maxf(0.,_talk_left-dt)
 		if _talk_left<=0.:dialogue.hide()
 		_replica_left=maxf(0.,_replica_left-dt)
+		Step.settle(_step,_replica_left)
 		_milk_pose(_replica_left)
 		return
 	if main==null or not main.is_playing():
@@ -119,6 +127,9 @@ func _physics_process(dt: float) -> void:
 	_cooldown=maxf(0.,_cooldown-dt)
 	_talk_left=maxf(0.,_talk_left-dt)
 	if _talk_left<=0.:dialogue.hide()
+	if _toss and (not is_instance_valid(_rider) or not is_instance_valid(wagon)):
+		_release(false)
+		return
 	if is_instance_valid(_rider):
 		if is_instance_valid(ridge_lane) and (not ridge_lane.active or ridge_lane.running or not is_instance_valid(ridge_lane.wagon_root)):
 			_release(false)
@@ -127,6 +138,22 @@ func _physics_process(dt: float) -> void:
 		if not _rider.controlled or _rider.puppet or _rider.fainted or not _rider.frozen or not _rider.has_meta(META) \
 				or not main.players.any(func(pl):return pl.pet==_rider and not pl.leaving):
 			_release(false)
+			return
+		if _toss:
+			var before := _toss.time
+			_toss.time += dt
+			if before < Toss.LEAVE and _toss.time >= Toss.LEAVE-1.e-8:
+				_toss.time = maxf(_toss.time,Toss.LEAVE)
+				_say("Time's up!")
+			if _toss.time >= Toss.TOTAL-1.e-8:
+				_release(true)
+				return
+			_left = clampf(Toss.LEAVE-_toss.time,0.,HOLD)
+			Step.settle(_step,_left)
+			_toss.apply(_rider,_step)
+			_rider.velocity = Vector3.ZERO
+			_clear_queued(_rider)
+			_milk_pose(_left)
 			return
 		_left-=dt
 		if _left<=0.:
@@ -148,16 +175,29 @@ func _physics_process(dt: float) -> void:
 			_say("Wait for the patrol to park for its milk break.")
 			_cooldown=.4
 			return
+		var trajectory: Toss
+		if not is_instance_valid(ridge_lane):
+			if not is_instance_valid(wagon):return
+			trajectory = Toss.new()
+			if not trajectory.plan(p,_seat()):
+				_say("A little room for the patrol, please! Step clear and try again.")
+				_cooldown=.4
+				return
 		if not Game.spend_gold(PRICE,pl.slot):
 			_say("One gold, please. No IOUs today.")
 			_cooldown=.4
 			return
 		paid_count+=1;milk_refills+=1
 		_rider=p;_origin=p.global_position
-		p.set_meta(META,true);p.frozen=true;p.velocity=Vector3.ZERO;p.global_position=_seat()
+		p.set_meta(META,true);p.frozen=true;p.velocity=Vector3.ZERO
+		_toss = trajectory
+		if _toss:
+			_toss.apply(p,_step)
+		else:
+			p.global_position=_seat()
 		_clear_queued(p)
 		_left=HOLD
-		_say("Bribing an officer? That's a two-second snow sentence!" if is_instance_valid(ridge_lane) else "Bribery! That's worse than taking a balloon on free-balloon day.")
+		_say("Bribing an officer? That's a two-second snow sentence!" if is_instance_valid(ridge_lane) else Toss.BRIBE)
 		if p.speech:p.speech.say("...I just ordered honey milk!")
 		return
 
@@ -165,7 +205,8 @@ func _seat() -> Vector3:
 	if is_instance_valid(ridge_lane) and is_instance_valid(ridge_lane.wagon_root):
 		# Driver sits at local -X; the rider uses the empty back, not the driver.
 		return ridge_lane.wagon_root.to_global(Vector3(.55,.80,0))
-	# Rear of the imported carriage, clear of the draft animal and the shop.
+	# The open step keeps even tall riders outside the solid roof.
+	if is_instance_valid(_step):return _step.global_position
 	var model := wagon.get_node_or_null("AuthoredHoneyPatrolWagon") as Node3D
 	if model:return model.to_global(Vector3(1.06,1.04,0))
 	return wagon.to_global(Vector3(0,1.04,-1.06))
@@ -174,11 +215,17 @@ func _say(line: String) -> void:
 	dialogue.text=line;dialogue.show();_talk_left=2.4
 
 func _release(completed: bool) -> void:
+	var had_toss := _toss != null
+	_toss = null
+	_left = 0.
+	Step.settle(_step,0.)
+	_milk_pose(0.)
 	if not is_instance_valid(_rider):
 		_rider=null
 		return
 	var p:=_rider
 	_rider=null
+	if had_toss:p.remove_meta(Toss.POSE)
 	if p.has_meta(META):
 		var was_frozen:bool=p.frozen
 		p.remove_meta(META)
@@ -189,17 +236,24 @@ func _release(completed: bool) -> void:
 			p.velocity=Vector3.ZERO
 	if completed:
 		release_count+=1
-		_say("Time's up!")
+		if not had_toss:_say("Time's up!")
 	_cooldown=.6
-	if is_instance_valid(milk):milk.rotation=Vector3.ZERO
-	_rest_milk()
 
 func _exit_tree() -> void:
 	# Main can return to title mid-gag. Don't retain a frozen local character.
-	if is_instance_valid(_rider) and _rider.has_meta(META):
-		_rider.remove_meta(META)
-		_clear_queued(_rider)
-		_rider.frozen=false
+	if is_instance_valid(_rider):
+		_release(false)
+
+# Local animation follows the host clock. On a guest the existing caption
+# timer mirrors the scoop without adding a new command or network field.
+func throw_time() -> float:
+	if _toss:return _toss.time
+	if _replica_left>0. and dialogue.text==Toss.BRIBE and _talk_left>0.:
+		return 2.4-_talk_left
+	return -1.
+
+func throw_origin() -> Vector3:
+	return _origin if _toss else counter_point()
 
 # Display one bounded host-authored visual row. It never calls _release,
 # _say's purchase path, spend_gold, or changes any guest Pet/seat.
@@ -221,17 +275,18 @@ func apply_police_network_state(row:Array) -> void:
 	_replica_left=clampf(float(row[2]),0.,HOLD)
 	dialogue.text=row[0]
 	dialogue.visible=_talk_left>0. and not dialogue.text.is_empty()
+	Step.settle(_step,_replica_left)
 	_milk_pose(_replica_left)
 
 func clear_police_network_state() -> void:
 	if not is_instance_valid(dialogue):return
 	_talk_left=0.;_replica_left=0.;dialogue.hide();_milk_pose(0.)
+	Step.settle(_step,0.)
 
-func _milk_pose(left:float) -> void:
-	if not is_instance_valid(milk) or not is_instance_valid(draft):return
-	if left>0.:
-		milk.global_position=draft.to_global(Vector3(0,.52,.43))
-		milk.rotation.z=.28*sin((HOLD-left)*TAU*.75)
-	else:
-		milk.rotation=Vector3.ZERO
-		_rest_milk()
+func _milk_pose(left: float) -> void:
+	if not is_instance_valid(milk) or not is_instance_valid(draft) or not milk.is_inside_tree():return
+	var sip := smoothstep(0.,.38,HOLD-left)*smoothstep(0.,.38,left)
+	# The pail rim should meet the nose, clear of the draft's chest.
+	var raised := draft.to_global(Vector3(.105,.245,.91))
+	milk.global_position = _pail_home.lerp(raised,sip) + Vector3.UP*.16*sin(PI*sip)
+	milk.rotation.z = sip*(.23+.074*sin(left*TAU*1.9))
