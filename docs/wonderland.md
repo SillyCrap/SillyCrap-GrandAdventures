@@ -49,6 +49,31 @@ Every room really is behind its door, in the rock: you walk in, nobody's moved a
 - **The rooster's: the court.** The cage shuts, and it goes down, through a well in the ravine's floor, into the dock. Empty chairs for a jury, a wig on the bench with nobody under it, a block and an axe, and every clock stopped at a minute to dawn.
 - **The snake's: the opera.** Down the throat, through a skin somebody's shed, into a theatre that's also a stomach. Painted masks on every wall, and each time you look round they've changed faces. Smoke for scenery. The house is empty and it's applauding.
 
+## For the other agents
+
+The owner, Dec 30, at night: "Make sure you put that in the notes for the other agents". Settled, so nobody has to guess, and nobody changes it without the owner:
+
+| Door (its id) | Character | The owner's picture |
+|---|---|---|
+| Red door (`red`) | Whe Tu the Rabbit | [rabbit.jpg](refs/wonderland-characters/rabbit.jpg) |
+| Chessboard (`chess`) | Long the Dragon | [dragon.jpg](refs/wonderland-characters/dragon.jpg) |
+| Lightning gate (`gate`) | Hue the Tiger | [tiger.jpg](refs/wonderland-characters/tiger.jpg) |
+| Cage (`cage`) | Kai the Cock | [rooster.jpg](refs/wonderland-characters/rooster.jpg) |
+| Mouth (`mouth`) | She the Snake | [snake.jpg](refs/wonderland-characters/snake.jpg) |
+
+**Everybody:** the pictures are the owner's originals and the only thing to go by. The 3D models are coming from the owner. Until one's here its place stays empty: no stand-in, nothing generated, no borrowed animal in a costume.
+
+**Dot (quests, saves, rewards):** yours to settle with the owner is which beast's defeat opens which of the five ids, how that's kept per player, and when a character joins the roster. The doors will ask one function for it and tell you when they've been opened; its name will be written here once it's in. A character isn't handed out when the beast falls: it's got *in the room*. No player-facing hint of where Wonderland is.
+
+**Astra (rigs and movement), for when the models come.** What's in the pictures that an ordinary rig would get wrong:
+- **Rabbit:** no feet. He stands and walks on his hands, the trouser legs hang clear of the ground, and his ears are a second pair of fists.
+- **Tiger:** he isn't joined up. Head, waistcoat, both forepaws, both hind paws and the bits of his tail each float with a gap of smoke between them. The gaps are meant: don't weld them.
+- **Snake:** no limbs at all. A tower of coils with the head in front of it, long feathers and tassels that want to swing, and a cloud she sits on.
+- **Dragon:** on all fours, small wings, antlers, whiskers. The gold marks on his skin glow.
+- **Rooster:** a long neck, two legs, eyes and tongue out as far as they go. That's his resting face, not a fault in the model.
+
+**Claude:** the rooms, the doors and everything you see in there.
+
 ## How it's made
 
 `tools/land/sculpt_wonder.py` and `.gd` carve the ravine, the slab, the arch, the roots, the toothed tree and the shaft (`assets/models/wonderland/`). `scripts/world/wonderland.gd` puts them up, `scripts/world/wonder_things.gd` draws what's in it, `wonder_life.gd` and `wonder_dread.gd` move it, `wonder_doors.gd` has the doors. A room is a script of its own on `wonder_room.gd`.
