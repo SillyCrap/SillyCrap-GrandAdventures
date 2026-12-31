@@ -45,17 +45,17 @@ static func plots() -> Array:
 	return out
 
 
-static func house(h: Array, ground: Callable) -> Node3D:
+static func house(h: Array, ground: Callable, authored_assembly:Callable=Callable()) -> Node3D:
 	var o: Dictionary = h[3].duplicate(true); o["place"] = WARM if h[0] == "LanternHouse" else PLACE; o["pieces"] = {"path": "none"}.merged(o.get("pieces", {}), true); var at: Vector2 = h[1]; var turn := deg_to_rad(h[2]); var p := MAKER.roll(o); var span: Vector2 = load("res://scripts/world/jade_town.gd")._span(MAKER.plot(p), at, turn, ground)
 	var y: float = h[4] + 0.05
 	if y - span.x > 0.1: o["legs"] = maxf(p.get("legs", 0.0), p.base + y - span.x + 0.4)
-	var b: Node3D = MAKER.make(o); b.name = h[0]; b.position = Vector3(at.x, y, at.y); b.rotation.y = turn; return b
+	var b: Node3D = authored_assembly.call(o,h[0]) if authored_assembly.is_valid() else MAKER.make(o); b.name = h[0]; b.position = Vector3(at.x, y, at.y); b.rotation.y = turn; return b
 
 
 ## All there is to put up, a bit at a time: [[what it's called, func()], ...].
-static func steps(parent: Node3D, ground: Callable, made: Dictionary) -> Array:
+static func steps(parent: Node3D, ground: Callable, made: Dictionary, authored_assembly:Callable=Callable()) -> Array:
 	var out := []
-	for h in HOUSES: out.append([h[0], func(): var b := house(h, ground); parent.add_child(b); made[h[0]] = b])
+	for h in HOUSES: out.append([h[0], func(): var b := house(h, ground, authored_assembly); parent.add_child(b); made[h[0]] = b])
 	var walks := Node3D.new(); walks.name = "Walks"; parent.add_child(walks); made["Walks"] = walks
 	for q in [["Road", LAND.ROAD, 3.4, 2, 0.16], ["RoadOn", LAND.ROAD_ON, 3.0, 3, 0.24], ["ToBath", LAND.TO_BATH, 1.7, 4, 0.30], ["BathWest", LAND.BATH_WEST, 1.6, 5, 0.34]]:
 		out.append([q[0], func(): PAVING.street(walks, LAND._flat(q[1]), q[2], ground, {"name": q[0], "seed": q[3], "size": 0.95, "gap": 0.05, "place": SWEPT, "missing": q[4], "kerb": false})])

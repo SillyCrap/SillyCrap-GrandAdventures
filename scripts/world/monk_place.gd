@@ -16,9 +16,11 @@ const VISTA_PATH := "res://assets/land/monk_forest_mobile_vista.scn"
 const VISTA_SHA := "52b13e62e6c6351f2a99aa7a788bb64eea1e4a4f8c01568bc20bb080d16ddde3"
 const VISTA_PLAN := "bded92c14b8310b3afc18934d443e3e86e478707529039baa1b2f3a59194d5a7"
 const PREFETCH_LEAD := 235.0
+const ASSEMBLY_LEAD := 310.0
+const ASSEMBLY := preload("res://scripts/world/monk_house_assembly.gd")
 const ADMIT_LEAD := 185.0
 const VISTA_INPUTS := {
-	"res://scripts/world/monk_halls.gd":"e485606088e4589dab56997380daf4fccb813ddb58e4e1e603ebc11669e8b41f",
+	"res://scripts/world/monk_halls.gd":"8429a1c07a45da959e4c8012978c711207994faf8167439612e2861fd5ae3fcd",
 	"res://scripts/world/monk_grove.gd":"69a440ce3ec6213c2d9f4b32ee65302504838af691b17814c8de92bd893a5a79",
 	"res://assets/models/old_trees/elder.res":"d77ad470c8507ab4211c75c613baf5356200e75f9b3bfa50e74da5490ec05c6a",
 	"res://assets/models/old_trees/gate.res":"9ee2aba86e9ca5e092e79723f02722f848dc29d647c63175bc9a29de03a49fe7",
@@ -32,6 +34,7 @@ var _todo:Array=[]
 var _part:=0
 var _poll:=0.0
 var _step_pending:=false
+var _assembly:ASSEMBLY
 
 static func _near(at:Vector3,lead:float)->bool:
 	return at.is_finite() and LAND.BOX.grow(lead).has_point(Vector2(at.x,at.z))
@@ -83,6 +86,8 @@ func prepare(level,high,interest:Dictionary)->Node3D:
 	meditation_guru=load("res://scripts/world/monk_forest_guru.gd").build(self)
 	if meditation_guru:add_child(meditation_guru);made["Guru"]=meditation_guru
 	add_child(_vista)
+	_assembly=ASSEMBLY.new()
+	_assembly.admit_source()
 	_resident=false
 	return self
 
@@ -91,7 +96,7 @@ func _begin_stage()->void:
 	_stage=load("res://scripts/world/monk_place.gd").new()
 	_stage.made=made.duplicate()
 	_part=0
-	_todo=load(PARTS[_part]).steps(_stage,LAND.ground_y,_stage.made)
+	_todo=load(PARTS[_part]).steps(_stage,LAND.ground_y,_stage.made,_assembly.build if _assembly else Callable())
 
 func _one_step()->bool:
 	if _todo.is_empty():
@@ -115,6 +120,9 @@ func _process(dt:float)->void:
 	_poll=.2
 	var host=get_tree().root.get_node_or_null("Main")
 	if not is_instance_valid(host) or not host.is_playing():return
+	if _assembly:
+		if _interest(host,ASSEMBLY_LEAD):_assembly.prefetch(get_tree())
+		elif not is_instance_valid(_stage):_assembly.cancel_prefetch()
 	var urgent=not FINE.lite or not FINE.plain_materials() or _interest(host,ADMIT_LEAD)
 	if not urgent and not is_instance_valid(_stage) and not _interest(host,PREFETCH_LEAD):return
 	_step_pending=true
@@ -123,6 +131,7 @@ func _process(dt:float)->void:
 func _advance(host:Node,urgent:bool)->void:
 	_step_pending=false
 	if _resident or not is_instance_valid(host) or not is_inside_tree():return
+	if _assembly:_assembly.poll()
 	_begin_stage()
 	var finished:=_one_step()
 	while urgent and not finished:finished=_one_step()
@@ -134,9 +143,11 @@ func _advance(host:Node,urgent:bool)->void:
 	_stage.free();_stage=null;_todo.clear()
 	_vista.hide();_vista.queue_free();_vista=null
 	_resident=true
+	if _assembly:_assembly.close();_assembly=null
 	if is_instance_valid(host.folk):host.folk.install_monk_folk(self)
 
 func _exit_tree()->void:
+	if _assembly:_assembly.close();_assembly=null
 	_todo.clear()
 	if is_instance_valid(_stage):_stage.free();_stage=null
 
