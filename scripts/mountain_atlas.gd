@@ -28,6 +28,7 @@ var _drag_start:=Vector2.ZERO
 var _drag_distance:=0.0
 var _touches:Dictionary={}
 var _selected:=""
+var _photo_ids:Dictionary={}
 var _labels:Array[Rect2]=[]
 var _slot:=1
 var seat_pan_focus:=false
@@ -97,6 +98,11 @@ func _clamp_center()->void:
 
 func set_selected(id:String)->void:
 	_selected=id
+	queue_redraw()
+
+func set_photo_selection(ids:Array)->void:
+	_photo_ids.clear()
+	for id in ids:_photo_ids[id]=true
 	queue_redraw()
 
 func refresh(level,snapshot:Dictionary,player_at:Vector3,slot:int)->void:
@@ -227,7 +233,7 @@ func _draw()->void:
 	var font:=ThemeDB.fallback_font
 	draw_rect(Rect2(8,7,minf(size.x-16.,292.),36.),Color(0.06,.10,.14,.89))
 	draw_string(font,Vector2(14,23),"N ↑   WORLD SURVEY",HORIZONTAL_ALIGNMENT_LEFT,-1,16,PAPER)
-	var hint:="Arrows: pan • A: inspect" if (has_focus() or seat_pan_focus) else "%.1f×   %s"%[zoom,FILTERS[filter]]
+	var hint:="Arrows: pan • A: toggle photo" if (has_focus() or seat_pan_focus) else "%.1f×   %s"%[zoom,FILTERS[filter]]
 	draw_string(font,Vector2(14,39),hint,HORIZONTAL_ALIGNMENT_LEFT,-1,12,JADE)
 	_labels.clear()
 	var selected_label:Dictionary={}
@@ -235,7 +241,7 @@ func _draw()->void:
 		if not _shown(e):continue
 		var p:=_project(e.pos)
 		if not _safe_rect().has_point(p):continue
-		_draw_pin(p,_color(e),e.id==_selected)
+		_draw_pin(p,_color(e),e.id==_selected or _photo_ids.has(e.id))
 		if e.id==_selected:selected_label=e;continue
 		_draw_label(e,p,false)
 	if not selected_label.is_empty():_draw_label(selected_label,_project(selected_label.pos),true)

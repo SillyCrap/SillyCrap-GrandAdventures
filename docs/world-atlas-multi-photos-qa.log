@@ -1,0 +1,70 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+libspeechd.so.2: cannot open shared object file: No such file or directory
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+PASS entire world fit at opening
+PASS only discovered public pins
+PASS no proposed or undiscovered pins
+PASS accurate projection lantern_town
+PASS fit visibility lantern_town
+PASS accurate projection west_pass
+PASS fit visibility west_pass
+PASS accurate projection honey_bog
+PASS fit visibility honey_bog
+PASS accurate projection bee_cave
+PASS fit visibility bee_cave
+PASS accurate projection cloud_dock
+PASS fit visibility cloud_dock
+PASS accurate projection summit_camp
+PASS fit visibility summit_camp
+PASS accurate projection bears_peak
+PASS fit visibility bears_peak
+PASS current player marker
+PASS floating harbor pin uses current real ferry landing
+PASS alternate-world seat cannot reveal a real-world position
+PASS native survey texture loaded
+PASS map opening and discovery never display a photograph
+PASS programmatic focus never opens art
+PASS touch selects one discovered picture
+PASS authentic Honey Bog concept
+PASS photo anchored to exact pin
+PASS second distinct pin adds photograph without replacing first
+PASS adding a pin does not tear any photo
+PASS nearby photographs use nonoverlapping layout
+PASS both photo leaders anchor to actual locations
+PASS same pin toggles only that print off
+PASS removed texture released, remaining photo retained
+PASS pin without art does not clear other photos
+PASS undiscovered art cannot be selected
+PASS Hide pictures retains selected set only
+PASS Stiffles sweeps all selected displayed prints
+PASS all markers, position, pan, zoom and category retained
+PASS all pictures clear completely
+PASS Larry starts before restoring selected prints
+PASS table shake keeps all pin coordinates
+PASS Larry brings back only the two selected pictures
+PASS photos don't change discovery or view
+PASS reused primary menu does not reveal P1 photo selections to P2
+PASS P2 can select while hidden without P1 state mutation
+PASS returning P1 gets own selected photos and visible preference
+PASS P2 hidden preference and distinct selection preserved
+PASS category independent and label matches
+PASS return to category redraws selected visible pictures only
+PASS zoom live anchor honey_bog
+PASS zoom live anchor bee_cave
+PASS Fit returns whole world
+PASS two-finger pinch zoom
+PASS controller A toggles the same actual selected pin
+PASS fifth toggled-off print hangs on thread
+PASS hangs a dramatic beat
+PASS stubborn print falls and releases
+PASS rapid repeat deselect cannot pile up departing prints
+PASS interrupted departure releases
+PASS leaving releases all displayed textures
+PASS secret home marker withheld
+PASS private forest inside image bounds still hides player
+PASS hidden high-lake cottage position withheld
+PASS north faces up
+WORLD ATLAS MULTI 63/63

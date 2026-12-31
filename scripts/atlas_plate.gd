@@ -1,6 +1,6 @@
 extends Control
 ## A compact printed concept card pinned to its exact map marker. It
-## swings from the pin; on selection change the old paper tears and drops.
+## swings from the pin; deselection tears off only that print.
 signal dismissed
 signal larry_finished
 # The title/loading doll's original felt cutout parts, not a new hand.
@@ -12,12 +12,10 @@ const THREAD_EVERY:=5
 const PAPER:=Color("#f4e7c9")
 const INK:=Color("#463725")
 const HONEY:=Color("#f9c66c")
-var _image:Texture2D
-var _entry:Dictionary={}
-var _show_t:=1.0
-var _pin:=Vector2.INF
-var _pin_visible:=false
-var _anim:Tween
+# Only visible explicitly selected photo textures live here. Offscreen or
+# filtered selections remain in the owner's selection set, not this cache.
+var cards:Dictionary={}
+var _old_cards:Array[Dictionary]=[]
 var _fall:Tween
 var _old_image:Texture2D
 var _old_entry:Dictionary={}
@@ -37,45 +35,53 @@ func _ready()->void:
 	clip_contents=true
 	resized.connect(queue_redraw)
 
-func show_entry(entry:Dictionary,_animate:bool,pin:Vector2=Vector2.INF)->void:
-	if not _entry.is_empty() and _entry.get("id")==entry.get("id"):
-		set_pin(pin)
+func show_entry(entry:Dictionary,pin:Vector2,animate:=true)->void:
+	var id:=String(entry.get("id",""))
+	if id.is_empty() or not pin.is_finite():return
+	if cards.has(id):
+		cards[id].pin=pin
+		queue_redraw()
 		return
-	if _image and _pin_visible:
-		_old_entry=_entry.duplicate(true)
-		_old_image=_image
-		_old_pin=_pin
-		_begin_departure(false)
-	_entry=entry.duplicate(true)
-	_pin=pin
-	_pin_visible=pin.is_finite()
 	var plate:Dictionary=entry.get("plate",{})
-	_image=load(String(plate.image)) as Texture2D if plate.has("image") else null
-	if _anim:_anim.kill()
-	_show_t=0.
-	_anim=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	_anim.tween_method(_reveal,0.,1.,.62)
+	var image:Texture2D=load(String(plate.image)) as Texture2D if plate.has("image") else null
+	if image==null:return
+	cards[id]={"entry":entry.duplicate(true),"image":image,"pin":pin,"reveal":0. if animate else 1.,"anim":null}
+	if animate:
+		var tween:=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		cards[id].anim=tween
+		tween.tween_method(_reveal.bind(id),0.,1.,.62)
 	queue_redraw()
 
-func set_pin(pos:Vector2,shown:=true)->void:
-	_pin=pos
-	_pin_visible=shown and pos.is_finite()
+func remove_entry(id:String,animate:=true)->void:
+	if not cards.has(id):return
+	if animate:_depart([id])
+	else:_release(id)
 	queue_redraw()
 
-func tear_off()->void:
-	if _image and _pin_visible:
-		_old_image=_image
-		_old_entry=_entry.duplicate(true)
-		_old_pin=_pin
-		if _anim:_anim.kill()
-		if _fall:_fall.kill()
-		_image=null
-		_entry.clear()
-		_pin_visible=false
-		_begin_departure(true)
-	else:
-		clear_plate()
-		dismissed.emit()
+func tear_all()->void:
+	if cards.is_empty():return
+	_depart(cards.keys())
+	queue_redraw()
+
+func _release(id:String)->void:
+	if not cards.has(id):return
+	if cards[id].anim:cards[id].anim.kill()
+	cards.erase(id)
+
+func _depart(ids:Array)->void:
+	var layouts:=_layouts()
+	_forget_old()
+	for id in ids:
+		if not cards.has(id):continue
+		var row:Dictionary=cards[id].duplicate()
+		row.erase("anim")
+		row.layout=layouts.get(id,_card_layout(row.image,row.pin))
+		_old_cards.append(row)
+		_release(id)
+	if _old_cards.is_empty():return
+	var last:Dictionary=_old_cards.back()
+	_old_entry=last.entry;_old_pin=last.pin;_old_image=last.image
+	_begin_departure(true)
 
 func _begin_departure(notify:bool)->void:
 	if _fall:_fall.kill()
@@ -143,25 +149,24 @@ func clear_plate()->void:
 	if _larry:_larry.kill()
 	_larry_t=1.
 	_swipe_t=1.
-	if _anim:_anim.kill()
 	if _fall:_fall.kill()
-	_image=null
-	_entry.clear()
+	for id in cards.keys():_release(id)
 	_forget_old()
-	_pin_visible=false
 	queue_redraw()
 
 func _forget_old()->void:
+	_old_cards.clear()
 	_old_image=null
-	_old_entry.clear()
+	_old_entry={}
 	_fall_t=1.
 	_old_hanging=false
 	_old_delayed=false
 	_swipe_t=1.
 	queue_redraw()
 
-func _reveal(v:float)->void:
-	_show_t=v
+func _reveal(v:float,id:String)->void:
+	if not cards.has(id):return
+	cards[id].reveal=v
 	queue_redraw()
 
 func _drop(v:float)->void:
@@ -170,13 +175,24 @@ func _drop(v:float)->void:
 
 func _draw()->void:
 	if size.x<100. or size.y<82.:return
-	if _old_image:_draw_card(_old_image,_old_entry,_old_pin,1.,_fall_t,true)
-	if _image and _pin_visible:_draw_card(_image,_entry,_pin,_show_t,0.,false)
+	var layouts:=_layouts()
+	for id in cards:
+		var row:Dictionary=cards[id]
+		_draw_card(row.image,row.entry,row.pin,row.reveal,0.,false,layouts[id])
+	for row in _old_cards:
+		var stuck:bool=_old_delayed and row.entry.id==_old_entry.id
+		var fall:=_fall_t
+		# During the one stubborn print's hanging beat, the rest of a
+		# swept group drop normally. Only one catches on its thread.
+		if _old_delayed and not stuck:
+			fall=maxf(_fall_t,clampf(_thread_t/.52,0.,1.))
+		_draw_card(row.image,row.entry,row.pin,1.,fall,true,row.layout,stuck)
 	if _old_image and _swipe_t<1.:_draw_swipe()
 	if larry_active():_draw_larry()
 
-func _card_layout(image:Texture2D,pin:Vector2)->Rect2:
-	var width:=clampf(minf(size.x*.40,size.y*.57),116.,276.)
+func _card_layout(image:Texture2D,pin:Vector2,width_hint:=0.)->Rect2:
+	var base:=clampf(minf(size.x*.40,size.y*.57),116.,276.)
+	var width:=width_hint if width_hint>0. else base
 	var edge:=maxf(5.,width*.033)
 	var inner:=width-edge*2.
 	var art_h:=minf(inner*image.get_height()/float(image.get_width()),size.y*.48)
@@ -184,11 +200,37 @@ func _card_layout(image:Texture2D,pin:Vector2)->Rect2:
 	var height:=art_h+footer+edge
 	var offset:=Vector2(-width*.5,9.)
 	if pin.y+height+12.>size.y-6.:offset.y=-height-12.
-	offset.x=clampf(offset.x,6.-pin.x,size.x-width-6.-pin.x)
+	offset.x=clampf(offset.x,6.-pin.x,maxf(6.-pin.x,size.x-width-6.-pin.x))
 	return Rect2(offset,Vector2(width,height))
 
+func _layouts()->Dictionary:
+	var out:Dictionary={}
+	var occupied:Array[Rect2]=[]
+	var pins:Array[Vector2]=[]
+	for row in cards.values():pins.append(row.pin)
+	var base:=clampf(minf(size.x*.40,size.y*.57),116.,276.)
+	var width:=clampf(base/sqrt(maxf(1.,cards.size()*.5)),minf(112.,base),base)
+	for id in cards:
+		var row:Dictionary=cards[id]
+		var pin:Vector2=row.pin
+		var natural:=_card_layout(row.image,pin,width)
+		var w:=natural.size.x;var h:=natural.size.y
+		var offsets:Array[Vector2]=[natural.position,Vector2(-w*.5,-h-12.),Vector2(12.,-h*.5),Vector2(-w-12.,-h*.5),Vector2(12.,12.),Vector2(-w-12.,12.),Vector2(12.,-h-12.),Vector2(-w-12.,-h-12.)]
+		var best:=natural;var best_cost:=INF
+		for i in offsets.size():
+			var top:=Vector2(clampf(pin.x+offsets[i].x,6.,maxf(6.,size.x-w-6.)),clampf(pin.y+offsets[i].y,46.,maxf(46.,size.y-h-6.)))
+			var candidate:=Rect2(top,natural.size)
+			var cost:=float(i)*36.+candidate.get_center().distance_to(pin)
+			for old in occupied:cost+=candidate.intersection(old.grow(8.)).get_area()*2.
+			for mark in pins:
+				if candidate.grow(8.).has_point(mark):cost+=8000.
+			if cost<best_cost:best_cost=cost;best=Rect2(top-pin,natural.size)
+		out[id]=best
+		occupied.append(Rect2(best.position+pin,best.size))
+	return out
+
 func _draw_swipe()->void:
-	var layout:=_card_layout(_old_image,_old_pin)
+	var layout:Rect2=_old_cards.back().layout if not _old_cards.is_empty() else _card_layout(_old_image,_old_pin)
 	var rect:=Rect2(layout.position+_old_pin,layout.size)
 	var t:=smoothstep(0.,1.,_swipe_t)
 	var w:=clampf(rect.size.x*.42,57.,115.)
@@ -215,8 +257,7 @@ func _draw_larry()->void:
 	draw_texture_rect(LARRY_HEAD,Rect2(Vector2(-52.,-83.),Vector2(132.,101.)),false)
 	draw_set_transform(Vector2.ZERO)
 
-func _draw_card(image:Texture2D,entry:Dictionary,pin:Vector2,reveal:float,fall:float,torn:bool)->void:
-	var layout:=_card_layout(image,pin)
+func _draw_card(image:Texture2D,entry:Dictionary,pin:Vector2,reveal:float,fall:float,torn:bool,layout:Rect2,stuck:=false)->void:
 	var width:=layout.size.x
 	var height:=layout.size.y
 	var offset:=layout.position
@@ -232,7 +273,7 @@ func _draw_card(image:Texture2D,entry:Dictionary,pin:Vector2,reveal:float,fall:f
 	if torn:
 		pivot+=Vector2(28.*fall,160.*fall+size.y*.5*fall*fall)
 		swing=.09+fall*.42
-		if _old_delayed and (_old_hanging or _thread_t>0.):
+		if stuck and (_old_hanging or _thread_t>0.):
 			# Let the corner catch and the print swing into its hanging
 			# posture instead of jumping to a different paper position.
 			var corner_offset:=Vector2(0. if pin.x+width+12.<size.x else -width,16.)
@@ -259,12 +300,12 @@ func _draw_card(image:Texture2D,entry:Dictionary,pin:Vector2,reveal:float,fall:f
 	var font:=ThemeDB.fallback_font
 	var fs:=clampi(roundi(width*.065),11,17)
 	draw_string(font,Vector2(offset.x+edge,art.end.y+float(fs)+4.),String(entry.get("title","")),HORIZONTAL_ALIGNMENT_LEFT,width-edge*2.,fs,Color(INK,alpha))
-	if torn and _old_hanging:
+	if torn and stuck and _old_hanging:
 		var corner:=offset+Vector2(4. if pin.x+width+12.<size.x else width-4.,4.)
 		draw_line(Vector2.ZERO,corner,Color(INK,alpha*.86),1.2,true)
 		draw_circle(Vector2.ZERO,3.,Color(HONEY,alpha))
 	if not torn:
-		var hook:=Vector2(clampf(0.,body.position.x+11.,body.end.x-11.),body.position.y if offset.y>0. else body.end.y)
+		var hook:=Vector2(clampf(0.,body.position.x+5.,body.end.x-5.),clampf(0.,body.position.y+5.,body.end.y-5.))
 		draw_line(Vector2.ZERO,hook,Color(INK,alpha*.85),1.5,true)
 		draw_circle(Vector2.ZERO,6.0,Color(INK,alpha))
 		draw_circle(Vector2(-.5,-1.),4.5,Color(HONEY,alpha))
