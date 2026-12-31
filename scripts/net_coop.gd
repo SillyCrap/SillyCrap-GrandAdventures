@@ -24,7 +24,7 @@ const UI_FEEDBACK := preload("res://scripts/ui_feedback.gd")
 # Protocol 15 introduced resident dungeon scope rows. A Hall-only peer
 # would reject a newly advertised Knives surface/offer despite the same
 # codec schema, so do not silently admit mixed allowlist builds.
-const PROTO := 20 # Resident Jinx visual admission protocol after all five native dungeons
+const PROTO := 21 # Authenticated resident Spicy Jui aim and one-shot presentation
 const PROTOCOL_AUTH_TIMEOUT := 5.0
 var _protocol_verified:Dictionary={}
 const MAX_GUESTS := 4
@@ -252,6 +252,7 @@ func _release_protocol_auth()->void:
 ## seat must acknowledge the exact native room before its physical entry.
 const DUNGEON_WIRE:=preload("res://scripts/dungeons/dungeon_lan_replication.gd")
 var dungeon_wire=DUNGEON_WIRE.new()
+var spicy_wire=preload("res://scripts/spicy_jui_lan.gd").new()
 
 func dungeon_room_replication_ready()->bool:
 	return mode==Mode.HOST and DUNGEON_WIRE.resident(main)
@@ -458,12 +459,52 @@ func _reject_peer(id: int, full := true) -> void:
 			peer.disconnect_peer(id))
 
 
+## Resident hosts only, preserving the stock offline path and rejecting
+## streamed clients until their separate presentation is implemented.
+func spicy_host_ready()->bool:
+	return mode==Mode.HOST and DUNGEON_WIRE.resident(main) and (not main.has_method("has_mirror_assignments") or not main.has_mirror_assignments())
+
+func _spicy_remote_peer(actor:Node)->int:
+	if not spicy_host_ready() or not is_instance_valid(actor):return 0
+	for id:int in guests:
+		var g:Dictionary=guests[id]
+		var pl=main.player(g.slot)
+		if pl==null or pl.pet!=actor:continue
+		if not _protocol_verified.has(id) or not dungeon_wire.peers.has(id) or not multiplayer.get_peers().has(id) or not quest_remote_owner(pl.slot,actor) or g.get("blocked",true):return 0
+		if main.has_method("dungeon_has_visit") and main.dungeon_has_visit(pl.slot) and not dungeon_combat_peer_ready(pl.slot,actor):return 0
+		return id
+	return 0
+
+func spicy_remote_lease_valid(actor:Node)->bool:
+	return _spicy_remote_peer(actor)>0
+
+func spicy_remote_ray(actor:Node)->Vector3:
+	var id:=_spicy_remote_peer(actor)
+	if id<=0 or not snow_remote_ready(int(guests[id].slot)):return Vector3.ZERO
+	var ray:Variant=guests[id].get("spicy_ray",Vector3.ZERO)
+	return ray if ray is Vector3 and ray.is_finite() and ray.is_normalized() and absf(ray.y)<.98 else Vector3.ZERO
+
+func _spicy_guest_ray(pl)->Vector3:
+	if not DUNGEON_WIRE.resident(main) or not is_instance_valid(pl.get("cam")):return Vector3.ZERO
+	var c:Camera3D=pl.cam.get("cam")
+	if not is_instance_valid(c) or not c.is_current():return Vector3.ZERO
+	var view_size:=c.get_viewport().get_visible_rect().size
+	if view_size.x<=0. or view_size.y<=0.:return Vector3.ZERO
+	var ray:=c.project_ray_normal(view_size*.5)
+	return ray if ray.is_finite() and ray.is_normalized() and absf(ray.y)<.98 else Vector3.ZERO
+
+@rpc("authority","reliable")
+func _spicy_state(stamp:int,rows:Array)->void:
+	if _dungeon_authority() and DUNGEON_WIRE.resident(main):spicy_wire.apply(self,stamp,rows)
+
 func _neutral_input() -> Dictionary:
 	return {"move":Vector3.ZERO,"hold":false,"action_held":false,"sprint":false}
 
 
 func _clear_remote_input(pl) -> void:
 	if pl and is_instance_valid(pl.pet):
+		for g in guests.values():
+			if int(g.slot)==pl.slot:g.spicy_ray=Vector3.ZERO
 		pl.pet.winding = false
 		pl.pet.wind_t = 0.0
 		pl.pet.buffer = 0.0
@@ -498,7 +539,7 @@ func _on_peer_gone(id: int) -> void:
 
 ## (on the host) A guest's controls: the stick and camera, and how many presses so far.
 @rpc("any_peer", "unreliable_ordered")
-func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_actions: int, sprint: bool, n_interactions: int, n_signatures: int, blocked: bool) -> void:
+func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_actions: int, sprint: bool, n_interactions: int, n_signatures: int, blocked: bool, spicy_ray:Vector3=Vector3.ZERO) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if mode != Mode.HOST or not guests.has(id):
 		return
@@ -510,6 +551,9 @@ func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_a
 		return
 	g.last = Time.get_ticks_msec()
 	g.blocked = blocked
+	# No client origin, target, collision or receipt is accepted. Only the
+	# current authenticated resident peer's unit view ray, at input cadence.
+	g.spicy_ray=spicy_ray if not blocked and _protocol_verified.has(id) and dungeon_wire.peers.has(id) and spicy_ray.is_finite() and spicy_ray.is_normalized() and absf(spicy_ray.y)<.98 else Vector3.ZERO
 	# Consume cumulative edges monotonically; do not replay a dropped action
 	# on reopening a menu or overwrite one not yet consumed by physics.
 	var fresh := {"jump": n_jumps > g.jumps, "action": n_actions > g.actions,
@@ -721,6 +765,25 @@ func _send_snapshot() -> void:
 				row.resize(17)
 				row.append(water_rows[row[0]])
 		rpc_id(id,"_snapshot", rows, [], main.weather.kind if main.weather else "snow", g.gold_for(slot) if g else 0, carts)
+		if peer_motion:
+			var spicy_rows:Array=[]
+			for row in rows:
+				if hidden_private.has(row[0]) or not row[4]:continue
+				var body=actual_pets.get(row[0])
+				var shot=body.get_node_or_null("SpicyJui") if is_instance_valid(body) else null
+				if is_instance_valid(shot) and shot.has_method("network_row"):
+					var sample:Array=shot.network_row()
+					if not sample.is_empty():
+						spicy_rows.append(sample)
+			# One small bounded packet separate from five-seat player snapshot.
+			var life:Array=[]
+			for sample in spicy_rows:life.append([sample[0],sample[1],sample[6],sample[7]])
+			# Short reliable lifecycle transitions cannot disappear between
+			# two ordinary movement datagrams. While active use 10 Hz bounded rows,
+			# immediate changes/clear, and no idle packet traffic.
+			if life!=guests[id].get("spicy_life",[]) or (not life.is_empty() and snapshots%2==0):
+				rpc_id(id,"_spicy_state",snapshots,spicy_rows)
+			guests[id].spicy_life=life
 		# Each short corpse packet stands alone; no oversized combined
 		# multi-seat player snapshot. Guest visual only, no RigidBody3D.
 		for death in deaths:
@@ -1215,7 +1278,7 @@ func _send_input() -> void:
 		return
 	var blocked: bool = pl.pet.menu_input_blocked or main.get("in_cutscene") == true
 	if blocked:
-		rpc_id(1, "_input_from", 0.0, 0.0, false, false, jumps, actions, false, interactions, signatures, true)
+		rpc_id(1, "_input_from", 0.0, 0.0, false, false, jumps, actions, false, interactions, signatures, true,Vector3.ZERO)
 		return
 	var v := Input.get_vector("p1_left", "p1_right", "p1_up", "p1_down")
 	if main.touch and main.touch.has_method("stick"):
@@ -1227,7 +1290,7 @@ func _send_input() -> void:
 	var right := Vector3(cos(yaw), 0, -sin(yaw))
 	var sprinting := Input.is_action_pressed("p1_sprint") or TouchControls.active
 	var m := (right * v.x - fwd * v.y) * (1.0 if sprinting else Pet.WALK)
-	rpc_id(1, "_input_from", m.x, m.z, Input.is_action_pressed("p1_jump"), Input.is_action_pressed("p1_action"), jumps, actions, sprinting, interactions, signatures, false)
+	rpc_id(1, "_input_from", m.x, m.z, Input.is_action_pressed("p1_jump"), Input.is_action_pressed("p1_action"), jumps, actions, sprinting, interactions, signatures, false,_spicy_guest_ray(pl))
 
 
 ## Seat-private consent response; only the host's current pending
@@ -1269,6 +1332,7 @@ func stop() -> void:
 		return
 	_dungeon_stop_pending=false
 	dungeon_wire.reset()
+	spicy_wire.clear()
 	_dungeon_departures.clear()
 	_stream_prepare_extended=false
 	for id in _pending_stream_guests:main.cancel_stream_remote(id)
@@ -1382,6 +1446,7 @@ func _process(dt: float) -> void:
 		Mode.CLIENT:
 			dungeon_wire.guest_tick(self)
 			dungeon_wire.guest_visual_tick(dt)
+			spicy_wire.tick(dt)
 			_sample_edges()
 			_try_tarot_reward()
 			_try_bubble_entry()

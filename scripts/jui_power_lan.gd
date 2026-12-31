@@ -4,7 +4,7 @@ extends RefCounted
 const REACH:=88.0
 const MAX_Y:=28.0
 const BUDGET:=850
-const KINDS:=["","honey","gloves","giant"]
+const KINDS:=["","honey","gloves","giant","spicy"]
 var _replicas:Dictionary={}
 var _seen:Dictionary={}
 var _last_whack:=0
@@ -40,7 +40,7 @@ static func _valid_power(r:Array)->bool:
 		and r[3] is String and r[3] in KINDS and r[4] is String and r[4] in KINDS and r[5] is bool \
 		and r[6] is Vector3 and r[6].is_finite() and r[7] is Vector3 and r[7].is_finite() and r[7].length()<2.0 \
 		and r[8] is bool and r[9] is bool and r[10] is int and r[10]>=0 and r[11] is String and r[11].length()<=80 \
-		and r[12] is String and r[12] in ["","plain","stored","confiscate","honey","gloves","giant"]
+		and r[12] is String and r[12] in ["","plain","stored","confiscate","honey","gloves","giant","spicy"]
 
 static func _valid_grove(r:Array)->bool:
 	if r.size()!=5 or not r[1] is String or r[1].length()>32 or not r[2] is PackedVector3Array or r[2].size()>4 or not r[3] is Vector3 or not r[3].is_finite() or not r[4] is PackedFloat32Array or r[4].size()!=r[2].size():return false
@@ -102,7 +102,7 @@ func _actor(main,name_:String):
 func _consume_fx(main,row:Array)->void:
 	var actor=_actor(main,row[11])
 	if not is_instance_valid(actor):return
-	if row[12]!="stored" and not (row[12]=="plain" and actor is Pet) and actor.has_method("chew"):actor.chew(true)
+	if row[12] not in ["stored","spicy"] and not (row[12]=="plain" and actor is Pet) and actor.has_method("chew"):actor.chew(true)
 	if row[12] in ["plain","stored"]:Anime.emote(actor,"hearts",1.)
 	elif row[12] in ["honey","gloves","giant"]:Anime.emote(actor,"sparkle")
 	if actor is Pet:Sfx.play("pop",row[2],0.,.8,.3)

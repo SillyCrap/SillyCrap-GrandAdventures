@@ -113,7 +113,10 @@ func setup():
 	regional=load("res://scripts/regional_power_ups.gd");powers=load("res://scripts/powers.gd");host=Host.new();host.name="Main";root.add_child(host)
 	host.level=World.new();host.add_child(host.level)
 	row=JUI.SITES[2]
-	floor_at(row[1])
+	# Current Lantern Pass authored grove points extend more than 4m
+	# east of approach; the old 12m shifted fixture stopped short of the
+	# two real bush positions. Supply the complete native test shelf.
+	floor_at(row[1],Vector3(20,1,20))
 	grove=load("res://scripts/props/jui_jui.gd").new();grove.name="JuiGrove";host.level.add_child(grove);host.level.jui=grove
 	grove.regions[row[0]]={"legacy":false,"center":row[1],"approach":row[1],"spec":row[2],"berry_at":row[3],"guard":row[4],"points":[],"bodies":[],"landed":false,"visual":false,"retry":0.0,"wind":Vector3.ZERO,"berry":null,"berry_state":{}}
 	host.folk=load("res://scripts/folk.gd").new();host.folk.main=host
@@ -146,6 +149,10 @@ func run():
 		check(await wait_for(func():return g.visual and is_instance_valid(g.berry)),"remote-only seat native floor survey mounts original two bushes and berry")
 		if not is_instance_valid(g.berry):quit(3);return
 		var berry=g.berry
+		# Wait for guest's real imported grove to finish loading before
+		# starting this short presentation event; do not change travel time.
+		mark("mounted")
+		if not await wait_for(func():return exists("saw_mount")):print("JUI LAN FAIL guest failed initial native mount");quit(4);return
 		# Start the actual host wind drop; no direct guest collect message.
 		berry.blow_in();mark("falling")
 		check(await wait_for(func():return exists("saw_fall")),"guest sees real tumbling berry mid-flight")
@@ -198,8 +205,10 @@ func run():
 	else:
 		check(await wait_for(func():return exists("ready")),"host ready")
 		check(net.join("127.0.0.1"),"actual ENet join")
-		check(await wait_for(func():return net.is_guest() and exists("falling")),"guest welcome")
-		check(await wait_for(func():return g.visual and g.bodies.size()==2 and is_instance_valid(view_berry(key)) and view_berry(key)._lan_falling),"authentic host bush layout and moving berry")
+		check(await wait_for(func():return net.is_guest() and exists("mounted")),"guest welcome")
+		if not await wait_for(func():return g.visual and g.bodies.size()==2 and is_instance_valid(view_berry(key))):print("JUI LAN FAIL initial grove admission");quit(4);return
+		mark("saw_mount")
+		check(await wait_for(func():return exists("falling") and g.visual and g.bodies.size()==2 and is_instance_valid(view_berry(key)) and view_berry(key)._lan_falling),"authentic host bush layout and moving berry")
 		var b=view_berry(key)
 		check(is_instance_valid(b) and b.lan_replica and not b.monitoring and b.collision_layer==0 and b.find_children("*","CollisionShape3D",true,false).is_empty() and host.powerups.is_empty(),"only visual replica, stale original area purged")
 		check(g.bodies.all(func(x):return x.has_node("JuiBushArt") and x.collision_layer==0),"exact original art without guest regional collision")

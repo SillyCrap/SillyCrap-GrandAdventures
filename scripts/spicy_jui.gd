@@ -8,6 +8,9 @@ const SOLID := 1 | 8 | (1 << 22) # ground, structures and dungeon solids
 var main
 var pet
 var camera: Camera3D
+var remote_owner:=false
+var launch_serial:=0
+var _waiting_ray_since:=-1
 var sight: Sight
 var age := 0.
 var fire_at := Acting.FIRE
@@ -43,24 +46,34 @@ class Sight:
 		draw_string(font,pos,"X  SPIT",HORIZONTAL_ALIGNMENT_CENTER,120.,14,Color.WHITE)
 
 
-# Guest input has no authenticated camera pitch. No random generation,
-# local consumption or projectile damage while a network session is live.
+# Stock offline path and same-build resident authoritative host only.
 static func offline(world) -> bool:
 	if not is_instance_valid(world) or world.get("guest")!=false or not world.has_method("player"):return false
 	var net=world.get("net")
 	return net==null or net.mode==0
 
 
-static func _seat(world,p):
-	if not offline(world) or not world.is_playing() or world.get("in_cutscene")==true:return null
+static func available(world)->bool:
+	if offline(world):return true
+	if not is_instance_valid(world) or world.get("guest")!=false:return false
+	var n=world.get("net")
+	return n is Node and n.has_method("spicy_host_ready") and n.spicy_host_ready()
+
+static func _seat(world,p,permit_stale_remote:=false):
+	if not available(world) or not world.is_playing() or world.get("in_cutscene")==true:return null
 	if not is_instance_valid(p) or not p.is_inside_tree() or p.get_tree().paused or p.is_queued_for_deletion():return null
-	if not p.controlled or p.dozing or p.pancake or p.menu_input_blocked or not p.can_return_to_checkpoint() or p.power!="":return null
+	if not p.controlled or p.bubble_visit or p.dozing or p.pancake or p.menu_input_blocked or not p.can_return_to_checkpoint() or p.power!="":return null
 	if p.has_meta("opening_lan_hold") or p.has_meta("two_spoons_custody") or p._on_ride_surface(p):return null
 	if not is_instance_valid(p.face_pose) or not Acting.PROFILES.has(p.who) or p.face_pose._protected():return null
 	for s in world.players:
-		if s.pet!=p or s.remote or s.leaving:continue
+		if s.pet!=p or s.leaving:continue
 		if world.has_method("ferry_input_blocked") and world.ferry_input_blocked(s.slot):return null
 		if world.player(s.slot)!=s or (world.has_method("menu_for") and world.menu_for(s.slot)!=null):return null
+		if s.remote:
+			var n=world.get("net")
+			if not n is Node or not n.has_method("spicy_remote_lease_valid") or not n.spicy_remote_lease_valid(p):return null
+			if not permit_stale_remote and not n.spicy_remote_ray(p).is_normalized():return null
+			return s
 		if not is_instance_valid(s.get("view")) or not s.view.is_visible_in_tree():return null
 		if not s.view.size.is_finite() or minf(s.view.size.x,s.view.size.y)<=0.:return null
 		if not is_instance_valid(s.get("cam")) or not is_instance_valid(s.get("vp")):return null
@@ -81,18 +94,25 @@ static func start(p,world) -> bool:
 	shot.name="SpicyJui"
 	shot.main=world
 	shot.pet=p
-	shot.camera=seat.cam.cam
+	shot.remote_owner=seat.remote
+	shot.launch_serial=Time.get_ticks_usec()
+	if not seat.remote:shot.camera=seat.cam.cam
 	p.add_child(shot)
-	shot.sight=Sight.new()
-	shot.sight.name="SpicyAim"
-	shot.sight.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	seat.view.add_child(shot.sight)
-	shot.sight.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shot.sight.hide()
+	if not seat.remote:
+		shot.sight=make_sight(seat.view)
+		shot.sight.hide()
 	p.face_pose.chew(true,true)
 	preload("res://scripts/jui_foley.gd").eating(p,p.face_pose,true)
 	return true
 
+
+static func make_sight(view:Control)->Sight:
+	var result:=Sight.new()
+	result.name="SpicyAim"
+	result.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	view.add_child(result,true)
+	result.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return result
 
 func steer(inp: Dictionary) -> Dictionary:
 	if _done or fired:return inp
@@ -108,10 +128,18 @@ func steer(inp: Dictionary) -> Dictionary:
 
 func _physics_process(dt:float) -> void:
 	if _done:return
-	var seat=_seat(main,pet)
-	if seat==null or seat.cam.cam!=camera or (not fired and (not is_instance_valid(sight) or sight.get_parent()!=seat.view)):
+	var seat=_seat(main,pet,remote_owner and not fired)
+	if seat==null or seat.remote!=remote_owner or (not remote_owner and (seat.cam.cam!=camera or (not fired and (not is_instance_valid(sight) or sight.get_parent()!=seat.view)))):
 		cancel()
 		return
+	# Loading the hot berry's guest visual rig can delay input briefly.
+	# Pause the authoritative aim clock without firing from stale data;
+	# a real menu/leave/swap or prolonged absence cancels immediately/soon.
+	if remote_owner and not fired and not main.net.spicy_remote_ray(pet).is_normalized():
+		if _waiting_ray_since<0:_waiting_ray_since=Time.get_ticks_msec()
+		if Time.get_ticks_msec()-_waiting_ray_since>1500:cancel()
+		return
+	_waiting_ray_since=-1
 	age+=dt
 	var face=pet.face_pose
 	face.heat_clock=age
@@ -119,8 +147,17 @@ func _physics_process(dt:float) -> void:
 		if face.action!="spicy" or not is_instance_valid(face.snack) or not face.snack.visible:
 			cancel()
 			return
-		var center:Vector2=camera.get_viewport().get_visible_rect().size*.5
-		var ray:=camera.project_ray_normal(center)
+		var ray:Vector3
+		var origin:Vector3
+		if remote_owner:
+			# Host-owned mouth origin; the remote peer only supplies a bounded
+			# viewing direction. Never accept a target, position or hit RPC.
+			ray=main.net.spicy_remote_ray(pet)
+			origin=face.snack.last_lip
+		else:
+			var center:Vector2=camera.get_viewport().get_visible_rect().size*.5
+			ray=camera.project_ray_normal(center)
+			origin=camera.project_ray_origin(center)
 		var flat:=ray.slide(Vector3.UP)
 		if flat.length_squared()>.0001:
 			face.aim_yaw=atan2(flat.x,flat.z)
@@ -128,10 +165,11 @@ func _physics_process(dt:float) -> void:
 		face.aim_pitch=clampf(asin(clampf(ray.y,-1.,1.)),-.54,.54)
 		if requested:fire_at=minf(fire_at,age+.095)
 		face.spit_at=fire_at
-		sight.visible=age>=Acting.AIM
-		sight.left=clampf((fire_at-age)/(Acting.FIRE-Acting.AIM),0.,1.)
-		sight.queue_redraw()
-		if age>=fire_at:_launch(camera.project_ray_origin(center),ray,face.snack.last_lip)
+		if is_instance_valid(sight):
+			sight.visible=age>=Acting.AIM
+			sight.left=clampf((fire_at-age)/(Acting.FIRE-Acting.AIM),0.,1.)
+			sight.queue_redraw()
+		if age>=fire_at:_launch(origin,ray,face.snack.last_lip)
 		return
 	if age>=fire_at+Acting.RECOVER:face.stop_spicy()
 	if is_instance_valid(seed):_fly(dt)
@@ -164,10 +202,17 @@ func _launch(origin:Vector3,ray:Vector3,mouth:Vector3) -> void:
 	seed.top_level=true
 	add_child(seed)
 	seed.global_position=mouth
+	make_seed_art(seed,direction)
+	if not preload("res://scripts/jui_foley.gd").seed_spit(mouth):
+		Sfx.play("whoosh",mouth,-4.,1.65)
+
+
+# Reusable visual model; only the authoritative owner creates ShapeCast.
+static func make_seed_art(parent:Node3D, direction:Vector3)->Node3D:
 	# A toasted kernel with a hot gold streak, scaled independently of the cast.
 	var art:=Node3D.new()
-	seed.add_child(art)
-	art.look_at(mouth+direction,Vector3.RIGHT if absf(direction.y)>.99 else Vector3.UP)
+	parent.add_child(art)
+	art.look_at(parent.global_position+direction,Vector3.RIGHT if absf(direction.y)>.99 else Vector3.UP)
 	for i in 2:
 		var part:=MeshInstance3D.new()
 		var ball:=SphereMesh.new()
@@ -182,9 +227,13 @@ func _launch(origin:Vector3,ray:Vector3,mouth:Vector3) -> void:
 		part.scale=Vector3(.11,.078,.163) if i==0 else Vector3(.053,.044,.34)
 		part.position.z=0. if i==0 else .20
 		art.add_child(part)
-	if not preload("res://scripts/jui_foley.gd").seed_spit(mouth):
-		Sfx.play("whoosh",mouth,-4.,1.65)
+	return art
 
+func network_row()->Array:
+	if _done or not is_instance_valid(pet) or launch_serial<=0:return []
+	var f=pet.face_pose
+	var point:Vector3=seed.global_position if is_instance_valid(seed) else Vector3.ZERO
+	return [pet.char_name,launch_serial,age,fire_at,f.aim_yaw,f.aim_pitch,fired,is_instance_valid(seed),point,direction]
 
 func _fly(dt:float) -> void:
 	var step:=minf(SPEED*dt,RANGE-travel)

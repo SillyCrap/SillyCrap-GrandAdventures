@@ -83,13 +83,14 @@ func _pick_kind() -> void:
 	kind = fixed_kind
 	if kind.is_empty() and randf()<BAD_CHANCE:
 		var choices := Powers.KINDS.size()
-		var roll := randi_range(0,choices if SPICY.offline(main) else choices-1)
+		var roll := randi_range(0,choices if SPICY.available(main) else choices-1)
 		kind="spicy" if roll==choices else Powers.KINDS[roll]
 	_look()
 
 
 func _check_session() -> void:
-	if kind=="spicy" and fixed_kind.is_empty() and not SPICY.offline(main):
+	if lan_replica:return
+	if kind=="spicy" and fixed_kind.is_empty() and not SPICY.available(main):
 		kind=Powers.KINDS.pick_random()
 		_look()
 
@@ -285,7 +286,7 @@ func take(who: Node3D) -> void:
 	if kind=="spicy" and (not who is Pet or not SPICY.start(who,main)):return
 	_mark_perimeter_pickup(who)
 	taken += 1
-	if kind!="spicy":_record_lan_consume(who,kind if bad() else "plain")
+	_record_lan_consume(who,kind if bad() else "plain")
 	visible = false
 	set_deferred("monitoring", false)
 	gone_until = t + RESPAWN
@@ -360,7 +361,6 @@ func lan_key()->String:
 
 func lan_row()->Array:
 	_check_session()
-	if kind=="spicy":return []
 	var recent:=_lan_event>0 and t-_lan_event_at<=1.0
 	if not visible and not recent:return []
 	return ["p",lan_key(),global_position,kind,fixed_kind,icon.visible,orb.rotation,berry.scale,visible,falling>=0.,
