@@ -4,11 +4,11 @@ extends RefCounted
 ## certificate (those still identify the complete authored world).
 const SCHEMA := 2
 const CELL := 24 # Skin.CELL squares; a cell includes its shared border samples.
-const REGIONS := {"lantern":"res://scripts/world/lantern_land.gd","jade":"res://scripts/world/jade_land.gd","bog":"res://scripts/world/bog_land.gd","farm":"res://scripts/world/farm_land.gd","dock":"res://scripts/world/dock_land.gd","stump":"res://scripts/world/stump_wood.gd"}
+const REGIONS := {"lantern":"res://scripts/world/lantern_land.gd","jade":"res://scripts/world/jade_land.gd","bog":"res://scripts/world/bog_land.gd","farm":"res://scripts/world/farm_land.gd","dock":"res://scripts/world/dock_land.gd","stump":"res://scripts/world/stump_wood.gd","pass":"res://scripts/world/pass_land.gd","canyon":"res://scripts/world/canyon_land.gd"}
 # Earlier live plans sampled by ground_y(), plus the lower heightfield each
 # one needs. Rim-only neighbour helpers are pinned as source, not as their
 # entire lower footprint. Exact final Works input fingerprint remains required.
-const SEAM_PLANS := {"lantern":[],"jade":[],"bog":[],"farm":["lantern"],"dock":["farm","lantern"],"stump":["bog"]}
+const SEAM_PLANS := {"lantern":[],"jade":[],"bog":[],"farm":["lantern"],"dock":["farm","lantern"],"stump":["bog"],"pass":["jade","lantern"],"canyon":["lantern","farm","dock"]}
 const SHARED_FILES := [
 	"res://scripts/visual/how_fine.gd","res://scripts/world/lower_slopes.gd",
 	"res://scripts/dungeons/weaver_summit_tread_source.gd","res://scripts/dungeons/dragon_highlake_tread_source.gd",
@@ -30,7 +30,9 @@ const PLAN_FILES := {
 	"bog":["bog_banks","stump_wood"],
 	"farm":["bog_land","dock_land","jade_land","lantern_land","lantern_town","lantern_yard","pass_land","canyon_land"],
 	"dock":["bog_land","farm_land","jade_land","lantern_land","lantern_town","lantern_yard","pass_land","canyon_land"],
-	"stump":["bog_land","bog_banks","jade_land","lantern_land","farm_land","dock_land","pass_land","canyon_land","falls_land"]}
+	"stump":["bog_land","bog_banks","jade_land","lantern_land","farm_land","dock_land","pass_land","canyon_land","falls_land"],
+	"pass":["bog_land","jade_land","jade_town","jade_yard","lantern_land","lantern_town","lantern_yard","farm_land","dock_land","canyon_land"],
+	"canyon":["bog_land","jade_land","lantern_land","lantern_town","lantern_yard","farm_land","dock_land","pass_land","falls_land"]}
 const SOURCE_FIELDS := ["schema","region","engine","engine_hash","dependencies_sha","dependency_count","lower_cells_sha","lower_cell_count"]
 
 static func sha(bytes:PackedByteArray)->String:

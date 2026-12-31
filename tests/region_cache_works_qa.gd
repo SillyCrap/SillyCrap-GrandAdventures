@@ -1,7 +1,7 @@
 extends SceneTree
 const CACHE=preload("res://tools/land/region_bake_cache.gd")
 const PACKER=preload("res://tools/land/baked_cell_pack.gd")
-const LOWER_SHA="082e9b243cdac5e668020b9776d0d5465af613df3ab42fb3c94611e1ab0af151"
+var LOWER_SHA=FileAccess.get_sha256(preload("res://scripts/world/lower_slopes.gd").FILE)
 var checks:=0
 var fails:=0
 func _initialize():call_deferred("_run")
@@ -34,7 +34,7 @@ func _run():
 	check(not one.has_meta("region_cache_geometry") and not one.has_meta("region_cache_scatter"),"default path no runtime cache")
 	var ordinary_counts={}
 	count_nodes(one,ordinary_counts)
-	piece._land=null
+	for r in cache.REGIONS:load(cache.REGIONS[r])._land=null
 	OS.set_environment("GAD_REGION_CACHE_PROOF","1")
 	var cached=cache.fresh_live_plan(region,LOWER_SHA)
 	check(cached!=null,"cache plan")
@@ -59,14 +59,14 @@ func _run():
 		for i in original_variants[k].size():
 			check(packer.exact_mesh(original_variants[k][i],replay_variants[k][i]),"exact published variant "+k+" "+str(i))
 	one.free();other.free()
-	piece._land=null
+	for r in cache.REGIONS:load(cache.REGIONS[r])._land=null
 	ordinary=null;cached=null
 	if region=="lantern":
 		var altered=cache.fresh_live_plan(region,LOWER_SHA,0.25)
 		var fail_safe=altered.build()
 		check(not fail_safe.has_meta("region_cache_geometry") and not fail_safe.has_meta("region_cache_scatter"),"actual Works rejects changed source and builds normally")
 		check(fail_safe.has_node("Ground") and fail_safe.get_node("Ground").get_child_count()>0,"fallback retains terrain collision")
-		fail_safe.free();piece._land=null;altered=null
+		fail_safe.free();for r in cache.REGIONS:load(cache.REGIONS[r])._land=null;altered=null
 	OS.unset_environment("GAD_REGION_CACHE_PROOF")
 	print("WORKS CACHE QA ",checks-fails,"/",checks)
 	quit(0 if fails==0 else 1)

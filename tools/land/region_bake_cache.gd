@@ -36,8 +36,10 @@ func fresh_live_plan(region: String,expected_lower: String,perturb := 0.0):
 	# already planned Farm edge. Match Terrain.SET_IN dependency direction
 	# and do not author against a default/unknown neighbour.
 	var prior:Array[String]=[]
-	if region in ["farm","dock"]:prior.append("lantern")
-	if region=="dock":prior.append("farm")
+	if region=="pass":prior.append("jade")
+	if region in ["farm","dock","pass","canyon"]:prior.append("lantern")
+	if region in ["dock","canyon"]:prior.append("farm")
+	if region=="canyon":prior.append("dock")
 	for name in prior:
 		if load(REGIONS[name])._land!=null:return null
 	for name in prior:

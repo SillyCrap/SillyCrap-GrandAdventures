@@ -156,7 +156,7 @@ func _run():
 		# Exact source-only author identity, actual closed native reports and
 		# separately approved host/certificate bytes all required. Failure
 		# leaves only an unsigned disposable .staging directory; no export.
-		if source_commit.is_empty() or manifest.regions.size()!=6 or building_count!=69:fail("physical package requires complete exact final-source six-region/69-building stage");return
+		if source_commit.is_empty() or manifest.regions.size()!=6 or not manifest.regions.has_all(["lantern","jade","bog","farm","dock","stump"]) or building_count!=69:fail("physical package requires complete exact final-source six-region/69-building stage");return
 		for path in ["res://tools/land/shipped_physical_owners.gd","res://tools/land/shipped_terrain_stream.gd","res://tools/land/shipped_cave_artifact.gd","res://tools/land/shipped_building_proxies.gd","res://tools/land/shipped_building_certificate.gd"]:
 			var hash=FileAccess.get_sha256(path)
 			if hash.length()!=64:fail("physical author source identity missing "+path);return
