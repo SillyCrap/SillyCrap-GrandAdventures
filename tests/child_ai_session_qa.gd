@@ -32,7 +32,7 @@ func run():
 		check(S.parse_reply(raw).is_empty(),"reject unsafe/invalid output")
 	check(S.parse_reply("Larry farts, he flies!").reply.contains("farts"),"safe silly family-friendly joke survives")
 	check(not s.system_for("secret path /data").contains("secret path") and s.system_for("Larry").contains("controlling Larry"),"only known character data in context")
-	check(s.system_for("Larry").contains("Umm") and s.system_for("Larry").contains("amused tag frequently"),"playful fillers and contextual emotion are part of the persona")
+	check(s.system_for("Larry").contains("Umm") and s.system_for("Larry").contains("amused tag frequently") and s.system_for("Larry").contains("emotionally sincere"),"playful fillers and contextual emotion are part of the persona")
 	check(S.parse_reply('{"reply":"Umm... yeah! No way!","emotion":"surprised"}').emotion=="surprised","spontaneous filler and reaction preserve valid expression")
 	check(S.parse_reply("Hee! Larry is hilarious!").emotion=="amused","plain playful response triggers contextual giggle")
 	check(S.parse_reply("Wait, what?!").emotion=="surprised","plain surprised response drives expressive face")
