@@ -31,7 +31,7 @@ func run()->void:
 	# Match actual production ferry registration, not the old approach
 	# anchor at the mainland side of the floating harbor.
 	main.exploration_map._passenger_arrivals["cloud_dock"]=load("res://scripts/world/sky_harbour.gd").LANDING
-	main.exploration_map.set_anchor("bee_cave",Valley.MOUTH+Vector3(0,0,.6))
+	main.exploration_map.set_anchor("bee_cave",load("res://scripts/valley.gd").MOUTH+Vector3(0,0,.6))
 	main.hero=Player.new()
 	main.hero.pet=Node3D.new()
 	root.add_child(main)
@@ -44,7 +44,7 @@ func run()->void:
 	m.set_process(false)
 	m.root_box=Control.new()
 	m.root_box.clip_contents=true
-	m.root_box.theme=UiTheme.make()
+	m.root_box.theme=load("res://scripts/ui_theme.gd").make()
 	var field_book=load("res://scripts/pause_fieldbook.gd")
 	field_book.game_theme(m.root_box.theme)
 	var dim:=ColorRect.new();dim.color=Color(.04,.05,.07,.92)
@@ -125,6 +125,74 @@ func run()->void:
 	await create_timer(.65).timeout
 	check(not m.map_plate.visible and m.map_plate._old_image==null,"old photo disappears after fall")
 	m._close_plate()
+	# Pictures are independent of all pin/filter/seat/navigation data.
+	atlas.reset_view()
+	atlas.zoom_by(4.)
+	atlas.center=atlas.uv(Vector2(20.,-82.))
+	atlas._clamp_center()
+	atlas._changed()
+	m._inspect_map_pin("honey_bog")
+	check(m._plate_open,"opening charted photo before toggle")
+	await create_timer(.65).timeout
+	var prior_center:Vector2=atlas.center
+	var prior_zoom:float=atlas.zoom
+	var prior_filter:int=atlas.filter
+	var prior_pin:Vector2=atlas.pin_position("honey_bog")
+	var prior_discovery:Array=main.exploration_map.to_save()
+	m.map_pictures.pressed.emit()
+	check(not m._map_pictures_visible and m.map_pictures.text=="Show pictures" and not m.map_illustrations.visible,"Hide pictures keeps an intuitive restore control")
+	check(atlas.has_position and atlas.pin_visible("honey_bog") and atlas.pin_position("honey_bog")==prior_pin and atlas.center==prior_center and atlas.zoom==prior_zoom and atlas.filter==prior_filter,"all position, pins, pan, zoom, category retained")
+	check(not m._plate_open and m.map_plate._old_image!=null and m.map_plate._swipe_t<1.,"Stiffles authentic hoof swipes the dismissed print")
+	# Freeze visual phase for the review capture, not gameplay; software
+	# rendering two frames can outlast the entire quick hoof gesture.
+	m.map_plate._swipe.pause()
+	m.map_plate._fall.pause()
+	m.map_plate._advance_swipe(.48)
+	await capture("stiffles-photo-swipe")
+	m.map_plate._swipe.play()
+	m.map_plate._fall.play()
+	await create_timer(.7).timeout
+	check(not m.map_plate.visible and m.map_plate._old_image==null,"pictures hidden after swipe and fall")
+	m._inspect_map_pin("bee_cave")
+	check(atlas._selected=="bee_cave" and not m._plate_open and not m.map_plate.visible and m.map_location.text.contains("Bee Cave"),"picture-off selection retains labelled pin inspection")
+	m._browse_illustrations()
+	check(not m._plate_open,"hidden photographs cannot reopen through browse")
+	m._atlas_filter()
+	check(atlas.filter!=prior_filter and not m._map_pictures_visible,"category filters remain independently functional")
+	while atlas.filter!=prior_filter:m._atlas_filter()
+	check(m.map_filter.text==atlas.FILTERS[atlas.filter],"filter toolbar and renderer share category")
+	m._inspect_map_pin("honey_bog")
+	await capture("pins-without-pictures")
+	var before_larry:Vector2=atlas.pin_position("honey_bog")
+	m.map_pictures.pressed.emit()
+	check(m._map_pictures_visible and m.map_pictures.text=="Hide pictures" and m.map_plate.larry_active(),"Show pictures starts authentic Larry side gesture")
+	await create_timer(.16).timeout
+	check(m._map_table.position.length()>.03 and atlas.pin_position("honey_bog")==before_larry,"table shake moves the rendered map as one, exact projection unchanged")
+	await capture("larry-table-shake")
+	await create_timer(.65).timeout
+	check(m._map_table.position.is_zero_approx() and not m.map_plate.larry_active() and m._plate_open and m.map_plate._entry.id=="honey_bog","Larry restores last visible discovered picture and settles exactly")
+	check(main.exploration_map.to_save()==prior_discovery and atlas.filter==prior_filter and atlas.center==prior_center and atlas.zoom==prior_zoom,"restoration never mutates discoveries, category, pan or zoom")
+	# Force the occasional fifth clear, not an arbitrary RNG outcome.
+	m.map_plate._departures=m.map_plate.THREAD_EVERY-1
+	m._inspect_map_pin("bee_cave")
+	await create_timer(.43).timeout
+	check(m.map_plate._old_image!=null and m.map_plate._old_hanging and m.map_plate._old_delayed,"fifth photo hangs from the remaining corner thread")
+	m.map_plate._fall.pause()
+	await capture("delayed-thread")
+	m.map_plate._fall.play()
+	await create_timer(.24).timeout
+	check(m.map_plate._old_hanging and m.map_plate._fall_t==0.,"thread hangs for a full dramatic beat")
+	await create_timer(.98).timeout
+	check(m.map_plate._old_image==null and m._plate_open and m.map_plate._entry.id=="bee_cave","delayed print drops and frees; current photo retained")
+	# A new selection during the lingering thread must never stack prints.
+	m.map_plate._departures=m.map_plate.THREAD_EVERY-1
+	m._inspect_map_pin("honey_bog")
+	await create_timer(.2).timeout
+	m._inspect_map_pin("bee_cave")
+	check(m.map_plate._old_entry.id=="honey_bog" and not m.map_plate._old_delayed,"rapid pin selection replaces the one departing resource")
+	await create_timer(.68).timeout
+	check(m.map_plate._old_image==null,"interruptible departure clears normally")
+	m._close_plate()
 	atlas.refresh(null,main.exploration_map.snapshot(1),Vector3(-350,-5,40),1)
 	check(not atlas.has_position,"secret home marker withheld")
 	atlas.refresh(null,main.exploration_map.snapshot(1),Vector3(-239.,-5.,40.),1)
@@ -134,4 +202,8 @@ func run()->void:
 	var p:Vector2=atlas.pin_position("bears_peak")
 	check(p.y<atlas.pin_position("lantern_town").y,"north faces up")
 	print("WORLD ATLAS ",checks-failed,"/",checks)
+	m.queue_free()
+	main.queue_free()
+	await process_frame
+	await process_frame
 	quit(1 if failed else 0)

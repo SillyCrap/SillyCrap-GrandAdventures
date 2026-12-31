@@ -95,6 +95,11 @@ var live_atlas: Control
 var map_zoom_in: Button
 var map_zoom_out: Button
 var map_filter: Button
+var map_pictures: Button
+var _map_pictures_visible:=true
+var _map_photo_return_id:=""
+var _map_table:Control
+var _map_shake:Tween
 var map_recenter: Button
 var map_pan: Button
 var _live_tools: HBoxContainer
@@ -339,7 +344,7 @@ func _back() -> void:
 		if not switched:
 			return # A deliberate Back before edge-on keeps the original card.
 	if page == "map" and _plate_open:
-		_close_plate()
+		_close_plate(true)
 		UI_FEEDBACK.play(self,"page")
 		return
 	if page == "main" or (title_settings and page == title_root_page):
@@ -1227,6 +1232,7 @@ func _map_page() -> Control:
 	bar.add_child(map_count)
 	var tools := HBoxContainer.new(); tools.add_theme_constant_override("separation",6); col.add_child(tools)
 	map_location=ADVENTURE.note("Uncharted ground",18,ADVENTURE.TEAL); map_location.clip_text=true; map_location.autowrap_mode=TextServer.AUTOWRAP_OFF; tools.add_child(map_location)
+	map_pictures=_map_button("Hide pictures",tools,_atlas_toggle_pictures,128.)
 	map_illustrations=_map_button("Art",tools,_browse_illustrations,59.)
 	map_previous=_map_button("‹",tools,_cycle_plate.bind(-1),42.)
 	map_next=_map_button("›",tools,_cycle_plate.bind(1),42.)
@@ -1243,8 +1249,15 @@ func _map_page() -> Control:
 	var panel:=Control.new()
 	panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	panel.clip_contents=true
 	col.add_child(panel)
-	live_atlas=LIVE_ATLAS.new(); live_atlas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); panel.add_child(live_atlas)
+	# Shift the map and its pins together during Larry's brief table shake.
+	# The atlas's underlying metre-to-pixel projection never changes.
+	_map_table=Control.new()
+	_map_table.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_map_table.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.add_child(_map_table)
+	live_atlas=LIVE_ATLAS.new(); live_atlas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); _map_table.add_child(live_atlas)
 	live_atlas.pin_selected.connect(_inspect_map_pin)
 	live_atlas.view_changed.connect(_position_map_plate)
 	live_atlas.exit_pan.connect(func():
@@ -1252,10 +1265,11 @@ func _map_page() -> Control:
 		if not main.local_split_menu_mode(): map_pan.grab_focus())
 	map_plate=ATLAS_PLATE.new()
 	map_plate.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	panel.add_child(map_plate)
+	_map_table.add_child(map_plate)
 	map_plate.hide()
 	map_plate.dismissed.connect(func():
-		if not _plate_open:map_plate.hide())
+		if not _plate_open and not map_plate.larry_active():map_plate.hide())
+	map_plate.larry_finished.connect(_atlas_larry_finished)
 	return p
 
 
@@ -1309,20 +1323,25 @@ func _refresh_map() -> void:
 	_map_generation+=1
 	# Stay on the player's chart. Newly discovered concept art is still
 	# available from Art or its pin, instead of taking over unexpectedly.
-	if _plate_entries.has(id): map_location.text += "  •  Illustration added"
+	if _map_pictures_visible and _plate_entries.has(id): map_location.text += "  •  Illustration added"
 
 func _refresh_map_tools() -> void:
-	map_illustrations.visible=not _plate_ids.is_empty()
+	map_pictures.text="Hide pictures" if _map_pictures_visible else "Show pictures"
+	map_illustrations.visible=_map_pictures_visible and not _plate_ids.is_empty()
 	live_atlas.show()
 	_live_tools.show()
-	map_previous.visible=_plate_open and _plate_ids.size()>1
+	map_previous.visible=_map_pictures_visible and _plate_open and _plate_ids.size()>1
 	map_next.visible=map_previous.visible
 
 
 func _inspect_map_pin(id:String)->void:
 	if _plate_entries.has(id):
-		_show_illustration(id,false)
-		return
+		if _map_pictures_visible:
+			_show_illustration(id,false)
+			return
+		_map_photo_return_id=id
+	elif not _map_pictures_visible:
+		_map_photo_return_id=""
 	var feature:Dictionary=live_atlas._feature(id)
 	if not feature.is_empty():
 		if _plate_open:
@@ -1358,9 +1377,13 @@ func _cycle_plate(step:int) -> void:
 
 
 func _show_illustration(id:String, fresh:bool) -> void:
+	if not _map_pictures_visible:return
 	var prior_pin:Vector2=map_plate._pin
 	var prior_shown:bool=map_plate._pin_visible
-	if not _plate_entries.has(id) or not live_atlas.focus_pin(id):
+	if not _plate_entries.has(id):return
+	if live_atlas.pin_visible(id):
+		live_atlas.set_selected(id)
+	elif not live_atlas.focus_pin(id):
 		return
 	var previous: String=_plate_ids[_plate_index] if _plate_open and _plate_index>=0 and _plate_index<_plate_ids.size() else ""
 	_plate_index=_plate_ids.find(id)
@@ -1380,13 +1403,18 @@ func _show_illustration(id:String, fresh:bool) -> void:
 	if visible and not fresh and previous!=id:UI_FEEDBACK.play(self,"page")
 
 
-func _close_plate() -> void:
+func _close_plate(animate:=false) -> void:
+	var was_open:=_plate_open
 	_plate_open=false
+	if not animate:_cancel_map_shake()
 	map_heading.text="Mountain Atlas"
 	map_back.text="Back"
 	live_atlas.set_selected("")
-	map_plate.hide()
-	map_plate.clear_plate()
+	if animate and was_open and map_plate._image and map_plate._pin_visible:
+		map_plate.tear_off()
+	else:
+		map_plate.hide()
+		map_plate.clear_plate()
 	_refresh_map_tools()
 	map_count.visible=root_box.size.x>=595.
 	if visible and page=="map":
@@ -1396,8 +1424,61 @@ func _close_plate() -> void:
 func _atlas_zoom(mult: float) -> void: live_atlas.zoom_by(mult)
 func _atlas_reset() -> void: live_atlas.here()
 func _atlas_filter() -> void:
+	var prior_pin:Vector2=map_plate._pin
+	var prior_visible:bool=map_plate._pin_visible
 	live_atlas.cycle_filter(); map_filter.text=live_atlas.FILTERS[live_atlas.filter]
-	if _plate_open and not live_atlas.pin_visible(_plate_ids[_plate_index]):_close_plate()
+	if _plate_open and not live_atlas.pin_visible(_plate_ids[_plate_index]):
+		if prior_visible:map_plate.set_pin(prior_pin,true)
+		_close_plate(true)
+
+func _atlas_toggle_pictures() -> void:
+	if _map_pictures_visible:
+		_map_photo_return_id=String(map_plate._entry.get("id","")) if _plate_open else ""
+		_map_pictures_visible=false
+		var selected:String=live_atlas._selected
+		_close_plate(true)
+		# Hiding prints is not a pin filter. Keep the exact selected pin,
+		# position, discovery state, category filter, zoom and pan.
+		live_atlas.set_selected(selected)
+	else:
+		_map_pictures_visible=true
+		var selected:String=live_atlas._selected
+		_close_plate()
+		live_atlas.set_selected(selected)
+		map_plate.show()
+		map_plate.play_larry()
+		_map_shake=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_map_shake.tween_method(_map_shake_step,0.,1.,.48)
+		_map_shake.tween_callback(_finish_table_shake)
+	_refresh_map_tools()
+	remembered_focus=map_pictures
+	if not main.local_split_menu_mode():map_pictures.grab_focus()
+
+func _map_shake_step(t:float)->void:
+	if not is_instance_valid(_map_table):return
+	var envelope:=sin(PI*t)
+	_map_table.position=Vector2(sin(TAU*t*3.)*6.,sin(TAU*t*2.)*2.)*envelope
+
+func _finish_table_shake()->void:
+	if is_instance_valid(_map_table):_map_table.position=Vector2.ZERO
+
+func _cancel_map_shake()->void:
+	if _map_shake:_map_shake.kill()
+	_finish_table_shake()
+
+func _atlas_larry_finished()->void:
+	_finish_table_shake()
+	var id:=_map_photo_return_id
+	_map_photo_return_id=""
+	if not _map_pictures_visible or page!="map" or _plate_open:
+		if not _plate_open:map_plate.hide()
+		return
+	# Reattach only the already charted, still-visible photo. Do not jump
+	# the map or expose other locations when restoring pictures.
+	if _plate_entries.has(id) and live_atlas.pin_visible(id):
+		_show_illustration(id,false)
+	else:
+		map_plate.hide()
 func _atlas_pan_focus() -> void:
 	remembered_focus=live_atlas
 	if not main.local_split_menu_mode(): live_atlas.grab_focus()
