@@ -1,0 +1,126 @@
+Baseline scope (exit 1, expected reproduction)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SCRIPT ERROR: Invalid call. Nonexistent 'int' constructor.
+          at: SaveGame.load_into (res://scripts/save_game.gd:274)
+          GDScript backtrace (most recent call first):
+              [0] load_into (res://scripts/save_game.gd:274)
+              [1] run (res://tests/save_payload_guard_qa.gd:38)
+SAVE PAYLOAD PASS malformed currency rejects load
+SAVE PAYLOAD FAIL failed load does not mutate discovered map
+SAVE PAYLOAD PASS failed load preserves both seat wallets
+SAVE PAYLOAD PASS failed load leaves original disk bytes untouched
+SAVE PAYLOAD QA 3/4
+
+Final save guard (exit 0)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SAVE PAYLOAD PASS malformed currency rejects load
+SAVE PAYLOAD PASS failed load does not mutate discovered map
+SAVE PAYLOAD PASS failed load preserves both seat wallets
+SAVE PAYLOAD PASS failed load leaves original disk bytes untouched
+SAVE PAYLOAD PASS actual named slot selected
+SAVE PAYLOAD PASS malformed named progress rejected
+SAVE PAYLOAD PASS named refusal preserves in-memory progress
+SAVE PAYLOAD PASS named refusal preserves original disk bytes
+SAVE PAYLOAD PASS reject invalid gold type/value []
+SAVE PAYLOAD PASS reject invalid gold type/value {  }
+SAVE PAYLOAD PASS reject invalid gold type/value 5
+SAVE PAYLOAD PASS reject invalid gold type/value true
+SAVE PAYLOAD PASS reject invalid gold type/value 0.5
+SAVE PAYLOAD PASS reject invalid gold type/value 100000000000000000000.0
+SAVE PAYLOAD PASS reject invalid honey type/value []
+SAVE PAYLOAD PASS reject invalid honey type/value {  }
+SAVE PAYLOAD PASS reject invalid honey type/value 5
+SAVE PAYLOAD PASS reject invalid honey type/value true
+SAVE PAYLOAD PASS reject invalid honey type/value 0.5
+SAVE PAYLOAD PASS reject invalid honey type/value 100000000000000000000.0
+SAVE PAYLOAD PASS reject invalid story_map_scraps type/value []
+SAVE PAYLOAD PASS reject invalid story_map_scraps type/value {  }
+SAVE PAYLOAD PASS reject invalid story_map_scraps type/value 5
+SAVE PAYLOAD PASS reject invalid story_map_scraps type/value true
+SAVE PAYLOAD PASS reject invalid story_map_scraps type/value 0.5
+SAVE PAYLOAD PASS reject invalid story_map_scraps type/value 100000000000000000000.0
+SAVE PAYLOAD PASS reject invalid rocco_bell_quest type/value []
+SAVE PAYLOAD PASS reject invalid rocco_bell_quest type/value {  }
+SAVE PAYLOAD PASS reject invalid rocco_bell_quest type/value 5
+SAVE PAYLOAD PASS reject invalid rocco_bell_quest type/value true
+SAVE PAYLOAD PASS reject invalid rocco_bell_quest type/value 0.5
+SAVE PAYLOAD PASS reject invalid rocco_bell_quest type/value 100000000000000000000.0
+SAVE PAYLOAD PASS legacy selected independently
+SAVE PAYLOAD PASS malformed legacy save refuses before map mutation
+SAVE PAYLOAD PASS legacy refusal preserves disk bytes
+SAVE PAYLOAD PASS valid minimal legacy payload restores via actual loader
+SAVE PAYLOAD PASS legacy wallet migrates to primary seat
+SAVE PAYLOAD PASS valid payload restores map
+SAVE PAYLOAD PASS separate fresh named slot selected
+SAVE PAYLOAD PASS actual named-slot writer accepts valid current state
+SAVE PAYLOAD PASS named slot current writer roundtrip retains separate wallets
+SAVE PAYLOAD PASS named roundtrip retains discovered map
+SAVE PAYLOAD PASS saving another adventure never rewrites unreadable named save
+SAVE PAYLOAD QA 43/43
+
+Existing title delete regression (exit 0)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+DELETE QA PASS select active named save
+DELETE QA PASS legacy and both named saves list Delete actions
+DELETE QA PASS delete action visible for named slot
+DELETE QA PASS confirmation names exact save and danger
+DELETE QA PASS default focus is safe Cancel
+DELETE QA PASS opening confirmation does not delete
+DELETE QA PASS accepting default Cancel returns to saves without deletion
+DELETE QA PASS B/Escape cancel returns to list without dismissing or deletion
+DELETE QA PASS controller navigation reaches explicit confirmation
+DELETE QA PASS confirmed deletion removes only named save and refreshes list
+DELETE QA PASS deleted active slot unbound; cannot reset unrelated legacy
+DELETE QA PASS other progress unchanged and no accidental adventure load
+DELETE QA PASS backend rejects traversal and already-deleted ID
+DELETE QA PASS surviving named save can be selected
+DELETE QA PASS legacy offered only with explicit confirmation
+DELETE QA PASS legacy deletion preserves surviving selected adventure
+DELETE QA PASS deleting last save leaves accessible empty view
+DELETE QA PASS Back returns to title
+TITLE SAVE DELETE FAILURES=0
+
+Existing side job schedule (exit 0)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS valid catalog
+PASS reject overpay
+PASS unloaded and guest unavailable
+PASS real eligible giver stable offer
+PASS paused and guest clock does not run
+PASS invalid seat and guest cannot claim
+PASS host claims real seat
+PASS one claim, same narrator identity
+PASS phase reserved to owner
+PASS wrong seat/unverified objective cannot pay
+PASS save restores acceptance and exact owner
+PASS one gold exactly once
+PASS cooldown holds in next cycle
+PASS restock in next seeded live window after cooldown
+PASS two gold one-shot
+PASS one-shot never reoffers
+PASS bounded independent giver lifetime and cooldown
+PASS unaccepted offer expires and marker has no offer
+PASS reload cannot restart expired offer
+PASS next eligible alternative rotates without frame RNG
+PASS zero pay reserved for explicit anti-quest
+PASS accepted timed job
+PASS exactly 599 active owner seconds still active
+PASS other active seat cannot burn disconnected owner's timer
+PASS remaining active seconds survive save and reconnect
+PASS 600s expiration removes claim without payment
+PASS expired job enters cooldown
+PASS cycle/seed/offer survive save and restore
+PASS invalid future claim rejected atomically
+PASS accepted claim needs its exact original cycle
+PASS stable offer across 30/60fps active time
+PASS real JSON round-trip preserves claim
+PASS fractional JSON seat rejected
+SIDE JOB SCHEDULE 33/33
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

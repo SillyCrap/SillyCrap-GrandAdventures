@@ -236,6 +236,23 @@ static func save(main, path := "") -> bool:
 	return _write_json(_slot_path(_active_slot), record)
 
 
+## The root counters below are directly consumed by integer constructors.
+## JSON syntax alone does not establish valid progress: reject a malformed
+## counter before changing map, quest, collectible or wallet state.
+## Absent fields remain compatible with older saves.
+static func _valid_root_counters(data: Dictionary) -> bool:
+	for key in ["gold", "honey", "story_map_scraps", "rocco_bell_quest"]:
+		if not data.has(key):
+			continue
+		var value: Variant = data[key]
+		if not (value is int or value is float):
+			return false
+		var number := float(value)
+		if not is_finite(number) or number != floor(number) or absf(number) > 9007199254740991.0:
+			return false
+	return true
+
+
 ## Put a saved adventure back into a freshly built level. Returns true if there was one.
 static func load_into(main, path := "") -> bool:
 	var data: Variant
@@ -245,7 +262,7 @@ static func load_into(main, path := "") -> bool:
 		data = _read_json(SAVE)
 	else:
 		data = _slot_record(_active_slot).get("progress")
-	if not data is Dictionary:
+	if not data is Dictionary or not _valid_root_counters(data):
 		return false
 	var g = main.get_node("/root/Game")
 	var golden = main.level.get_node_or_null("GoldenHoneyRoute")
