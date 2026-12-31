@@ -253,11 +253,11 @@ func apply_network_bear_state(row: Array) -> bool:
 	if row.size()>=6 and not row[5] is bool:return false
 	if row.size()==8:
 		if not row[6] is Array or not row[7] is Array:return false
-		if row[6].size()>Game.finite_pot_ids().size() or row[7].size()>checkpoint_bear.required_ids().size():return false
+		if row[6].size()>Game.finite_pot_ids().size() or row[7].size()>checkpoint_bear.registered_ids().size():return false
 		for id in row[6]:
 			if not id is String or not Game.finite_pot_ids().has(id):return false
 		for id in row[7]:
-			if not id is String or not checkpoint_bear.required_ids().has(id):return false
+			if not id is String or not checkpoint_bear.registered_ids().has(id):return false
 	var mask: int = row[0]
 	if mask < 0 or mask >= (1 << PIECES) or row[4] < 0 or row[4] > BEAR_HUNGER or (row[3] and (row[2] or row[4] != 0)):
 		return false

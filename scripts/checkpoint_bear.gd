@@ -2,6 +2,8 @@ extends RefCounted
 ## One normal Boxing Bear, loaned from the summit ring for genuine checkpoint encounters.
 const ROUTES := preload("res://scripts/upper_route_checkpoints.gd")
 const ESCAPE := preload("res://scripts/visual/checkpoint_bear_escape.gd")
+const HOME_PRIVACY := preload("res://scripts/world/stump_privacy.gd")
+const SAFE_HOME := "stump_home"
 const HITS := 5
 const RANGE := 24.0
 var story
@@ -33,20 +35,30 @@ var departure_serial:=0
 var clock := 0.0
 var queued: Array = []
 var landing_rise := 1.6
+var landing_started := -1.0
 static var _ids: Array[String] = []
+static var _registered_ids: Array[String] = []
 
 func setup(owner) -> void:
 	story = owner
 
-static func required_ids() -> Array[String]:
-	if not _ids.is_empty():return _ids
+## Physical registration includes the peaceful home, but only public
+## checkpoint encounters require a Bear reward. Keep owner/stream counts exact.
+static func registered_ids() -> Array[String]:
+	if not _registered_ids.is_empty():return _registered_ids
 	var ids: Array[String] = []
 	for row in ROUTES.LEGACY:
 		ids.append(str(row[0]))
 	for row in ROUTES.SITES:
 		if not Game.SHARED_CHECKPOINT_CENTERS.has(str(row[3])):
 			ids.append(str(row[3]))
-	_ids=ids
+	_registered_ids=ids
+	return _registered_ids
+
+static func required_ids() -> Array[String]:
+	if _ids.is_empty():
+		for id in registered_ids():
+			if id!=SAFE_HOME:_ids.append(id)
 	return _ids
 
 ## This progression counts only unique, authored kettle victories,
@@ -117,9 +129,12 @@ func _genuine_contact(p: Pet) -> bool:
 func contact(fire: Campfire,p: Pet) -> bool:
 	if not story._authority() or not story.main.is_playing() or not _eligible(p):return false
 	var id:=str(fire.get_meta("checkpoint_site",""))
-	if not required_ids().has(id) or fire.seat_pads.size()!=5:return false
+	if not registered_ids().has(id) or fire.seat_pads.size()!=5:return false
 	if not story.main.level.campfires.has(fire):return false
 	if not _genuine_contact(p):return false
+	# Home remains a real five-seat save/lighting checkpoint even with
+	# a pending public battle. The existing breakable home pot is separate.
+	if id==SAFE_HOME:return true
 	if receipts.has(id):return true
 	if has_pending() and not pending.has(id):
 		story.main._flash("Defeat the Bear before the next kettle can be unlocked.")
@@ -154,10 +169,15 @@ func _queue_retry() -> void:
 	if pl==null or pl.leaving:retry_slot=0;return
 	var p: Pet=pl.pet
 	if not _eligible(p):return
-	var old:=_last_kettle(retry_slot)
-	if old==null:return # do not invent a new saved position
 	var spawn:=Game.checkpoint_spawn_for(retry_slot)
 	if not spawn.is_finite() or p.global_position.distance_to(spawn)>5.0:return
+	# The Bear never follows a defeated hero into the private home.
+	# Keep the original reward pending, and allow genuine re-entry there.
+	if not HOME_PRIVACY.foot_allowed("bear",spawn,1.05):
+		retry_slot=0
+		return
+	var old:=_last_kettle(retry_slot)
+	if old==null:return # do not invent a new saved position
 	var arena_id:=str(old.get_meta("checkpoint_site",""))
 	var reward_id:=str(pending.keys()[0])
 	queued.append({"id":reward_id,"arena":arena_id,"at":old.global_position,"pet":p,"expires":clock+90.0,"next":clock,"retry":true})
@@ -165,11 +185,17 @@ func _queue_retry() -> void:
 	else:story.main._flash("The Bear followed you back to your last kettle!")
 func _floor(p: Vector3,low:=1.4) -> Dictionary:
 	var b: Npc=story.bear
-	var q:=PhysicsRayQueryParameters3D.create(p+Vector3.UP*1.1,p+Vector3.DOWN*low,1,[b.get_rid()])
-	return b.get_world_3d().direct_space_state.intersect_ray(q)
+	var exclude:Array[RID]=[b.get_rid()]
+	for pet in story.main.all_pets():
+		if is_instance_valid(pet) and pet is CollisionObject3D:exclude.append(pet.get_rid())
+	var q:=PhysicsRayQueryParameters3D.create(p+Vector3.UP*1.1,p+Vector3.DOWN*low,1,exclude)
+	var hit:=b.get_world_3d().direct_space_state.intersect_ray(q)
+	# Bear must land on real stable terrain/deck, not an actor or movable prop.
+	return hit if not hit.is_empty() and hit.collider is StaticBody3D else {}
 
 func _landing(at: Vector3,p: Pet,id:="") -> Vector3:
 	var b: Npc=story.bear
+	if not is_instance_valid(b) or id==SAFE_HOME or not HOME_PRIVACY.foot_allowed("bear",at,maxf(.35,b.height*.35)):return Vector3.INF
 	var space:=b.get_world_3d().direct_space_state
 	# The needle's square is a compact landing: he comes
 	# down on solid ground nearby instead, once somebody's there.
@@ -190,6 +216,7 @@ func _landing(at: Vector3,p: Pet,id:="") -> Vector3:
 				var floor:=_floor(point)
 				if floor.is_empty() or floor.normal.y<.85:continue
 				var pos: Vector3=floor.position+Vector3.UP*.04
+				if not HOME_PRIVACY.foot_allowed("bear",pos,maxf(.35,b.height*.35)):continue
 				if pos.distance_to(p.global_position)>RANGE or pos.distance_to(p.global_position)<3.5:continue
 				var clear:=true
 				for around in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
@@ -233,20 +260,24 @@ func _start(id: String,at: Vector3,p: Pet,arena_id:="",is_retry:=false) -> bool:
 	var b: Npc=story.bear
 	if not departure.is_empty() or not is_instance_valid(b) or not _eligible(p):return false
 	var arena:=id if arena_id.is_empty() else arena_id
+	if not required_ids().has(id) or not required_ids().has(arena):return false
 	var pos:=_landing(at,p,arena)
 	if not pos.is_finite():return false
 	if arena=="chasm_bell_tower" and (p.global_position.distance_to(pos)>11.0 or absf(p.global_position.y-pos.y)>2.0):return false
+	b.ensure_visual()
+	if not b.has_visual():return false
 	original={"home":b.home,"position":b.global_position,"facing":b.facing,"state":b.state}
 	var profile:=combat_profile()
 	fight_move_speed=profile.x;fight_cadence=profile.y
 	site=id;anchor=at;hp=HITS;landed=false;cooldown=2.0/fight_cadence;tell=-1.0;strike_pending=false;boxing_attack_index=0;chase_started=-1.0
 	retrying=is_retry;active_retry_slot=Game.input_slot(p.prefix) if is_retry else 0;retry_slot=0;killed.clear()
 	hit_at.clear();damage.clear();action_seen.clear()
-	b.ensure_visual()
 	b.home=pos
 	b.extra["checkpoint_bear_controller"]=self
 	b.extra["fight"]=true;b.extra["pose"]="idle";b.state="idle"
 	b.global_position=pos+Vector3.UP*landing_rise;b.velocity=Vector3.ZERO
+	b.reset_physics_interpolation()
+	landing_started=clock
 	b.hold("special",1.0)
 	Anime.emote(b,"anger",1.5)
 	story.main._flash("The Bear challenges this kettle! Win the Queen's honey pot.")
@@ -273,12 +304,17 @@ func _retire() -> void:
 		b.state="sleep";b.velocity=Vector3.ZERO;b.act_until=0.0
 		if not departure.is_empty():b.visible=bool(departure.visible)
 	departure.clear()
-	site="";hp=0;original.clear();retrying=false;active_retry_slot=0
+	site="";hp=0;original.clear();retrying=false;active_retry_slot=0;landing_started=-1.0
+
+func camera_threat_for(p:Pet)->Node3D:
+	if not site.is_empty() and hp>0 and landed and departure.is_empty() and _eligible(p) and HOME_PRIVACY.foot_allowed("bear",p.global_position) and p.global_position.distance_to(anchor)<RANGE and story._authority() and is_instance_valid(story.bear) and story.bear.visible:
+		return story.bear
+	return null
 
 func _participants() -> Array[Pet]:
 	var out: Array[Pet]=[]
 	for p in story.main.all_pets():
-		if p is Pet and _eligible(p) and p.global_position.distance_to(anchor)<RANGE:
+		if p is Pet and _eligible(p) and HOME_PRIVACY.foot_allowed("bear",p.global_position) and p.global_position.distance_to(anchor)<RANGE:
 			out.append(p)
 	return out
 
@@ -328,8 +364,16 @@ func tick(dt: float) -> void:
 		killed.clear()
 		return
 	if not landed:
-		landed=b.is_on_floor()
+		# CharacterBody3D can retain its previous summit floor flag for a
+		# physics frame after relocation. Confirm the new actual floor.
+		var support:=_floor(b.global_position,.24)
+		landed=b.is_on_floor() and not support.is_empty() and support.normal.y>=.80 and absf(b.global_position.y-support.position.y)<=.18
 		if landed:_boxing_hold(b,"bear_landing",.42)
+		elif landing_started>=0.0 and clock-landing_started>3.0:
+			# Unsupported arrival must not leave an invulnerable floating Bear.
+			# The unresolved receipt remains available via an actual re-entry.
+			_retire()
+			story.main._flash("The Bear needs solid ground. Step away and return to the kettle.")
 		return
 	for p in party:
 		var stamp: float=p.last_action_t
@@ -428,7 +472,7 @@ func _stop_chase(b:Npc)->Vector3:
 
 func receive_hit(b: Npc,_direction: Vector3,force: float,by: Node3D) -> void:
 	if not departure.is_empty() or hp<=0 or site.is_empty() or not landed or not by is Pet or force<.7 or not _eligible(by):return
-	if by.global_position.distance_to(anchor)>RANGE or absf(by.global_position.y-b.global_position.y)>1.6:return
+	if not HOME_PRIVACY.foot_allowed("bear",by.global_position) or by.global_position.distance_to(anchor)>RANGE or absf(by.global_position.y-b.global_position.y)>1.6:return
 	var reach:=by.global_position.distance_to(b.global_position)
 	if reach>3.2:
 		# A genuine close attack that misses the existing reach can get a

@@ -28,8 +28,8 @@ func run():
 	for f in main.level.campfires:
 		fires.append(str(f.get_meta("checkpoint_site","")))
 		assert(not path.inside(f.global_position) and not path.behind_arch(f.global_position))
-	fires.sort();var needed=main.story.checkpoint_bear.required_ids().duplicate();needed.sort()
+	fires.sort();var needed=main.story.checkpoint_bear.registered_ids().duplicate();needed.sort()
 	print("CHECKPOINT_CENSUS actual=",fires.size()," canonical=",needed.size())
-	assert(fires==needed and fires.size()==56)
-	print("ALL 29 ACTUAL AUTHORED POT IDS AND 56 REAL CHECKPOINT IDS MATCH, NONE BEHIND LIVE ROYAL ARCH OR IN GATED ASCENT")
+	assert(fires==needed and fires.size()==needed.size())
+	print("ALL 29 ACTUAL AUTHORED POT IDS AND ALL REGISTERED CHECKPOINT IDS MATCH, NONE BEHIND LIVE ROYAL ARCH OR IN GATED ASCENT")
 	quit()

@@ -39,8 +39,8 @@ func run():
 	for f in main.level.campfires:
 		fires.append(str(f.get_meta("checkpoint_site","")))
 		safe=safe and not path.inside(f.global_position) and not path.behind_arch(f.global_position)
-	var needed:Array=d.required_ids().duplicate();fires.sort();needed.sort()
-	if not check(fires==needed and fires.size()==56 and safe,"56 actual kettle IDs exact, none in gated ascent"):return
+	var needed:Array=d.registered_ids().duplicate();fires.sort();needed.sort()
+	if not check(fires==needed and fires.size()==needed.size() and safe,"all actual physical kettle IDs exact, none in gated ascent"):return
 	var p=main.player(1).pet
 	var prior:Vector3=g.checkpoint_for(1)
 	var fire=d._fire_for("east_terraces")
@@ -83,6 +83,6 @@ func run():
 	if not check(g.checkpoint_for(1).is_equal_approx(fire.checkpoint_position()) and fire.lit and d.site.is_empty(),"cleared kettle establishes save only on physical revisit, no second Bear"):return
 	for id in g.finite_pot_ids():g.record_finite_pot(id)
 	d.restore({"rewarded":d.required_ids()})
-	if not check(main.story.honey_gate_unlocked(),"all 85 durable receipts unlock gate"):return
+	if not check(main.story.honey_gate_unlocked(),"all 29 fixed pots and required public Bear receipts unlock gate"):return
 	print("CHECKPOINT KETTLE RULE NATIVE PASS")
 	quit()

@@ -59,7 +59,7 @@ func run()->void:
 	check(got==originals,"three original finite honey IDs retained exactly")
 	var sites:Dictionary=lv.get_meta("honey_collectible_sites",{})
 	var required:Array=game.finite_pot_ids()
-	var kettles:Array=main.story.checkpoint_bear.required_ids()
+	var kettles:Array=main.story.checkpoint_bear.registered_ids()
 	var actual_kettles:Array=lv.campfires.map(func(f):return str(f.get_meta("checkpoint_site","")))
 	check(sites.size()==29 and required.size()==29 and required.all(func(id):return sites.has(id)) and kettles.size()==58 and kettles.all(func(id):return actual_kettles.has(id)),"all exact 29 original pot IDs and 58 ordinary kettle IDs (56, and two more since the pass moved up to its saddle)")
 	var congr:Array=main.folk.all.filter(func(n):return n.role=="goat" and n.extra.has("faces"))

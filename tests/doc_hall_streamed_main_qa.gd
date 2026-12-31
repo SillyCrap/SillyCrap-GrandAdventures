@@ -94,7 +94,7 @@ func run()->void:
  if not is_instance_valid(host):finish();return
  check(main.world_stream_decision.get("stream",false) and main.world_stream_decision.seats==[1,2] and host.selected_dispatch_ready(),"exact selected two-seat native source authority")
  check(OWNER.deployment_allowed(main) and not is_instance_valid(host.verified_package),"source opt-in Hall only, no signed profile invented")
- check(main._startup_gate.worker_count==1 and main.level.campfires.size()==load("res://scripts/checkpoint_bear.gd").required_ids().size(),"one world and original ordinary checkpoint count")
+ check(main._startup_gate.worker_count==1 and main.level.campfires.size()==load("res://scripts/checkpoint_bear.gd").registered_ids().size(),"one world and original ordinary checkpoint count")
  p1=main.player(1).pet;p2=main.player(2).pet
  check(main.level.home.indoors(p1.global_position) and main.level.home.indoors(p2.global_position),"actual original StumpHome bunks")
  if not await wait_for(func():return not p1.dozing and not p2.dozing and not main.in_cutscene and not main.has_node("StumpMorning"),120.):
