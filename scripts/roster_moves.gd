@@ -11,6 +11,12 @@ const HERO_ATTACK := {
 	"carl": ["forehoof_snap", .62, .88, "frontfetlock.R", false, .40, 1.15],
 	"alf": ["haunch_kick", .64, .95, "backfetlock.L", true, .42, 1.18],
 	"belton": ["southpaw_hook", .51, .74, "front_hoof.L", false, .42, 1.24],
+	"cheeks": ["webbed_snap", .59, .82, "toe_fan.R", false, .38, 1.05],
+	"walter": ["flipper_cross", .56, .83, "walter_flipper_tip.R", false, .40, 1.12],
+	"ram": ["cane_thrust", .70, 1.02, "hand_cane.R", false, .40, 1.23],
+	"ralph": ["frog_side_kick", .63, .89, "webbed_toes.R", false, .40, 1.12],
+	"gomez": ["paw_cross", .48, .76, "paw_digits.R", false, .39, 1.12],
+	"cat_frantic": ["counter_paw", .49, .76, "paw_digits.L", false, .39, 1.10],
 }
 const BUFFER_TIME := .55
 const BUFFER_PHASE := .52
@@ -48,12 +54,12 @@ const GUIDE := {
 	"belton": "X · Rising cross\nRB · Weave; hold RB + X · Southpaw hook",
 	"alf": "Still X · Calm with guitar\nMoving X · Hoof sweep\nRB · Retreat; hold RB + X · Haunch kick",
 	"casey": "X · Rope-bottle swing\nStill RB · Swig\nMoving RB · Tipsy weave",
-	"cheeks": "X · Clap or rally at camp\nStill RB · Honk\nMoving RB · Wing skip",
-	"walter": "X · Belly slide\nA twice · Flap and climb\nRB · Paddle turn",
-	"ram": "X · Cane sweep\nRB · Cane pivot",
-	"ralph": "X · Frog spring and taunt\nHold X for honey haze\nRB · Bank hop",
-	"gomez": "X · Spinning sled check\nRB · Switchback",
-	"cat_frantic": "X · Honey slap\nRB · Side pounce",
+	"cheeks": "X · Clap or rally at camp\nStill RB · Honk\nMove RB · Skip; hold RB + X · Webbed snap",
+	"walter": "X · Belly slide\nA twice · Flap and climb\nRB · Turn; hold RB + X · Flipper cross",
+	"ram": "X · Cane sweep\nRB · Pivot; hold RB + X · Cane thrust",
+	"ralph": "X · Frog spring and taunt\nHold X for honey haze\nRB · Hop; hold RB + X · Side kick",
+	"gomez": "X · Spinning sled check\nRB · Switchback; hold RB + X · Paw cross",
+	"cat_frantic": "X · Honey slap\nRB · Pounce; hold RB + X · Counter paw",
 	"super_slug": "Hold A to fly · X to ram foes\nStill RB · Honey milk\nMoving RB · Shell bank",
 }
 static func hint(who: String, offline: bool) -> String:
@@ -136,6 +142,10 @@ func attack(p, unmounted := false) -> void:
 	p._fx("whoosh",-12.0, .82 if p.who == "ram" else 1.18)
 
 func _hero_allowed(p,grounded:bool)->bool:
+	if p.who=="cheeks" and (is_finite(p._cheeks_honk_fire) or p.power_t < maxf(float(p.get_meta("cheeks_honk_pose_until",-1.0)),float(p.get_meta("drill_pose_until",-1.0)))):return false
+	if p.who=="cat_frantic" and p.power_t<p._chef_slap_until:return false
+	if p.who=="carl" and is_instance_valid(p._carl_jump) and p._carl_jump.phase!=0:return false
+	if p.who=="alf" and is_instance_valid(p.guitar_visual) and (p.guitar_visual.play_weight>.0001 or p.guitar_visual.patched):return false
 	return grounded and HERO_ATTACK.has(p.who) and allowed(p) and p.power.is_empty() and p.power_t>=next_attack and p._larry_pose.is_empty() and not p.checkpoint_strike and p._casey_arc<0. and p.guitar_time<=0. and not (p.face_pose and p.face_pose.action in ["chew","spicy"] and p.face_pose.action_age<p.face_pose.action_length) and p.anim and p.anim.has_animation("combat/"+HERO_ATTACK[p.who][0]) and CONTEXT.admitted(p)
 
 func _hero_start(p)->void:
@@ -264,6 +274,12 @@ func target() -> Vector3:
 		"combat/forehoof_snap": return heading*2.25*early
 		"combat/haunch_kick": return -heading*1.8*early
 		"combat/southpaw_hook": return heading*2.3*early
+		"combat/webbed_snap": return heading*2.15*early
+		"combat/flipper_cross": return heading*2.4*early
+		"combat/cane_thrust": return heading*2.0*early
+		"combat/frog_side_kick": return heading*2.3*early
+		"combat/paw_cross": return heading*2.5*early
+		"combat/counter_paw": return heading*2.4*early
 	return Vector3.ZERO
 
 ## World-space swept contacts. Each limb has its own active interval and
@@ -280,7 +296,7 @@ func contact(p) -> void:
 	var hero_strike:=clip.begins_with("combat/")
 	var hoof_at:=Vector3.INF
 	match clip:
-		"combat/hoof_jab","combat/mule_kick","combat/forehoof_snap","combat/haunch_kick","combat/southpaw_hook":
+		"combat/hoof_jab","combat/mule_kick","combat/forehoof_snap","combat/haunch_kick","combat/southpaw_hook","combat/webbed_snap","combat/flipper_cross","combat/cane_thrust","combat/frog_side_kick","combat/paw_cross","combat/counter_paw":
 			if t<.24 or t>.60 or not p.rig or not is_instance_valid(p.rig.sk) or not p.anim or p.anim.assigned_animation!=clip:return
 			var spec:Array=HERO_ATTACK[p.who]
 			var id:int=p.rig.sk.find_bone(spec[3])
