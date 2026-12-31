@@ -111,7 +111,8 @@ static func smoke(w: Node3D) -> void:
 
 class Gate extends Node3D:
 	const PULL = preload("res://scripts/dungeons/portal_pull.gd")
-	var arcs: MultiMesh; var hit := 0.0; var strikes := 0; var _paint: ShaderMaterial; var _next := 0.4; var _r := RandomNumberGenerator.new(); var _lamp: OmniLight3D
+	var arcs: MultiMesh; var hit := 0.0; var strikes := 0; var out := 0.0          # (out: 1 when it's been put out)
+	var _paint: ShaderMaterial; var _next := 0.4; var _r := RandomNumberGenerator.new(); var _lamp: OmniLight3D
 	func setup(w: Node3D) -> void:
 		name = "LightningGate"; var a: Array = w.plan().isles.arch; position = Vector3(a[0], a[1] - 0.3, a[2]); _r.seed = 11
 		_paint = ShaderMaterial.new(); _paint.shader = load("res://shaders/dungeons/portal_bolt.gdshader"); _paint.set_shader_parameter("halo", Color(1.0, 0.16, 0.72)); _paint.set_shader_parameter("halo_jade", Color(0.72, 0.24, 1.0)); _paint.set_shader_parameter("rate", 2.6)
@@ -128,8 +129,9 @@ class Gate extends Node3D:
 			if i == 1: a = rim(0.72); b = Vector3(_r.randf_range(-0.6, 0.6), _r.randf_range(5.6, 7.4), _r.randf_range(2.6, 4.4))
 			a.x += _r.randf_range(-0.35, 0.35); b.x += _r.randf_range(-0.35, 0.35); var way := b - a; arcs.set_instance_transform(i, Transform3D(Basis(way, Vector3.UP, Vector3.BACK), a)); arcs.set_instance_color(i, Color.WHITE); arcs.set_instance_custom_data(i, Color(_r.randf(), 0.8 if i < 2 else 0.5, 0.42 if i < 2 else 0.15, 0.20))
 	func _process(dt: float) -> void:
-		_next -= dt; hit = maxf(hit - dt * 3.0, 0.0); if _next <= 0.0: _next = _r.randf_range(0.25, 0.9); _lay(); hit = 1.0; strikes += 1; if strikes % 3 == 0: _crackle()
-		_lamp.light_energy = 1.3 + 3.2 * hit
+		visible = out < 1.0; if not visible: return
+		arcs.visible_instance_count = int(arcs.instance_count * (1.0 - out)); _next -= dt; hit = maxf(hit - dt * 3.0, 0.0); if _next <= 0.0: _next = _r.randf_range(0.25, 0.9); _lay(); hit = 1.0; strikes += 1; if strikes % 3 == 0: _crackle()
+		_lamp.light_energy = (1.3 + 3.2 * hit) * (1.0 - out)
 	func _crackle() -> void: var s := get_node_or_null("/root/Sfx"); var path := "res://assets/sfx/ambient/portal_dimensional_crackle_%02d.ogg" % (1 + strikes % 2); if s and ResourceLoader.exists(path): s.play_stream(load(path), global_position + Vector3.UP * 3.0, -12.0, 0.9 + 0.3 * _r.randf(), "Ambience", 24.0, 4.0)
 
 

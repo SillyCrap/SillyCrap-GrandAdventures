@@ -46,7 +46,7 @@ def hum():
 
 TINES = {"C4": 261.63, "D4": 293.66, "E4": 329.63, "F4": 349.23, "G4": 392.0, "G#4": 415.3, "A4": 440.0, "Bb4": 466.16, "C#5": 554.37, "D5": 587.33, "E5": 659.26, "F5": 698.46, "G5": 783.99, "A5": 880.0, "C#4": 277.18}
 def tine(note, wrong=0.0):
-    f = TINES[note] * 2 * 2 ** (wrong / 1200); m = int(2.6 * R); t = np.arange(m) / R; y = sum(a * np.sin(2 * np.pi * f * q * t + q) * np.exp(-t * d) for q, a, d in ((1, 1, 2.6), (1.004, .5, 2.2), (2.0, .16, 5), (3.01, .10, 8), (5.42, .22, 22)))
+    f = (TINES[note] if isinstance(note, str) else note) * 2 * 2 ** (wrong / 1200); m = int(2.6 * R); t = np.arange(m) / R; y = sum(a * np.sin(2 * np.pi * f * q * t + q) * np.exp(-t * d) for q, a, d in ((1, 1, 2.6), (1.004, .5, 2.2), (2.0, .16, 5), (3.01, .10, 8), (5.42, .22, 22)))
     y[:int(.006 * R)] += band(noise(int(.006 * R)), 2000, 9000) * .25; return y * np.minimum(t / .0012, 1)
 
 
@@ -63,6 +63,26 @@ def music_box():
     for k in range(17):                                               # the key
         m = int(.05 * R); t = np.arange(m) / R; c = band(noise(m), 1400, 5200) * np.exp(-t * 130) + .5 * np.sin(2 * np.pi * 940 * t) * np.exp(-t * 90); put(out, stop + k * .105 + (.32 if k > 8 else 0), c, .30 * (.6 + .4 * (k % 2)))
     return fade(room(out[:int((stop + 3.0) * R)], 1.5, 5200, .24), .01, 1.2), 0.55
+
+
+TIGERS = [[(0, 1), (1, 1), (2, 1), (0, 1)] * 2, [(2, 1), (3, 1), (4, 2)] * 2, [(4, .75), (5, .25), (4, .75), (3, .25), (2, 1), (0, 1)] * 2, [(0, 1), (-3, 1), (0, 2)] * 2]          # (steps from the note it's in; how long)
+BEAT = 0.56; PHRASE = 8 * BEAT
+def tigers(which):
+    """Two tigers, two tigers, running fast, running fast; one has got no ears, one has got no tail; how strange, how strange. Everybody's sung it at school (the tune's Frere Jacques: nobody's).
+    1..4: a line of it by itself, in the minor, on a box with a bent tooth; 0: how it sounds going round with that line gone; 5: all of it, and all of a sudden it's in the major."""
+    minor, major = (0, 2, 3, 5, 7, 8, 10), (0, 2, 4, 5, 7, 9, 11); scale = major if which == 5 else minor; at_ = lambda k, down=0: 293.66 * 2 ** ((scale[k % 7] + 12 * (k // 7) - 12 * down) / 12)
+    lines = TIGERS if which == 5 else [TIGERS[which - 1]] if which else []; long = PHRASE * max(len(lines), 1); out = np.zeros(int((long + 2.8) * R)); beat = BEAT
+    for n, line in enumerate(lines):
+        t = n * PHRASE + .02
+        for k, (step, held) in enumerate(line):
+            bent = 31 if step == 2 and which != 5 else rng.uniform(-5, 5); put(out, t + rng.uniform(0, .018), tine(at_(step), bent), .55 * rng.uniform(.82, 1)); t += held * beat
+            if which == 5: put(out, t - held * beat + .01, tine(at_(step + 2), rng.uniform(-4, 4)), .20)
+        for b in range(0, 8, 2): put(out, n * PHRASE + .02 + b * beat, tine(at_(0 if b % 4 == 0 else 4, 1)), .30 if which == 5 else .20)
+    for k in range(int(long / beat * 4)):                              # the works, going round
+        m = int(.03 * R); s = np.arange(m) / R; put(out, k * beat / 4, band(noise(m), 1700, 5200) * np.exp(-s * 190), .035 * (.6 + .8 * (k % 4 == 0)) * (1.8 if which == 0 else 1))
+    if which == 0:
+        for b in (1.5, 4, 6.5): m = int(.12 * R); s = np.arange(m) / R; put(out, b * beat, np.sin(2 * np.pi * 190 * s) * np.exp(-s * 60) + .3 * band(noise(m), 500, 1500) * np.exp(-s * 80), .16)     # (where the teeth were)
+    return fade(room(out, 1.7, 5200, .26), .004, .9), 0.55 if which else 0.16
 
 
 def breath():
@@ -137,7 +157,7 @@ def keep(name, y, loud):
     y = high(y, 28); y = y / np.abs(y).max() * loud; OUT.mkdir(parents=True, exist_ok=True); p = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(R), "-ac", "1", "-i", "-", "-c:a", "libvorbis", "-q:a", "3", "-map_metadata", "-1", str(OUT / (name + ".ogg"))], stdin=subprocess.PIPE); p.communicate(y.astype("<f4").tobytes()); print(f"{name:16s} {len(y) / R:5.1f} s  {(OUT / (name + '.ogg')).stat().st_size // 1024:4d} kB  rms {np.sqrt((y ** 2).mean()):.3f}")
 
 
-ALL = {"hum_loop": hum, "music_box": music_box, "breath": breath, "knock_three": lambda: knock([.62, .66], 1.0), "knock_back": lambda: knock([.6, .62, 1.9], 1.35), "scratch": scratch, "drag": drag, "creak": creak, "clock_loop": clock}
+ALL = {"hum_loop": hum, "music_box": music_box, "breath": breath, "knock_three": lambda: knock([.62, .66], 1.0), "knock_back": lambda: knock([.6, .62, 1.9], 1.35), "scratch": scratch, "drag": drag, "creak": creak, "clock_loop": clock, **{"tigers_%d" % k: (lambda k=k: tigers(k)) for k in range(6)}}
 if __name__ == "__main__":
     want = sys.argv[1:] or list(ALL) + list(WHISPERS)
     for w in want:

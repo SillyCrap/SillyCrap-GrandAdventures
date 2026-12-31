@@ -29,7 +29,7 @@ var _r := RandomNumberGenerator.new(); var _next := 14.0; var _tick := 0.0
 
 func setup(w: Node3D) -> Node3D:
 	name = "Doors"; place = w; _r.randomize()
-	for q in [RedDoor, ChessDoor]: var d: Door = q.new(); d.of = self; add_child(d); d.setup(w); doors[d.id] = d
+	for q in [RedDoor, ChessDoor, GateDoor]: var d: Door = q.new(); d.of = self; add_child(d); d.setup(w); doors[d.id] = d
 	return self
 
 
@@ -181,3 +181,107 @@ class ChessDoor extends Door:
 		_blink -= dt; if _blink < -0.16: _blink = randf_range(1.6, 5.0)
 		_lid = move_toward(_lid, 0.04 if _blink < 0.0 or shook > 0.1 else 1.0 if p else 0.0, dt * 9.0); eye.visible = _lid > 0.02; eye.scale = Vector3(1.0, maxf(_lid, 0.02), 1.0)
 		if p: var v := eye.to_local(p.global_position + Vector3.UP * 0.6); v = v.normalized(); _pupil.position = Vector3(clampf(v.x, -0.8, 0.8) * 0.10, clampf(v.y, -0.8, 0.8) * 0.08, 0.09)
+
+
+# ------------------------------------------------------------------------------------------------------- the lightning
+
+## An arch with nothing in it but lightning, and nothing behind it but a drop; and over there, where the way would go on, a big old looking-glass, cracked right across. (There's somebody in it who isn't over here.)
+## Knock on lightning and it knocks you back. When it opens it goes out; then the glass over there gives, and what falls out of it lies down in a row, one piece after another, right up to your feet: and you go through the looking-glass.
+class GateDoor extends Door:
+	const WAY := [Vector3(-7.35, 27.99, 17.45), Vector3(-15.6, 27.95, 16.5), Vector3(-17.15, 28.30, 24.3)]           # (over the gap: from the arch's rock to the glass)
+	const GLASS := Vector3(-17.55, 28.20, 22.95); const TURNED := PI - 0.62; const ROWS := [0.0, 0.7, 1.42, 2.1, 2.85, 3.5, 4.3]; const GREW := 1.72
+	var gate: Node3D; var pieces := []; var glass: Node3D; var steps: StaticBody3D; var pane: StaticBody3D; var fallen := 0; var _shape: CollisionShape3D; var _who: ShaderMaterial; var _eyes: MeshInstance3D; var _there := 0.0; var _grin := 0.0; var _mm: MultiMesh
+	func _make(w: Node3D) -> void:
+		id = "gate"; stays = true; secs = 5.2; var a: Array = w.plan().isles.arch; rest = Transform3D(Basis.IDENTITY, Vector3(a[0], a[1], a[2])); middle = Vector3(0, 2.3, 0)
+		_shape = CollisionShape3D.new(); _shape.shape = BoxShape3D.new(); _shape.shape.size = Vector3(0.5, 5.1, 4.1); _shape.position = Vector3(0, 2.5, 0); add_child(_shape)
+		glass = Node3D.new(); glass.name = "LookingGlass"; w.add_child(glass); glass.transform = Transform3D(Basis(Vector3.UP, TURNED), GLASS)
+		THINGS.own(glass, "in gate frame", _frame, Vector3.ZERO, 0.0, 120.0, {"gold": Color("9a7433"), "trim": Color("2c1d18"), "dark": Color("17110f")}, "Frame")
+		steps = StaticBody3D.new(); steps.name = "Pieces"; steps.add_to_group("land"); w.add_child(steps); pane = StaticBody3D.new(); pane.name = "Pane"; glass.add_child(pane); var c := CollisionShape3D.new(); c.shape = BoxShape3D.new(); c.shape.size = Vector3(3.6, 4.3, 0.3); c.position = Vector3(0, 2.15, 0); pane.add_child(c)
+		var silver := ShaderMaterial.new(); silver.shader = load("res://shaders/wonder_silver.gdshader"); silver.set_shader_parameter("dust", load("res://scripts/world/wonder_room.gd").dust()); silver.set_shader_parameter("tint", Vector4(0.46, 0.62, 0.64, 1.0)); silver.set_shader_parameter("warm", Vector4(1.0, 0.45, 0.80, 1.0)); silver.set_shader_parameter("tarnish", 0.16); silver.set_shader_parameter("spotty", 0.04)
+		var r := RandomNumberGenerator.new(); r.seed = 40; var cut := []; var mids := []; var left := []; var right := []
+		for i in ROWS.size(): var top := i == ROWS.size() - 1; var h: float = ROWS[i]; mids.append(Vector2(0.0 if top else r.randf_range(-0.42, 0.42), h + (0.0 if i == 0 or top else r.randf_range(-0.16, 0.16)))); left.append(_edge(-1.0, h + (0.0 if i == 0 or top else r.randf_range(-0.2, 0.2)))); right.append(_edge(1.0, h + (0.0 if i == 0 or top else r.randf_range(-0.2, 0.2))))
+		for i in ROWS.size() - 2:
+			cut.append(PackedVector2Array([left[i], mids[i], mids[i + 1], left[i + 1], _edge(-1.0, (left[i].y + left[i + 1].y) * 0.5)])); cut.append(PackedVector2Array([mids[i], right[i], _edge(1.0, (right[i].y + right[i + 1].y) * 0.5), right[i + 1], mids[i + 1]]))
+		var k := ROWS.size() - 2; cut.append(PackedVector2Array([left[k], mids[k], right[k], _edge(1.0, 3.85), _edge(1.0, 4.12), mids[k + 1], _edge(-1.0, 4.12), _edge(-1.0, 3.85)]))
+		var way := _way()
+		for i in cut.size():
+			var mid := Vector2.ZERO; for v: Vector2 in cut[i]: mid += v / cut[i].size()
+			var m := MeshInstance3D.new(); m.name = "Piece_%d" % i; m.mesh = _piece(cut[i], mid); m.material_override = silver; w.add_child(m); var home := glass.transform * Transform3D(Basis.IDENTITY, Vector3(mid.x, mid.y, 0.0)); m.transform = home
+			# (it lies down with its face up and its long side across)
+			var at: Vector3 = way[i][0]; var to: Vector3 = way[i][1]; var over := Vector3.UP.cross(to).normalized(); var flat := Basis(over, to, Vector3.UP).orthonormalized(); if flat.determinant() < 0.0: flat = Basis(-over, to, Vector3.UP)
+			flat = Basis(to, r.randf_range(-0.05, 0.05)) * Basis(Vector3.UP, r.randf_range(-0.12, 0.12)) * flat; c = CollisionShape3D.new(); c.shape = BoxShape3D.new(); c.shape.size = Vector3(2.7, 0.16, 1.55); c.transform = Transform3D(Basis(over, to.cross(over), to).orthonormalized(), at + Vector3(0, -0.08, 0)); c.disabled = true; steps.add_child(c)
+			pieces.append({"m": m, "home": home, "lie": Transform3D(flat.scaled_local(Vector3.ONE * GREW), at), "at": 0.16 + 0.055 * i, "down": false, "shape": c, "sunk": 0.0, "spin": Vector3(r.randf_range(-1, 1), r.randf_range(-1, 1), r.randf_range(-1, 1)).normalized()})
+		var l := OmniLight3D.new(); l.name = "Gleam"; l.light_color = Color(0.72, 0.88, 1.0); l.light_energy = 1.5; l.omni_range = 6.5; l.position = Vector3(-0.8, 3.4, 2.6); l.shadow_enabled = false; glass.add_child(l)
+		# somebody in it
+		_mm = MultiMesh.new(); _mm.transform_format = MultiMesh.TRANSFORM_3D; _mm.use_colors = true; _mm.use_custom_data = true; var q := QuadMesh.new(); q.size = Vector2(2.4, 2.4); _mm.mesh = q; _mm.instance_count = 1; _mm.set_instance_transform(0, Transform3D.IDENTITY); _mm.set_instance_color(0, Color(1.0, 0.70, 0.16, 0.0)); _mm.set_instance_custom_data(0, Color(0, 0, 0, 0))
+		_who = ShaderMaterial.new(); _who.shader = load("res://shaders/watching.gdshader"); var e := MultiMeshInstance3D.new(); e.name = "WhoIsThat"; e.multimesh = _mm; e.material_override = _who; e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; glass.add_child(e); e.position = Vector3(0.1, 2.5, 0.12)
+	func setup(w: Node3D) -> void: super.setup(w); if ResourceLoader.exists(of.SOUNDS + "drag.ogg"): _creak.stream = load(of.SOUNDS + "drag.ogg")
+	static func _edge(e: float, h: float) -> Vector2: return Vector2(e * (1.75 if h <= 2.55 else sqrt(maxf(1.75 * 1.75 - (h - 2.55) * (h - 2.55), 0.0))), h)
+	## Where each one ends up: [where, which way it goes on].
+	static func _way() -> Array:
+		var line := PackedVector3Array(); for k in 61: var t := k / 60.0; line.append(WAY[0] * (1 - t) * (1 - t) + WAY[1] * 2 * t * (1 - t) + WAY[2] * t * t)
+		var long := 0.0; for k in 60: long += line[k].distance_to(line[k + 1])
+		var o := []; var n := 2 * (ROWS.size() - 2) + 1
+		for i in n:
+			var want := long * (i + 0.5) / n; var k := 0; while k < 59 and want > line[k].distance_to(line[k + 1]): want -= line[k].distance_to(line[k + 1]); k += 1
+			o.append([line[k].move_toward(line[k + 1], want), (line[k + 1] - line[k]).normalized()])
+		return o
+	static func _piece(cut: PackedVector2Array, mid: Vector2) -> ArrayMesh:
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var n := cut.size(); var a := []; for v in cut: a.append((v - mid) * 0.985)
+		var inner := []; for v: Vector2 in a: inner.append(v * (1.0 - 0.035 / maxf(v.length(), 0.1)))
+		var put := func(p: Vector3, q: Vector3, u: Vector3, nn: Vector3) -> void: for v: Vector3 in ([p, q, u] if (q - p).cross(u - p).dot(nn) < 0.0 else [p, u, q]): st.set_normal(nn); st.add_vertex(v)
+		for i in n:
+			var b: Vector2 = a[i]; var c: Vector2 = a[(i + 1) % n]; var bi: Vector2 = inner[i]; var ci: Vector2 = inner[(i + 1) % n]; var out := (b + c).normalized(); var slope := Vector3(out.x, out.y, 1.0).normalized()
+			put.call(Vector3(0, 0, 0.02), Vector3(bi.x, bi.y, 0.02), Vector3(ci.x, ci.y, 0.02), Vector3.BACK); put.call(Vector3(bi.x, bi.y, 0.02), Vector3(b.x, b.y, 0.0), Vector3(c.x, c.y, 0.0), slope); put.call(Vector3(bi.x, bi.y, 0.02), Vector3(c.x, c.y, 0.0), Vector3(ci.x, ci.y, 0.02), slope)
+			put.call(Vector3(b.x, b.y, 0.0), Vector3(b.x, b.y, -0.03), Vector3(c.x, c.y, -0.03), Vector3(out.x, out.y, 0)); put.call(Vector3(b.x, b.y, 0.0), Vector3(c.x, c.y, -0.03), Vector3(c.x, c.y, 0.0), Vector3(out.x, out.y, 0)); put.call(Vector3(0, 0, -0.03), Vector3(b.x, b.y, -0.03), Vector3(c.x, c.y, -0.03), Vector3.FORWARD)
+		return st.commit()
+	static func _frame(s, r: RandomNumberGenerator, _l, _p) -> void:
+		THINGS._deep(s); var out := PackedVector3Array(); for h: float in [-0.6, 0.6, 1.6, 2.55]: out.append(Vector3(-1.93, h, 0))
+		for k in 13: var a := PI * (1.0 - (k + 1) / 14.0); out.append(Vector3(cos(a) * 1.93, 2.55 + sin(a) * 1.93, 0))
+		for h: float in [2.55, 1.6, 0.6, -0.6]: out.append(Vector3(1.93, h, 0))
+		s.tube(out, 0.17, "gold", 10); var thin := PackedVector3Array(); for v in out: thin.append(Vector3(v.x, v.y, 0.14) + (Vector3(-v.x, 2.55 - v.y, 0) if v.y > 2.55 else Vector3(-v.x, 0, 0)).normalized() * 0.13)
+		s.tube(thin, 0.045, "trim", 6); for v in thin.size(): thin[v].z = -0.10
+		s.tube(thin, 0.06, "dark", 6)
+		# leaves all the way up it, a face at the top with its tongue out, feet
+		for k in 22:
+			var t := (k + 0.5) / 22.0 * (out.size() - 1); var i := int(t); var at := out[i].lerp(out[i + 1], t - i); var way := (out[i + 1] - out[i]).normalized(); if at.y < 0.2: continue
+			var side := way.cross(Vector3.BACK); for e: float in [-1.0, 1.0]: s.tube(THINGS.bent([at + Vector3(0, 0, 0.10), at + side * 0.24 * e + way * 0.12 + Vector3(0, 0, 0.16), at + side * 0.30 * e + way * 0.34 + Vector3(0, 0, 0.05)], 6), PackedFloat32Array([0.05, 0.075, 0.07, 0.055, 0.04, 0.03, 0.012]), "gold", 6)
+		var top := Vector3(0, 4.62, 0.10); s.egg(top, Vector3(0.36, 0.34, 0.20), "gold", Basis.IDENTITY, 18, 12); for e: float in [-1.0, 1.0]:
+			s.egg(top + Vector3(e * 0.13, 0.08, 0.16), Vector3(0.075, 0.05, 0.05), "dark", Basis.IDENTITY, 10, 6); s.egg(top + Vector3(e * 0.27, 0.27, 0.0), Vector3(0.13, 0.13, 0.07), "gold", Basis.IDENTITY, 12, 8); s.tube(THINGS.bent([top + Vector3(e * 0.32, -0.02, 0), top + Vector3(e * 0.75, 0.24, 0.02), top + Vector3(e * 1.05, -0.10, 0.02), top + Vector3(e * 0.86, -0.26, 0.04), top + Vector3(e * 0.76, -0.10, 0.04)], 14), 0.055, "gold", 7)
+		s.tube(THINGS.bent([top + Vector3(-0.20, -0.09, 0.16), top + Vector3(0, -0.19, 0.20), top + Vector3(0.20, -0.09, 0.16)], 8), 0.018, "dark", 5); s.egg(top + Vector3(0.03, -0.24, 0.19), Vector3(0.06, 0.11, 0.03), "trim", Basis.IDENTITY, 10, 6)
+		for e: float in [-1.0, 1.0]: s.box(Vector3(0.46, 0.5, 0.5), Vector3(e * 1.93, 0.05, 0), "trim"); s.egg(Vector3(e * 1.93, 0.36, 0), Vector3(0.26, 0.12, 0.27), "gold", Basis.IDENTITY, 14, 8); s.solid(Vector3(0.42, 4.0, 0.42), Vector3(e * 1.98, 1.8, 0))
+		for e: float in [-1.0, 1.0]: THINGS.chain(s, Vector3(e * 1.40, 4.10, -0.05), Vector3(e * 1.75, 10.4, -1.3), 0.0, 0.17, "dark")
+		s.tube(PackedVector3Array([Vector3(-1.9, -0.06, 0), Vector3(1.9, -0.06, 0)]), 0.10, "trim", 8)
+
+	func knock(many := 1) -> void:
+		super.knock(many); if open > 0.0: return
+		if gate: gate.hit = 1.0; gate.strikes += 2; gate._lay(); gate._crackle()
+		for p in LIFE.pets(self):                                       # (it doesn't like it either)
+			var off: Vector3 = p.global_position + Vector3.UP * 0.6 - at(); if absf(off.x) > 1.9 or absf(off.z) > 2.4 or absf(off.y) > 3.2 or not p.has_method("swatted"): continue
+			p.swatted(Vector3(signf(off.x) if absf(off.x) > 0.05 else 1.0, 0.0, 0.0), 4.6); load(LIFE.ANIME).emote(p, "shock", 0.9)
+	func _swing(_t: float) -> Transform3D: return Transform3D.IDENTITY
+	func _landed(shut: bool) -> void: if not shut: LIFE.sfx(self, "bell", -10.0, 0.5)
+	func _more(dt: float) -> void:
+		if gate == null: gate = of.place.find_child("LightningGate", true, false)
+		if gate: gate.out = smoothstep(0.0, 0.10, open)
+		_shape.disabled = open > 0.06; pane.get_child(0).disabled = open > 0.12
+		# who's that?
+		var p: Node3D = null; var least := 22.0
+		for q in LIFE.pets(self): var d: float = q.global_position.distance_to(at()); if d < least: least = d; p = q
+		_there = move_toward(_there, 1.0 if p and open == 0.0 and least < 13.0 else 0.0, dt * (0.35 if open == 0.0 else 4.0)); _grin = move_toward(_grin, 1.0 if _there > 0.95 and (_left > 0 or shook > 0.0) else 0.0, dt * (1.2 if _left > 0 or shook > 0.0 else 0.4))
+		var look := Vector3.ZERO; if p: look = (glass.to_local(p.global_position + Vector3.UP * 0.7) - Vector3(0.1, 2.5, 0)).normalized()
+		_mm.set_instance_color(0, Color(1.0, 0.70, 0.16, 0.75 * smoothstep(0.0, 0.5, _there))); _mm.set_instance_custom_data(0, Color(_there, clampf(look.x, -1, 1), clampf(look.y, -1, 1), _grin))
+		if open == 0.0: return
+		if fallen == 0 and open > 0.12: fallen = 1; LIFE.sfx(glass, "ice_shatter", 2.0, 0.62); LIFE.sfx(glass, "ice_shatter", -3.0, 1.1)
+		for i in pieces.size():
+			var b: Dictionary = pieces[i]; var t := clampf((open - b.at) / 0.24, 0.0, 1.0)
+			if b.down:
+				var on := false; for q in LIFE.pets(self): var v: Vector3 = of.place.to_local(q.global_position) - b.lie.origin; on = on or Vector2(v.x, v.z).length() < 1.1 and absf(v.y) < 0.4
+				if on and b.sunk < 0.004: LIFE.sfx(b.m, "tap", -12.0, 1.7 + 0.06 * i)
+				b.sunk = move_toward(b.sunk, 0.05 if on else 0.0, dt * 0.35); b.m.position.y = b.lie.origin.y - b.sunk; continue
+			if t <= 0.0:
+				if open > 0.10: b.m.transform = b.home * Transform3D(Basis(b.spin, 0.05 * smoothstep(0.10, 0.16, open)), Vector3(0, 0, 0.05 * smoothstep(0.10, 0.16, open)))
+				continue
+			var e := t * t * (3.0 - 2.0 * t); var turn := Basis(b.spin, sin(t * PI) * 2.6) * Basis(b.home.basis.get_rotation_quaternion().slerp(b.lie.basis.get_rotation_quaternion(), e))
+			b.m.transform = Transform3D(turn.scaled_local(Vector3.ONE * lerpf(1.0, GREW, e)), b.home.origin.lerp(b.lie.origin, e) + Vector3(0, sin(t * PI) * 2.3, 0))
+			if t >= 1.0: b.down = true; b.shape.disabled = false; b.m.transform = b.lie; fallen += 1; shook = maxf(shook, 0.2); LIFE.sfx(b.m, "tap", -2.0, 1.1 + 0.05 * i)
