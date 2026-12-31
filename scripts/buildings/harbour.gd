@@ -464,7 +464,9 @@ static func _harness(s, _size: Vector3, r, _look: Dictionary) -> void:
 	for x in [-0.55, 0.55]:
 		for z in [-1.0, 1.0]: s.beam(Vector3(x, 0, z * 0.38), Vector3(x, 0.95, 0), 0.07, 0.08, "wood")
 	s.tube(PackedVector3Array([Vector3(-0.75, 0.98, 0), Vector3(0.75, 0.98, 0)]), 0.06, "bark", 7); s.solid(Vector3(1.4, 1.15, 0.8), Vector3(0, 0.57, 0)); var rows := []
-	for i in 7: var x := (i - 3) * 0.17; var line := PackedVector3Array(); for j in 7: var a := lerpf(-1.25, 1.25, j / 6.0); line.append(Vector3(x, 1.02 + 0.34 * cos(a) - 0.22, sin(a) * 0.40)); rows.append(line)
+	for i in 7:
+		var x := (i - 3) * 0.17; var line := PackedVector3Array(); for j in 7: var a := lerpf(-1.25, 1.25, j / 6.0); line.append(Vector3(x, 1.02 + 0.34 * cos(a) - 0.22, sin(a) * 0.40))
+		rows.append(line)
 	s.sheet(rows, "cloth"); s.sheet(rows, "cloth", true)
 	for x in [-0.36, 0.0, 0.36]:
 		for k in [-1.0, 1.0]: s.tube(PackedVector3Array([Vector3(x, 1.16, 0), Vector3(x, 1.05, k * 0.28), Vector3(x, 0.86, k * 0.41), Vector3(x + 0.02, 0.40, k * 0.42)]), 0.024, "rope", 5)

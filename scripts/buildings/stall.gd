@@ -55,7 +55,8 @@ static func _draw(s, r: RandomNumberGenerator, look: Dictionary, _p, q: Dictiona
 ## Rope, wound round where two canes cross.
 static func _lash(s, at: Vector3) -> void:
 	if s.low: return
-	var p := PackedVector3Array(); for i in 22: var a := i * 0.95; p.append(at + Vector3(cos(a) * 0.056, (i % 11 - 5) * 0.011, sin(a) * 0.056)); s.tube(p, 0.010, "rope", 5)
+	var p := PackedVector3Array(); for i in 22: var a := i * 0.95; p.append(at + Vector3(cos(a) * 0.056, (i % 11 - 5) * 0.011, sin(a) * 0.056))
+	s.tube(p, 0.010, "rope", 5)
 
 
 ## Striped cloth, sagging between its canes, with a scalloped edge hanging down at the front.

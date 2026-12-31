@@ -191,7 +191,9 @@ static func _big_one(s, long: float) -> void:
 		for j in m + 1: var a := TAU * j / m; var seam := 1.0 + 0.05 * exp(-pow(wrapf(a - 1.0 - t * 5.0, -PI, PI) / 0.12, 2.0)); line.append(Vector3((t - 0.5) * long, 0.46 + cos(a) * fat * seam, sin(a) * fat * seam))
 		rows.append(line)
 	s.sheet(rows, "honey", false); for k in 9: var a := k * 2.4; s.egg(Vector3(long * 0.5 - 0.02, 0.46 + sin(a) * 0.042 * sqrt(k) * 1.4, cos(a) * 0.042 * sqrt(k) * 1.4), Vector3(0.06, 0.05, 0.05), "bud", Basis.IDENTITY, 6, 4)
-	for t in [0.32, 0.36]: var line := PackedVector3Array(); for j in 13: var a := TAU * j / 12.0; line.append(Vector3((t - 0.5) * long, 0.46 + cos(a) * 0.162, sin(a) * 0.162)); s.tube(line, 0.012, "rope", 4)
+	for t in [0.32, 0.36]:
+		var line := PackedVector3Array(); for j in 13: var a := TAU * j / 12.0; line.append(Vector3((t - 0.5) * long, 0.46 + cos(a) * 0.162, sin(a) * 0.162))
+		s.tube(line, 0.012, "rope", 4)
 
 
 ## A fat clay oven it's cured in, with its door open and the warm showing.

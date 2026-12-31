@@ -51,7 +51,8 @@ static func put(parent: Node, corners: Array, o := {}) -> Node3D:
 		for t in o.get("stairs", []):
 			var x := (Vector2(t.at) - Vector2(a.x, a.z)).dot(way); var off := absf((Vector2(t.at) - Vector2(a.x, a.z)).dot(way.orthogonal()))
 			if x > from and x < to and off < 4.0: steps.append([x, int(t.get("way", 1))])
-		var let_in := steps.duplicate(); for t: Vector2 in o.get("openings", []): var x := (t - Vector2(a.x, a.z)).dot(way); if x > from and x < to and absf((t - Vector2(a.x, a.z)).dot(way.orthogonal())) < 4.0: let_in.append([x, 0]); let_in.sort_custom(func(p, q): return p[0] < q[0])
+		var let_in := steps.duplicate(); for t: Vector2 in o.get("openings", []): var x := (t - Vector2(a.x, a.z)).dot(way); if x > from and x < to and absf((t - Vector2(a.x, a.z)).dot(way.orthogonal())) < 4.0: let_in.append([x, 0])
+		let_in.sort_custom(func(p, q): return p[0] < q[0])
 		var docks := []; for t: Vector2 in o.get("landings", []): var x := (t - Vector2(a.x, a.z)).dot(way); if x > from and x < to and absf((t - Vector2(a.x, a.z)).dot(way.orthogonal())) < 4.0: docks.append(x)
 		for k in cuts.size() + 1:
 			var last := k == cuts.size(); var half: float = 0.0 if last else _gate_wide(cuts[k][1]) * 0.5; var x1: float = to if last else cuts[k][0] - half

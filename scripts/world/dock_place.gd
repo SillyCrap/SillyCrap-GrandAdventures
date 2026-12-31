@@ -162,7 +162,8 @@ static func _shanty(s, r: RandomNumberGenerator, look: Dictionary, p, long: floa
 			s.box(Vector3(w * 0.7, 0.05, 0.42), c + Vector3(0, 0.0, 0.32), "straw")
 		else:
 			if h[4] == "round":
-				var ring := PackedVector3Array(); for i in 17: var a := TAU * i / 16.0; ring.append(c + Vector3(cos(a) * w * 0.5, high * 0.5 + sin(a) * w * 0.5, 0.05)); s.tube(ring, 0.05, "bark", 7)
+				var ring := PackedVector3Array(); for i in 17: var a := TAU * i / 16.0; ring.append(c + Vector3(cos(a) * w * 0.5, high * 0.5 + sin(a) * w * 0.5, 0.05))
+				s.tube(ring, 0.05, "bark", 7)
 				s.turned(PackedVector2Array([Vector2(0, 0), Vector2(w * 0.5, 0), Vector2(w * 0.5, 0.01), Vector2(0, 0.01)]), c + Vector3(0, high * 0.5, -0.03), "paper", 16) if false else s.box(Vector3(w * 0.96, high * 0.96, 0.02), c + Vector3(0, high * 0.5, -0.05), "paper")
 			else:
 				s.box(Vector3(w, high, 0.02), c + Vector3(0, high * 0.5, -0.04), "paper"); for e in [-1.0, 1.0]: s.box(Vector3(0.09, high + 0.2, 0.10), c + Vector3(e * w * 0.5, high * 0.5, 0.04), "bark"); s.box(Vector3(w + 0.26, 0.09, 0.14), c + Vector3(0, high * (0.5 + e * 0.5), 0.05), "bark")

@@ -84,5 +84,6 @@ func _leak(dt: float) -> void:
 	for p: Node3D in get_tree().get_nodes_in_group("pet"): var d := _drop.global_position - p.global_position; if d.slide(Vector3.UP).length() < 0.9 and d.y < 1.5 and d.y > -0.5: on = p
 	if on == null and _drop.global_position.y > _to.y + 0.1: return
 	lands += 1; var at := _drop.global_position; _drop.queue_free(); _drop = null; liquid.splash(at, 0.8, "honey", true)
-	if on: hit += 1; liquid.smeared(on, 9.0); if "squash" in on: on.squash = -0.4
+	if on:
+		hit += 1; liquid.smeared(on, 9.0); if "squash" in on: on.squash = -0.4
 	else: liquid.puddle(get_parent(), _to, 0.8, 40.0)

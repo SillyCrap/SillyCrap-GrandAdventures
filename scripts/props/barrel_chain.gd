@@ -260,9 +260,13 @@ static func _tub(s, r: RandomNumberGenerator, _look, _p) -> void:
 	for k in n:
 		var a := wrapf(TAU * (k + 0.5) / n, -PI, PI); if absf(a) < 0.66 or absf(a + PI * 0.5) < 0.66: continue
 		s.another(); var rows := []; var top := RIM + r.randf_range(-0.025, 0.02)
-		for i in 4: var t := i / 3.0; var row := PackedVector3Array(); for e: float in [-0.48, 0.0, 0.48]: var b := a + TAU / n * e; row.append(Vector3(sin(b), 0, cos(b)) * wide.call(t) + Vector3.UP * (-HANG - 0.13 + t * (top + 0.13))); rows.append(row)
+		for i in 4:
+			var t := i / 3.0; var row := PackedVector3Array(); for e: float in [-0.48, 0.0, 0.48]: var b := a + TAU / n * e; row.append(Vector3(sin(b), 0, cos(b)) * wide.call(t) + Vector3.UP * (-HANG - 0.13 + t * (top + 0.13)))
+			rows.append(row)
 		s.sheet(rows, ["wood", "floor", "under"][r.randi() % 3], false); var back := []
-		for q in rows: var row := PackedVector3Array(); for v: Vector3 in q: var f := Vector3(v.x, 0, v.z).normalized(); row.append(v - f * 0.055); back.append(row)
+		for q in rows:
+			var row := PackedVector3Array(); for v: Vector3 in q: var f := Vector3(v.x, 0, v.z).normalized(); row.append(v - f * 0.055)
+			back.append(row)
 		s.sheet(back, "wood", true); var lip: PackedVector3Array = rows[3]; var lin: PackedVector3Array = back[3]; for j in 2: s.quad(lip[j], lip[j + 1], lin[j + 1], lin[j], "wood")
 	for q in [[0.10, 0.0], [0.62, 0.012]]:
 		for part in [[0.66, PI * 1.5 - 0.66], [-PI * 0.5 + 0.66, -0.66]]:

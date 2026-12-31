@@ -33,7 +33,8 @@ static func _frame(s, r: RandomNumberGenerator, _look, p, span: float, up: Vecto
 	for x in [0.0, span]:
 		var foot := Vector3(x, 0, 0) - up * 2.35; s.tube(PackedVector3Array([foot - up * 0.5, foot + up * 1.2, Vector3(x, 0, 0) + up * 0.24]), PackedFloat32Array([0.12, 0.105, 0.09]), "bark", 9); for k in 6: s.solid(Vector3(0.24, 0.52, 0.24), Vector3(x, 0, 0) - up * (0.45 * k - 0.05))      # (straight up and down, though the beam isn't)
 		s.tube(PackedVector3Array([Vector3(x, 0, 0) - up * 0.75, Vector3(x + (0.62 if x < 0.1 else -0.62), -0.06, 0)]), 0.05, "bark", 6)
-		var coil := PackedVector3Array(); for k in 24: var a := k * 0.9; coil.append(Vector3(x, 0, 0) + Vector3(cos(a) * 0.125, (k % 12 - 6) * 0.016, sin(a) * 0.125)); s.tube(coil, 0.013, "rope", 4)
+		var coil := PackedVector3Array(); for k in 24: var a := k * 0.9; coil.append(Vector3(x, 0, 0) + Vector3(cos(a) * 0.125, (k % 12 - 6) * 0.016, sin(a) * 0.125))
+		s.tube(coil, 0.013, "rope", 4)
 	s.tube(PackedVector3Array([Vector3(-0.42, 0, 0), Vector3(span * 0.5, r.randf_range(-0.03, 0.02), 0), Vector3(span + 0.42, 0, 0)]), PackedFloat32Array([0.085, 0.10, 0.08]), "bark", 9)
 	if p.snow > 0.05: s.cushion(Vector2(span * 0.94, 0.20), Vector3(span * 0.5, 0.08, 0), 0.12)
 

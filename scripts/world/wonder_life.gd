@@ -69,11 +69,12 @@ class Adrift extends Node3D:
 class Bouncy extends StaticBody3D:
 	const LIFE = preload("res://scripts/world/wonder_life.gd")
 	var high := 1.0; var wide := 1.0; var _sag := 0.0; var _fast := 0.0; var bounces := 0
+	var sends := 9.5                                                         # (how fast, at least)
 	const boing := Vector2(1.55, 1.75)
 	func setup(tall: float, broad: float, key: String, hue: Color) -> Node3D:
 		high = tall; wide = broad; name = "Mushroom"; var T = LIFE.THINGS; T.own(self, "mushroom " + key, T.mushroom.bind(tall, broad), Vector3.ZERO, 0.0, 80.0, {"flower": hue, "glow": hue.lerp(Color("ff7af0"), 0.35), "petal": Color("cdb7cf"), "cream": Color("f0dcf5")}, "Look")
 		var c := CollisionShape3D.new(); var o := CylinderShape3D.new(); o.radius = broad * 0.86; o.height = broad * 0.55; c.shape = o; c.position = Vector3(0, tall + broad * 0.10, 0); add_child(c); var f := CollisionShape3D.new(); var i := CylinderShape3D.new(); i.radius = broad * 0.20; i.height = tall; f.shape = i; f.position = Vector3(0, tall * 0.5, 0); add_child(f); return self
-	func bounced(_where: Vector3, fast: float, _heavy: float) -> float: bounces += 1; _fast = -clampf(fast * 0.5, 2.0, 7.0); LIFE.sfx(self, "squish", -6.0, 1.3 / clampf(wide, 0.6, 2.0), high); return maxf(fast * 0.8, 9.5)
+	func bounced(_where: Vector3, fast: float, _heavy: float) -> float: bounces += 1; _fast = -clampf(fast * 0.5, 2.0, 7.0); LIFE.sfx(self, "squish", -6.0, 1.3 / clampf(wide, 0.6, 2.0), high); return maxf(fast * 0.8, sends)
 	func smash_at(_charged: bool, _at: Vector3, _normal: Vector3) -> bool: _fast = -4.0; LIFE.sfx(self, "squish", -8.0, 1.5, high); return true
 	func _process(dt: float) -> void:
 		if absf(_sag) + absf(_fast) < 0.002: return

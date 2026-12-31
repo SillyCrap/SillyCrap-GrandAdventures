@@ -62,7 +62,8 @@ static func _frame(s, r, _look, _p) -> void:
 	s.tube(PackedVector3Array([Vector3(-2.55, TOP + 0.06, 0), Vector3(0, TOP + 0.03, 0), Vector3(2.55, TOP + 0.06, 0)]), 0.095, "bark", 12); s.solid(Vector3(4.6, 0.2, 0.2), Vector3(0, TOP + 0.04, 0))
 	for x in [-1.0, 1.0]:
 		s.turned(PackedVector2Array([Vector2(0.10, -0.02), Vector2(0.14, 0.05), Vector2(0.13, 0.15), Vector2(0.07, 0.24), Vector2(0, 0.25)]), Vector3(x * 2.05, TOP + 0.18, 0), "gold", 12)
-		var wrap := PackedVector3Array(); for i in 26: var a := i * 1.05; wrap.append(Vector3(x * 2.05 + (i - 13) * 0.012, TOP + 0.05 + cos(a) * 0.115, sin(a) * 0.115)); s.tube(wrap, 0.017, "rope", 5)
+		var wrap := PackedVector3Array(); for i in 26: var a := i * 1.05; wrap.append(Vector3(x * 2.05 + (i - 13) * 0.012, TOP + 0.05 + cos(a) * 0.115, sin(a) * 0.115))
+		s.tube(wrap, 0.017, "rope", 5)
 	if s.low: return
 	s.hang(TOP, 0.0, 0.25)                                  # rags tied along the top, for luck
 	for i in 9: var x := lerpf(-1.8, 1.8, i / 8.0); if absf(absf(x) - APART * 0.5) > 0.12: s.curtain(0.10, r.randf_range(0.18, 0.34), Vector3(x, TOP - 0.05, r.randf_range(-0.05, 0.05)), ["banner", "cloth_blue", "knit_gold", "cloth_green"][i % 4])

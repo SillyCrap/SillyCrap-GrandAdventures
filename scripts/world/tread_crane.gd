@@ -105,7 +105,9 @@ static func _frame(s, _r, _look, p) -> void:
 	s.tube(PackedVector3Array([Vector3(0, hub, -0.98), Vector3(0, hub, -2.30)]), 0.115, "bark", 12); s.another()
 	s.tube(PackedVector3Array([Vector3(0, hub, -1.40), Vector3(0, hub, -1.84)]), 0.25, "wood", 16)
 	for z in [-1.38, -1.86]: s.tube(PackedVector3Array([Vector3(0, hub, z - 0.03), Vector3(0, hub, z + 0.03)]), 0.37, "bark", 18)
-	for k in 6: var ring := PackedVector3Array(); for i in 17: var a := TAU * i / 16.0; ring.append(Vector3(cos(a) * 0.285, hub + sin(a) * 0.285, -1.44 - 0.07 * k - 0.07 * i / 16.0)); s.tube(ring, 0.036, "rope", 6)
+	for k in 6:
+		var ring := PackedVector3Array(); for i in 17: var a := TAU * i / 16.0; ring.append(Vector3(cos(a) * 0.285, hub + sin(a) * 0.285, -1.44 - 0.07 * k - 0.07 * i / 16.0))
+		s.tube(ring, 0.036, "rope", 6)
 	# a gangboard up to it, and the signboard over the way in on two poles
 	var edge := BROAD * 0.5 + 0.10; var lip := hub - INSIDE + 0.10; s.ramp(Vector3(0, -0.02, edge + 1.35), Vector3(0, lip, edge - 0.02), 2.0)
 	for k in 7: s.another(); s.beam(Vector3((k - 3) * 0.285, -0.03, edge + 1.36), Vector3((k - 3) * 0.285, lip - 0.03, edge), 0.27, 0.05, "floor")
@@ -153,7 +155,8 @@ static func _platform(s, r, _look, p) -> void:
 	for k in 7: s.another(); s.box(Vector3(PLATE / 7.0 - 0.014, 0.06, PLATE), Vector3(-h + (k + 0.5) * PLATE / 7.0, 0.11, 0), "floor")
 	for z in [-0.62, 0.62]: s.box(Vector3(PLATE, 0.08, 0.14), Vector3(0, 0.04, z), "bark")
 	for x in [-1.0, 1.0]: for z in [-1.0, 1.0]: s.another(); s.box(Vector3(0.10, 0.12, 0.10), Vector3(x * (h - 0.05), 0.16, z * (h - 0.05)), "dark"); s.tube(PackedVector3Array([Vector3(x * (h - 0.05), 0.20, z * (h - 0.05)), Vector3(x * 0.42, 1.55, z * 0.42), Vector3(0, 2.42, 0)]), 0.022, "rope", 6)
-	s.tube(PackedVector3Array([Vector3(0, 2.36, 0), Vector3(0, 2.62, 0)]), 0.075, "dark", 9); var hook := PackedVector3Array(); for i in 9: var a := PI * 1.35 * i / 8.0; hook.append(Vector3(sin(a) * 0.10, 2.40 - 0.10 + cos(a) * 0.10, 0)); s.tube(hook, 0.026, "dark", 7)
+	s.tube(PackedVector3Array([Vector3(0, 2.36, 0), Vector3(0, 2.62, 0)]), 0.075, "dark", 9); var hook := PackedVector3Array(); for i in 9: var a := PI * 1.35 * i / 8.0; hook.append(Vector3(sin(a) * 0.10, 2.40 - 0.10 + cos(a) * 0.10, 0))
+	s.tube(hook, 0.026, "dark", 7)
 	load("res://scripts/buildings/harbour.gd")._box(s, Vector3(-0.52, 0.40, -0.54), Vector3(0.56, 0.52, 0.52), r)
 	if p.snow > 0.05: s.cushion(Vector2(0.5, 0.46), Vector3(-0.52, 0.665, -0.54), 0.05)
 

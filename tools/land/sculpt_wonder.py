@@ -20,11 +20,22 @@ BED = 7.0                       # the brook
 OPEN = 8.6                      # how wide the shaft is where it comes out of the roof
 # where there's something to stand on: x, z, how far round, how high, how thick
 LEDGES = {'red': (-9.0, 25.0, 4.6, 39.0, 7.0), 'chess': (15.0, -22.0, 6.4, 23.0, 8.0), 'jaw': (-6.0, -25.5, 5.0, 33.5, 9.0), 'far': (-37.0, 15.0, 5.0, 44.0, 7.0), 'west': (-30.0, -20.0, 5.5, 19.0, 9.0), 'east': (24.0, 17.0, 5.6, 17.0, 8.0)}
-BROOK = [(-41.0, -1.0), (-33.0, 2.0), (-24.0, -3.0), (-13.0, 1.5), (-2.0, 4.5), (9.0, 0.5), (19.0, -4.0), (30.0, -1.0)]
+BROOK = [(-41.0, -1.0), (-33.0, 2.0), (-24.0, -3.0), (-13.0, 4.5), (-3.0, 8.4), (8.0, 4.5), (19.0, -4.0), (30.0, -1.0)]
 # what hangs in it: x, top, z, how long, how wide, how deep
 ISLES = {'slab': (-4.5, 31.0, 0.0, 12.5, 9.0, 8.5), 'arch': (-3.0, 28.0, 17.4, 6.2, 5.6, 9.5)}
 STONES = {'one': (4.5, 30.6, 12.4, 1.7, 2.6), 'two': (-12.5, 31.6, 17.6, 1.9, 3.0), 'three': (-15.6, 35.0, 21.0, 1.6, 2.4), 'four': (6.5, 29.6, -12.0, 1.9, 3.0), 'five': (11.4, 26.6, -14.4, 1.6, 2.2), 'six': (-20.0, 29.0, 4.0, 2.0, 3.2), 'seven': (-25.0, 33.6, 8.6, 1.8, 2.8), 'eight': (-30.5, 39.0, 11.6, 1.9, 3.0),
           'nine': (14.0, 35.5, 9.0, 1.2, 2.0), 'ten': (17.0, 41.0, -8.0, 1.5, 2.6), 'eleven': (-22.0, 41.0, -9.0, 1.3, 2.2)}
+# the ways through to what's behind the doors (docs/wonderland.md): from, to, half as wide, how high (0: it's a well, and round); and where the ravine's own rock leaves off and the room's begins (which way, how far)
+WAYS = {'red': ((-9.0, 39.0, 26.8), (-9.0, 39.0, 36.0), 1.95, 5.7, 2, 31.0), 'chess': ((15.6, 23.0, -24.0), (15.6, 23.0, -36.0), 2.0, 5.4, 2, -30.0), 'glass': ((-17.0, 28.0, 20.0), (-17.0, 28.0, 36.0), 1.7, 4.2, 2, 31.0),
+        'mouth': ((-6.0, 38.05, -30.0), (-6.0, 37.0, -38.0), 1.35, 2.7, 2, -33.0), 'cage': ((-4.5, 0.0, 0.0), (-4.5, 14.0, 0.0), 2.9, 0.0, 1, 4.6)}
+
+
+def through(p, name, jag=0.0):
+    """More than nothing: inside that way through."""
+    a, b, w, high, axis, _ = WAYS[name]; a, b = np.array(a), np.array(b); d = p - a; e = b - a
+    if high == 0.0: return np.minimum(w + 0.45 * jag - np.hypot(d[:, 0], d[:, 2]), 0.9 * np.minimum(d[:, 1], e[1] - d[:, 1]))
+    t = np.clip(d[:, 2] / e[2], 0, 1); x = np.abs(d[:, 0] - e[0] * t); y = d[:, 1] - e[1] * t; top = high - w + np.sqrt(np.maximum(w * w - np.minimum(x, w) ** 2, 0)) * 0.96
+    return np.minimum(np.minimum(w - x, np.minimum(y, top - y)), np.minimum(d[:, 2] * np.sign(e[2]), (b[2] - p[:, 2]) * np.sign(e[2]))) + 0.25 * jag
 
 
 def bend(line, times=3):
@@ -78,7 +89,18 @@ def ravine(p):
         out = np.maximum(out, np.minimum(np.minimum(-0.6 - d, y - high), 6.5 - (y - high)))                                # (room to stand)
         out = np.minimum(out, body)
     out = np.maximum(out, np.where(y > 50, OPEN + 0.7 * noise(p, 0.12, 2, 81.0) - r, -9))                                  # where the shaft comes in
-    f = floor(x, z); return np.minimum(out, (y - f + 0.05 * jag) * 0.9).astype(np.float32)
+    f = floor(x, z); out = np.minimum(out, (y - f + 0.05 * jag) * 0.9)
+    for name in WAYS: out = np.maximum(out, through(p, name, jag * (0.0 if name in ('red', 'chess') else 1.0)))
+    return out.astype(np.float32)
+
+
+def ours(mid):
+    """Which triangles are the ravine's: not what's further in than where a room takes over."""
+    keep_ = np.ones(len(mid), bool)
+    for name, (a, b, w, high, axis, cut) in WAYS.items():
+        near = np.hypot(mid[:, 0] - a[0], mid[:, 2] - a[2]) < w + 3.5 if axis == 1 else (np.abs(mid[:, 0] - a[0]) < w + 2.5) & (np.abs(mid[:, 1] - a[1] - high / 2) < high / 2 + 2.5)
+        keep_ &= ~(near & ((mid[:, axis] - cut) * (-1 if axis == 1 else np.sign(cut)) > 0))
+    return keep_
 
 
 def lie(p, n, seen, kind):
@@ -256,10 +278,10 @@ def teeth():
 def keep_jaw():
     T = jaw(); S = OT.laid(T)
     def fn(p):
-        d = OT.wood(p, T, S); q = p - JAW; e = np.sqrt((q[:, 0] / 1.02) ** 2 + ((q[:, 1] + 0.02 - 0.02 * q[:, 2]) / (0.95 + 0.26 * np.clip(q[:, 2], -2, 6))) ** 2); gullet = np.maximum((1 - e) * 0.9, -9); throat = np.where(q[:, 2] > -3.4, gullet, -1 + 0 * e); d = np.maximum(d, throat)
+        d = OT.wood(p, T, S); q = p - JAW; e = np.sqrt((q[:, 0] / 1.22) ** 2 + ((q[:, 1] + 0.02 - 0.02 * q[:, 2]) / (1.22 + 0.22 * np.clip(q[:, 2], 0, 6))) ** 2); throat = np.maximum((1 - e) * 0.9, -9); d = np.maximum(d, throat)
         for sx in (-1, 1): d = np.maximum(d, 0.27 - np.linalg.norm((q - [1.42 * sx, 2.95, 1.75]) * [0.8, 1.25, 1.0], axis=1))                    # (eyes: two holes)
         return d.astype(np.float32)
-    def mossy(P, N, moss): q = P - JAW; inside = smooth(1.05, 0.8, np.sqrt((q[:, 0] / 1.15) ** 2 + (q[:, 1] / (1.05 + 0.26 * np.clip(q[:, 2], -2, 6))) ** 2)) * smooth(-4.0, -2.5, q[:, 2]) * smooth(5.5, 1.5, q[:, 2]); return moss * (1 - inside), 0.85 * inside
+    def mossy(P, N, moss): q = P - JAW; inside = smooth(1.05, 0.8, np.sqrt((q[:, 0] / 1.15) ** 2 + (q[:, 1] / (1.28 + 0.22 * np.clip(q[:, 2], 0, 6))) ** 2)) * smooth(-13.0, -10.5, q[:, 2]) * smooth(5.5, 1.5, q[:, 2]); return moss * (1 - inside), 0.85 * inside
     OT.keep('jaw', T, S, ((42000, 5.0), (12000, 6.0), (6000, 7.0)), 0.075, fn, (JAW - [6.5, 8.0, 13.0], JAW + [6.5, 8.6, 7.6]), lambda v: v[:, 2] < JAW[2] - 12.6, mossy, 0.6)
 
 
@@ -291,9 +313,9 @@ if __name__ == '__main__':
     if 'ravine' in what:
         lo, hi = np.array([WEST - 9.0, 2.0, -40.0]), np.array([EAST + 9.0, 92.0, 40.0]); st = 0.42; vol = Vol(volume(ravine, lo, hi, st, 2.2), lo, st); o = open(D + '/ravine.bin', 'wb'); print('ravine worked out', round(time.time() - t, 1), 's', flush=True)
         ground('ravine', vol, lo, hi, 22.0); ground('roof', vol, lo, hi, 50.0, 1.0)
-        keep(o, vol, ((230000, 5.0), (56000, 6.0), (30000, 7.0)), 'ravine', shut=False, least=3000); o.close(); np.save(D + '/ravine_vol.npy', vol.v[::2, ::2, ::2]); print('ravine', round(time.time() - t, 1), 's', flush=True)
+        keep(o, vol, ((230000, 5.0), (56000, 6.0), (30000, 7.0)), 'ravine', shut=False, least=3000, mine=ours); o.close(); np.save(D + '/ravine_vol.npy', vol.v[::2, ::2, ::2]); print('ravine', round(time.time() - t, 1), 's', flush=True)
     if 'isles' in what: keep_isles(); print('isles', round(time.time() - t, 1), 's', flush=True)
     if 'jaw' in what: keep_jaw(); print('jaw', round(time.time() - t, 1), 's', flush=True)
     if 'shaft' in what: keep_shaft(); print('shaft', round(time.time() - t, 1), 's', flush=True)
     if 'crown' in what: keep_crown(); print('crown', round(time.time() - t, 1), 's', flush=True)
-    json.dump({'ledges': LEDGES, 'brook': line.round(3).tolist(), 'isles': ISLES, 'stones': STONES, 'bed': BED, 'open': OPEN, 'shaft': SHAFT, 'jaw': JAW.tolist(), 'teeth': [[q[0].tolist(), q[1].tolist(), q[2], q[3]] for q in teeth()]}, open(D + '/plan.json', 'w'))
+    json.dump({'ledges': LEDGES, 'brook': line.round(3).tolist(), 'isles': ISLES, 'stones': STONES, 'bed': BED, 'open': OPEN, 'shaft': SHAFT, 'jaw': JAW.tolist(), 'ways': WAYS, 'teeth': [[q[0].tolist(), q[1].tolist(), q[2], q[3]] for q in teeth()]}, open(D + '/plan.json', 'w'))

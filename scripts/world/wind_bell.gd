@@ -117,9 +117,13 @@ static func _gantry(s, r: RandomNumberGenerator, _look, _p) -> void:
 			s.box(Vector3(0.42, 0.50, 0.10), Vector3(e * 2.02, 0.44, z * 1.52), "bronze")
 		s.beam(Vector3(e * 1.9, 3.75, 0), Vector3(e * 0.92, Y - 0.1, 0), 0.20, 0.24, "bark"); s.box(Vector3(0.16, 0.44, 0.52), Vector3(e * 2.62, Y + 0.05, 0), "bronze")
 		if not s.low:
-			for k in 3: var coil := PackedVector3Array(); for j in 15: var a := TAU * j / 14.0; coil.append(Vector3(e * 1.86 + (k - 1) * 0.10, Y + 0.05 + sin(a) * 0.31, cos(a) * 0.33)); s.tube(coil, 0.042, "rope", 5)
+			for k in 3:
+				var coil := PackedVector3Array(); for j in 15: var a := TAU * j / 14.0; coil.append(Vector3(e * 1.86 + (k - 1) * 0.10, Y + 0.05 + sin(a) * 0.31, cos(a) * 0.33))
+				s.tube(coil, 0.042, "rope", 5)
 	s.beam(Vector3(-2.62, Y + 0.05, 0), Vector3(2.62, Y + 0.05, 0), 0.46, 0.50, "bark"); s.box(Vector3(4.7, 0.13, 0.42), Vector3(0, Y + 0.34, 0), "snow")
-	for k in 5: var coil := PackedVector3Array(); for j in 13: var a := TAU * j / 12.0; coil.append(Vector3((k - 2) * 0.115, Y + 0.05 + sin(a) * 0.33, cos(a) * 0.35)); if not s.low: s.tube(coil, 0.052, "rope", 5)
+	for k in 5:
+		var coil := PackedVector3Array(); for j in 13: var a := TAU * j / 12.0; coil.append(Vector3((k - 2) * 0.115, Y + 0.05 + sin(a) * 0.33, cos(a) * 0.35))
+		if not s.low: s.tube(coil, 0.052, "rope", 5)
 	for x in [-1.25, 1.25]: s.hang(Y - 0.2, 0.7, 0.4); s.tube(PackedVector3Array([Vector3(x, Y - 0.2, 0.1), Vector3(x + 0.04, Y - 1.5, 0.12)]), 0.022, "rope", 4); s.turned(PackedVector2Array([Vector2(0.03, 0.24), Vector2(0.07, 0.18), Vector2(0.085, 0.0), Vector2(0.0, -0.01)]), Vector3(x + 0.04, Y - 1.75, 0.12), "red_paint", 7); s.unhang()
 	if r.randf() > 2.0: return
 

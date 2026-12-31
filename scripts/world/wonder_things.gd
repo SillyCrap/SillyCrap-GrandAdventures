@@ -5,6 +5,8 @@ extends RefCounted
 const MAKER := preload("res://scripts/buildings/building_maker.gd")
 const FINE := preload("res://scripts/visual/how_fine.gd")
 const PLACE := {"rock": 0.6, "wet": 0.3, "green": 0.5}
+## Behind the doors: dry, more or less.
+const INDOORS := {"cold": 0.0, "snow": 0.0, "wind": 0.0, "rock": 0.2, "mud": 0.0, "wet": 0.0, "water": 0.0, "slope": 0.0, "ash": 0.0, "dark": 0.8, "green": 0.0, "jade": 0.0}
 const GRIMY := {"rock": 0.3, "wet": 0.5, "dark": 0.5}
 const IRON := {"bronze": Color("4b3a33"), "copper": Color("6a4030"), "dark": Color("16110f")}
 const TEA := {"glow": Color("a040ff"), "glow2": Color("58ff3c"), "cream": Color("efe6d4"), "blue_paint": Color("3c5f8f"), "wood": Color("5a3b26"), "gold": Color("cf9c44")}
@@ -16,7 +18,10 @@ const LONG := 7.2; const HIGH := 1.30; const WIDE := 2.1
 
 
 static func own(parent: Node3D, key: String, draw: Callable, at: Vector3, turn := 0.0, far := 90.0, colours := {}, called := "") -> Node3D:
-	var n := MAKER.own("wonder " + key, {"style": "temple", "place": GRIMY if key.begins_with("puppet") else PLACE, "seed": 7, "age": 0.95 if key.begins_with("puppet") else 0.55, "lit": 1.0, "colours": colours}, draw, far); n.name = called if called != "" else key.to_pascal_case(); n.position = at; n.rotation.y = turn; parent.add_child(n, true); return n
+	var n := MAKER.own("wonder " + key, {"style": "temple", "place": GRIMY if key.begins_with("puppet") else INDOORS if key.begins_with("red ") else PLACE, "seed": 7, "age": 0.95 if key.begins_with("puppet") else 0.12 if key.begins_with("red ") else 0.55, "lit": 1.0, "colours": colours}, draw, far); n.name = called if called != "" else key.to_pascal_case(); n.position = at; n.rotation.y = turn; parent.add_child(n, true)
+	if key.begins_with("red "):                                           # (in a room there's nothing else to draw: phones get the round clock too)
+		var near := n.get_node("Near") as MeshInstance3D; var gone := maxf(near.visibility_range_end, 62.0); near.visibility_range_end = gone; (n.get_node("Far") as MeshInstance3D).visibility_range_begin = gone
+	return n
 
 
 static func says(on: Node3D, text: String, at: Vector3, size: float, tint := Color("20140c"), far := 45.0) -> Label3D:
@@ -369,3 +374,49 @@ static func monkey_tail(s, _r, _look, _p) -> void:
 	_deep(s); var p := []
 	for k in 15: var t := k / 14.0; var a := t * 7.5; p.append(Vector3(0.10 * sin(t * 3.0) + sin(a) * 0.14 * t * (1.3 - t), 0.05 + 0.30 * t + (1.0 - cos(a)) * 0.13 * t, -0.10 - 0.42 * t * (1.4 - t)))
 	s.tube(bent(p, 26), 0.026, "copper", 8)
+
+
+# ------------------------------------------------------------------------------------------------------- hands (the rabbit's room is full of them)
+
+## How the fingers go: first to little finger, how far each of the three joints is bent; and the thumb (0 out, 1 across).
+const POSES := {
+	"flat": [[0.10, 0.12, 0.08], [0.06, 0.10, 0.08], [0.10, 0.12, 0.08], [0.18, 0.16, 0.10], 0.0], "rest": [[0.30, 0.45, 0.25], [0.36, 0.50, 0.28], [0.42, 0.55, 0.30], [0.50, 0.60, 0.32], 0.25],
+	"fist": [[1.50, 1.72, 0.95], [1.52, 1.74, 0.95], [1.54, 1.74, 0.95], [1.56, 1.72, 0.95], 1.0], "point": [[0.06, 0.06, 0.04], [1.48, 1.70, 0.95], [1.52, 1.72, 0.95], [1.56, 1.72, 0.95], 0.95],
+	"hold": [[1.05, 1.15, 0.65], [1.10, 1.18, 0.65], [1.15, 1.20, 0.65], [1.20, 1.20, 0.65], 0.85], "claw": [[0.25, 1.05, 0.75], [0.18, 1.00, 0.75], [0.24, 1.05, 0.75], [0.36, 1.10, 0.75], 0.10],
+	"walk": [[-0.30, 0.95, 0.55], [0.62, 0.70, 0.45], [-0.22, 0.95, 0.55], [0.66, 0.70, 0.45], 0.05], "walk2": [[0.58, 0.70, 0.45], [-0.30, 0.98, 0.55], [0.60, 0.70, 0.45], [-0.20, 0.95, 0.55], 0.05]}
+
+## A hand, about .95 from the wrist (at [at]'s middle) to the longest finger's tip, along its +y; the palm looks along +z, the thumb's on the +x side ([side] -1: the other hand).
+static func hand(s, at: Transform3D, pose: String, side := 1.0, glove := true, finish := "cream", dark := "dark", round_ := 11) -> void:
+	s.at = at; var how: Array = POSES[pose]; var n := 7 if s.low else round_
+	s.egg(Vector3(0, 0.255, 0), Vector3(0.225, 0.265, 0.098), finish, Basis.IDENTITY, 16, 10); s.egg(Vector3(side * 0.110, 0.165, 0.040), Vector3(0.105, 0.150, 0.085), finish, Basis(Vector3.BACK, side * -0.35), 12, 8); s.egg(Vector3(side * -0.115, 0.180, 0.035), Vector3(0.080, 0.150, 0.070), finish, Basis.IDENTITY, 12, 8)
+	for i in 4:
+		var x := side * (0.160 - 0.107 * i); var long: float = [0.415, 0.455, 0.425, 0.335][i]; var thick: float = [0.063, 0.065, 0.062, 0.055][i]; var splay := side * [0.10, 0.02, -0.05, -0.13][i] as float * (1.0 if how[i][0] < 0.9 else 0.25)
+		var p := Vector3(x, [0.445, 0.468, 0.450, 0.405][i], 0.0); var line := PackedVector3Array([p - Vector3(0, 0.085, 0), p]); var wide := PackedFloat32Array([thick * 0.96, thick * 1.10]); var a := 0.0
+		for j in 3:
+			a += how[i][j]; var way := Basis(Vector3.BACK, -splay) * Vector3(0, cos(a), sin(a)); var l: float = long * [0.44, 0.31, 0.25][j]; var q := p + way * l
+			line.append(p + way * l * 0.30); wide.append(thick * 0.98); line.append(p + way * l * 0.72); wide.append(thick * 0.95); line.append(q); wide.append(thick * [1.05, 0.99, 0.62][j]); p = q
+			if j < 2 and how[i][j + 1] > 0.7: s.egg(q + (Vector3(0, cos(a), sin(a)) * thick * 0.25), Vector3.ONE * thick * 1.04, finish, Basis.IDENTITY, 9, 6)      # (a knuckle, where it's bent)
+			if j == 2:
+				s.egg(q - way * thick * 0.25, Vector3.ONE * thick * 0.80, finish, Basis.IDENTITY, 9, 6)
+				if not glove: var up := Vector3(0, -sin(a), cos(a)); s.egg(q - way * thick * 0.35 - up * thick * 0.60, Vector3(thick * 0.62, thick * 0.80, thick * 0.26), "petal", Basis(Vector3.RIGHT, a), 9, 6)
+		if round_ > 11 and not s.low:                                    # (a big one, seen close to: smooth right along the finger)
+			var many := line.size() * 3; var more := bent(Array(line), many); var w2 := PackedFloat32Array(); var gone := 0.0; var whole := 0.0; var k := 1; for q in range(1, line.size()): whole += line[q].distance_to(line[q - 1])
+			for q in many + 1:
+				var want := whole * q / many; while k < line.size() - 1 and gone + line[k].distance_to(line[k - 1]) < want: gone += line[k].distance_to(line[k - 1]); k += 1
+				w2.append(lerpf(wide[k - 1], wide[k], clampf((want - gone) / maxf(line[k].distance_to(line[k - 1]), 0.001), 0.0, 1.0)))
+			s.tube(more, w2, finish, n)
+		else: s.tube(line, wide, finish, n)
+	var t: float = how[4]; var root := Vector3(side * 0.135, 0.090, 0.030); var line2 := bent([root, Vector3(side * lerpf(0.275, 0.235, t), lerpf(0.235, 0.255, t), lerpf(0.050, 0.130, t)), Vector3(side * lerpf(0.355, 0.165, t), lerpf(0.350, 0.385, t), lerpf(0.075, 0.215, t)), Vector3(side * lerpf(0.395, 0.015, t), lerpf(0.470, 0.420, t), lerpf(0.090, 0.225, t))], 8)
+	s.tube(line2, PackedFloat32Array([0.082, 0.084, 0.080, 0.075, 0.072, 0.074, 0.071, 0.066, 0.046]), finish, n); s.egg(line2[8], Vector3.ONE * 0.050, finish, Basis.IDENTITY, 9, 6)
+	if glove:
+		for i in 3: var x := side * (0.105 - 0.105 * i); s.tube(bent([Vector3(x * 0.75, 0.20, -0.098), Vector3(x * 0.92, 0.32, -0.094), Vector3(x, 0.43, -0.060)], 5), PackedFloat32Array([0.004, 0.0085, 0.0085, 0.0085, 0.0085, 0.004]), dark, 5)
+		s.turned(PackedVector2Array([Vector2(0.128, -0.050), Vector2(0.158, -0.075), Vector2(0.172, -0.040), Vector2(0.166, 0.020), Vector2(0.140, 0.050), Vector2(0.120, 0.045)]), Vector3(0, 0, 0), finish, 16); s.tube(bent([Vector3(0, -0.02, -0.168), Vector3(0.012, 0.03, -0.150), Vector3(0, 0.075, -0.108)], 4), 0.006, dark, 5); s.egg(Vector3(0, -0.018, -0.172), Vector3(0.022, 0.022, 0.012), dark, Basis.IDENTITY, 8, 5)
+	else: s.tube(PackedVector3Array([Vector3(0, -0.10, 0), Vector3(0, 0.02, 0), Vector3(0, 0.14, 0)]), PackedFloat32Array([0.112, 0.108, 0.13]), finish, 12)
+	s.at = Transform3D.IDENTITY
+
+
+## A sleeve, from the wrist (at [at]'s middle) back along -y, [long]: it's got folds, and it's wider at the far end.
+static func sleeve(s, at: Transform3D, long: float, wide: float, finish: String, cuff := "gold") -> void:
+	s.at = at; var line := PackedVector2Array(); var n := 9 if s.low else 22
+	for k in n + 1: var t := float(k) / n; line.append(Vector2(lerpf(wide, 0.152, pow(t, 0.8)) * (1.0 + 0.055 * sin(t * long * 26.0) * (1.0 - t * 0.5)), -long * (1.0 - t) - 0.045))
+	s.turned(line, Vector3.ZERO, finish, 16); s.turned(PackedVector2Array([Vector2(0.150, -0.075), Vector2(0.186, -0.080), Vector2(0.192, -0.030), Vector2(0.184, 0.010), Vector2(0.146, 0.014)]), Vector3.ZERO, cuff, 16); s.at = Transform3D.IDENTITY

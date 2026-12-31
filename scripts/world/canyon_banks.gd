@@ -107,7 +107,8 @@ static func _crane(s, r: RandomNumberGenerator, _look, p) -> void:
 	s.turned(PackedVector2Array([Vector2(0.06, -0.10), Vector2(0.24, -0.09), Vector2(0.17, 0.0), Vector2(0.24, 0.09), Vector2(0.06, 0.10)]), tip + Vector3(0.02, -0.12, -0.1), "wood", 14)
 	s.hang(tip.y, 0.02, 0.10); s.tube(PackedVector3Array([tip + Vector3(0, -0.1, 0.0), Vector3(tip.x, 3.0, tip.z)]), 0.035, "rope", 6); s.turned(PackedVector2Array([Vector2(0.62, 1.15), Vector2(0.64, 1.22), Vector2(0.52, 1.5), Vector2(0.46, 1.95), Vector2(0.36, 2.28), Vector2(0.16, 2.42), Vector2(0.05, 2.46), Vector2(0.05, 2.75)]), Vector3(tip.x, 0.35, tip.z), "bronze", 22)
 	s.turned(PackedVector2Array([Vector2(0.60, 1.16), Vector2(0.44, 1.9), Vector2(0.1, 2.3)]), Vector3(tip.x, 0.35, tip.z), "dark", 18); s.egg(Vector3(tip.x, 1.45, tip.z), Vector3(0.13, 0.13, 0.13), "dark", Basis.IDENTITY, 10, 7); s.tube(PackedVector3Array([Vector3(tip.x, 2.4, tip.z), Vector3(tip.x, 1.5, tip.z)]), 0.03, "dark", 6); s.unhang()
-	s.turned(PackedVector2Array([Vector2(0, -0.45), Vector2(0.26, -0.45), Vector2(0.26, -0.36), Vector2(0.15, -0.34), Vector2(0.15, 0.34), Vector2(0.26, 0.36), Vector2(0.26, 0.45), Vector2(0, 0.45)]), Vector3(0, 1.45, -0.42), "wood", 14); var coil := PackedVector3Array(); for i in 60: var a := i * 0.7; coil.append(Vector3(cos(a) * 0.19, 1.45 + lerpf(-0.30, 0.30, i / 59.0), -0.42 + sin(a) * 0.19)); s.tube(coil, 0.030, "rope", 5)
+	s.turned(PackedVector2Array([Vector2(0, -0.45), Vector2(0.26, -0.45), Vector2(0.26, -0.36), Vector2(0.15, -0.34), Vector2(0.15, 0.34), Vector2(0.26, 0.36), Vector2(0.26, 0.45), Vector2(0, 0.45)]), Vector3(0, 1.45, -0.42), "wood", 14); var coil := PackedVector3Array(); for i in 60: var a := i * 0.7; coil.append(Vector3(cos(a) * 0.19, 1.45 + lerpf(-0.30, 0.30, i / 59.0), -0.42 + sin(a) * 0.19))
+	s.tube(coil, 0.030, "rope", 5)
 	s.tube(PackedVector3Array([Vector3(0, 1.75, -0.6), Vector3(0, 5.6, -0.85), tip + Vector3(0, 0.05, -0.3)]), 0.028, "rope", 5); for k in 4: var a := k * PI * 0.5; s.beam(Vector3(0, 1.94, -0.42), Vector3(cos(a) * 0.5, 1.96, -0.42 + sin(a) * 0.5), 0.05, 0.05, "wood")
 	if p.snow > 0.05: s.cushion(Vector2(0.3, 3.0), Vector3(0.18, 6.55, 2.4), 0.12, Basis(Vector3.RIGHT, -0.30)); s.cushion(Vector2(1.3, 0.5), Vector3(0, 0.22, 0.45), 0.16)
 
@@ -306,7 +307,9 @@ static func _canopy(s, r: RandomNumberGenerator, look: Dictionary, p) -> void:
 	if p.snow > 0.05: s.cushion(Vector2(2.4, 1.7), on_.call(0.5, 0.5) + Vector3.UP * 0.01, 0.24); s.solid(Vector3(3.6, 0.2, 2.6), on_.call(0.5, 0.5) - Vector3.UP * 0.12)
 	for k in 2:                                                                # the hammocks
 		var a: Vector3 = poles[0 if k == 0 else 1] * Vector3(1, 0, 1) + Vector3.UP * 1.75; var b: Vector3 = poles[3 if k == 0 else 2] * Vector3(1, 0, 1) + Vector3.UP * 1.70; var rows := []; s.hang(1.9, 0.03, 0.16)
-		for j in 11: var v := lerpf(0.14, 0.86, j / 10.0); var mid := a.lerp(b, v) - Vector3.UP * 1.05 * 4.0 * v * (1.0 - v); var wide := 0.52 * sqrt(maxf(1.0 - pow(2.0 * v - 1.0, 4.0) * 1.7, 0.02)); var row := PackedVector3Array(); for i in 7: var u := i / 3.0 - 1.0; row.append(mid + Vector3(u * wide, 0.24 * u * u, 0)); rows.append(row)
+		for j in 11:
+			var v := lerpf(0.14, 0.86, j / 10.0); var mid := a.lerp(b, v) - Vector3.UP * 1.05 * 4.0 * v * (1.0 - v); var wide := 0.52 * sqrt(maxf(1.0 - pow(2.0 * v - 1.0, 4.0) * 1.7, 0.02)); var row := PackedVector3Array(); for i in 7: var u := i / 3.0 - 1.0; row.append(mid + Vector3(u * wide, 0.24 * u * u, 0))
+			rows.append(row)
 		s.sheet(rows, ["knit_gold", "knit_green"][k]); s.sheet(rows, ["knit_gold", "knit_green"][k], true)
 		for q in [[a, rows[0]], [b, rows[-1]]]: for i in [0, 2, 4, 6]: s.tube(PackedVector3Array([q[0], q[1][i]]), 0.010, "rope", 4)
 		s.unhang(); s.springy(Vector3(0.9, 0.3, 1.9), a.lerp(b, 0.5) - Vector3.UP * 0.98, 0.9)

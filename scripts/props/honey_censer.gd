@@ -80,7 +80,10 @@ static func _light(s, on: bool) -> void:
 	for i in 6: s.sheet([PackedVector3Array([panes[0][i], panes[0][i + 1]]), PackedVector3Array([panes[1][i], panes[1][i + 1]])], glass)
 	if s.low: s.prism(6, 0.21, high, high + 0.03, "jade", 0.05); s.unhang(); s.at = Transform3D.IDENTITY; return
 	s.tube(PackedVector3Array([Vector3(0, 0.012, 0), Vector3(0, high + 0.075, 0)]), 0.006, "bronze", 6)
-	var roof := []; for q in [[0.012, 0.085], [0.045, 0.062], [0.105, 0.030], [0.185, 0.012]]: var line := PackedVector3Array(); for i in 37: var a := TAU * i / 36.0; var tip := pow(absf(cos(a * 3.0)), 5.0); line.append(dir(a) * q[0] * (1.0 + 0.20 * tip * q[0] / 0.185) + Vector3(0, high + q[1] + 0.045 * tip * pow(q[0] / 0.185, 3.0), 0)); roof.append(line)
+	var roof := []
+	for q in [[0.012, 0.085], [0.045, 0.062], [0.105, 0.030], [0.185, 0.012]]:
+		var line := PackedVector3Array(); for i in 37: var a := TAU * i / 36.0; var tip := pow(absf(cos(a * 3.0)), 5.0); line.append(dir(a) * q[0] * (1.0 + 0.20 * tip * q[0] / 0.185) + Vector3(0, high + q[1] + 0.045 * tip * pow(q[0] / 0.185, 3.0), 0))
+		roof.append(line)
 	s.sheet(roof, "jade"); var under: Array = roof.duplicate(); under.reverse(); s.sheet(under.map(func(l): var m := PackedVector3Array(); for p in l: m.append(p - Vector3(0, 0.005, 0)); return m), "bronze")
 	s.turned(PackedVector2Array([Vector2(0.020, 0.0), Vector2(0.028, 0.012), Vector2(0.018, 0.026), Vector2(0.010, 0.040), Vector2(0, 0.046)]), Vector3(0, high + 0.075, 0), "gold", 12)
 	for i in 6:

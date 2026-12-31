@@ -143,7 +143,10 @@ static func _crow(s, r: RandomNumberGenerator, look: Dictionary, p) -> void:
 	s.solid(Vector3(3.0, 1.1, 0.12), Vector3(0, 0.5, -1.52)); s.box(Vector3(1.75, 0.34, 0.05), Vector3(0, 2.42, 1.57), "door")
 	PIECES._little_roof(s, 4.4, 4.0, 2.76); s.solid(Vector3(3.6, 0.5, 1.6), Vector3(0, 3.0, 0)); if p.snow > 0.05: for e in [-1.0, 1.0]: s.cushion(Vector2(3.9, 1.6), Vector3(0, 3.12, e * 0.95), 0.13 + 0.12 * p.snow, Basis(Vector3.RIGHT, e * 0.26))
 	s.tube(PackedVector3Array([Vector3(0, 3.1, 0), Vector3(0.05, 5.7, 0)]), 0.045, "bark", 7); s.hang(5.6, 0.05, 0.6)                                                      # the flag: a boot, crossed out
-	var rows := []; for j in 7: var row := PackedVector3Array(); for i in 9: var u := i / 8.0; row.append(Vector3(0.05 + u * 1.5, 4.55 + j / 6.0 * 1.0 - 0.10 * u, 0.12 * sin(u * 5.0 + j * 0.4) * u)); rows.append(row)
+	var rows := []
+	for j in 7:
+		var row := PackedVector3Array(); for i in 9: var u := i / 8.0; row.append(Vector3(0.05 + u * 1.5, 4.55 + j / 6.0 * 1.0 - 0.10 * u, 0.12 * sin(u * 5.0 + j * 0.4) * u))
+		rows.append(row)
 	s.sheet(rows, "red_paint"); s.sheet(rows, "red_paint", true); s.unhang()
 	for e in [-1.0, 1.0]:                                                      # megaphones, both ways off
 		var was: Transform3D = s.at; s.at = was * Transform3D(Basis(Vector3.UP, 0.5 * e + (0.0 if e > 0.0 else PI)) * Basis(Vector3.RIGHT, 0.28), Vector3(1.05 * e, 1.18, 1.35 * e)); s.beam(Vector3(0, -1.1, 0), Vector3(0, -0.12, 0), 0.07, 0.07, "bark"); s.at = s.at * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO)

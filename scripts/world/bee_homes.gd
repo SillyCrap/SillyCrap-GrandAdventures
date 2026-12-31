@@ -219,7 +219,10 @@ static func tap(s, _r: RandomNumberGenerator, _look: Dictionary, _p) -> void:
 	for k in (0 if s.low else 4): var o := _round(TAU * k / 4.0, 1.0); s.beam(back + o * 0.10 + Vector3(0, 1.92, 0), back + o * 0.50 + Vector3(0, 2.42, 0), 0.07, 0.09, "trim2")
 	GATE._skep(s, back + Vector3(0, 2.56, 0))
 	# the spout: a gutter of gold, open on top, with a lip
-	var n := _n(s, 8, 4); var rows := []; for q in [[-0.74, 2.80, 0.10], [-0.40, 2.735, 0.11], [-0.10, 2.665, 0.12], [0.05, 2.60, 0.15]]: var row := []; for k in n + 1: var a := PI + PI * k / n; row.append(Vector3(cos(a) * q[2], q[1] + sin(a) * q[2] * 0.9, q[0])); rows.append(row)
+	var n := _n(s, 8, 4); var rows := []
+	for q in [[-0.74, 2.80, 0.10], [-0.40, 2.735, 0.11], [-0.10, 2.665, 0.12], [0.05, 2.60, 0.15]]:
+		var row := []; for k in n + 1: var a := PI + PI * k / n; row.append(Vector3(cos(a) * q[2], q[1] + sin(a) * q[2] * 0.9, q[0]))
+		rows.append(row)
 	s.sheet(rows, "gold"); s.sheet(rows, "gold", true); s.sheet(rows.map(func(row): return [row[0] + Vector3(0, -0.03, 0), row[-1] + Vector3(0, -0.03, 0)]), "honey_lit", true); s.beam(back + Vector3(0, 2.05, 0.12), Vector3(0, 2.52, -0.30), 0.05, 0.06, "gold")
 
 
