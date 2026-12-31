@@ -1,0 +1,31 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CHILD MIC MENU PASS actual mic toggle immediately below Settings heading
+CHILD MIC MENU PASS actual Settings default on and explicit ON state
+CHILD MIC MENU PASS actual accessible native toggle
+CHILD MIC MENU PASS actual Settings tap persists global OFF and updates label
+CHILD MIC MENU PASS actual Settings tap persists global ON
+CHILD MIC MENU PASS external setting sync without another toggle signal
+CHILD MIC MENU PASS separate narrator voice toggle remains
+CHILD MIC MENU PASS local AI is explicit experimental opt-in
+CHILD MIC MENU PASS actual desktop service, port and installed model fields
+CHILD MIC MENU PASS enabling experiment reveals provider controls
+CHILD MIC MENU PASS explicit loopback preference saved
+CHILD MIC MENU PASS disabling hides configuration
+CHILD MIC MENU PASS microphone visible before graphics and sliders
+CHILD MIC MENU PASS non-Android UI does not pretend Android permission exists
+CHILD MIC MENU PASS Android control immediately below game microphone toggle
+CHILD MIC MENU PASS Android permission-denied UI has a separate touch target
+CHILD MIC MENU PASS Android app settings fallback is visible, not hidden in tooltip
+CHILD MIC MENU PASS game toggle OFF and OS permission denied are distinct
+CHILD MIC MENU PASS compact title settings microphone fully visible (52.0px)
+CHILD MIC MENU PASS compact title settings Android permission target fully visible (50.0px)
+CHILD MIC MENU PASS compact title actual native pointer reaches microphone toggle
+CHILD MIC MENU PASS compact title settings retain vertical scrolling for other options
+CHILD MIC MENU PASS compact title Back remains reachable by scroll
+CHILD MIC MENU PASS compact pause settings microphone fully visible (52.0px)
+CHILD MIC MENU PASS compact pause settings Android permission target fully visible (50.0px)
+CHILD MIC MENU PASS compact pause actual native pointer reaches microphone toggle
+CHILD MIC MENU PASS compact pause settings retain vertical scrolling for other options
+CHILD MIC MENU PASS compact pause Back remains reachable by scroll
+CHILD MIC MENU QA 28/28

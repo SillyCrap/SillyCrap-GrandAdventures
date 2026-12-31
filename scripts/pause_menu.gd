@@ -7,6 +7,10 @@ const CHILD_MIC := preload("res://scripts/story/child_mic_settings.gd")
 var child_mic_toggle: CheckButton
 var child_mic_permission_button: Button
 var child_mic_help: Label
+var child_ai_import_note:Label
+var child_ai_import_serial:=0
+var child_voice_import_note:Label
+var child_voice_import_serial:=0
 var fieldbook_projection: ColorRect
 var fieldbook_finish: int = FIELD_BOOK.Finish.FROST
 var fieldbook_finish_clock := 0.0
@@ -2305,6 +2309,7 @@ func _settings_page(show_android_permission := false) -> Control:
 	col.add_child(p.get_meta("title"))
 	# Put speech access at the top on both Title and Pause.
 	_build_child_mic_controls(col, show_android_permission)
+	_build_child_ai_controls(col, show_android_permission)
 	_page_button("Graphics", col, "graphics")
 	_init_slider_styles()
 	for e in [["Volume", "master"], ["Music", "music"], ["Sound effects", "effects"], ["Voices", "voices"]]:
@@ -2361,6 +2366,91 @@ func _build_child_mic_controls(col: Control, show_android_permission: bool) -> v
 	child_mic_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(child_mic_help)
 	_refresh_child_mic_controls()
+
+
+func _build_child_ai_controls(col:Control, android_ui:bool)->void:
+	var toggle_ai:=_settings_toggle("child_ai_experimental","Local conversation AI (experimental)",col)
+	toggle_ai.name="SettingToggle_child_ai_experimental"
+	toggle_ai.tooltip_text="Use installed on-device AI and local character speech if both are ready; fixed replies otherwise. No cloud, download or transcript."
+	toggle_ai.custom_minimum_size.y=52.
+	var hint:=ADVENTURE.note("Optional local dialogue and voice packs. Fixed replies remain available if either is unavailable." if android_ui else "Select a running local model service and installed voice pack. Never sends speech to a remote endpoint.",16,ADVENTURE.TEAL)
+	hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;hint.custom_minimum_size.x=420.
+	col.add_child(hint)
+	if android_ui:
+		if OS.get_name()=="Android":
+			if Engine.has_singleton("ChildLocalAI"):
+				var local_ai=Engine.get_singleton("ChildLocalAI")
+				if local_ai.has_method("import_model"):
+					var import_button:=_button("Import local dialogue model",col,func():
+						child_ai_import_serial=int(Time.get_ticks_msec() & 0x7fffffff)
+						if is_instance_valid(child_ai_import_note):child_ai_import_note.text="Choose a supported local GGUF file…"
+						local_ai.import_model(child_ai_import_serial))
+					import_button.name="ImportChildLocalModel"
+					import_button.tooltip_text="Choose a supported local GGUF model. Nothing is downloaded."
+					child_ai_import_note=ADVENTURE.note("",16,ADVENTURE.TEAL)
+					child_ai_import_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;col.add_child(child_ai_import_note)
+					if not local_ai.status_result.is_connected(_child_ai_import_status):local_ai.status_result.connect(_child_ai_import_status)
+			if Engine.has_singleton("ChildLocalVoice"):
+				var local_voice=Engine.get_singleton("ChildLocalVoice")
+				if local_voice.has_method("import_voice_pack"):
+					var voice_button:=_button("Import local child voice pack",col,func():
+						child_voice_import_serial=int(Time.get_ticks_msec() & 0x7fffffff)
+						if is_instance_valid(child_voice_import_note):child_voice_import_note.text="Choose the local voice pack…"
+						local_voice.import_voice_pack(child_voice_import_serial))
+					voice_button.name="ImportChildLocalVoice"
+					voice_button.tooltip_text="Choose your existing local character voice pack."
+					child_voice_import_note=ADVENTURE.note("",16,ADVENTURE.TEAL)
+					child_voice_import_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;col.add_child(child_voice_import_note)
+					if local_voice.has_signal("import_result") and not local_voice.import_result.is_connected(_child_voice_import_status):local_voice.import_result.connect(_child_voice_import_status)
+			if not Engine.has_singleton("ChildLocalAI") or not Engine.has_singleton("ChildLocalVoice"):
+				hint.text="This APK does not contain the optional local AI and voice plugins. Fixed replies still work."
+		return
+	var prefs:=VBoxContainer.new()
+	col.add_child(prefs)
+	prefs.visible=toggle_ai.button_pressed
+	toggle_ai.toggled.connect(func(on):
+		prefs.visible=on
+		if is_instance_valid(root_box):_fit_to_player.call_deferred())
+	var service:=OptionButton.new()
+	service.name="ChildAIProvider"
+	service.add_item("Select local AI service",0);service.add_item("Ollama (local model)",1);service.add_item("llama.cpp (local model)",2);service.add_item("Foundry Local",3)
+	var ids:=["","ollama","llama_cpp","foundry_local"]
+	var selected=ids.find(SaveGame.get_setting("child_ai_provider"))
+	service.select(maxi(0,selected))
+	prefs.add_child(service)
+	var port_row:=HBoxContainer.new();prefs.add_child(port_row)
+	var port_label:=Label.new();port_label.text="Loopback port";port_row.add_child(port_label)
+	var port_input:=LineEdit.new();port_input.name="ChildAIPort";port_input.placeholder_text="1–65535"
+	port_input.max_length=5;port_input.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	port_input.text=str(SaveGame.get_setting("child_ai_port"));port_row.add_child(port_input)
+	var save_port:=func():
+		var value:=port_input.text.strip_edges()
+		if value.is_valid_int() and int(value)>=1 and int(value)<=65535:SaveGame.set_setting("child_ai_port",int(value))
+	port_input.text_submitted.connect(func(_value):save_port.call())
+	port_input.focus_exited.connect(save_port)
+	var model_input:=LineEdit.new();model_input.name="ChildAIModel";model_input.placeholder_text="Exact installed model name"
+	model_input.max_length=128;model_input.text=str(SaveGame.get_setting("child_ai_model"));prefs.add_child(model_input)
+	var save_model:=func():
+		SaveGame.set_setting("child_ai_model",model_input.text.strip_edges().left(128))
+	model_input.text_submitted.connect(func(_value):save_model.call())
+	model_input.focus_exited.connect(save_model)
+	service.item_selected.connect(func(index):
+		SaveGame.set_setting("child_ai_provider",ids[index])
+		if index==1:port_input.text="11434"
+		elif index==2:port_input.text="9931"
+		elif index==3:
+			port_input.text=""
+			SaveGame.set_setting("child_ai_port",0)
+		save_port.call())
+
+
+func _child_ai_import_status(serial:int,status:String,_detail:String)->void:
+	if serial!=child_ai_import_serial or not is_instance_valid(child_ai_import_note):return
+	child_ai_import_note.text="Local dialogue model installed" if status=="available" else "Local model: "+status.replace("_"," ")
+
+func _child_voice_import_status(serial:int,status:String,_problem:String)->void:
+	if serial!=child_voice_import_serial or not is_instance_valid(child_voice_import_note):return
+	child_voice_import_note.text="Local child voice pack installed" if status=="imported" else "Local voice pack: "+status.replace("_"," ")
 
 
 func _settings_toggle(key: String, title: String, col: Control) -> CheckButton:

@@ -1,0 +1,5 @@
+ChildLocalVoice optional experiment, not part of stock game build.
+Includes eSpeak-ng 1.52.0 GPL-3.0-or-later phonemizer, upstream https://github.com/espeak-ng/espeak-ng/tree/1.52.0.
+The staged corresponding source archive and native JNI source/build instructions must accompany any distributed optional artifact. Do not redistribute without completing licensing review.
+Depends on ONNX Runtime Android 1.32.0 from Maven, MIT license.
+No model weights included; separately provisioned approved Kokoro data.

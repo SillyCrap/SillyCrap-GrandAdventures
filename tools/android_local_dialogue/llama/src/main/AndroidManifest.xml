@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.sillycrap.childai">
+    <uses-sdk android:minSdkVersion="26" />
+    <application>
+        <meta-data android:name="org.godotengine.plugin.v2.ChildLocalAI"
+            android:value="com.sillycrap.childai.ChildLocalAIPlugin" />
+    </application>
+</manifest>

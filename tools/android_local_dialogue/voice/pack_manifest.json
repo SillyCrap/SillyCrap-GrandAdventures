@@ -1,0 +1,42 @@
+{
+  "model.onnx": {
+    "size": 325532387,
+    "sha256": "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5"
+  },
+  "af_bella.f32": {
+    "size": 522240,
+    "sha256": "f69d836209b78eb8c66e75e3cda491e26ea838a3674257e9d4e5703cbaf55c8b"
+  },
+  "am_michael.f32": {
+    "size": 522240,
+    "sha256": "1d1f21dd8da39c30705cd4c75d039d265e9bc4a2a93ed09bc9e1b1225eb95ba1"
+  },
+  "espeak-ng-data/en_dict": {
+    "size": 168204,
+    "sha256": "1053f74a34af38abb6fbd64b7838dacbc655a687c48ce1bb663d364a127b05de"
+  },
+  "espeak-ng-data/phondata": {
+    "size": 554740,
+    "sha256": "a0b643b155cb6b12628d9e7865b57d9fca0d35844614f2594a5e009c80c80bb4"
+  },
+  "espeak-ng-data/phonindex": {
+    "size": 43316,
+    "sha256": "384e5fa6f714ba5356c58008249b78699c31c1ad044b243068d263fb806b7d73"
+  },
+  "espeak-ng-data/phontab": {
+    "size": 58652,
+    "sha256": "1b40690667e1e9aa1ba5e5234773c799e7e72ea751426e5150423d53c3f24fa2"
+  },
+  "espeak-ng-data/intonations": {
+    "size": 2312,
+    "sha256": "031a105bf6bb2ebcd73a2c579ccfb42469b27266db0078af65ae298fd3588b21"
+  },
+  "espeak-ng-data/lang/gmw/en": {
+    "size": 140,
+    "sha256": "4605d5330801de3641c6e366d15f129ea1f5ffbce8722642aba01ace07ab9c83"
+  },
+  "espeak-ng-data/lang/gmw/en-US": {
+    "size": 257,
+    "sha256": "41534c2a22df5dd4f1052ff9e1a33a3ea7bff5a26b5c02bdad5ba8ddb7524704"
+  }
+}

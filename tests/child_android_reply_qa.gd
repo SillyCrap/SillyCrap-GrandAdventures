@@ -74,6 +74,8 @@ func run():
  var STT=load("res://scripts/story/child_stt_android.gd")
  var CHAT=load("res://scripts/story/child_conversation.gd")
  var board=Board.new();root.add_child(board)
+ root.audio_listener_enable_3d=true
+ var cam=Camera3D.new();board.add_child(cam);cam.position=Vector3(0,1.65,3);cam.make_current()
  var actor=Child.new();board.add_child(actor);actor.body=CharacterBody3D.new();board.add_child(actor.body)
  var seat=Seat.new();seat.pet=Hero.new();board.add_child(seat.pet);seat.pet.position.x=2.;seat.view=Control.new();board.add_child(seat.view);board.players.append(seat)
  var narrator=NarratorFixture.new();narrator.name="Narrator";board.add_child(narrator)
@@ -102,6 +104,7 @@ func run():
  check(chat.reply_player.stream.get_length()>1.,"imported OGG stream has real duration")
  check(chat.last_voice_result=="Reply started","successful recognition records only reply outcome")
  check(chat.reply_player.bus=="Voice","reply routes to the actual Voice bus")
+ check(chat.reply_player is AudioStreamPlayer3D and chat.reply_player.get_parent()==actor.body and is_equal_approx(chat.reply_player.position.y,1.65),"reply is a real mouth-height 3D source attached to the moving child")
  await create_timer(.50).timeout
  var frames=capture.get_frames_available()
  var samples=capture.get_buffer(frames)

@@ -8,6 +8,7 @@ const ANDROID:=preload("res://scripts/story/child_stt_android.gd")
 const BANK:=preload("res://scripts/story/child_conversation_lines.gd")
 const GATE:=preload("res://scripts/story/voice_scene_gate.gd")
 const CHILD_MIC:=preload("res://scripts/story/child_mic_settings.gd")
+const AI_RUNTIME:=preload("res://scripts/story/child_ai_runtime.gd")
 const NEAR:=5.8
 const RETAIN:=6.7
 var main:Node
@@ -37,9 +38,13 @@ var column:VBoxContainer
 var toggle:Button
 var type_button:Button
 var finish_button:Button
+var ai_hint:Label
+var ai:Node
+var ai_giggle_pending:=false
+var ai_giggle_after:=0.0
 var caption:Label
 var input:LineEdit
-var reply_player:AudioStreamPlayer
+var reply_player:AudioStreamPlayer3D
 var capture:Node
 var desktop:Node
 var android:Node
@@ -66,6 +71,10 @@ func _ready()->void:
 	android=ANDROID.new();add_child(android)
 	android.result.connect(_recognized);android.checked.connect(_android_support)
 	android.turn_state.connect(_android_turn_state)
+	ai=AI_RUNTIME.new();add_child(ai)
+	ai.status_changed.connect(_ai_status)
+	ai.reply_ready.connect(_ai_generated)
+	ai.failed.connect(_ai_failed)
 
 func _child_available()->bool:
 	if not foreground or not is_instance_valid(main) or not main.is_playing() or GATE.cinematic(main) or get_tree().paused:return false
@@ -113,16 +122,24 @@ func _process(dt:float)->void:
 	# Active session is revoked immediately on unsafe state, not on the next
 	# proximity scan. When inactive, only a 4 Hz nearby check exists.
 	if seat!=null and (not _child_available() or not _seat_ok(seat,RETAIN,false) or child.current_form!=form):
-		_leave_seat()
+		var same_safe_form_change:bool=child.current_form!=form and _child_available() and _seat_ok(seat,RETAIN)
+		_leave_seat(same_safe_form_change)
 		stopped_due_scene=GATE.cinematic(main)
 	scan_left-=dt
 	if scan_left<=0.:
 		scan_left=.25
 		var nearest=_nearest()
 		if nearest!=seat:
-			_leave_seat()
+			if seat!=null:_leave_seat()
 			if nearest!=null:_attach_seat(nearest)
 	if seat==null:return
+	_configure_ai()
+	if ai.busy or ai.voice_wait:
+		if capture.enabled:capture.stop()
+		if android.active:android.stop()
+		# No microphone during generation or synthesis; the same safety
+		# gates above revoke this turn when the local player leaves.
+		_update_ui();return
 	if resume_permission_check:
 		resume_permission_check=false
 		# Returning from Android app settings may restore a grant while the
@@ -133,6 +150,9 @@ func _process(dt:float)->void:
 	if reply_until>0. and now>=reply_until:
 		if is_instance_valid(reply_player):reply_player.stop();reply_player.queue_free()
 		reply_player=null;reply_until=0.;reply_form="";status="Mic on • local only" if opted else "Mic off"
+		if ai_giggle_pending and now>=ai_giggle_after and not _narrator_busy() and _child_available() and child.has_method("_begin_giggle"):
+			if child._begin_giggle():ai_giggle_after=now+18.
+		ai_giggle_pending=false
 		_update_ui()
 	if not opted:return
 	if awaiting_permission:
@@ -167,19 +187,23 @@ func _process(dt:float)->void:
 func _attach_seat(pl)->void:
 	seat=pl;form=child.current_form
 	_build_ui()
+	_configure_ai()
 	if feature_enabled and not suppressed_until_leave:_enable()
 	_update_ui()
 
-func _leave_seat()->void:
+func _leave_seat(keep_ai_history:=false)->void:
 	_stop_turn()
+	if is_instance_valid(ai) and not keep_ai_history:ai.suspend()
 	if is_instance_valid(panel):panel.queue_free()
-	panel=null;toggle=null;caption=null;input=null;type_button=null;finish_button=null;column=null
+	panel=null;toggle=null;caption=null;input=null;type_button=null;finish_button=null;ai_hint=null;column=null
 	seat=null;form="";enabled_backend=false;awaiting_permission=false;topic="";last_intent="";opted=false;suppressed_until_leave=false;last_voice_result=""
 	# Session opt-in remains only for the same numbered local seat. No mic
 	# or recognizer survives distance, cutscene, appearance/form changes.
 
 func _stop_turn()->void:
 	var was_reply:=not reply_form.is_empty()
+	ai_giggle_pending=false
+	if is_instance_valid(ai):ai.cancel(false)
 	if is_instance_valid(capture):capture.stop()
 	if is_instance_valid(desktop):desktop.cancel()
 	if is_instance_valid(android):android.stop()
@@ -191,12 +215,15 @@ func _stop_turn()->void:
 func _disable()->void:
 	opted=false;enabled_backend=false;awaiting_permission=false;consent_owner_slot=0;permission_request_authorized=false;topic="";last_intent=""
 	_stop_turn()
+	if is_instance_valid(ai):ai.cancel(true)
 	status="Mic off";last_voice_result=""
 	_update_ui()
 
 func _enable(explicit_retry:=false)->void:
 	if not feature_enabled or seat==null or not _child_available():return
 	opted=true;consent_owner_slot=seat.slot;permission_request_authorized=explicit_retry or not bool(SaveGame.get_setting("child_mic_permission_requested"))
+	if explicit_retry and is_instance_valid(ai) and ai.enabled and not ai.available:
+		ai.configuration=[];_configure_ai()
 	suppressed_until_leave=false
 	status="Checking local speech..."
 	retry_at=now+.35
@@ -271,11 +298,86 @@ func _recognized(words:String,problem:String)->void:
 	if _narrator_busy():
 		last_voice_result="Heard you; narrator was speaking"
 		retry_at=now+.6;_update_ui();return
-	if _respond(words):
-		last_voice_result="Reply started" if is_instance_valid(reply_player) and reply_player.playing else "Reply audio unavailable"
+	if _dispatch_reply(words):
+		if ai.busy:last_voice_result="Heard you; local AI is responding"
+		else:last_voice_result="Reply started" if is_instance_valid(reply_player) and reply_player.playing else "Reply audio unavailable"
 	else:
 		last_voice_result="Heard you; reply interrupted"
 	_update_ui()
+
+
+func _configure_ai()->void:
+	if not is_instance_valid(ai) or seat==null:return
+	var enabled=SaveGame.get_setting("child_ai_experimental")
+	var provider=SaveGame.get_setting("child_ai_provider")
+	var port=SaveGame.get_setting("child_ai_port")
+	var model=SaveGame.get_setting("child_ai_model")
+	ai.configure(enabled is bool and enabled,provider if provider is String else "",int(port) if port is int and port>=1 and port<=65535 else 0,model if model is String else "")
+	ai.bind_owner(int(seat.slot),seat.pet.get_instance_id())
+
+func _ai_status(_detail:String)->void:
+	_update_ui()
+
+func _dispatch_reply(words:String)->bool:
+	if seat==null or not _child_available() or not _seat_ok(seat,RETAIN) or now<reply_until or child.current_form!=form:return false
+	# Stop and goodbye must always be local deterministic commands; a
+	# generated answer can never override a microphone-off request.
+	if BANK.intent(words) in ["stop","goodbye"]:return _respond(words)
+	_configure_ai()
+	if ai.enabled and ai.voice_wait:
+		status="Warming local voice";_update_ui();return false
+	if ai.enabled and ai.available:
+		if ai.busy:return false
+		if capture.enabled:capture.stop()
+		desktop.cancel();android.stop()
+		var character:String=str(seat.pet.char_name) if "char_name" in seat.pet else ""
+		var serial:int=ai.begin(words,form,character)
+		if serial>=0:
+			status="Thinking • local AI";_update_ui();return true
+		return false
+	return _respond(words)
+
+func _ai_generated(serial:int,text:String,emotion:String,stream:AudioStreamWAV)->void:
+	if seat==null or not _child_available() or not _seat_ok(seat,RETAIN) or child.current_form!=form or not ai.session.same_owner(int(seat.slot),seat.pet.get_instance_id()) or ai.session.pending_form!=form or _narrator_busy() or ("speech" in child and is_instance_valid(child.speech) and child.speech.speaking()):
+		ai.cancel(false);return
+	if stream==null or now<reply_until or not is_instance_valid(caption):
+		ai.cancel(false);return
+	# Actual audio uses the same Voice mixer and actor-facing expression as
+	# authored responses; runtime owns the generated turn until it is played.
+	reply_form=form
+	reply_player=_make_reply_player()
+	if reply_player==null:ai.cancel(false);return
+	reply_player.stream=stream;reply_player.play()
+	if not reply_player.playing or not ai.commit(serial):
+		_stop_turn();status="Local voice could not play";_update_ui();return
+	reply_until=now+stream.get_length()+.35;retry_at=reply_until+.35
+	response_count+=1;status=text;last_voice_result="Reply started"
+	caption.text=text;caption.show()
+	var expression:="quip" if emotion=="amused" else ("alert" if emotion in ["curious","surprised","annoyed"] else "smile")
+	if child.face_overlay:child.face_overlay.begin(expression,.60,minf(3.,reply_until-now))
+	ai_giggle_pending=emotion=="amused"
+	_update_ui()
+
+func _ai_failed(_serial:int,why:String)->void:
+	status=why;last_voice_result=why;retry_at=now+.6
+	_update_ui()
+
+
+func _make_reply_player()->AudioStreamPlayer3D:
+	if not is_instance_valid(child) or not is_instance_valid(child.body):return null
+	# Attach to the actual moving child at mouth height; the device's
+	# active 3D listener handles stereo/surround and distance naturally.
+	var voice:=AudioStreamPlayer3D.new()
+	voice.name="NearbyChildReply"
+	voice.bus="Voice" if AudioServer.get_bus_index("Voice")>=0 else "Master"
+	voice.position=Vector3(0,1.65,0)
+	voice.attenuation_model=AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	voice.unit_size=7.0
+	voice.max_db=0.0
+	voice.max_distance=20.0
+	voice.panning_strength=1.0
+	child.body.add_child(voice)
+	return voice
 
 func _respond(words:String)->bool:
 	if seat==null or not _child_available() or not _seat_ok(seat,RETAIN) or now<reply_until or child.current_form!=form:return false
@@ -292,9 +394,8 @@ func _respond(words:String)->bool:
 	var path:="res://assets/voices/child_chat/"+key+".ogg"
 	var audio:AudioStream=load(path) if ResourceLoader.exists(path) else null
 	reply_form=form
-	reply_player=AudioStreamPlayer.new()
-	reply_player.bus="Voice" if AudioServer.get_bus_index("Voice")>=0 else "Master"
-	add_child(reply_player)
+	reply_player=_make_reply_player()
+	if reply_player==null:return false
 	reply_player.stream=audio
 	if audio:
 		# Narration and child conversation are separate switches. The Voice
@@ -318,7 +419,7 @@ func replying()->bool:
 	return seat!=null and reply_until>now and reply_form==form
 
 func engaged()->bool:
-	return seat!=null and (opted or replying())
+	return seat!=null and (opted or replying() or (is_instance_valid(ai) and ai.busy))
 
 func look_target()->Vector3:
 	if replying() and is_instance_valid(seat.cam) and is_instance_valid(seat.cam.cam):return seat.cam.cam.global_position
@@ -342,8 +443,9 @@ func _build_ui()->void:
 	finish_button=Button.new();finish_button.text="Done speaking";finish_button.hide()
 	column.add_child(finish_button);finish_button.pressed.connect(_finish_android_turn)
 	caption=Label.new();caption.custom_minimum_size=Vector2(225,0);caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;caption.add_theme_font_size_override("font_size",15);column.add_child(caption)
+	ai_hint=Label.new();ai_hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;ai_hint.custom_minimum_size.x=225;ai_hint.add_theme_font_size_override("font_size",13);ai_hint.hide();column.add_child(ai_hint)
 	input=LineEdit.new();input.max_length=240;input.placeholder_text="Say something to the child…";input.hide();column.add_child(input)
-	input.text_submitted.connect(func(words):input.clear();input.hide();input.release_focus();_respond(words))
+	input.text_submitted.connect(func(words):input.clear();input.hide();input.release_focus();_dispatch_reply(words))
 	_update_ui()
 
 func _update_ui()->void:
@@ -355,6 +457,9 @@ func _update_ui()->void:
 	if not feature_enabled:toggle.text="Enable mic"+shortcut
 	elif not opted:toggle.text="Retry mic"+shortcut
 	else:toggle.text="Disable mic"+shortcut
+	if is_instance_valid(ai_hint) and is_instance_valid(ai):
+		ai_hint.visible=ai.enabled
+		ai_hint.text=ai.state if ai.available or ai.busy or ai.voice_wait else "Fixed replies • "+ai.state
 	if is_instance_valid(finish_button):
 		finish_button.visible=OS.get_name()=="Android" and feature_enabled and opted and enabled_backend and android.active and android.hearing and not android.finishing and not replying()
 	if replying():return
@@ -386,6 +491,7 @@ func _notification(what:int)->void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
 		foreground=false
 		if is_instance_valid(capture):_stop_turn()
+		if is_instance_valid(ai):ai.suspend()
 		if opted:retry_at=now+1.
 	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_WM_WINDOW_FOCUS_IN]:
 		foreground=true;retry_at=now+1.

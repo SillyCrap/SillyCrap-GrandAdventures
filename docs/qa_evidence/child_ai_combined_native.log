@@ -1,0 +1,16 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CHILD AI COMBINED PASS actual local model and persistent voice ready
+SYNTHETIC REPLY 1: My favorite color is orange. It's fun and bright!
+CHILD AI COMBINED PASS actual generated WAV attached to child mouth, not prerecorded voice
+CHILD AI COMBINED PASS spoken result commits actual local memory
+CHILD AI COMBINED PASS real audible mixed voice signal
+SPATIAL left=(0.068447, 0.039558) right=(0.039558, 0.068447) beyond max=(0.0, 0.0)
+CHILD AI COMBINED PASS stereo channels reverse with listener side
+CHILD AI COMBINED PASS distance attenuates voice outside 20m
+SYNTHETIC REPLY 2: You said turquoise, not orange. How funny is that?
+CHILD AI COMBINED PASS actual model recalls prior synthetic conversation and speaks it
+CHILD AI COMBINED PASS third real request starts
+CHILD AI COMBINED PASS leaving clears history and stops provider
+CHILD AI COMBINED PASS no reply arrives after leaving
+CHILD AI COMBINED 10/10

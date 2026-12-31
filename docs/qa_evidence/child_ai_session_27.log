@@ -1,0 +1,34 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CHILD AI PASS no owner cannot begin
+CHILD AI PASS bind real local seat owner
+CHILD AI PASS one pending user turn
+CHILD AI PASS no overlapping turns
+CHILD AI PASS stale reply rejected
+CHILD AI PASS valid structured reply and whitelisted emotion
+CHILD AI PASS history not committed until audio starts
+CHILD AI PASS accepted spoken reply commits one pair
+CHILD AI PASS owner history follows form
+CHILD AI PASS unknown emotion becomes neutral
+CHILD AI PASS second pair commits
+CHILD AI PASS bounded alternating four-turn history
+CHILD AI PASS cancel clears pending but retains same owner history
+CHILD AI PASS different seat gets no previous text
+CHILD AI PASS different actor gets no previous text
+CHILD AI PASS reject unsafe/invalid output
+CHILD AI PASS reject unsafe/invalid output
+CHILD AI PASS reject unsafe/invalid output
+CHILD AI PASS reject unsafe/invalid output
+CHILD AI PASS reject unsafe/invalid output
+CHILD AI PASS reject unsafe/invalid output
+CHILD AI PASS reject unsafe/invalid output
+CHILD AI PASS reject unsafe/invalid output
+CHILD AI PASS reject unsafe/invalid output
+CHILD AI PASS safe silly family-friendly joke survives
+CHILD AI PASS only known character data in context
+CHILD AI PASS leave wipes volatile memory
+CHILD AI SESSION 27/27
+WARNING: 8 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

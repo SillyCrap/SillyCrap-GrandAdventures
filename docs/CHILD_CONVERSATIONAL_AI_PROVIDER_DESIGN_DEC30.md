@@ -1,4 +1,6 @@
 # Real local conversational AI for the narrator's child (Dec 30)
+
+**Implementation update, Dec 30 19:35:** See [current integration](CHILD_LOCAL_AI_GAME_INTEGRATION_DEC30.md). The earlier Android Gemini Nano option below was investigated and compiled in isolation, then rejected for this game because the [ML Kit GenAI terms](https://developers.google.com/ml-kit/genai-terms) exclude apps likely accessed by under-18 users. Intended Mature 17+ does not resolve that restriction. Use independently licensed local inference instead, with explicit model import and no network fallback. The owner chose 0.5.7 for this experimental preview. No stock Android plugin or release yet.
 Owner direction: replace the fixed response bank with real conversational AI; prefer using an already-installed on-device or system model instead of bundling a duplicate; Android, Windows and Linux/Deck. Same child persona across daughter and son, different voice. No paid/network inference, no automatic downloads or permissions changes; no world, animation or campaign authority. Experimental proof, not enabled in the game, not a release.
 
 ## Proposed provider selection

@@ -1,0 +1,23 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS reject cloud alias
+PASS reject provider URLs
+PASS reject model URLs
+PASS allow explicit local selection
+PASS local availability fails closed
+PASS configure local GGUF server
+PASS actual model readiness
+PASS reject malformed history
+PASS reject missing final user
+PASS submit actual local turn
+PASS reject concurrent request
+PASS local generation returns correct serial
+Synthetic first turn: [10, "Great choice! Turquoise is so pretty!", ""]
+PASS submit full four-turn history plus current user
+PASS actual response recalls earliest context turn
+Synthetic four-turn recall: [12, "Turquoise.", ""]
+PASS submit cancellable turn
+PASS cancellation suppresses stale result
+PASS new serial after cancellation
+PASS new turn succeeds after cancellation
+TOTAL 18/18

@@ -1,0 +1,35 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS fixture configure foundry_local
+PASS fixture readiness foundry_local
+PASS fixture request foundry_local
+PASS fixture reply protocol foundry_local
+PASS fixture configure ollama
+PASS fixture readiness ollama
+PASS fixture request ollama
+PASS fixture reply protocol ollama
+PASS fixture configure llama_cpp
+PASS fixture readiness llama_cpp
+PASS fixture request llama_cpp
+PASS fixture reply protocol llama_cpp
+PASS configure missing Ollama model
+PASS reject absent Ollama model
+PASS configure alias with remote metadata
+PASS reject remote model metadata
+PASS configure redirect-local
+PASS request redirect-local
+PASS fail closed redirect-local
+PASS configure wrong-local
+PASS request wrong-local
+PASS fail closed wrong-local
+PASS configure huge-local
+PASS request huge-local
+PASS fail closed huge-local
+PASS configure delayed fixture
+PASS start delayed request
+PASS await actual generation dispatch
+PASS stale generation suppressed
+PASS reconfigure after cancellation
+PASS new serial after cancellation
+PASS next turn unaffected
+TOTAL 32/32

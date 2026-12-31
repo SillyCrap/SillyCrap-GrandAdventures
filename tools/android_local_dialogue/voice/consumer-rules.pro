@@ -1,0 +1,2 @@
+-keep class com.sillycrap.childvoice.ChildLocalVoicePlugin { *; }
+-keep class ai.onnxruntime.** { *; }
