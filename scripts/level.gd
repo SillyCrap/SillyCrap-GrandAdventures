@@ -199,6 +199,10 @@ func _build_valley(streamed:Dictionary) -> void:
 	add_child(valley)
 
 
+func ensure_home_lowland_arrival(at:Vector3)->void:
+	if is_instance_valid(valley):valley.ensure_home_lowland_arrival(at)
+
+
 func _build_hollow() -> void:
 	preload("res://scripts/after_build.gd").do(preload("res://scripts/two_spoons_station.gd").install.bind(self,terrain))
 	hollow = MedusaHollow.new().build(terrain)                          # Medusa's, behind the running fall

@@ -31,13 +31,14 @@ var haze: Node3D                     # world/honey_haze.gd: breath(0..1), sneeze
 var cave: Node3D                     # world/bog_cave.gd: the mouth of the bee cave
 var cold: Node3D                     # world/bog_sneeze.gd: sneeze_now()
 var pads: Node3D                     # liquid/lily_pads.gd
+var _home_pending:Array=[]
 var made := {}                       # what bog_town.gd built, by name
 
 
-func build(level,stream_options:Dictionary={}) -> HoneyBog:
+func build(level,stream_options:Dictionary={},defer_detail:=false) -> HoneyBog:
 	name = "HoneyBog"
 	land = LAND.land().build(); land.name = "BogLand"; add_child(land); no_shade(land)
-	made = TOWN.build(self, LAND.ground_y,stream_options); made.merge(preload("res://scripts/world/bog_banks.gd").build(self, LAND.ground_y))
+	made = TOWN.build(self, LAND.ground_y,stream_options,defer_detail,_home_pending); made.merge(preload("res://scripts/world/bog_banks.gd").build(self, LAND.ground_y))
 	cave = preload("res://scripts/world/bog_cave.gd").build(); add_child(cave)
 	haze = preload("res://scripts/world/honey_haze.gd").build(); add_child(haze)
 	cold = preload("res://scripts/world/bog_sneeze.gd").on(self)
@@ -45,6 +46,31 @@ func build(level,stream_options:Dictionary={}) -> HoneyBog:
 	for s in SOUNDS: _hum(s)
 	preload("res://scripts/bee_route_signs.gd").install(self, level.terrain)
 	return self
+
+
+func home_detail_pending()->bool:return not _home_pending.is_empty()
+
+func home_detail_step()->void:
+	if _home_pending.is_empty():return
+	_home_pending.pop_front().call()
+	if not _home_pending.is_empty():return
+	# Restore original authored sibling and dictionary order after the deferred
+	# detailed structures. The land, dry paths, docks and boardwalks never moved.
+	var order:Array=Array(TOWN.WALKS.keys())
+	for h in TOWN.HOUSES:
+		order.append(h[0])
+		if h[0] in TOWN.OVER:order.append(h[0]+"Lounge")
+	for h in TOWN.HUTS:
+		order.append(h[0])
+		if h[4].get("rocker",false):order.append(h[0]+"Rocker")
+	for d in TOWN.DOCKS:order.append(d[0])
+	order.append_array(["TeaStall","RopeBridge"])
+	var start:int=made[order[0]].get_index()
+	for i in order.size():move_child(made[order[i]],start+i)
+	for key in made:
+		if not key in order:order.append(key)
+	var all:=made.duplicate(false);made.clear()
+	for key in order:made[key]=all[key]
 
 
 ## How much open honey there is round [q]: none in the shallows, under a boardwalk, or where people swim in to a dock.

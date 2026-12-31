@@ -37,6 +37,7 @@ var bog: Node3D
 var frogs: Array = []
 var awake := true
 var _to_make: Array = []
+var _waiting_home_detail:=false
 var _look := 0.0
 var _hee := 4.0
 var _quiet := 0.0                                  # nobody's rude till then: one at a time
@@ -46,7 +47,10 @@ var _dice := RandomNumberGenerator.new()
 static func on(folk_, bog_: Node3D) -> Node3D: var me = new(); me.name = "BogFrogs"; me.folk = folk_; me.bog = bog_; bog_.add_child(me); return me
 
 
-func _ready() -> void: add_to_group(&"bog_frog"); _dice.seed = 77; _to_make = _who()
+func _ready() -> void:
+	add_to_group(&"bog_frog"); _dice.seed = 77
+	_waiting_home_detail=bog.has_method("home_detail_pending") and bog.home_detail_pending()
+	if not _waiting_home_detail:_to_make = _who()
 
 
 # ---------------------------------------------------------------------------------------------- one of them
@@ -369,6 +373,9 @@ static func _draw_lute(s, _r, _look: Dictionary, _p) -> void: s.at = s.at * Tran
 # ---------------------------------------------------------------------------------------------- all of them
 
 func _process(dt: float) -> void:
+	if _waiting_home_detail:
+		if not is_instance_valid(bog) or bog.home_detail_pending():return
+		_waiting_home_detail=false;_to_make=_who()
 	if not _to_make.is_empty() and Engine.get_process_frames() % 3 == 0: _make(_to_make.pop_front())
 	_quiet -= dt; _look -= dt; _hee -= dt
 	if _look < 0.0:

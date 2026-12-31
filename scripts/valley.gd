@@ -77,6 +77,9 @@ var mouth_area: Area3D
 var cave_chamber: Node3D
 var cave_shelter: CaveShelter
 var _cave_seen_slots := {}
+const HOME_INTEREST:=preload("res://scripts/world/home_lowland_interest.gd")
+const HOME_EYES:=preload("res://scripts/world/sky_point_interest.gd")
+var _home_loading:=false
 var visits := 0                      # (tests)
 
 
@@ -335,12 +338,49 @@ func build(level, cave_artifact: Resource = null, cave_host_verified := false, s
 	name = "Valley"
 	_trail_dressing(level.terrain)
 	preload("res://scripts/jade_survey_perch.gd").attach(self, level.terrain)
-	jade = JADE.new().build(level,stream_options)
+	var defer_detail:bool=HOME_INTEREST.may_defer(spawn_interest,stream_options)
+	jade = JADE.new().build(level,stream_options,defer_detail)
 	add_child(jade)
 	_cavern(cave_artifact,cave_host_verified,spawn_interest)
-	bog = HoneyBog.new().build(level,stream_options)
+	bog = HoneyBog.new().build(level,stream_options,defer_detail)
 	add_child(bog)
+	set_process(home_detail_pending())
 	return self
+
+
+func home_detail_pending()->bool:
+	return (is_instance_valid(bog) and bog.home_detail_pending()) or (is_instance_valid(jade) and jade.home_detail_pending())
+
+func _home_detail_step()->void:
+	# The hidden path first enters the Bog. Publish its original town first,
+	# then Jade's screened hill district; only one original house per frame.
+	if is_instance_valid(bog) and bog.home_detail_pending():bog.home_detail_step()
+	elif is_instance_valid(jade) and jade.home_detail_pending():jade.home_detail_step()
+	if not home_detail_pending():set_process(false)
+
+func ensure_home_lowland_arrival(at:Vector3)->void:
+	# Unexpected explicit arrival outside the home envelope: native complete
+	# detail before transport applies its existing destination. Ground and
+	# checkpoint support were never removed.
+	if HOME_INTEREST.inside(at):return
+	while home_detail_pending():_home_detail_step()
+
+func _process(_dt:float)->void:
+	if not home_detail_pending():set_process(false);return
+	var host=get_tree().root.get_node_or_null("Main")
+	if not is_instance_valid(host) or not host.is_playing():return
+	# Ordinary LAN starts complete (host/guest excluded by spawn interest).
+	# If a local game later becomes a network session, hydrate before continuing.
+	if (is_instance_valid(host.net) and host.net.mode!=0) or not HOME_INTEREST.FINE.lite or not HOME_INTEREST.FINE.plain_materials() or HOME_INTEREST.FINE.handheld!=1:
+		ensure_home_lowland_arrival(Vector3.INF);return
+	var points:Array[Vector3]=[]
+	for pet in host.all_pets():
+		if is_instance_valid(pet) and not pet.roster_dormant:points.append(pet.global_position)
+	for cam in HOME_EYES.cameras(host):points.append(cam.global_position)
+	for at in points:
+		if not HOME_INTEREST.inside(at,true):ensure_home_lowland_arrival(at);return
+		if not HOME_INTEREST.inside(at):_home_loading=true
+	if _home_loading:_home_detail_step()
 
 
 ## The pass (world/pass_land.gd is its ground, docs/west-pass.md), and along the way down lantern posts at the bends.

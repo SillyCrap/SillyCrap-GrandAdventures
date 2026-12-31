@@ -400,6 +400,7 @@ func _move(seat, at: Vector3, facing: Vector3) -> void:
 	pet.glide = 0.0
 	pet.snow_ram_kind=""; pet.charging=0.0;pet.butt=0.0
 	if pet.scooting:pet._scoot(false)
+	if is_instance_valid(main) and is_instance_valid(main.level):main.level.ensure_home_lowland_arrival(at)
 	pet.global_position = at
 	pet.facing = facing
 	seat.cam.follow(pet)

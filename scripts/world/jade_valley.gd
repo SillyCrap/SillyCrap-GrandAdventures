@@ -9,16 +9,36 @@ const LAND := preload("res://scripts/world/jade_land.gd")
 const TOWN := preload("res://scripts/world/jade_town.gd")
 
 var land: Node3D
+var _home_pending:Array=[]
 var made := {}                       # what jade_town.gd and jade_yard.gd built, by name
 
 
-func build(_level,stream_options:Dictionary={}) -> Node3D:
+func build(_level,stream_options:Dictionary={},defer_detail:=false) -> Node3D:
 	name = "JadeValley"
 	land = LAND.land().build(); land.name = "JadeLand"; add_child(land); HoneyBog.no_shade(land)
-	made = TOWN.build(self, LAND.ground_y,stream_options)
+	made = TOWN.build(self, LAND.ground_y,stream_options,defer_detail,_home_pending)
 	add_child(SkyLanterns.new().build(Vector3(-119.0, LAND.TOWN, -76.0)).with_near_spill(1))
 	return self
 
 
 ## The houses you can go into.
-func houses() -> Array: return TOWN.HOUSES.map(func(h): return made[h[0]])
+func houses() -> Array: return TOWN.HOUSES.filter(func(h):return made.has(h[0])).map(func(h): return made[h[0]])
+
+func home_detail_pending()->bool:return not _home_pending.is_empty()
+
+func home_detail_step()->void:
+	if _home_pending.is_empty():return
+	_home_pending.pop_front().call()
+	if not _home_pending.is_empty():return
+	# Return to the original assembly order without replacing any existing
+	# walls, opening props, roads or actors.
+	var order:Array=["Walls"]
+	for h in TOWN.HOUSES:order.append(h[0])
+	var at:int=made.Walls.get_index()
+	for h in TOWN.HOUSES:
+		at+=1;move_child(made[h[0]],at)
+	for key in made:
+		if not key in order:order.append(key)
+	var all:=made.duplicate(false);made.clear()
+	for key in order:made[key]=all[key]
+

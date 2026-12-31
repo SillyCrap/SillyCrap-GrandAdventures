@@ -83,27 +83,34 @@ static func house_order(h:Array, ground:Callable)->Dictionary:
 	return {"order":o,"at":at,"turn":turn,"y":y,"plan":p}
 
 
-static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}) -> Dictionary:
+const HOME_DEFER_HOUSES := ["PeachPagoda","HillHouse1","HillHouse2","LanternWorkshop","HillTeahouse","HillHouse3","HillPavilion"]
+
+static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}, defer_detail:=false, pending:Array=[]) -> Dictionary:
 	var made := {}; var corners := []; for p in LAND.WALL: corners.append(Vector3(p.x, LAND.TOWN, p.y))
 	made.Walls = RAMPART.put(parent, corners, {"high": 5.4, "bed": ground, "gates": GATES, "tops": [LOOKOUT], "place": PLACE, "seed": 2, "stairs": [{"at": Vector2(-101.0, -72.0), "way": 1}, {"at": Vector2(-139.4, -116.0), "way": 1}, {"at": Vector2(-100.3, -117.6), "way": -1}]}); made.Walls.name = "CityWall"
 	for h in HOUSES:
-		var placement:=house_order(h,ground);var o:Dictionary=placement.order;var at:Vector2=placement.at;var turn:float=placement.turn;var y:float=placement.y
-		var candidate:bool=h[0] in STREAM_HOUSES
-		var author:bool=candidate and "--building-stream-proxy-write" in OS.get_cmdline_user_args() and "--building-stream-proxy-write-jade" in OS.get_cmdline_user_args()
-		var enabled:bool=candidate and stream_options.get("runtime_admission",false) and stream_options.get("jade_admission",false)
-		var stream=load("res://scripts/world/building_stream_owner.gd") if author or enabled else null
-		var b:Node3D
-		if enabled:b=stream.create(o,true,stream_options.get("verified_proxy_provider",Callable()),stream_options.get("verified_full_provider",Callable()))
-		else:
-			b=MAKER.make(o,FAR_HOUSES.for_house("jade",h[0]))
-			if author:
-				var built:Dictionary=MAKER._kept.get(var_to_str(MAKER.roll(o)),{})
-				if not built.is_empty() and stream._eligible(b.get_meta("order"),built):
-					if stream.write_proxy(o,b.get_meta("order"),built):print("BUILDING_PROXY_WRITTEN ",h[0]," ",stream._key_for(o))
-					else:push_warning("Eligible building proxy could not be authored: "+str(h[0]))
-		b.name=h[0];b.position=Vector3(at.x,y,at.y);b.rotation.y=turn;parent.add_child(b);made[h[0]]=b
+		if defer_detail and h[0] in HOME_DEFER_HOUSES: pending.append(_house.bind(parent,ground,stream_options,made,h))
+		else: _house(parent,ground,stream_options,made,h)
 	made.Streets = pave(parent,ground)
 	load("res://scripts/world/jade_yard.gd").build(parent, ground, made); return made
+
+
+static func _house(parent:Node3D,ground:Callable,stream_options:Dictionary,made:Dictionary,h:Array)->void:
+	var placement:=house_order(h,ground);var o:Dictionary=placement.order;var at:Vector2=placement.at;var turn:float=placement.turn;var y:float=placement.y
+	var candidate:bool=h[0] in STREAM_HOUSES
+	var author:bool=candidate and "--building-stream-proxy-write" in OS.get_cmdline_user_args() and "--building-stream-proxy-write-jade" in OS.get_cmdline_user_args()
+	var enabled:bool=candidate and stream_options.get("runtime_admission",false) and stream_options.get("jade_admission",false)
+	var stream=load("res://scripts/world/building_stream_owner.gd") if author or enabled else null
+	var b:Node3D
+	if enabled:b=stream.create(o,true,stream_options.get("verified_proxy_provider",Callable()),stream_options.get("verified_full_provider",Callable()))
+	else:
+		b=MAKER.make(o,FAR_HOUSES.for_house("jade",h[0]))
+		if author:
+			var built:Dictionary=MAKER._kept.get(var_to_str(MAKER.roll(o)),{})
+			if not built.is_empty() and stream._eligible(b.get_meta("order"),built):
+				if stream.write_proxy(o,b.get_meta("order"),built):print("BUILDING_PROXY_WRITTEN ",h[0]," ",stream._key_for(o))
+				else:push_warning("Eligible building proxy could not be authored: "+str(h[0]))
+	b.name=h[0];b.position=Vector3(at.x,y,at.y);b.rotation.y=turn;parent.add_child(b);made[h[0]]=b
 
 
 ## Authored street joins share a single visible stone layer. This does not

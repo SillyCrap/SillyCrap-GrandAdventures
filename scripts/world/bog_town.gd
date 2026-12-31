@@ -65,7 +65,7 @@ static func house_order(h:Array, ground:Callable)->Dictionary:
 	return {"order":o,"at":at,"turn":turn,"y":y,"plan":p}
 
 
-static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}) -> Dictionary:
+static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}, defer_detail:=false, pending:Array=[]) -> Dictionary:
 	var made := {}; var lines := {}; var gaps := {}
 	for name in WALKS: lines[name] = _line(name, ground); gaps[name] = WALKS[name][1].get("open", []).duplicate()
 	var joins := []                                                              # where something comes up against a walk, there's no rope
@@ -77,28 +77,11 @@ static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}
 	for name in WALKS:
 		var o: Dictionary = {"bed": ground, "seed": hash(name) % 1000, "place": PLACE}; o.merge(WALKS[name][1], true); o["open"] = gaps[name]; var w := BOARDWALK.lay(parent, lines[name], o); w.name = name; made[name] = w
 	for h in HOUSES:
-		var placement:=house_order(h,ground);var o:Dictionary=placement.order;var at:Vector2=placement.at;var turn:float=placement.turn;var y:float=placement.y;var p:Dictionary=placement.plan
-		var candidate:bool=h[0] in STREAM_HOUSES
-		var author:bool=candidate and "--building-stream-proxy-write" in OS.get_cmdline_user_args() and "--building-stream-proxy-write-bog" in OS.get_cmdline_user_args()
-		var enabled:bool=candidate and stream_options.get("runtime_admission",false) and stream_options.get("bog_admission",false)
-		var stream=load("res://scripts/world/building_stream_owner.gd") if author or enabled else null
-		var b:Node3D
-		if enabled:b=stream.create(o,true,stream_options.get("verified_proxy_provider",Callable()),stream_options.get("verified_full_provider",Callable()))
-		else:
-			b=MAKER.make(o,FAR_HOUSES.for_house("bog",h[0]))
-			if author:
-				var built:Dictionary=MAKER._kept.get(var_to_str(MAKER.roll(o)),{})
-				if not built.is_empty() and stream._eligible(b.get_meta("order"),built):
-					if stream.write_proxy(o,b.get_meta("order"),built):print("BUILDING_PROXY_WRITTEN ",h[0]," ",stream._key_for(o))
-					else:push_warning("Eligible building proxy could not be authored: "+str(h[0]))
-		b.name=h[0];b.position=Vector3(at.x,y,at.y);b.rotation.y=turn;parent.add_child(b);made[h[0]]=b
-		if h[0] in OVER: var l := FROG.lounge(p.bay * 0.62, hash(h[0]) % 90, false, PLACE); l.name = h[0] + "Lounge"; l.position = Vector3(at.x, y + p.base, at.y); l.rotation.y = turn; parent.add_child(l); made[l.name] = l
+		if defer_detail: pending.append(_house.bind(parent,ground,stream_options,made,h))
+		else: _house(parent,ground,stream_options,made,h)
 	for h in HUTS:
-		var o: Dictionary = h[4].duplicate(true); o["style"] = "frog"; o["place"] = PLACE; var at: Vector2 = h[1]; var turn := deg_to_rad(h[2]); var size: float = o.get("size", 4.5); var y: float; var span := _span(Rect2(-size, -size, size * 2.0, size * 2.0 + 2.0), at, turn, ground)
-		if h[3] != "": y = DECK - FROG.FLOOR + 0.02; o["joined"] = true; o["legs"] = snappedf(y - span.x + 0.5, 0.1)
-		else: y = lerpf(span.x, span.y, 0.8); o["legs"] = snappedf(maxf(0.0, y - span.x + 0.2), 0.1); y = maxf(y, ground.call(at.x + _way(h[2]).x * (size + 3.0), at.y + _way(h[2]).y * (size + 3.0)) - 0.05); if o.legs >= 0.7: o.legs = 0.69
-		var b: Node3D = MAKER.make(o); b.name = h[0]; b.position = Vector3(at.x, y, at.y); b.rotation.y = turn; parent.add_child(b); made[h[0]] = b
-		if o.get("rocker", false): var foot: Vector3 = b.transform * (b.get_meta("sockets").rocker as Vector3); made[h[0] + "Rocker"] = ROCKER.put(parent, Transform3D(Basis(Vector3.UP, turn + 0.6), foot))
+		if defer_detail: pending.append(_hut.bind(parent,ground,made,h))
+		else: _hut(parent,ground,made,h)
 	for d in DOCKS:
 		var o: Dictionary = d[4].duplicate(true); var at: Vector2 = d[1]; o["place"] = PLACE; o["seed"] = hash(d[0]) % 90; o["up"] = snappedf((DECK if d[3] != "" else ground.call(at.x, at.y) + 0.06) - LAND.HONEY, 0.01)
 		if d[3] != "": at = _edge(lines[d[3]], d[3], at)
@@ -106,6 +89,33 @@ static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}
 	var t := TEA; var stand := FROG.tea_stand(3, PLACE); stand.name = "TeaStall"; stand.position = Vector3(t.x, ground.call(t.x, t.y) + 0.02, t.y); stand.rotation.y = deg_to_rad(38.0); parent.add_child(stand); made["TeaStall"] = stand
 	var rope = load("res://scripts/props/rope_bridge.gd").new().build(Vector3(-198.0, ROCK - 0.35, -103.0), Vector3(-196.6, DECK, -93.6), 0.7); parent.add_child(rope); made["RopeBridge"] = rope
 	return made
+
+
+static func _house(parent:Node3D,ground:Callable,stream_options:Dictionary,made:Dictionary,h:Array)->void:
+	var placement:=house_order(h,ground);var o:Dictionary=placement.order;var at:Vector2=placement.at;var turn:float=placement.turn;var y:float=placement.y;var p:Dictionary=placement.plan
+	var candidate:bool=h[0] in STREAM_HOUSES
+	var author:bool=candidate and "--building-stream-proxy-write" in OS.get_cmdline_user_args() and "--building-stream-proxy-write-bog" in OS.get_cmdline_user_args()
+	var enabled:bool=candidate and stream_options.get("runtime_admission",false) and stream_options.get("bog_admission",false)
+	var stream=load("res://scripts/world/building_stream_owner.gd") if author or enabled else null
+	var b:Node3D
+	if enabled:b=stream.create(o,true,stream_options.get("verified_proxy_provider",Callable()),stream_options.get("verified_full_provider",Callable()))
+	else:
+		b=MAKER.make(o,FAR_HOUSES.for_house("bog",h[0]))
+		if author:
+			var built:Dictionary=MAKER._kept.get(var_to_str(MAKER.roll(o)),{})
+			if not built.is_empty() and stream._eligible(b.get_meta("order"),built):
+				if stream.write_proxy(o,b.get_meta("order"),built):print("BUILDING_PROXY_WRITTEN ",h[0]," ",stream._key_for(o))
+				else:push_warning("Eligible building proxy could not be authored: "+str(h[0]))
+	b.name=h[0];b.position=Vector3(at.x,y,at.y);b.rotation.y=turn;parent.add_child(b);made[h[0]]=b
+	if h[0] in OVER: var l := FROG.lounge(p.bay * 0.62, hash(h[0]) % 90, false, PLACE); l.name = h[0] + "Lounge"; l.position = Vector3(at.x, y + p.base, at.y); l.rotation.y = turn; parent.add_child(l); made[l.name] = l
+
+
+static func _hut(parent:Node3D,ground:Callable,made:Dictionary,h:Array)->void:
+	var o: Dictionary = h[4].duplicate(true); o["style"] = "frog"; o["place"] = PLACE; var at: Vector2 = h[1]; var turn := deg_to_rad(h[2]); var size: float = o.get("size", 4.5); var y: float; var span := _span(Rect2(-size, -size, size * 2.0, size * 2.0 + 2.0), at, turn, ground)
+	if h[3] != "": y = DECK - FROG.FLOOR + 0.02; o["joined"] = true; o["legs"] = snappedf(y - span.x + 0.5, 0.1)
+	else: y = lerpf(span.x, span.y, 0.8); o["legs"] = snappedf(maxf(0.0, y - span.x + 0.2), 0.1); y = maxf(y, ground.call(at.x + _way(h[2]).x * (size + 3.0), at.y + _way(h[2]).y * (size + 3.0)) - 0.05); if o.legs >= 0.7: o.legs = 0.69
+	var b: Node3D = MAKER.make(o); b.name = h[0]; b.position = Vector3(at.x, y, at.y); b.rotation.y = turn; parent.add_child(b); made[h[0]] = b
+	if o.get("rocker", false): var foot: Vector3 = b.transform * (b.get_meta("sockets").rocker as Vector3); made[h[0] + "Rocker"] = ROCKER.put(parent, Transform3D(Basis(Vector3.UP, turn + 0.6), foot))
 
 
 static func _line(name: String, ground: Callable) -> Array:

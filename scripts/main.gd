@@ -1073,6 +1073,7 @@ func join(slot: int, device := -1) -> Player:
 		# A newly joined player starts at the station, not in the buried incline.
 		var incline = players[0].pet.get_meta("jade_incline_ride")
 		near = incline.station_for_join()
+	if not starting and is_instance_valid(level):level.ensure_home_lowland_arrival(near)
 	match str(def.name):
 		"Stiffles": pl.pet = stiffles
 		"Larry": pl.pet = larry
@@ -1082,7 +1083,9 @@ func join(slot: int, device := -1) -> Player:
 	if pl.pet.fainted:
 		pl.pet.revive(near + Vector3(1.5, 1.0, 1.5))
 	if resumes_seat or remote_admitted or private_near:
-		pl.pet.global_position = _stream_remote_admission.at if remote_admitted else Game.checkpoint_spawn_for(slot)
+		var arrival:Vector3=_stream_remote_admission.at if remote_admitted else Game.checkpoint_spawn_for(slot)
+		if is_instance_valid(level):level.ensure_home_lowland_arrival(arrival)
+		pl.pet.global_position = arrival
 		pl.pet.velocity = Vector3.ZERO
 	pl.pet.prefix = "p%d_" % slot
 	pl.pet.controlled = true
