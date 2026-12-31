@@ -58,6 +58,39 @@ var _attention := 0.0
 var _serpents := PackedInt32Array()
 var _emphasis := 0.0
 var _echo := 0.0
+var _mantle: MayorMotion
+
+
+# The Mayor's heavy curled tail rests on the floor. Give it two trailing
+# joints and let the coat swing open as he brakes, all around vertical axes.
+# This is per mounted Mayor. No new rigid bodies or collision owners.
+class MayorMotion:
+	var left: int
+	var right: int
+	var angle := Vector4.ZERO
+	var velocity := Vector4.ZERO
+
+	func _init(sk: Skeleton3D) -> void:
+		left = sk.find_bone(&"robe_l")
+		right = sk.find_bone(&"robe_r")
+
+	func clear() -> void:
+		angle = Vector4.ZERO
+		velocity = Vector4.ZERO
+
+	func advance(turn: float, brake: float, dt: float) -> bool:
+		if is_zero_approx(turn) and brake < .001 and angle.length_squared() < .00000025 \
+				and velocity.length_squared() < .000025:
+			clear()
+			return false
+		var steps := ceili(dt * 120.)
+		var h := dt / steps
+		for i in steps:
+			var goal := Vector4(-.115 * turn, .72 * angle.x, -.038 * turn, .045 * brake)
+			var force := (goal - angle) * Vector4(190., 125., 255., 210.)
+			velocity += (force - velocity * Vector4(19., 15., 21., 18.)) * h
+			angle += velocity * h
+		return true
 
 
 static func attach(sk: Skeleton3D, key: String, role: String):
@@ -81,6 +114,7 @@ static func attach(sk: Skeleton3D, key: String, role: String):
 	if key == "mayor_chuanshan":
 		layer._tail = sk.find_bone(&"tail_02")
 		layer._mid = sk.find_bone(&"tail_03")
+		layer._mantle = MayorMotion.new(sk)
 	if key == "medusa":
 		# Keep the real asymmetric middle.L / outer.R pair.
 		for i in sk.get_bone_count():
@@ -128,6 +162,8 @@ func reset() -> void:
 	_tip = 0.0
 	_emphasis = 0.0
 	_echo = 0.0
+	if _mantle:
+		_mantle.clear()
 	_customer = null
 	_greeting = 0.0
 	_attention = 0.0
@@ -211,10 +247,15 @@ func tick(actor: CharacterBody3D, flat: float, dt: float, fixed := false) -> voi
 	if _left >= 0 or not _serpents.is_empty():
 		_emphasis = lerpf(_emphasis, accent.z, response)
 		_echo = lerpf(_echo, _emphasis, follow)
-	if _tail >= 0:
+	var swinging := false
+	if _mantle:
+		swinging = _mantle.advance(turn, brake, dt)
+		_trail = _mantle.angle.x
+		_tip = _mantle.angle.y
+	elif _tail >= 0:
 		_trail = lerpf(_trail, -turn * _profile.x * .85, follow)
 		_tip = lerpf(_tip, _trail, follow)
-	active = _pose.length_squared() + _lag.length_squared() + _trail * _trail + _tip * _tip \
+	active = swinging or _pose.length_squared() + _lag.length_squared() + _trail * _trail + _tip * _tip \
 			+ _emphasis * _emphasis + _echo * _echo > .000001
 
 
@@ -264,6 +305,9 @@ func _process_modification_with_delta(_dt: float) -> void:
 		# Horizontal only. The long asymmetric tail nearly touches the snow.
 		_rotate(sk, _tail, Vector3.UP * _trail)
 		_rotate(sk, _mid, Vector3.UP * _tip * .65)
+	if _mantle and _mantle.left >= 0 and _mantle.right >= 0:
+		_rotate(sk, _mantle.left, Vector3.UP * (_mantle.angle.z + _mantle.angle.w))
+		_rotate(sk, _mantle.right, Vector3.UP * (_mantle.angle.z - _mantle.angle.w))
 	if not _serpents.is_empty():
 		_crown(sk)
 

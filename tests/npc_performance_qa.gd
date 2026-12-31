@@ -33,6 +33,13 @@ class Probe extends SkeletonModifier3D:
 	var moving := {}
 	var peak := 0.0
 	var frames := 0
+	var tail := -1
+	var hem := -1
+	var tail_before := Transform3D.IDENTITY
+	var hem_before := Quaternion.IDENTITY
+	var hem_peak := 0.0
+	var tail_peak := 0.0
+	var tail_lift := 0.0
 
 	func watch(sk: Skeleton3D, layer: SkeletonModifier3D) -> void:
 		sk.add_child(self)
@@ -40,6 +47,8 @@ class Probe extends SkeletonModifier3D:
 		head = sk.find_bone("head")
 		ear = sk.find_bone("ear.L")
 		jaw = sk.find_bone("casey_npc_jaw")
+		tail = sk.find_bone("tail_04")
+		hem = sk.find_bone("robe_l")
 		for i in sk.get_bone_count():
 			var bone := String(sk.get_bone_name(i))
 			if bone.get_slice(".",0) in ["foot", "frontfetlock", "backfetlock"]:
@@ -61,6 +70,8 @@ class Probe extends SkeletonModifier3D:
 		for i in previous:previous[i] = sk.get_bone_global_pose(i)
 		for i in joints:joints[i] = sk.get_bone_pose_rotation(i)
 		before = sk.get_bone_global_pose(head).basis.orthonormalized()
+		if tail >= 0:tail_before = sk.get_bone_global_pose(tail)
+		if hem >= 0:hem_before = sk.get_bone_pose_rotation(hem)
 		if ear >= 0:ear_before = sk.get_bone_pose_rotation(ear)
 		if jaw >= 0:
 			var rest := sk.get_bone_rest(jaw).basis.orthonormalized().get_rotation_quaternion()
@@ -74,6 +85,11 @@ class Probe extends SkeletonModifier3D:
 		for i in joints:
 			if sk.get_bone_pose_rotation(i).angle_to(joints[i]) > .018:moving[i] = true
 		var pose := sk.get_bone_global_pose(head).basis.orthonormalized()
+		if tail >= 0:
+			var shift := sk.get_bone_global_pose(tail).origin - tail_before.origin
+			tail_peak = maxf(tail_peak,shift.length())
+			tail_lift = maxf(tail_lift,absf(shift.y))
+		if hem >= 0:hem_peak = maxf(hem_peak,sk.get_bone_pose_rotation(hem).angle_to(hem_before))
 		tilt = (pose * before.inverse()).get_euler()
 		peak = maxf(peak,tilt.length())
 		if ear >= 0:ear_motion = maxf(ear_motion,sk.get_bone_pose_rotation(ear).angle_to(ear_before))
@@ -264,6 +280,91 @@ func _interrupt(n: Npc, label: String) -> void:
 	n.next_fidget = INF
 
 
+# Measure the imported skin, including the fitted coat on the ordinary
+# chef. Multiple UVs can share one anchor. Check every matching copy.
+func _pins(mesh: MeshInstance3D, lining: MeshInstance3D, expected: int, label: String) -> void:
+	var base := mesh.mesh.surface_get_arrays(0)
+	var patch := lining.mesh.surface_get_arrays(1)
+	var edge: PackedVector3Array = patch[Mesh.ARRAY_VERTEX]
+	var found := {}
+	var leak := 0.
+	for pair in [[base,mesh,true],[patch,lining,false]]:
+		var a: Array = pair[0]
+		var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var width := bones.size() / p.size()
+		for i in p.size():
+			if pair[2]:
+				if p[i].y < .59:continue
+				var match_row := -1
+				for j in edge.size():
+					if p[i].distance_squared_to(edge[j]) < .00000001:
+						match_row = j
+						break
+				if match_row < 0:continue
+				found[edge[match_row]] = true
+			var anchored := 0.
+			for k in width:
+				var row := width * i + k
+				if pair[1].skin.get_bind_name(bones[row]) == &"head":anchored += weights[row]
+			leak = maxf(leak,absf(1. - anchored))
+	check(found.size() == expected,label + " distinct anchors")
+	check(leak < .0001,label + " head-only attachment")
+	print(label," anchors=",found.size()," attachment error=",leak)
+
+
+func _chef(n: Npc, jar: bool) -> void:
+	if jar:
+		var carry := n.alt.find_child("Meshy_AI_Honey_Chef*",true,false) as MeshInstance3D
+		# Both centers are interior. Only 22 of the 24 distinct points
+		# share a rendered edge. All 33 UV copies must remain on the head.
+		_pins(carry,carry,22,"Jar chef pupils")
+		return
+	var hat := n.model.find_child("ChefHatCrown",true,false) as MeshInstance3D
+	var body := n.model.find_child("Meshy_AI_Frantic_Chef*",true,false) as MeshInstance3D
+	_pins(hat,body,41,"Chef hat")
+	var a := hat.mesh.surface_get_arrays(0)
+	var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var mixed := 0
+	var free := 0
+	for i in weights.size():
+		if hat.skin.get_bind_name(bones[i]) != &"chef_hat_crown":continue
+		if weights[i] > .999:free += 1
+		elif weights[i] > .001:mixed += 1
+	check(mixed > 40 and free > 40 and n.face_pose.get_skeleton().has_node("ChefMotion"),
+			"hat has a flexible transition and an active spring")
+
+
+func _boots(n: Npc) -> void:
+	var body := n.model.find_child("Mayor_Chuanshan_Normal_Mesh",true,false) as MeshInstance3D
+	var a := body.mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var joints: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var width := joints.size() / vertices.size()
+	var tested := Vector2i.ZERO
+	var leak := 0.
+	for i in vertices.size():
+		var p := vertices[i]
+		if p.y >= .069 or p.z <= -.13 or p.z >= .14 or absf(p.x) <= .10 or absf(p.x) >= .259:
+			continue
+		var side := int(p.x > 0.)
+		tested[side] += 1
+		var suffix := "_l" if side else "_r"
+		var leg := 0.
+		for k in width:
+			var row := width * i + k
+			if weights[row] <= 0.:continue
+			var name := String(body.skin.get_bind_name(joints[row]))
+			if name.ends_with(suffix) and name.get_slice("_",0) in ["toe","foot","shin","thigh"]:
+				leg += weights[row]
+		leak = maxf(leak,absf(1. - leg))
+	check(tested.x > 1500 and tested.y > 1500 and leak < .0002, "both soles independent of robe and tail")
+	print("Mayor boot samples ", tested, " max attachment error=",leak)
+
+
 func _actor(model: String, hz: int) -> void:
 	var n := Npc.new()
 	var key := "cat_frantic" if model == "cat_honey" else model
@@ -291,6 +392,8 @@ func _actor(model: String, hz: int) -> void:
 	n.anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	var dt := 1. / hz
 	if hz == 60:
+		if model in ["cat_frantic","cat_honey"]:_chef(n,model == "cat_honey")
+		if model == "mayor_chuanshan":_boots(n)
 		_stride(n,probe,model)
 		if Motion.STRIDE.has(model):
 			await _reverse(n,probe,label)
@@ -334,6 +437,16 @@ func _actor(model: String, hz: int) -> void:
 		n._swap(false)
 		check(not layer.active and n._current_reaction() == n._town_reaction,label + "jar swap releases pose")
 	elif model == "mayor_chuanshan":
+		check(probe.hem_peak > .016 and probe.hem_peak < .10,label + "bounded coat swing")
+		check(probe.tail_peak > .01 and probe.tail_peak < .06,label + "tail trails the turn")
+		check(probe.tail_lift < .00001,label + "tail height")
+		n.velocity = Vector3.ZERO
+		n.state = "idle"
+		await _step(n,probe,.18,dt)
+		check(layer._mantle.angle.w > .01,label + "hem follows braking")
+		await _step(n,probe,1.9,dt)
+		check(not layer.active and layer._mantle.velocity == Vector4.ZERO,label + "springs settle")
+		print(label,"hem=",probe.hem_peak," tip travel=",probe.tail_peak," vertical=",probe.tail_lift)
 		n.extra["opening_story_target"] = Vector3.ZERO
 		await _step(n,probe,dt,dt)
 		check(not layer.active,label + "opening owns Mayor")
