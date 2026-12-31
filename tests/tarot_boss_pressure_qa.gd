@@ -195,7 +195,10 @@ func rig(card:int) -> void:
 			last[j]=q
 		if frame==40:slump=sk.get_bone_global_pose(head).origin.y
 		if frame<55:swing=maxf(swing,rest.angle_to(sk.get_bone_pose_rotation(detail)))
-		if frame==70:check(actor.visible and effect.visible,"boss remains present in shaft")
+		if frame==70:
+			check(actor.visible and effect.visible,"boss remains present in shaft")
+			check(effect.petals.instance_count==24 and effect.petals.mesh.get_surface_count()==1,"single shared lotus mesh")
+			check(effect.crest.position.y>2.8 and effect.crest.position.y<3.6,"card starts at the halo")
 		if frame==94:
 			height=sk.get_bone_global_pose(head).origin.y
 			check(not effect.robes.is_empty() and effect.robes[0].albedo_color.a<.4,"local material dissolve")

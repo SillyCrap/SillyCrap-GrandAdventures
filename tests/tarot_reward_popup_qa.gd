@@ -46,12 +46,29 @@ func run() -> void:
 	main.player(1).leaving=true
 	expect(not POPUP.show_for(main,1,2),"departing seat rejected")
 	main.player(1).leaving=false
-	expect(POPUP.show_for(main,5,2),"fifth seat blob has independent local overlay")
+	var viewport:SubViewport=main.player(5).vp
+	var camera:=Camera3D.new()
+	viewport.add_child(camera)
+	camera.current=true
+	var crown:=Node3D.new()
+	viewport.add_child(crown)
+	await process_frame
+	var source:=Vector2(.31,.16)
+	crown.global_position=camera.project_position(source*Vector2(viewport.size),6.)
+	expect(POPUP.show_for(main,5,2,crown),"fifth seat blob has independent local overlay")
 	var b: Control=main.player(5).view.get_node("TarotRewardPopup")
 	expect(b.get_parent()==main.player(5).view and b.size.is_equal_approx(main.player(5).view.size),"blob overlay follows its own rect")
+	b._project_opening()
+	expect(b.opening_uv.distance_to(source)<.001 and a.opening_uv==Vector2.INF,"only the winning view projects its own world halo")
+	crown.global_position=Vector3.BACK
+	b._project_opening()
+	expect(b.opening_uv.distance_to(source)<.001,"turning past the halo does not mirror it")
+	crown.free()
+	main.player(5).view.size=Vector2(240,410)
 	main.player(2).view.size=Vector2(340,280)
 	await process_frame
 	expect(a.size.is_equal_approx(Vector2(340,280)),"dynamic resize follows split seat")
+	expect(b._card_center(0.).distance_to(source*b.size)<.01 and b._card_center(1.95).distance_to(Vector2(120.,194.92))<.01,"resize after boss cleanup preserves the opening and final hover")
 	var quad = a._card_polygon(Vector2(170,140),Vector2(100,150),0.0,0.0)
 	var edge = a._card_polygon(Vector2(170,140),Vector2(100,150),PI*.5,0.0)
 	expect(quad[1].x-quad[0].x>99.0 and edge[1].x-edge[0].x<3.0,"front-to-edge 3D-style spin geometry")

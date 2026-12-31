@@ -6,6 +6,7 @@ const REVEAL := FALL.CLOUD+.06
 const DURATION := FALL.DURATION
 const PUFFS := 13
 const SPARKS := 36
+const PETALS := 24
 const CLOUD_SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
@@ -42,6 +43,7 @@ var actor:Node3D
 var player:AnimationPlayer
 var crown:MultiMesh
 var dust:MultiMesh
+var petals:MultiMesh
 var ring:MeshInstance3D
 var crest:MeshInstance3D
 var light:ShaderMaterial
@@ -86,7 +88,55 @@ func begin(body:Node3D, clock:AnimationPlayer) -> void:
 	spark.rings=3
 	spark.material=gold
 	dust=_batch(spark,SPARKS)
+	petals=_batch(_petal(),PETALS)
 	_sample(clock.current_animation_position)
+
+# A single folded petal repeated in two staggered whorls. The rim and
+# central vein catch the light while the translucent faces leave the fall
+# visible. One shared draw for both rings, even in five-seat play.
+func _petal() -> ArrayMesh:
+	var tool:=SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var across:=[-1.,-.91,-.045,.045,.91,1.]
+	for row in 10:
+		for column in 5:
+			for corner:int in [0,1,2,2,1,3]:
+				var t:=(row+(corner>>1))*.1
+				var u:float=across[column+(corner&1)]
+				var width:=.021+.211*sin(PI*t)*(.73+.42*t)
+				var y:=.13*t*t+.075*absf(u)*sin(PI*t)
+				var edge:=column==0 or column==4
+				var shine:=.86 if edge else (.54 if column==2 else .12)
+				var tint:=Color(.62,.29,.97).lerp(Color(1.,.89,.51),smoothstep(.0,.69,t))
+				tint.a=shine*smoothstep(.0,.25,t)
+				tool.set_color(tint)
+				tool.add_vertex(Vector3(u*width,y,t))
+	var mesh:=tool.commit()
+	var mat:=StandardMaterial3D.new()
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode=BaseMaterial3D.BLEND_MODE_ADD
+	mat.vertex_color_use_as_albedo=true
+	mesh.surface_set_material(0,mat)
+	return mesh
+
+func _bloom(t:float, close:float) -> void:
+	var lift:=smoothstep(FALL.LIFT,FALL.CLOUD,t)
+	var gather:=smoothstep(1.72,2.46,t)
+	for i in PETALS:
+		var inner:=i>=PETALS/2
+		var sign_:=-1. if inner else 1.
+		var angle:=(i+(.5 if inner else 0.))*TAU/(PETALS/2)+sign_*(.32*t+.6*lift)
+		var start:=.57+(.16 if inner else 0.)+.041*cos(i*2.4)
+		var open:=smoothstep(start,start+.49,t)
+		var turn:=Basis(Vector3.UP,angle)
+		var pitch:=lerpf(.96,.09 if not inner else .45,open)+gather*.69
+		var length:=maxf(.002,open*(.92 if inner else 1.29)*(1.-close))
+		var axes:=(turn*Basis(Vector3.RIGHT,-pitch)).scaled(Vector3.ONE*length)
+		var p:=turn*Vector3(0.,.085+lift*2.96,.19*(1.-gather))
+		petals.set_instance_transform(i,Transform3D(axes,p))
+		petals.set_instance_color(i,Color(1.,1.,1.,open*(1.-close)))
 
 func _shader(code:String) -> ShaderMaterial:
 	var mat:=ShaderMaterial.new()
@@ -131,6 +181,7 @@ func _sample(t:float) -> void:
 	var rise:=smoothstep(.64,1.27,t)
 	var close:=smoothstep(FALL.CLOUD,DURATION,t)
 	var flash:=smoothstep(1.88,2.35,t)*(1.-smoothstep(2.43,2.79,t))
+	_bloom(t,close)
 	var level:=(1.-close)*(.64*rise+.36*flash)
 	light.set_shader_parameter("age",t)
 	light.set_shader_parameter("strength",level*(1.+flash))
@@ -148,9 +199,11 @@ func _sample(t:float) -> void:
 		var scale_:=Vector3(1.06,.74,1.)*(.92+.16*cos(i*4.57)+.24*flash)
 		crown.set_instance_transform(i,Transform3D(Basis.from_scale(scale_),p))
 	for i in SPARKS:
-		var u:=fposmod(t*(.36+.06*sin(i*2.))+i*.618,1.)
+		# The rising sparks reverse into a short shower at the hand-off.
+		var travel:=t-2.*maxf(0.,t-FALL.CLOUD)
+		var u:=fposmod(travel*(.36+.06*sin(i*2.))+i*.618,1.)
 		var a:=i*2.4+u*3.4
-		var radius:=(1.32-u*.62)+cos(i*1.6)*.23
+		var radius:=((1.32-u*.62)+cos(i*1.6)*.23)*(1.-.66*flash*u)
 		var p:=Vector3(cos(a)*radius,.11+u*3.81,sin(a)*radius)
 		var scale_:=Vector3(.043,.111,.043)*maxf(.001,sin(PI*u))
 		dust.set_instance_transform(i,Transform3D(Basis.from_scale(scale_),p))
