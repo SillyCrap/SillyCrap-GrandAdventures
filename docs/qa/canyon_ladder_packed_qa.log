@@ -1,0 +1,15 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS unused native payload never loaded at cold spawn
+PASS original five props and final made identity
+PASS actual cold-owner native request issued
+PASS standard Godot native asset ready without blocking
+PASS all five original mesh placements, triangle arrays, material instance, LOD/shadow bounds identical
+PASS original made lookup follows exact last ladder
+PASS genuine native asset taken and no retained scene handle
+PASS no collision or gameplay authority in payload
+PASS missing async asset selects exact original synchronous fallback
+PASS real fresh home cold; saved canyon arrival remains eager
+LADDER original_ms=148.671 threaded_ms=3.432 attach_ms=1.16
+PASS native packed resource reference released
+CANYON LADDER 11/11

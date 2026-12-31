@@ -111,10 +111,45 @@ static func _nest(s, r: RandomNumberGenerator, look: Dictionary, p, size: Vector
 
 ## From one house to the next down where there's no walk. Nobody who's heavier than a chick should.
 static func _ladders(place: Node3D) -> void:
+	# Only a native ready scene with the original current author constants.
+	# If unavailable, late, or inconsistent, the same source builder below
+	# remains authoritative. Never delay physical publication for decoration.
+	if place.has_method("take_ladder_scene"):
+		var scene:Node3D=place.take_ladder_scene()
+		if scene!=null:
+			var use:=_attach_ladders(place,scene)
+			scene.free()
+			if use:return
 	for q in [[BELOW[0], BELOW[1], LOW], [BELOW[1], BELOW[2], LOW], [BELOW[4], BELOW[5], LOW], [NESTS[3], NESTS[4], HIGH], [NESTS[8], NESTS[0], HIGH]]:
 		var ends := []
 		for k in 2: var n: Array = q[k]; var a := deg_to_rad(n[0]); var way := Vector2(sin(a), cos(a)); var c: Vector2 = q[2] + way * (n[2] + n[5] + 0.30); var side: Vector2 = way.orthogonal() * (n[3] * 0.5 + 0.02) * (1.0 if (k == 0) == (sin(deg_to_rad(q[1][0] - q[0][0])) < 0.0) else -1.0); ends.append(Vector3(c.x + side.x, n[1] - 0.05, c.y + side.y))
 		place._piece("rope ladder %d" % int(q[0][0]), _ladder.bind(ends[1] - ends[0]), ends[0], 0.0, "RopeLadder", 60.0)
+
+
+# Script-free ladder visuals are authored with the original Maker.own
+# builder. Restore its shared live weather/wind/surrounding material and
+# original direct child/made identity; no serialized script references.
+static func _attach_ladders(place:Node3D,scene:Node3D)->bool:
+	if scene.get_script()!=null or scene.get_child_count()!=5 or scene.get_meta("schema",0)!=1:return false
+	if scene.get_meta("author_constants","")!=var_to_bytes([NESTS,BELOW,LOW,HIGH]).hex_encode().sha256_text():return false
+	var mat:Material=MAKER.surface(MAKER.roll({"style":"dock","seed":5,"place":PLACE}))
+	for child in scene.get_children():
+		if not child is Node3D or child.get_script()!=null or not child.transform.is_finite() or child.get_child_count()!=3 or not child.get_meta("sockets",{}).is_empty():return false
+		for name_ in ["Near","Far","Shade"]:
+			var m=child.get_node_or_null(name_)
+			if not m is MeshInstance3D or m.get_script()!=null or m.get_child_count()!=0 or m.mesh==null or m.mesh.get_surface_count()!=1:return false
+			var original:Material=m.mesh.surface_get_material(0)
+			if not original is ShaderMaterial or original.shader!=mat.shader:return false
+	for child in scene.get_children():
+		for m in child.get_children():
+			m.mesh.surface_set_material(0,mat)
+			m.owner=null
+		child.owner=null
+		scene.remove_child(child)
+		child.name="RopeLadder"
+		place.add_child(child)
+		place.made["RopeLadder"]=child
+	return true
 
 
 static func _ladder(s, r: RandomNumberGenerator, _look, _p, to: Vector3) -> void:

@@ -43,6 +43,49 @@ var _building:=false
 var _poll:=0.0
 var _level:Node
 var _vista:Node3D
+# Five original script-free decorative ladders, prepacked by the native
+# editor API. No support, checkpoint, NPC, save, or door authority in it.
+const LADDER_PATH:="res://assets/land/canyon_ladders_mobile.scn"
+const LADDER_SHA:="aeca0d40f70a286808b1b310a76b82e897554ab707847f0e81ec570732a449c2"
+const LADDER_PREFETCH_LEAD:=215.0
+var _ladder_loading:=false
+var _ladder_attempted:=false
+var _ladder_scene:PackedScene
+
+func _start_ladder_prefetch()->void:
+	if _ladder_attempted or not FINE.lite or not FINE.plain_materials():return
+	_ladder_attempted=true
+	if not ResourceLoader.exists(LADDER_PATH,"PackedScene") or FileAccess.get_sha256(LADDER_PATH)!=LADDER_SHA:return
+	_ladder_loading=ResourceLoader.load_threaded_request(LADDER_PATH,"PackedScene",false,ResourceLoader.CACHE_MODE_REUSE)==OK
+
+func _poll_ladder_prefetch()->void:
+	if not _ladder_loading:return
+	var status:=ResourceLoader.load_threaded_get_status(LADDER_PATH)
+	if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS:return
+	_ladder_loading=false
+	if status==ResourceLoader.THREAD_LOAD_LOADED:
+		_ladder_scene=ResourceLoader.load_threaded_get(LADDER_PATH) as PackedScene
+		if _resident:_ladder_scene=null
+
+func take_ladder_scene()->Node3D:
+	_poll_ladder_prefetch()
+	if not FINE.lite or not FINE.plain_materials():
+		_ladder_scene=null;return null
+	if _ladder_scene==null:return null
+	var node:=_ladder_scene.instantiate()
+	_ladder_scene=null
+	if node is Node3D:return node
+	if node!=null:node.free()
+	return null
+
+func _exit_tree()->void:
+	# Godot has no cancellation for an issued threaded request. Drain its
+	# small (77KB) resource only on owner teardown, never on approach.
+	if _ladder_loading:
+		var unused=ResourceLoader.load_threaded_get(LADDER_PATH)
+		_ladder_loading=false
+	_ladder_scene=null
+
 
 static func point_near(at:Vector3)->bool:
 	# Ignore height deliberately: a flying seat or a seat below the chasm
@@ -114,6 +157,7 @@ func _settlement(live:bool)->void:
 	_resident=true
 
 func _process(dt:float)->void:
+	_poll_ladder_prefetch()
 	if _resident or _building or not is_instance_valid(_level):return
 	_poll-=dt
 	if _poll>0.0:return
@@ -123,6 +167,8 @@ func _process(dt:float)->void:
 	if not FINE.lite or not FINE.plain_materials():
 		_building=true;_hydrate.call_deferred(host);return
 	for pet in host.all_pets():
+		if is_instance_valid(pet) and not pet.roster_dormant and SETTLEMENT_BOUNDS.grow(LADDER_PREFETCH_LEAD).has_point(Vector2(pet.global_position.x,pet.global_position.z)):
+			_start_ladder_prefetch()
 		if is_instance_valid(pet) and not pet.roster_dormant and point_near(pet.global_position):
 			_building=true
 			_hydrate.call_deferred(host)
