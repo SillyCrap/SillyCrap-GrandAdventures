@@ -114,10 +114,30 @@ func _build()->void:
 	var cabinet:=preload("res://scripts/arcade/pet_world_cabinet.gd")
 	add_child(cabinet.new().build("pet_world",Vector3(31.,0.,-1.95),arcade_router))
 	add_child(cabinet.new().build("pinball",Vector3(28.8,0.,-1.95),arcade_router))
+	_arcade_poster()
 	_flush()
 	var patrons:=preload("res://scripts/visual/boots_pants_patrons.gd").new();patrons.name="DeckReel";add_child(patrons)
 	var music:=preload("res://scripts/boots_pants_music.gd").new();add_child(music)
 	upper_art.follow(music);patrons.music=music
+
+func _arcade_poster()->void:
+	# The actual owner-supplied art in the existing arcade wall, next to
+	# the cabinets, facing the public aisle. Visual only; no new physics,
+	# animation, lights, or independent viewport.
+	var art:=load("res://assets/scenery/boots_pants/can_it_run_stiffles.jpg") as Texture2D
+	if art==null:return
+	var at:=Vector3(33.65,2.03,-2.54)
+	var height:=2.3
+	var width:=height*float(art.get_width())/maxf(1.,float(art.get_height()))
+	_piece(at-Vector3(0.,0.,.037),Vector3(width+.14,height+.14,.056),FRAME)
+	var surface:=QuadMesh.new();surface.size=Vector2(width,height)
+	var paper:=StandardMaterial3D.new();paper.albedo_texture=art;paper.roughness=.92
+	paper.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	paper.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var poster:=MeshInstance3D.new();poster.name="CanItRunStifflesPoster";poster.mesh=surface;poster.material_override=paper;poster.position=at
+	poster.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	poster.visibility_range_end=36.
+	add_child(poster)
 
 func _approach()->void:
 	# Country path follows actual surveyed terrain with safe miter joins.
