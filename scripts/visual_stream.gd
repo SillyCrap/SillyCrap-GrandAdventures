@@ -3,6 +3,7 @@ extends RefCounted
 ## quest targets and network actor slots remain intact. At most two model
 ## instances mount per tick. Two independent resource paths may load on a
 ## sufficiently resourced desktop; constrained platforms retain one.
+const HW:=preload("res://scripts/performance/hardware_worker_budget.gd")
 const GROUP:=&"streaming_npc_visual"
 const POINT_INTEREST=preload("res://scripts/world/sky_point_interest.gd")
 const VIEW_BATCH=preload("res://scripts/world/npc_view_batch.gd")
@@ -151,17 +152,16 @@ func _forget_request(path:String)->void:
 ## proven single path. Existing in-flight work drains after a downgrade;
 ## no cancellation of shared engine resource requests.
 static func request_budget(cores:int,available_bytes:int,constrained:bool)->int:
-	return DESKTOP_REQUESTS if not constrained and cores>=REQUEST_CORES and available_bytes>=REQUEST_AVAILABLE_BYTES else REQUESTS
+	return HW.asset_requests(cores,available_bytes,constrained)
 
 func _refresh_budget(host,dt:float)->void:
 	_budget_left-=maxf(0.,dt)
 	if _budget_left>0.:return
 	_budget_left=REQUEST_BUDGET_POLL
-	var memory:=OS.get_memory_info()
-	var available:int=int(memory.get("available",memory.get("free",0)))
-	var constrained:bool=OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web") or OS.get_environment("SteamDeck")=="1" or FINE.lite or FINE.plain_materials() or (host.has_method("_mobile_mode") and host._mobile_mode())
-	request_limit=request_budget(OS.get_processor_count(),available,constrained)
-	_survey_cores=0 if constrained or "--no-thread" in OS.get_cmdline_user_args() or "--serial-npc-survey" in OS.get_cmdline_user_args() else OS.get_processor_count()
+	var available:=HW.available_memory()
+	var constrained:bool=HW.handheld() or FINE.lite or FINE.plain_materials() or (host.has_method("_mobile_mode") and host._mobile_mode())
+	request_limit=request_budget(HW.logical_processors(),available,constrained)
+	_survey_cores=0 if constrained or "--no-thread" in OS.get_cmdline_user_args() or "--serial-npc-survey" in OS.get_cmdline_user_args() else HW.logical_processors()
 
 static func reach(actor:Npc,buffer:float)->float:
 	return maxf(135.0,actor.height*75.0)+buffer

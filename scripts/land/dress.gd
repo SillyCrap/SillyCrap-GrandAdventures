@@ -293,10 +293,7 @@ static func material(land, k: Dictionary) -> Material:
 # more workers than there are independent cells. The engine pool can also
 # restrict actual concurrency on a particular device.
 static func critical_worker_budget(cells:int, logical:int)->int:
-	if cells<=0:return 0
-	logical=maxi(1,logical)
-	var reserve:=maxi(2,ceili(logical*0.125))
-	return mini(cells,maxi(1,logical-reserve))
+	return preload("res://scripts/performance/hardware_worker_budget.gd").build_workers(cells,logical)
 
 static func critical_worker_count(cells:int)->int:
 	return critical_worker_budget(cells,OS.get_processor_count())

@@ -15,8 +15,7 @@ var wake_pad:=0.
 var job:=-1
 
 static func parts_for(count:int,cores:int)->int:
-	if cores<4 or count<MIN_ACTORS:return 0
-	return mini(mini(cores-2,MAX_PARTS),ceili(float(count)/96.))
+	return preload("res://scripts/performance/hardware_worker_budget.gd").npc_parts(count,cores)
 
 func start(parts:int)->bool:
 	if parts<=0 or positions.is_empty():return false

@@ -19,6 +19,7 @@ var cover: COVER
 var _main_shader_refs: Array[Shader] = []
 
 func _ready() -> void:
+	print("HARDWARE WORKER BUDGET ",preload("res://scripts/performance/hardware_worker_budget.gd").report())
 	call_deferred("_start")
 
 ## If a packaged raw file is visible through FileAccess but the resource
