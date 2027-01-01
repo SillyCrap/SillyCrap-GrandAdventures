@@ -3,6 +3,7 @@ extends RefCounted
 ## the actual host's cave provider/portal contract is certified; never enables
 ## a runtime provider on its own or accepts a mutable user:// release cache.
 const OWNER=preload("res://scripts/world/queen_cave_stream_owner.gd")
+const FINE=preload("res://scripts/visual/how_fine.gd")
 const RELATIVE:="caves/queen_hall_v1.res"
 const SOURCE:="user://queen_cave_stream_exact.res"
 const MOBILE_SOURCE:="user://queen_cave_mobile_stream_exact.res"
@@ -26,13 +27,19 @@ func inspect(artifact:Resource,mobile:=false)->Dictionary:
 		bounds=mesh.get_aabb() if first else bounds.merge(mesh.get_aabb());first=false
 	if bounds!=p.hall_bounds:return {}
 	return {"schema":p.schema,"cut_z":p.cut_z,"sources":p.sources,"faces_sha":p.faces_sha,"resident_triangles":p.resident_triangles,"deep_triangles":p.deep_triangles,"backface":p.backface,"hall_triangles":p.hall_triangles,"hall_blocks":p.hall_blocks,"proxy_triangles":p.proxy_triangles,"proxy_blocks":p.proxy_blocks,"hall_bounds":[bounds.position.x,bounds.position.y,bounds.position.z,bounds.size.x,bounds.size.y,bounds.size.z],"owner_source_sha":FileAccess.get_sha256("res://scripts/world/queen_cave_stream_owner.gd"),"author_source_sha":FileAccess.get_sha256("res://tools/land/shipped_cave_artifact.gd"),"artifact":RELATIVE}
+# The source author uses exactly the reviewed material sentinel. Desktop
+# Auto(-1) and explicit Full(0) are both real profiles, never a relabel.
+static func _profile_supported(profile:Dictionary)->bool:
+	if not profile.get("lite") is bool or not profile.get("plain") is bool or not profile.get("handheld") is int:return false
+	if profile.lite!=FINE.lite or profile.plain!=FINE.plain_materials() or profile.handheld!=FINE.handheld:return false
+	if profile.lite:return profile.get("os")=="Linux" and profile.plain and profile.handheld==1
+	return profile.get("os","") in ["Linux","Windows"] and not profile.plain and profile.handheld in [-1,0]
+
 func add_to_manifest(manifest:Dictionary,stage:String,copy_exact:Callable,host_certified:bool)->bool:
 	if OS.has_feature("template") or not host_certified or not manifest.get("profile") is Dictionary or not manifest.get("artifacts") is Dictionary or not copy_exact.is_valid():return false
 	var profile=manifest.profile
-	var mobile:bool=profile.get("lite",false)
-	if mobile:
-		if profile.get("os")!="Linux" or profile.get("plain")!=true or int(profile.get("handheld",-999))!=1:return false
-	elif not profile.get("os","") in ["Linux","Windows"] or profile.get("lite")!=false or profile.get("plain")!=false or int(profile.get("handheld",-999))!=-1:return false
+	if not _profile_supported(profile):return false
+	var mobile:bool=profile.lite
 	var source:=source_for(profile)
 	if manifest.has("cave_owners") and not manifest.cave_owners is Dictionary:return false
 	if manifest.get("cave_owners",{}).has("queen_hall") or manifest.artifacts.has(RELATIVE) or not FileAccess.file_exists(source):return false
