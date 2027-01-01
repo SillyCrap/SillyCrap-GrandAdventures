@@ -15,6 +15,8 @@ uniform bool stirred = false;
 uniform sampler2DArray tread_pages : filter_linear, repeat_disable;
 uniform sampler2D tread_where : filter_nearest, repeat_enable;
 uniform bool trodden = false;
+// Static, house-sized trees have much longer arms than the ordinary flexible plants.
+uniform float branch_motion_radius = 0.0; // zero keeps ordinary vegetation response exactly
 uniform vec4 usual = vec4(0.0);      // instead of INSTANCE_CUSTOM, for one that isn't in a multimesh of ours (phones make that up if it isn't given)
 global uniform vec3 wind;
 #include "res://shaders/wind_exposure.gdshaderinc"
@@ -35,7 +37,7 @@ void vertex() {
 	// Gusts cross the land as waves: neighbours lean one after another.
 	float wave = vn(root.xz * 0.09 - way * TIME * (0.6 + blow * 0.16)); float push = blow * (0.35 + 1.3 * wave * wave); float sway = sin(TIME * (1.1 + 1.6 * (1.0 - stiff)) + root.x * 0.7 + root.z * 0.5 + own.x * 6.0);
 	float lean = bend * high * (push * 0.045 + sway * 0.012 * (0.4 + push * 0.25)) * mix(1.0, 0.24, stiff); vec3 go = vec3(way.x, 0.0, way.y) * lean;
-	if (stiff > 0.6) { highp vec3 arm = VERTEX - root; float far = length(arm.xz); float turn = atan(arm.x, arm.z); go.y += far * far * 0.012 * (0.35 + push) * sin(TIME * 1.7 + own.x * 6.0 + arm.y * 1.3 + turn * 2.0) * smoothstep(0.35, 1.2, far); go += vec3(way.x, 0.0, way.y) * far * 0.010 * push * sin(TIME * 2.3 + arm.y * 0.9 + turn * 3.0); }      // (each bough rides up and down by itself)
+	if (stiff > 0.6) { highp vec3 arm = VERTEX - root; float far = length(arm.xz); float moving_arm = branch_motion_radius > 0.0 ? far / sqrt(1.0 + far * far / (branch_motion_radius * branch_motion_radius)) : far; float turn = atan(arm.x, arm.z); go.y += moving_arm * moving_arm * 0.012 * (0.35 + push) * sin(TIME * 1.7 + own.x * 6.0 + arm.y * 1.3 + turn * 2.0) * smoothstep(0.35, 1.2, far); go += vec3(way.x, 0.0, way.y) * moving_arm * 0.010 * push * sin(TIME * 2.3 + arm.y * 0.9 + turn * 3.0); }      // (each bough rides up and down by itself)
 	go += (vec3(sin(TIME * 5.3 + VERTEX.x * 3.0 + VERTEX.y * 2.0), cos(TIME * 6.1 + VERTEX.z * 3.4), sin(TIME * 4.7 + VERTEX.y * 3.1 + 2.0)) * (0.006 + 0.007 * push)) * loose;
 	if (stirred) {
 		for (int i = 0; i < 8; i++) {

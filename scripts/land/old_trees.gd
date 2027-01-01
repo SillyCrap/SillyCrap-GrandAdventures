@@ -30,7 +30,7 @@ static func put(parent: Node3D, which: String, at: Transform3D, leaf := "green",
 
 static func leaves(leaf := "green") -> ShaderMaterial:
 	if not _leaves.has(leaf):
-		var m: ShaderMaterial = load("res://scripts/land/plants.gd").paint().duplicate(); m.set_shader_parameter("leaves", load("res://assets/textures/land/old_leaves.webp")); m.set_shader_parameter("leaf_rows", 2.0); m.set_shader_parameter("leaf_shift", SHIFT[leaf]); load("res://scripts/land/tread.gd").tell(m); _leaves[leaf] = m
+		var m: ShaderMaterial = load("res://scripts/land/plants.gd").paint().duplicate(); m.set_shader_parameter("leaves", load("res://assets/textures/land/old_leaves.webp")); m.set_shader_parameter("leaf_rows", 2.0); m.set_shader_parameter("branch_motion_radius", 2.4); m.set_shader_parameter("leaf_shift", SHIFT[leaf]); load("res://scripts/land/tread.gd").tell(m); _leaves[leaf] = m
 	return _leaves[leaf]
 
 
