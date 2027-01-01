@@ -79,8 +79,18 @@ static func _artifact(binding:Dictionary,owner:String,rel:String,ctx)->String:
  if not SPLIT.hash_ok(row.get("sha256")) or not row.get("bytes") is int and not row.get("bytes") is float or row.bytes<=0:return ""
  if row.get("path")!=path:return ""
  return path if FileAccess.get_sha256(path)==row.sha256 and SPLIT.file_size(path)==int(row.bytes) else ""
-static func _selection_points(selection:Dictionary,scope:String)->Array:
- if selection.get("mode") not in ["offline_fresh","offline_continue"] or selection.get("arrival_mode")!=selection.get("mode") or selection.get("durable_complete",false)!=true:return []
+static func _selection_points(selection:Dictionary,scope:String,ctx=null)->Array:
+ var mode:Variant=selection.get("mode");var arrival:Variant=selection.get("arrival_mode")
+ if not mode is String or not arrival is String or selection.get("durable_complete",false)!=true:return []
+ if mode in ["offline_fresh","offline_continue"]:
+  if arrival!=mode:return []
+ elif mode in ["lan_host","lan_guest"]:
+  # Role and arrival are distinct: only the actual immutable permit or
+  # explicit source-native reviewed selected role may defer a fixed
+  # destination. No guessed mode/count or generic LAN bypass.
+  if not (_permit_ok(ctx) or review_ok(ctx)) or not selection.get("seats") is Array or ctx.bound_region_selection()!=selection or not ctx.permits_mode(mode,selection.seats.size()):return []
+  if arrival not in ["offline_fresh","offline_continue"] or (mode=="lan_guest" and arrival!="offline_fresh"):return []
+ else:return []
  var pending:Variant=selection.get("pending_bear")
  if (pending is Dictionary and not pending.is_empty()) or (not pending is Dictionary and (not pending is bool or pending)):return []
  var result:Array=[]
@@ -159,7 +169,7 @@ static func _choose_bound(ctx,native_review:bool)->Dictionary:
  var full:=not FINE.lite
  if binding.record.schema!=(2 if full else 1):return {}
  var selection:Dictionary=ctx.bound_region_selection()
- var points:=_selection_points(selection,"lower");var upper:=_selection_points(selection,"high")
+ var points:=_selection_points(selection,"lower",ctx);var upper:=_selection_points(selection,"high",ctx)
  if points.is_empty() or upper.is_empty():return {}
  points.append_array(upper)
  var registry:Dictionary=ctx.registry();var result:Dictionary={}
@@ -180,7 +190,7 @@ static func _choose_bound(ctx,native_review:bool)->Dictionary:
   for y in header.h:lo=minf(lo,y);hi=maxf(hi,y)
   var box:=AABB(Vector3(script.BOX.position.x,lo-20.,script.BOX.position.y),Vector3(script.BOX.size.x,hi-lo+60.,script.BOX.size.y)).grow(6.)
   if points.any(func(q):return box.has_point(q)):continue
-  var choice={"id":id,"rows":sites,"interest":{"fresh_local":selection.mode=="offline_fresh","ordinary_continue":selection.mode=="offline_continue","points":points.duplicate()},"far":far,"defer_far":false,"record":r.duplicate(true)}
+  var choice={"id":id,"rows":sites,"interest":{"fresh_local":selection.arrival_mode=="offline_fresh","ordinary_continue":selection.arrival_mode=="offline_continue","points":points.duplicate()},"far":far,"defer_far":false,"record":r.duplicate(true)}
   if native_review:choice.native_review=true;choice.review_context=ctx
   else:choice.certified=true;choice.permit=ctx
   if full:choice.vista=skyline

@@ -74,7 +74,7 @@ static func _choose_bound(ctx,cold_named:Dictionary,native_review:bool)->Diction
  for id in IDS:
   if cold_named.get(id)!=record.sites[id]:return {}
  if not FIXED._registry_matches(record.sites,ctx.registry()):return {}
- var selection:Dictionary=ctx.bound_region_selection();var points:=FIXED._selection_points(selection,"high");var lower:=FIXED._selection_points(selection,"lower")
+ var selection:Dictionary=ctx.bound_region_selection();var points:=FIXED._selection_points(selection,"high",ctx);var lower:=FIXED._selection_points(selection,"lower",ctx)
  if points.is_empty() or lower.is_empty():return {}
  points.append_array(lower)
  if points.any(func(p):return BOX.grow(6.).has_point(p)):return {}
