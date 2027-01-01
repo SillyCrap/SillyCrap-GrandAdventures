@@ -450,8 +450,9 @@ func _show(which: String, from := "", audible:=true) -> void:
 		"chars":
 			var pl = main.player(by_slot)
 			var cur: String = pl.pet.char_name if pl else "Stiffles"
-			for k in Characters.ALL.size():
-				if Characters.ALL[k].name == cur:
+			var roster:Array=DEV_CHEATS.roster_entries(main,by_slot)
+			for k in roster.size():
+				if roster[k].name == cur:
 					char_i = k
 			_char(char_i, 0)
 			focus = char_back if pick_button.disabled else pick_button
@@ -2363,7 +2364,7 @@ func _save() -> void:
 		return
 	var session = main.get_node_or_null(DEV_CHEATS.SESSION_NAME)
 	if session and session.has_visitors():
-		toast.text = "Return from the development test before saving."
+		toast.text = "Switch back to an earned character before saving." if session.has_test_roster_bodies() else "Return from the development test before saving."
 		return
 	var ok := SaveGame.save(main)
 	toast.text = "Saved! Progress and checkpoints kept." if ok else "Couldn't save, sorry."
@@ -3508,8 +3509,9 @@ func _chars_page() -> Control:
 ## Show character [i] in the preview (from [dir]: -1 left, 1 right, 0 none).
 func _char(i: int, dir: int) -> void:
 	var previous:=char_i
-	char_i = posmod(i, Characters.ALL.size())
-	var d: Dictionary = Characters.ALL[char_i]
+	var roster:Array=DEV_CHEATS.roster_entries(main,by_slot)
+	char_i = posmod(i, roster.size())
+	var d: Dictionary = roster[char_i]
 	char_name_label.text = d.name
 	char_name_label.add_theme_color_override("font_color", d.color.lightened(0.32))
 	var offline: bool = not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF)
@@ -3545,10 +3547,11 @@ func _char(i: int, dir: int) -> void:
 
 
 func _refresh_roster_status() -> void:
-	if char_i >= Characters.ALL.size():
+	var roster:Array=DEV_CHEATS.roster_entries(main,by_slot)
+	if char_i >= roster.size():
 		_char(0,0)
 		return
-	var d: Dictionary = Characters.ALL[char_i]
+	var d: Dictionary = roster[char_i]
 	var pl = main.player(by_slot)
 	var mine: bool = pl != null and pl.pet.char_name == d.name
 	var who_has := ""
@@ -3563,7 +3566,7 @@ func _refresh_roster_status() -> void:
 	pick_button.disabled = mine or (who_has != "" and not can_mirror) or not DEV_CHEATS.can_select(main,by_slot,d.name)
 	pick_button.text = "Play as %s" % d.name
 	var states: Array[String] = []
-	for entry: Dictionary in Characters.ALL:
+	for entry: Dictionary in roster:
 		var label := ""
 		for o in main.players:
 			if not o.leaving and o.pet.char_name == entry.name:
@@ -3571,9 +3574,9 @@ func _refresh_roster_status() -> void:
 		if not DEV_CHEATS.can_select(main,by_slot,entry.name):
 			label = "LOCKED"
 		states.append(label)
-	roster_cards.refresh(Characters.ALL,char_i,states)
+	roster_cards.refresh(roster,char_i,states)
 	if roster_hint:
-		roster_hint.text="%d/%d   ‹ / › Browse    A Play    B Back" % [char_i+1,Characters.ALL.size()]
+		roster_hint.text="%d/%d   ‹ / › Browse    A Play    B Back" % [char_i+1,roster.size()]
 	if pick_button.disabled and remembered_focus == pick_button:
 		remembered_focus=char_back
 		if not main.local_split_menu_mode(): char_back.grab_focus()
@@ -3601,7 +3604,8 @@ func _anim_in(n: Node) -> AnimationPlayer:
 func _pick() -> void:
 	_refresh_roster_status()
 	var pl = main.player(by_slot)
-	var d: Dictionary = Characters.ALL[char_i]
+	var roster:Array=DEV_CHEATS.roster_entries(main,by_slot)
+	var d: Dictionary = roster[char_i]
 	if pick_button.disabled: return
 	if not DEV_CHEATS.can_select(main,by_slot,d.name):
 		return
@@ -3687,10 +3691,7 @@ func _show_me() -> void:
 	for c in me_holder.get_children():
 		me_holder.remove_child(c)
 		c.queue_free()
-	var d: Dictionary = {}
-	for e in Characters.ALL:
-		if e.name == who:
-			d = e
+	var d:Dictionary=DEV_CHEATS.selection_def(main,by_slot,who)
 	if d.is_empty():
 		return
 	var path:=_preview_path(d)

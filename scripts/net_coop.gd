@@ -326,7 +326,7 @@ func host() -> bool:
 		return false
 	var session = main.get_node_or_null("DevelopmentSession")
 	if session and session.has_visitors():
-		status = "Return from the developer test overlook before using LAN."
+		status = "Switch back to an earned character before using LAN." if session.has_test_roster_bodies() else "Return from the developer test before using LAN."
 		return false
 	if mode != Mode.OFF:
 		return mode == Mode.HOST
@@ -919,7 +919,7 @@ func join(address: String) -> bool:
 		return false
 	var session = main.get_node_or_null("DevelopmentSession")
 	if session and session.has_visitors():
-		status = "Return from the developer test overlook before using LAN."
+		status = "Switch back to an earned character before using LAN." if session.has_test_roster_bodies() else "Return from the developer test before using LAN."
 		return false
 	if main.players.size()>1:
 		status = "Leave the additional local seats before joining another game."

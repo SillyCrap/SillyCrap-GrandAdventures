@@ -1316,7 +1316,7 @@ func dungeon_queue_remote_pick(pl:Player,n:String,sender:int)->bool:
 	return dungeon_campaign.queue_pick(pl.slot,n,sender)
 
 func _dungeon_pick_allowed(pl:Player,n:String)->bool:
-	if pl==null or pl.leaving or not is_instance_valid(pl.pet) or Characters.named(n).is_empty() or ferry_input_blocked(pl.slot) or pl.pet.dozing or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride"):return false
+	if pl==null or pl.leaving or not is_instance_valid(pl.pet) or load("res://scripts/dev_cheats.gd").selection_def(self,pl.slot,n).is_empty() or ferry_input_blocked(pl.slot) or pl.pet.dozing or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride"):return false
 	if players.any(func(other):return other!=pl and other.pet.char_name==n) and not local_split_menu_mode():return false
 	return load("res://scripts/dev_cheats.gd").can_select(self,pl.slot,n)
 
@@ -1328,7 +1328,7 @@ func _dungeon_apply_queued_pick(pl:Player,n:String,sender:int)->void:
 	if not dungeon_has_visit(pl.slot) or not _dungeon_pick_allowed(pl,n) or pl.pet.char_name==n:return
 	var old:Pet=pl.pet
 	var previous_name:String=old.char_name
-	var def:=Characters.named(n)
+	var def:Dictionary=load("res://scripts/dev_cheats.gd").selection_def(self,pl.slot,n)
 	var canonical:Pet=stiffles if n=="Stiffles" else (larry if n=="Larry" else null)
 	var busy:bool=canonical!=null and players.any(func(other):return other!=pl and other.pet==canonical)
 	var made:=canonical==null or busy
@@ -1455,8 +1455,9 @@ func play_as(pl: Player, n: String) -> bool:
 	if pl!=null and is_instance_valid(pl.pet) and pl.pet.has_meta("dev_beelantis_visit"):return false
 	if pl!=null and is_instance_valid(pl.pet) and is_instance_valid(pl.pet._wonderland_test_visit()):return false
 	if pl!=null and is_instance_valid(pl.pet) and (pl.pet.has_meta("niu_mirror_review") or pl.pet.has_meta("fengxi_mirror_review") or pl.pet.has_meta("xianhe_mirror_review")):return false
-	var def := Characters.named(n)
-	if pl == null or def.is_empty() or pl.leaving or ferry_input_blocked(pl.slot) or pl.pet.dozing or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride") or pl.pet.has_meta("mansion_entry_cinematic") or pl.pet.has_meta("mansion_entry_view"):
+	if pl==null:return false
+	var def:Dictionary=load("res://scripts/dev_cheats.gd").selection_def(self,pl.slot,n)
+	if def.is_empty() or pl.leaving or ferry_input_blocked(pl.slot) or pl.pet.dozing or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride") or pl.pet.has_meta("mansion_entry_cinematic") or pl.pet.has_meta("mansion_entry_view"):
 		return false
 	var occupied := players.any(func(other): return other != pl and other.pet.char_name == n)
 	if occupied and not local_split_menu_mode():

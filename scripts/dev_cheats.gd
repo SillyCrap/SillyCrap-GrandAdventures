@@ -55,15 +55,42 @@ static func _is_local_offline(owner, slot: int) -> bool:
 	return seat != null and not seat.remote and not seat.leaving
 
 
-## Shared character picker policy: pass the campaign unlock check as story_available
-## when unlocks are introduced. At present all definitions in Characters are playable.
+## A temporary catalogue, separate from Characters.ALL (the earned roster).
+## Only actual authored playable definitions, not NPCs or future reward art.
+static func authored_roster()->Array:
+	var entries:Array=Characters.STARTERS.duplicate()
+	entries.append(Characters.SLUG)
+	return entries
+
+
+static func roster_override(owner,slot:int)->bool:
+	if not is_instance_valid(owner) or not available(owner,slot):return false
+	var session=owner.get_node_or_null(SESSION_NAME)
+	return session!=null and session.force_roster
+
+
+static func roster_entries(owner,slot:int)->Array:
+	return authored_roster() if roster_override(owner,slot) else Characters.ALL.duplicate()
+
+
+## Main and the local menu use exactly the same authority. Global campaign
+## catalogue, ring clock, save flags and network puppet lookup stay intact.
+static func selection_def(owner,slot:int,n:String)->Dictionary:
+	var ordinary:=Characters.named(n)
+	if not ordinary.is_empty():return ordinary
+	if not roster_override(owner,slot):return {}
+	for d:Dictionary in authored_roster():
+		if d.name==n:return d
+	return {}
+
+
+## Keep the explicit story-availability argument for locked-policy callers.
 static func can_select(owner, slot: int, character_name: String, story_available := true) -> bool:
-	if Characters.named(character_name).is_empty():
-		return false
-	if story_available:
-		return true
-	var session = owner.get_node_or_null(SESSION_NAME)
-	return session != null and session.force_roster and available(owner, slot)
+	if story_available and not Characters.named(character_name).is_empty():return true
+	if not roster_override(owner,slot):return false
+	for d:Dictionary in authored_roster():
+		if d.name==character_name:return true
+	return false
 
 
 ## Preview is tied to the local seat and is never written to campaign saves.
@@ -94,7 +121,7 @@ static func run_code(owner, slot: int, raw: String) -> String:
 		owner.add_child(session)
 	if code == ROSTER_CODE:
 		session.force_roster = true
-		return "Roster override is on. All %d are already selectable in this build." % Characters.ALL.size()
+		return "Roster override is on. All %d authored playable characters, including Super Slug, are available for offline testing." % authored_roster().size()
 	if code == TAROT_CODE:
 		if tarot_preview(owner,slot):
 			session.tarot_preview_seats.erase(slot)
@@ -126,7 +153,21 @@ func open_gate(slot:int) -> String:
 	return bee_visit.begin(main,self,slot)
 
 
+## A test-only playable body must not cross into LAN or persistent saves.
+## If its normal campaign unlock is later genuinely earned, this becomes
+## false without mutating the ring clock or any other progression.
+func has_test_roster_bodies()->bool:
+	if not is_instance_valid(main):return false
+	for pl in main.players:
+		if not is_instance_valid(pl.pet):continue
+		if Characters.named(pl.pet.char_name).is_empty():
+			for d:Dictionary in authored_roster():
+				if d.name==pl.pet.char_name:return true
+	return false
+
+
 func has_visitors() -> bool:
+	if has_test_roster_bodies():return true
 	_prune_practice()
 	_prune_niu_gate()
 	_prune_wonderland_keys()
@@ -351,6 +392,7 @@ static func disable_all(owner, slot: int) -> String:
 	return "All cheats disabled. Earned items and adventure progress kept."
 
 func _disable_all() -> String:
+	if has_test_roster_bodies():return "Switch back to an earned character before disabling roster cheats."
 	if is_instance_valid(bee_visit) and bee_visit.active():
 		var blocked:String=bee_visit.return_now()
 		if not blocked.is_empty():return blocked

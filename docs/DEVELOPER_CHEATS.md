@@ -21,10 +21,12 @@ Back returns to the Extras card and then Settings.
 You can type a code or use the named code button with a controller. Codes
 aren't case-sensitive.
 
-- **ROSTERALL** enables a local roster override until the next title reload or
-  quit. All current roster entries are already available in **Pause →
-  Character**; no campaign unlock was added or removed. When a story
-  unlock is added, pass its availability to the shared `can_select` guard.
+- **ROSTERALL** adds every authored playable character, including **Super Slug**,
+  to the local Character picker for this offline session. It leaves the
+  ordinary roster and the Ring Island unlock clock unchanged. While using
+  an unearned test-only character, saves and LAN are blocked. Switch to
+  an earned character (or genuinely earn the normal unlock) before saving,
+  joining LAN, or disabling all cheats.
 - **BEELANTIS** requests a temporary visit to the **actual authored Bee-lantis**
   city through its existing RoyalAscent provider. It prepares the native
   arrival floor after the menu closes, takes only the owning local seat,
