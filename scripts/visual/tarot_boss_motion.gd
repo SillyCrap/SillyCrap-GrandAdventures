@@ -25,6 +25,12 @@ static func install(root: Node3D, player: AnimationPlayer, card: int) -> void:
 	builder._path = player.get_node(player.root_node).get_path_to(builder._sk)
 	var library := AnimationLibrary.new()
 	builder._build(library,card)
+	if card==3 and player.has_animation(&"Flight_Advance_Preview"):
+		# Only the instance copy loops. Avoid replaying a one-shot every
+		# 21 source frames and blending the wings back into themselves.
+		var flight:=player.get_animation(&"Flight_Advance_Preview").duplicate() as Animation
+		flight.loop_mode=Animation.LOOP_LINEAR
+		library.add_animation("Advance",flight)
 	var fall:=player.get_animation("Defeat_Preview") if card==3 else library.get_animation("Defeat_Preview")
 	var ragdoll:=preload("res://scripts/visual/tarot_ragdoll.gd").bake(builder._sk,builder._path,fall)
 	library.add_animation("Ascension",ragdoll)
@@ -37,7 +43,9 @@ func _build(library: AnimationLibrary, card: int) -> void:
 		_rest[bone]=_sk.get_bone_global_rest(i)
 	_add(library,card,"Rally",.84)
 	_add(library,card,"LastStand",.84)
-	if card==1:_add(library,card,"Brace",1.49)
+	if card==1:
+		_add(library,card,"Brace",1.49)
+		_add(library,card,"Emerge",1.25)
 	if card!=3: # Wasp has an original six-wing stagger and held defeat.
 		_add(library,card,"Stagger_Preview",.34)
 		_add(library,card,"Defeat_Preview",1.20)
@@ -64,7 +72,9 @@ func _add(library: AnimationLibrary, card: int, key: String, length: float) -> v
 		var fold:=smoothstep(.17,.67,t) if fallen else 0.
 		if fallen:recoil=_beat(t,0.,.135,.34)
 		match card:
-			1:_moldfang(t,gather,roar,recoil,fold,key=="Brace")
+			1:
+				if key=="Emerge":_emerge(t)
+				else:_moldfang(t,gather,roar,recoil,fold,key=="Brace")
 			2:_serpent(t,gather,roar,recoil,fold)
 			3:_wasp(t,gather,roar)
 		_write_pose(t,card)
@@ -105,6 +115,31 @@ func _moldfang(t:float, gather:float, roar:float, recoil:float, fold:float, guar
 	for j in tail.size():
 		var swing:=sin(9.*t-.68*j)*(.16*roar+.11*recoil+.18*fold*(1.-smoothstep(.68,1.,t)))
 		_turn(tail[j],.33*fold if j==0 else -.06*slump,swing,.055*guard)
+
+# Crawl through the mansion rift under the pack, sniff twice, then throw
+# the head up and spread the arms. The feet stay planted as the knees flex.
+func _emerge(t:float) -> void:
+	var crouch:=_beat(t,.0,.32,.71)
+	var spring:=_beat(t,.34,.62,.94)
+	var load:=_beat(t,.68,.81,1.)
+	var sniff:=_beat(t,.31,.43,.53)+.80*_beat(t,.50,.58,.68)
+	_shift=Vector3(0.,-.038*crouch-.022*load,-.024*crouch)
+	_feet()
+	_turn("Spine",.44*crouch-.15*spring+.11*load,-.24*crouch)
+	_turn("Chest",.27*crouch-.17*spring,.21*spring,.09*load)
+	_turn("Head",-.30*crouch-.17*sniff+.13*load,.23*crouch-.16*spring,-.12*sniff)
+	_turn("Jaw",.32*spring+.20*sniff)
+	_turn("SporePack",.28*crouch-.24*load,.16*spring,-.15*load)
+	for sign_:float in [-1.,1.]:
+		var side:=".L" if sign_>0. else ".R"
+		var spread:=_beat(t,.39,.66+.045*sign_,.99)
+		_turn("Ear"+side,.22*sniff,0.,sign_*(.43*crouch-.25*spread))
+		_turn("UpperArm"+side,-.43*spread+.26*crouch,sign_*.24*crouch,sign_*.45*spread)
+		_turn("Forearm"+side,-.56*crouch+.18*load,0.,sign_*.13*sniff)
+		_turn("Hand"+side,.22*sniff,-sign_*.24*spread)
+	for j in 5:
+		var curl:=sin(TAU*t-.62*j)*sin(PI*t)
+		_turn(["TailBase","TailMid1","TailMid2","TailMid3","TailTip"][j],-.11*curl,.19*curl,0.)
 
 func _feet() -> void:
 	# Two rigid links per leg. Keep the ankle and foot orientation planted

@@ -37,6 +37,8 @@ var hit_popup: Label3D
 var hit_time := 0.
 var stagger_left := 0.
 var approaching := false
+const STANCE:=preload("res://scripts/visual/tarot_stance.gd")
+var stance:STANCE
 var flash_material: StandardMaterial3D
 var flashed: Array[MeshInstance3D]=[]
 
@@ -73,7 +75,15 @@ func setup(owner: Node, player_slot: int, card: int, pet: Pet) -> bool:
 
 func _install_motion(card:int) -> void:
 	MOTION.install(model,anim,card)
-	preload("res://scripts/visual/tarot_impact.gd").attach(self,card,BATTLE.ATTACKS[card],MOTION_CUES)
+	var impact:=preload("res://scripts/visual/tarot_impact.gd").attach(self,card,BATTLE.ATTACKS[card],MOTION_CUES)
+	if impact:stance=STANCE.attach(impact.get_parent(),self,card)
+
+# Keep the authoritative bearing in the normal network row. The visual
+# pivot follows the committed clip, never the player's subsequent position.
+func _face_bearing(target_yaw:float) -> void:
+	var turn:=angle_difference(model.rotation.y,target_yaw)
+	model.rotation.y=target_yaw
+	if stance:stance.commit(turn)
 
 func _bounds(node: Node, parent: Transform3D) -> AABB:
 	var current:=parent
@@ -292,24 +302,27 @@ func _physics_process(delta: float) -> void:
 	# The body really advances via collision rather than sliding its mesh,
 	# and cannot move the fixed attack origin after windup begins.
 	var offset:=player.global_position-global_position;offset.y=0.
-	if card_id==3 and battle.snapshot().phase=="idle" and offset.length()>4.1 and not _clip("Flight_Advance_Preview").is_empty():
-		if not approaching or not anim.is_playing():_play("Flight_Advance_Preview")
+	if card_id==3 and battle.snapshot().phase=="idle" and offset.length()>4.1 and anim.has_animation(&"Duel/Advance"):
+		if not approaching or not anim.is_playing():_play("Duel/Advance")
 		approaching=true
 		var direction:=offset.normalized()
-		model.rotation.y=lerp_angle(model.rotation.y,atan2(direction.x,direction.z),minf(1.,delta*8.))
+		var bearing:=atan2(direction.x,direction.z)
+		if stance:stance.steer(angle_difference(model.rotation.y,bearing),delta)
+		model.rotation.y=lerp_angle(model.rotation.y,bearing,1.-exp(-delta*8.))
 		move_and_collide(direction*minf(offset.length()-4.1,delta*1.7))
 		_ongoing(delta)
 		return
 	approaching=false
 	var b:=Vector2(global_position.x,global_position.z);var p:=Vector2(player.global_position.x,player.global_position.z)
-	if model and b.distance_to(p)>.01 and battle.snapshot().phase not in [BATTLE.WINDUP,BATTLE.RECOVERY]:model.rotation.y=atan2(p.x-b.x,p.y-b.y)
 	var events: Array[Dictionary]=battle.step(minf(delta,.25),{"boss_pos":b,"player_pos":p,"player_facing":Vector2(player.facing.x,player.facing.z),"clear_sight":_clear_sight(),"ground_contact":_hazard_contact_allowed()})
 	for e in events:
 		match e.kind:
 			"rally":
 				_play("LastStand" if e.stage==2 else "Rally")
+				if b.distance_to(p)>.01:_face_bearing(atan2(p.x-b.x,p.y-b.y))
 			"telegraph":
 				_begin_motion(e)
+				if not e.direction.is_zero_approx():_face_bearing(atan2(e.direction.x,e.direction.y))
 				var windup:=float(e.windup)+.05
 				if e.pattern=="directed_lunge":_cone_marker(b,e.direction,e.radius,windup)
 				else:_marker(e.target if e.pattern=="ground_pool" else b,e.radius,windup,Color(1,.4,.15,.25))

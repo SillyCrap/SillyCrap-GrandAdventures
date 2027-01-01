@@ -42,6 +42,7 @@ func setup_live(owner:Node,seat:int,pet:Pet,controller:Node)->bool:
  name="MoldfangMansionBoss"
  base_model_scale=model.scale
  model.scale=base_model_scale*.06
+ _play("Duel/Emerge")
  collision_layer=0;collision_mask=0
  _rift()
  _label()
@@ -101,9 +102,9 @@ func _begin_guard()->void:
  guard_pending=false;guard_age=0.;guard_after=elapsed+GUARD_COOLDOWN
  guard_axis=(player.global_position-global_position).slide(Vector3.UP).normalized()
  if guard_axis.is_zero_approx():guard_axis=Vector3.BACK
- model.rotation.y=atan2(guard_axis.x,guard_axis.z)
  stagger_left=0.
  _play("Brace")
+ _face_bearing(atan2(guard_axis.x,guard_axis.z))
  _build_guard_visual()
  _label()
 
@@ -122,15 +123,22 @@ func _build_guard_visual()->void:
  guard_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;guard_mat.emission_enabled=true;guard_mat.emission=Color("#72baff")
  guard_mat.albedo_color=Color(.47,.72,1.,.17);guard_mesh.material_override=guard_mat;add_child(guard_mesh)
 
+func _guard_light(age:float)->void:
+ var pulse:=0.
+ if hit_time>0. and hit_popup.text=="BLOCKED":
+  pulse=smoothstep(.0,.27,hit_time)
+ if age<GUARD_TELL:
+  guard_mat.albedo_color.a=lerpf(.15,.48,age/GUARD_TELL)
+ elif age<GUARD_TELL+GUARD_ACTIVE:
+  guard_mat.albedo_color.a=.48
+ else:
+  guard_mat.albedo_color.a=.45*(1.-clampf((age-GUARD_TELL-GUARD_ACTIVE)/GUARD_RECOVERY,0.,1.))
+ guard_mat.emission_energy_multiplier=1.1+sin(age*18.)*.25+1.7*pulse
+
 func _guard_step(dt:float)->bool:
  if guard_age<0.:return false
  guard_age+=dt
- if guard_age<GUARD_TELL:
-  guard_mat.albedo_color.a=lerpf(.15,.48,guard_age/GUARD_TELL)
- elif guard_age<GUARD_TELL+GUARD_ACTIVE:
-  guard_mat.albedo_color.a=.48;guard_mat.emission_energy_multiplier=1.1+sin(guard_age*18.)*.25
- else:
-  guard_mat.albedo_color.a=.45*(1.-clampf((guard_age-GUARD_TELL-GUARD_ACTIVE)/GUARD_RECOVERY,0.,1.))
+ _guard_light(guard_age)
  if guard_age>=GUARD_TELL+GUARD_ACTIVE+GUARD_RECOVERY:
   guard_age=-1.;guard_mesh.queue_free();guard_mesh=null;_play("Idle")
  _label()

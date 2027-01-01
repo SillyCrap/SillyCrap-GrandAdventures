@@ -46,7 +46,8 @@ func apply_row(row:Array,revision:int)->bool:
  for fx in row[15]:
   if not fx is Array or fx.size()!=7 or not fx[0] is int or fx[0]<=0 or fx[1] not in [0,1] or not fx[2] is Vector2 or not fx[2].is_finite() or not fx[3] is Vector2 or not fx[3].is_finite() or not _finite(fx[4]) or fx[4]<=0. or fx[4]>5. or not fx[5] is Color or not _finite(fx[6]) or fx[6]<=0. or fx[6]>5.:return false
   live[fx[0]]=fx
- last_revision=revision;wire_id=row[0];slot=row[1];global_position=row[2];model.rotation.y=row[3];model.scale=row[8]
+ var turn:=last_revision>=0 and absf(angle_difference(model.rotation.y,float(row[3])))>.002
+ last_revision=revision;wire_id=row[0];slot=row[1];global_position=row[2];model.scale=row[8]
  var clip:String=row[4]
  var seek:=clampf(float(row[5]),0.,anim.get_animation(clip).length)
  var rate:=clampf(float(row[6]),0.,5.)
@@ -56,6 +57,10 @@ func apply_row(row:Array,revision:int)->bool:
  anim.speed_scale=rate
  if row[7] and not anim.is_playing():anim.play(clip);anim.seek(seek,true)
  elif not row[7] and anim.is_playing():anim.seek(seek,true);anim.pause()
+ # Sparse snapshots can start halfway into a windup. Use the actual
+ # source time. A first snapshot has no previous facing to blend from.
+ if turn and not row[14]:_face_bearing(float(row[3]))
+ else:model.rotation.y=row[3]
  defeated=row[14]
  label.text="MOLDFANG • Spore Rot Alchemist\n%d / 100"%int(row[9])
  if row[10]>=0:label.text+="    |    ♥ %d/3"%row[10]
@@ -63,7 +68,9 @@ func apply_row(row:Array,revision:int)->bool:
   label.text="MOLDFANG DEFEATED"
   if clip=="Duel/Ascension":_begin_ascent()
  hit_time=clampf(float(row[17]),0.,.27) if not row[16].is_empty() else 0.
- hit_popup.text=row[16];hit_popup.modulate.a=hit_time/.27;hit_popup.visible=hit_time>0.
+ hit_popup.text=row[16]
+ hit_popup.modulate=Color("#b9d7ff") if row[16]=="BLOCKED" else Color("#ffd975")
+ hit_popup.modulate.a=hit_time/.27;hit_popup.visible=hit_time>0.
  if row[11]>0.:
   if not is_instance_valid(rift):_rift()
   var t:=1.-clampf(float(row[11])/1.25,0.,1.)
@@ -73,7 +80,7 @@ func apply_row(row:Array,revision:int)->bool:
  if age>=0.:
   if not is_instance_valid(guard_mesh):
    guard_axis=row[13];_build_guard_visual()
-  guard_mat.albedo_color.a=.48 if age>=GUARD_TELL and age<GUARD_TELL+GUARD_ACTIVE else .2
+  _guard_light(age)
   label.text+="\nRAISING GUARD" if age<GUARD_TELL else ("\nGUARD • FLANK HIM" if age<GUARD_TELL+GUARD_ACTIVE else "\nEXPOSED")
  elif is_instance_valid(guard_mesh):guard_mesh.queue_free();guard_mesh=null
  for id in remote_markers.keys():
