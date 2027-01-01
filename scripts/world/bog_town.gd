@@ -65,7 +65,7 @@ static func house_order(h:Array, ground:Callable)->Dictionary:
 	return {"order":o,"at":at,"turn":turn,"y":y,"plan":p}
 
 
-static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}, defer_detail:=false, pending:Array=[]) -> Dictionary:
+static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}, defer_detail:=false, pending:Array=[], native_scenes:Dictionary={}) -> Dictionary:
 	var made := {}; var lines := {}; var gaps := {}
 	for name in WALKS: lines[name] = _line(name, ground); gaps[name] = WALKS[name][1].get("open", []).duplicate()
 	var joins := []                                                              # where something comes up against a walk, there's no rope
@@ -75,10 +75,19 @@ static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}
 	for j in joins:
 		var on: Array = _along(lines[j[0]], j[0], j[1]); gaps[j[0]].append([on[0] - j[2], on[0] + j[2], on[1]])
 	for name in WALKS:
-		var o: Dictionary = {"bed": ground, "seed": hash(name) % 1000, "place": PLACE}; o.merge(WALKS[name][1], true); o["open"] = gaps[name]; var w := BOARDWALK.lay(parent, lines[name], o); w.name = name; made[name] = w
+		var o: Dictionary = {"bed": ground, "seed": hash(name) % 1000, "place": PLACE}; o.merge(WALKS[name][1], true); o["open"] = gaps[name]
+		var w:Node3D=null
+		var packed:PackedScene=native_scenes.get(name)
+		if packed!=null:
+			w=packed.instantiate() as Node3D
+			if w!=null and (w.name!=name or not w.position.is_equal_approx(lines[name][0]) or not w.basis.is_equal_approx(Basis.IDENTITY)):
+				w.free();w=null
+			if w!=null:w.set_meta("qa_native_bog_scene",true);preload("res://scripts/buildings/stir.gd").register_native_scene(w);parent.add_child(w)
+		if w==null:w=BOARDWALK.lay(parent,lines[name],o)
+		w.name=name;made[name]=w
 	for h in HOUSES:
-		if defer_detail: pending.append(_house.bind(parent,ground,stream_options,made,h))
-		else: _house(parent,ground,stream_options,made,h)
+		if defer_detail: pending.append(_house.bind(parent,ground,stream_options,made,h,native_scenes.get(h[0])))
+		else: _house(parent,ground,stream_options,made,h,native_scenes.get(h[0]))
 	for h in HUTS:
 		if defer_detail: pending.append(_hut.bind(parent,ground,made,h))
 		else: _hut(parent,ground,made,h)
@@ -91,14 +100,21 @@ static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}
 	return made
 
 
-static func _house(parent:Node3D,ground:Callable,stream_options:Dictionary,made:Dictionary,h:Array)->void:
+static func _house(parent:Node3D,ground:Callable,stream_options:Dictionary,made:Dictionary,h:Array,prebuilt:PackedScene=null)->void:
 	var placement:=house_order(h,ground);var o:Dictionary=placement.order;var at:Vector2=placement.at;var turn:float=placement.turn;var y:float=placement.y;var p:Dictionary=placement.plan
 	var candidate:bool=h[0] in STREAM_HOUSES
 	var author:bool=candidate and "--building-stream-proxy-write" in OS.get_cmdline_user_args() and "--building-stream-proxy-write-bog" in OS.get_cmdline_user_args()
 	var enabled:bool=candidate and stream_options.get("runtime_admission",false) and stream_options.get("bog_admission",false)
 	var stream=load("res://scripts/world/building_stream_owner.gd") if author or enabled else null
 	var b:Node3D
-	if enabled:b=stream.create(o,true,stream_options.get("verified_proxy_provider",Callable()),stream_options.get("verified_full_provider",Callable()))
+	if prebuilt!=null and not candidate:
+		b=prebuilt.instantiate() as Node3D
+		var expected:=MAKER.roll(o);expected["slopes_from"]=0
+		if b!=null and (b.name!=h[0] or not b.position.is_equal_approx(Vector3(at.x,y,at.y)) or not b.basis.is_equal_approx(Basis(Vector3.UP,turn)) or b.get_meta("order",{})!=expected):
+			b.free();b=null
+		if b!=null:b.set_meta("qa_native_bog_scene",true);preload("res://scripts/buildings/stir.gd").register_native_scene(b)
+	if b!=null:pass
+	elif enabled:b=stream.create(o,true,stream_options.get("verified_proxy_provider",Callable()),stream_options.get("verified_full_provider",Callable()))
 	else:
 		b=MAKER.make(o,FAR_HOUSES.for_house("bog",h[0]))
 		if author:

@@ -16,12 +16,15 @@ const DEEPEST := -0.3                     # and it'll go on piling up, to this m
 const FAR_ENOUGH := 24.0                  # (nobody nearer than this when things mend)
 
 var near: MeshInstance3D
-var hides: OccluderInstance3D                # what tells the renderer not to draw what's behind the house: not while there's a window out
-var loose: Array = []                     # see shape.gd
+@export_storage var packed_near_path := NodePath("")
+var hides: OccluderInstance3D
+@export_storage var packed_hides_path := NodePath("")                # what tells the renderer not to draw what's behind the house: not while there's a window out
+@export_storage var loose: Array = []                     # see shape.gd
 var state := PackedFloat32Array()         # each one's: 0 whole .. 1 gone
 var dents: Array[Vector4] = []
 var blows: Array[Vector4] = []            # where the panes were hit
-var springs := []                         # beds, hay: what throws you back up (shape.gd, springy)
+@export_storage var springs := []                         # beds, hay: what throws you back up (shape.gd, springy)
+@export_storage var packed_pane_paths := {}
 var panes := {}                           # a window's number -> what stops you going through it, till it's out
 var rung := 0
 var broken := 0                           # (tests)
@@ -43,7 +46,23 @@ var _last := Vector3.INF
 var _changed := false
 
 
+# Native scene authoring records NodePaths, not process-local collision
+# object handles. Ordinary generated buildings still keep their live map.
+func prepare_native_scene_storage() -> void:
+	packed_near_path = get_path_to(near) if near != null else NodePath("")
+	packed_hides_path = get_path_to(hides) if hides != null else NodePath("")
+	packed_pane_paths.clear()
+	for id in panes:
+		packed_pane_paths[id] = get_path_to(panes[id])
+
+
 func _ready() -> void:
+	if near == null and not packed_near_path.is_empty():near = get_node_or_null(packed_near_path) as MeshInstance3D
+	if hides == null and not packed_hides_path.is_empty():hides = get_node_or_null(packed_hides_path) as OccluderInstance3D
+	if panes.is_empty():
+		for id in packed_pane_paths:
+			var shape := get_node_or_null(packed_pane_paths[id]) as CollisionShape3D
+			if shape != null: panes[id] = shape
 	set_process(false)
 	if not loose.is_empty():
 		add_to_group("breakable_building"); STIR.wake(get_tree())

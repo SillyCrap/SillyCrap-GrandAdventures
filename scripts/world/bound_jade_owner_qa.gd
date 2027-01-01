@@ -33,6 +33,11 @@ var _certified_permit:RefCounted
 var _certified_record:Dictionary={}
 var _review_context:RefCounted
 var _review_record:Dictionary={}
+# Explicit source-review experiment only. The compiled package is unchanged.
+var _pilot_wall_path:=""
+var _pilot_wall_requested:=false
+var _pilot_houses_path:=""
+var _pilot_houses_requested:=false
 
 static func choose_review(ctx:RefCounted)->Dictionary:
  return _review_choice(ctx,true)
@@ -111,6 +116,8 @@ func configure(world:Node3D,owner:Node3D,row:Dictionary,regional_context:RefCoun
    if not is_instance_valid(far_visuals):return false
    add_child(far_visuals)
   _review_context=regional_context;_review_record=choice;level=world;valley=owner;original=choice.checkpoints[SITE].duplicate(true)
+  _configure_native_wall_pilot()
+  _configure_native_houses_pilot()
   return true
  if regional_context!=null:
   if not _certified_common()._authority().compiled(regional_context):return false
@@ -130,6 +137,67 @@ func configure(world:Node3D,owner:Node3D,row:Dictionary,regional_context:RefCoun
  level=world;valley=owner;original=row.duplicate(true);far_visuals=FAR.take("jade")
  if is_instance_valid(far_visuals):add_child(far_visuals)
  return true
+# Validate the exact locally authored candidate before initiating background
+# decode. No artifact in user data is eligible for compiled package use.
+func _configure_native_wall_pilot()->void:
+ if not OS.is_debug_build() or OS.has_feature("template") or _review_context==null:return
+ if not "--qa-native-jade-wall-pilot" in OS.get_cmdline_user_args():return
+ var sha:=""
+ for arg in OS.get_cmdline_user_args():
+  if arg.begins_with("--qa-native-jade-wall-sha="):sha=arg.get_slice("=",1)
+ if sha.length()!=64 or not sha.is_valid_hex_number(false):return
+ var fine=load("res://scripts/visual/how_fine.gd")
+ var path:="user://jade_wall_native_pilot-mobile.scn" if fine.lite else "user://jade_wall_native_pilot.scn"
+ if FileAccess.get_sha256(path)!=sha:return
+ _pilot_wall_path=path
+
+func _configure_native_houses_pilot()->void:
+ if not OS.is_debug_build() or OS.has_feature("template") or _review_context==null:return
+ if not "--qa-native-jade-houses-pilot" in OS.get_cmdline_user_args():return
+ var sha:=""
+ for arg in OS.get_cmdline_user_args():
+  if arg.begins_with("--qa-native-jade-houses-sha="):sha=arg.get_slice("=",1)
+ if sha.length()!=64 or not sha.is_valid_hex_number(false):return
+ var fine=load("res://scripts/visual/how_fine.gd")
+ var path:="user://jade_houses_native_pilot-mobile.res" if fine.lite else "user://jade_houses_native_pilot.res"
+ if FileAccess.get_sha256(path)==sha:_pilot_houses_path=path
+
+func _pilot_houses(actual)->Dictionary:
+ if not _pilot_houses_requested:return {}
+ while ResourceLoader.load_threaded_get_status(_pilot_houses_path)==ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+  await get_tree().process_frame
+ var status=ResourceLoader.load_threaded_get_status(_pilot_houses_path)
+ _pilot_houses_requested=false
+ if status!=ResourceLoader.THREAD_LOAD_LOADED:
+  if status==ResourceLoader.THREAD_LOAD_FAILED:ResourceLoader.load_threaded_get(_pilot_houses_path)
+  return {}
+ var bundle:Resource=ResourceLoader.load_threaded_get(_pilot_houses_path)
+ if bundle==null or bundle.get_script()!=null:return {}
+ var height_hash:String=load("res://scripts/buildings/assembly_bake.gd")._digest([actual.g.w,actual.g.d,actual.g.from,actual.g.step,actual.g.h])
+ if bundle.get_meta("qa_wall_profile",{})!=load("res://scripts/world/native_bound_owner_review.gd").profile() or bundle.get_meta("qa_wall_height","")!=height_hash:return {}
+ var scenes:Variant=bundle.get_meta("qa_houses",{})
+ if not scenes is Dictionary or scenes.is_empty():return {}
+ var town=load("res://scripts/world/jade_town.gd")
+ for id in scenes:
+  if id in town.STREAM_HOUSES or not town.HOUSES.any(func(h):return h[0]==id) or not scenes[id] is PackedScene:return {}
+ return scenes
+
+func _pilot_wall(actual)->PackedScene:
+ if not _pilot_wall_requested:return null
+ while ResourceLoader.load_threaded_get_status(_pilot_wall_path)==ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+  await get_tree().process_frame
+ var status=ResourceLoader.load_threaded_get_status(_pilot_wall_path)
+ _pilot_wall_requested=false
+ if status!=ResourceLoader.THREAD_LOAD_LOADED:
+  if status==ResourceLoader.THREAD_LOAD_FAILED:ResourceLoader.load_threaded_get(_pilot_wall_path)
+  return null
+ var scene:=ResourceLoader.load_threaded_get(_pilot_wall_path) as PackedScene
+ if scene==null:return null
+ var height_hash:String=load("res://scripts/buildings/assembly_bake.gd")._digest([actual.g.w,actual.g.d,actual.g.from,actual.g.step,actual.g.h])
+ if scene.get_meta("qa_wall_profile",{})!=load("res://scripts/world/native_bound_owner_review.gd").profile() or scene.get_meta("qa_wall_height","")!=height_hash:
+  print("NATIVE JADE WALL PILOT original fallback: profile or ground mismatch");return null
+ return scene
+
 func _lan_connected(main:Node)->bool:
  if _review_context!=null:return _certified_common().review_connected(main,_review_context,native_host)
  return _certified_common().certified_connected(main,_certified_permit,native_host) if _certified_permit!=null else load("res://scripts/world/bound_lan_region_qa.gd").connected(main)
@@ -164,6 +232,10 @@ func _schedule():
  if state!=State.REQUESTED or _scheduled:return
  _scheduled=true
  _request_start=Time.get_ticks_msec();_request_memory=OS.get_static_memory_usage()
+ if not _pilot_wall_path.is_empty():
+  _pilot_wall_requested=ResourceLoader.load_threaded_request(_pilot_wall_path,"PackedScene",false,ResourceLoader.CACHE_MODE_IGNORE)==OK
+ if not _pilot_houses_path.is_empty():
+  _pilot_houses_requested=ResourceLoader.load_threaded_request(_pilot_houses_path,"Resource",false,ResourceLoader.CACHE_MODE_IGNORE)==OK
  _plan_task=load("res://scripts/world/cold_region_plan_qa.gd").new()
  var started:bool=false
  if _review_context!=null:started=_plan_task.start_review("jade",LAND,_review_context)
@@ -247,9 +319,12 @@ func _mount()->void:
  if not is_instance_valid(level) or not is_instance_valid(valley):jade.free();return
  var town=jade.TOWN
  jade.made={}
+ var packed:PackedScene=await _pilot_wall(actual)
+ var packed_houses:Dictionary=await _pilot_houses(actual)
+ if not is_instance_valid(level) or not is_instance_valid(valley):jade.free();return
  phase=Time.get_ticks_msec()
  if _assembly!=null:_assembly.poll();_assembly.prime_wall(actual)
- town._wall(jade,LAND.ground_y,jade.made);_phase("original wall",phase)
+ town._wall(jade,LAND.ground_y,jade.made,packed);_phase("original wall [native scene]" if packed!=null else "original wall",phase)
  await get_tree().process_frame
  for h in town.HOUSES:
   if not is_instance_valid(level) or not is_instance_valid(valley):jade.free();return
@@ -260,8 +335,11 @@ func _mount()->void:
    cached=_assembly.build(placement.order,h[0])
    if is_instance_valid(cached):
     cached.name=h[0];cached.position=Vector3(placement.at.x,placement.y,placement.at.y);cached.rotation.y=placement.turn;jade.add_child(cached);jade.made[h[0]]=cached
-  if not is_instance_valid(cached):town._house(jade,LAND.ground_y,stream_options,jade.made,h)
-  _phase("original house "+h[0]+(" [native assembly]" if is_instance_valid(cached) else ""),phase)
+  var prebuilt:PackedScene=packed_houses.get(h[0])
+  if not is_instance_valid(cached):town._house(jade,LAND.ground_y,stream_options,jade.made,h,prebuilt)
+  var result:Node3D=jade.made.get(h[0])
+  var native_scene:bool=prebuilt!=null and is_instance_valid(result) and result.get_meta("qa_native_house_scene",false)==true
+  _phase("original house "+h[0]+(" [native assembly]" if is_instance_valid(cached) else (" [native scene]" if native_scene else "")),phase)
   await get_tree().process_frame
  if not is_instance_valid(level) or not is_instance_valid(valley):jade.free();return
  phase=Time.get_ticks_msec()
@@ -343,6 +421,10 @@ func _phase(name_:String,start:int):
 
 func _exit_tree()->void:
  if _assembly!=null:_assembly.close();_assembly=null
+ if _pilot_wall_requested:
+  ResourceLoader.load_threaded_get(_pilot_wall_path);_pilot_wall_requested=false
+ if _pilot_houses_requested:
+  ResourceLoader.load_threaded_get(_pilot_houses_path);_pilot_houses_requested=false
  if _plan_task!=null:_plan_task.close();_plan_task=null
  if LAND._land!=null and QUERY.exact("jade",LAND._land):LAND._land=null
 

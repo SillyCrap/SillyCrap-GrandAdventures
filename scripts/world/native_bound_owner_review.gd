@@ -41,35 +41,59 @@ static func source_identity()->Dictionary:
   if not _source_files(folder,out):return {}
  return out
 func open(config:Dictionary,decision:Dictionary,registry:Dictionary,game:Node)->bool:
- if not requested() or _ready or config.get("verified_package")!=null or config.get("bound_source_qa")!=true or not decision.get("stream",false) or not decision.get("mode") in ["offline_fresh","offline_continue","lan_host","lan_guest"]:return false
+ if not requested() or _ready or config.get("verified_package")!=null or config.get("bound_source_qa")!=true or not decision.get("stream",false) or not decision.get("mode") in ["offline_fresh","offline_continue","lan_host","lan_guest"]:
+  print("NATIVE REVIEW REFUSAL source review admission guard 2")
+  return false
  var input:Resource=ResourceLoader.load(INPUT,"Resource",ResourceLoader.CACHE_MODE_IGNORE_DEEP)
- if input==null or input.get_script()!=null or input.get_meta_list().size()!=1 or not input.has_meta("native_review_inventory"):return false
+ if input==null or input.get_script()!=null or input.get_meta_list().size()!=1 or not input.has_meta("native_review_inventory"):
+  print("NATIVE REVIEW REFUSAL source review admission guard 4")
+  return false
  var inventory:Variant=input.get_meta("native_review_inventory")
- if not inventory is Dictionary or inventory.size()!=6 or inventory.get("schema")!=1 or inventory.get("actual_native_host_verified")!=false or not inventory.get("source_commit") is String or inventory.source_commit.length()!=40 or not inventory.source_commit.is_valid_hex_number(false) or inventory.get("profile")!=profile() or inventory.get("source_files")!=source_identity():return false
- if not inventory.get("owners") is Dictionary or inventory.owners.size()!=MODULES.size() or not inventory.owners.has_all(MODULES.keys()):return false
- if registry.get("actual_native_host_verified")!=false or registry.get("source_commit")!=inventory.source_commit or registry.get("engine_hash")!=Engine.get_version_info().hash or not registry.get("pads") is Dictionary or not registry.get("owners") is Dictionary:return false
+ if not inventory is Dictionary or inventory.size()!=6 or inventory.get("schema")!=1 or inventory.get("actual_native_host_verified")!=false or not inventory.get("source_commit") is String or inventory.source_commit.length()!=40 or not inventory.source_commit.is_valid_hex_number(false) or inventory.get("profile")!=profile() or inventory.get("source_files")!=source_identity():
+  print("NATIVE REVIEW REFUSAL source review admission guard 6")
+  return false
+ if not inventory.get("owners") is Dictionary or inventory.owners.size()!=MODULES.size() or not inventory.owners.has_all(MODULES.keys()):
+  print("NATIVE REVIEW REFUSAL source review admission guard 7")
+  return false
+ if registry.get("actual_native_host_verified")!=false or registry.get("source_commit")!=inventory.source_commit or registry.get("engine_hash")!=Engine.get_version_info().hash or not registry.get("pads") is Dictionary or not registry.get("owners") is Dictionary:
+  print("NATIVE REVIEW REFUSAL source review admission guard 8")
+  return false
  var supplied:Dictionary=config.get("bound_inventory",{})
  for owner in ["lower","high"]:
-  if not supplied.has(owner) or supplied[owner].get("actual_native_host_verified")!=false:return false
+  if not supplied.has(owner) or supplied[owner].get("actual_native_host_verified")!=false:
+   print("NATIVE REVIEW REFUSAL source review admission guard 11")
+   return false
   var record:Dictionary=supplied[owner].record
   _split[owner]={"record":record.duplicate(true),"dependency":{"source_sha":record.source_sha}}
  for owner in MODULES:
   var module=load("res://scripts/world/"+String(MODULES[owner])+".gd")
-  if module==null or not module.has_method("certified_artifacts") or not module.has_method("certified_record_ok"):return false
+  if module==null or not module.has_method("certified_artifacts") or not module.has_method("certified_record_ok"):
+   print("NATIVE REVIEW REFUSAL source review admission guard 16")
+   return false
   var paths:PackedStringArray=module.certified_artifacts(inventory.profile) if owner=="fixed_high" else module.certified_artifacts()
   var rows:Variant=inventory.owners[owner]
-  if not rows is Dictionary or rows.size()!=paths.size() or not rows.has_all(Array(paths)) or not "owner.res" in paths:return false
+  if not rows is Dictionary or rows.size()!=paths.size() or not rows.has_all(Array(paths)) or not "owner.res" in paths:
+   print("NATIVE REVIEW REFUSAL source review admission guard 19")
+   return false
   var artifacts:Dictionary={}
   for rel in paths:
-   if rel.is_empty() or rel.begins_with("/") or rel.contains("..") or rel.contains("\\") or rel.contains(":"):return false
+   if rel.is_empty() or rel.begins_with("/") or rel.contains("..") or rel.contains("\\") or rel.contains(":"):
+    print("NATIVE REVIEW REFUSAL source review admission guard 22")
+    return false
    var p:String=ROOT+String(owner)+"/"+rel
    var row:Variant=rows[rel]
-   if not row is Dictionary or row.size()!=2 or not row.get("bytes") is int or row.bytes<=0 or SPLIT.file_size(p)!=row.bytes or not SPLIT.hash_ok(row.get("sha256")) or FileAccess.get_sha256(p)!=row.sha256:return false
+   if not row is Dictionary or row.size()!=2 or not row.get("bytes") is int or row.bytes<=0 or SPLIT.file_size(p)!=row.bytes or not SPLIT.hash_ok(row.get("sha256")) or FileAccess.get_sha256(p)!=row.sha256:
+    print("NATIVE REVIEW REFUSAL source review admission guard 25")
+    return false
    artifacts[rel]={"path":p,"bytes":row.bytes,"sha256":row.sha256}
   var r:Resource=ResourceLoader.load(artifacts["owner.res"].path,"Resource",ResourceLoader.CACHE_MODE_IGNORE_DEEP)
-  if r==null or r.get_script()!=null or r.get_meta_list().size()!=1 or not r.has_meta("native_owner_record"):return false
+  if r==null or r.get_script()!=null or r.get_meta_list().size()!=1 or not r.has_meta("native_owner_record"):
+   print("NATIVE REVIEW REFUSAL source review admission guard 28")
+   return false
   var data:Variant=r.get_meta("native_owner_record")
-  if not data is Dictionary or not BAKE.pure(data) or not module.certified_record_ok(data):return false
+  if not data is Dictionary or not BAKE.pure(data) or not module.certified_record_ok(data):
+   print("NATIVE REVIEW REFUSAL source review admission guard 30")
+   return false
   _regions[owner]={"record":data,"artifacts":artifacts,"observation_only":true}
  var sel:Dictionary={"mode":decision.mode,"arrival_mode":decision.arrival_mode,"positions":decision.positions.duplicate(true),"companion":decision.companion.duplicate(true),"seats":decision.seats.duplicate(),"active":{"lower":config.lower_active.duplicate(true),"high":config.high_active.duplicate(true)},"durable_complete":decision.arrival_mode=="offline_fresh","durable_points":[],"durable_keys":[],"pending_bear":false,"opening_pending_ok":decision.arrival_mode=="offline_fresh"}
  if decision.arrival_mode=="offline_continue":

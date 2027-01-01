@@ -48,8 +48,8 @@ func _land_phase()->void:
 	name = "HoneyBog"
 	land = LAND.land().build(); land.name = "BogLand"; add_child(land); no_shade(land)
 
-func _town_phase(stream_options:Dictionary,defer_detail:bool)->void:
-	made = TOWN.build(self, LAND.ground_y,stream_options,defer_detail,_home_pending); made.merge(preload("res://scripts/world/bog_banks.gd").build(self, LAND.ground_y))
+func _town_phase(stream_options:Dictionary,defer_detail:bool,native_scenes:Dictionary={})->void:
+	made = TOWN.build(self, LAND.ground_y,stream_options,defer_detail,_home_pending,native_scenes); made.merge(preload("res://scripts/world/bog_banks.gd").build(self, LAND.ground_y))
 
 func _cave_phase(defer_detail:bool)->void:
 	cave = preload("res://scripts/world/bog_cave.gd").build(defer_detail); add_child(cave)
@@ -57,7 +57,7 @@ func _cave_phase(defer_detail:bool)->void:
 func _life_phase(level)->void:
 	haze = preload("res://scripts/world/honey_haze.gd").build(); add_child(haze)
 	cold = preload("res://scripts/world/bog_sneeze.gd").on(self)
-	pads = preload("res://scripts/liquid/lily_pads.gd").new().build({"level": LAND.HONEY, "patches": PADS, "big": BIG_PADS, "free": _room, "seed": 6}); add_child(pads)
+	pads = preload("res://scripts/liquid/lily_pads.gd").new().build({"level": LAND.HONEY, "patches": PADS, "big": BIG_PADS, "free": _room.bind(_lily_clearance_inputs()), "seed": 6}); add_child(pads)
 	for s in SOUNDS: _hum(s)
 	preload("res://scripts/bee_route_signs.gd").install(self, level.terrain)
 
@@ -88,15 +88,28 @@ func home_detail_step()->void:
 
 
 ## How much open honey there is round [q]: none in the shallows, under a boardwalk, or where people swim in to a dock.
-func _room(q: Vector2) -> float:
-	if LAND.HONEY - LAND.ground_y(q.x, q.y) < 0.18 or q.y < -127.0: return -1.0
-	var gap := 9.0
-	for w in TOWN.WALKS: for p in TOWN.way(w, 1.0): gap = minf(gap, Vector2(p.x, p.z).distance_to(q) - 1.4)
+# Lily generation asks the same immutable boardwalk and landing geometry
+# hundreds of times. Derive its exact points once for this native build.
+func _lily_clearance_inputs()->Dictionary:
+	var points:=PackedVector2Array()
+	for w in TOWN.WALKS:
+		for p in TOWN.way(w,1.0):points.append(Vector2(p.x,p.z))
+	var slips:Array[PackedVector2Array]=[]
 	for d in made:
-		if made[d] is Array: continue
-		if not made[d].has_meta("sockets") or not made[d].get_meta("sockets").has("slip"): continue
-		var a: Vector3 = made[d].global_position if made[d].is_inside_tree() else made[d].position; var b: Vector3 = made[d].transform * (made[d].get_meta("sockets").slip as Vector3)
-		gap = minf(gap, Geometry2D.get_closest_point_to_segment(q, Vector2(a.x, a.z), Vector2(b.x, b.z)).distance_to(q) - 2.4)
+		if made[d] is Array:continue
+		if not made[d].has_meta("sockets") or not made[d].get_meta("sockets").has("slip"):continue
+		var a:Vector3=made[d].global_position if made[d].is_inside_tree() else made[d].position
+		var b:Vector3=made[d].transform*(made[d].get_meta("sockets").slip as Vector3)
+		slips.append(PackedVector2Array([Vector2(a.x,a.z),Vector2(b.x,b.z)]))
+	return {"points":points,"slips":slips}
+
+func _room(q:Vector2,clearance:Dictionary={})->float:
+	if LAND.HONEY-LAND.ground_y(q.x,q.y)<0.18 or q.y<-127.0:return -1.0
+	var data:=clearance if not clearance.is_empty() else _lily_clearance_inputs()
+	var gap:=9.0
+	for p:Vector2 in data.points:gap=minf(gap,p.distance_to(q)-1.4)
+	for segment:PackedVector2Array in data.slips:
+		gap=minf(gap,Geometry2D.get_closest_point_to_segment(q,segment[0],segment[1]).distance_to(q)-2.4)
 	return gap
 
 

@@ -29,6 +29,8 @@ var _phase_max:=0
 var _certified_permit:RefCounted
 var _certified_record:Dictionary={}
 var _review_context:RefCounted
+var _pilot_bog_path:=""
+var _pilot_bog_requested:=false
 var _review_record:Dictionary={}
 
 # Explicit native review and actual signed package remain distinct objects.
@@ -323,6 +325,7 @@ func configure(world:Node3D,owner:Node3D,rows:Dictionary,regional_context:RefCou
    if not is_instance_valid(far_visuals):return false
    add_child(far_visuals)
   _review_context=regional_context;_review_record=choice;level=world;valley=owner;original=choice.checkpoints.duplicate(true)
+  _configure_bog_pilot()
   return true
  if regional_context!=null:
   if not _authority().compiled(regional_context):return false
@@ -341,6 +344,37 @@ func configure(world:Node3D,owner:Node3D,rows:Dictionary,regional_context:RefCou
  level=world;valley=owner;original=rows.duplicate(true);far_visuals=FAR.take("bog")
  if is_instance_valid(far_visuals):add_child(far_visuals)
  return true
+
+func _configure_bog_pilot()->void:
+ if not OS.is_debug_build() or OS.has_feature("template") or _review_context==null:return
+ if not "--qa-native-bog-town-pilot" in OS.get_cmdline_user_args():return
+ var sha:=""
+ for arg in OS.get_cmdline_user_args():
+  if arg.begins_with("--qa-native-bog-town-sha="):sha=arg.get_slice("=",1)
+ if sha.length()!=64 or not sha.is_valid_hex_number(false):return
+ var fine=load("res://scripts/visual/how_fine.gd")
+ var path:="user://bog_native_town_pilot-mobile.res" if fine.lite else "user://bog_native_town_pilot.res"
+ if FileAccess.get_sha256(path)==sha:_pilot_bog_path=path
+
+func _pilot_bog(actual)->Dictionary:
+ if not _pilot_bog_requested:return {}
+ while ResourceLoader.load_threaded_get_status(_pilot_bog_path)==ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+  await get_tree().process_frame
+ var status=ResourceLoader.load_threaded_get_status(_pilot_bog_path)
+ _pilot_bog_requested=false
+ if status!=ResourceLoader.THREAD_LOAD_LOADED:
+  if status==ResourceLoader.THREAD_LOAD_FAILED:ResourceLoader.load_threaded_get(_pilot_bog_path)
+  return {}
+ var bundle:Resource=ResourceLoader.load_threaded_get(_pilot_bog_path)
+ if bundle==null or bundle.get_script()!=null:return {}
+ var height_hash:String=load("res://scripts/buildings/assembly_bake.gd")._digest([actual.g.w,actual.g.d,actual.g.from,actual.g.step,actual.g.h])
+ if bundle.get_meta("qa_wall_profile",{})!=load("res://scripts/world/native_bound_owner_review.gd").profile() or bundle.get_meta("qa_wall_height","")!=height_hash:return {}
+ var scenes:Variant=bundle.get_meta("qa_bog_scenes",{})
+ if not scenes is Dictionary or scenes.is_empty():return {}
+ var town=HoneyBog.TOWN
+ for id in scenes:
+  if id in town.STREAM_HOUSES or (not town.WALKS.has(id) and not town.HOUSES.any(func(h):return h[0]==id)) or not scenes[id] is PackedScene:return {}
+ return scenes
 
 func _lan_connected(main:Node)->bool:
  if _review_context!=null:return review_connected(main,_review_context,native_host)
@@ -368,6 +402,8 @@ func _schedule():
  if _scheduled or state!=State.REQUESTED:return
  _scheduled=true
  _request_start=Time.get_ticks_msec();_request_memory=OS.get_static_memory_usage()
+ if not _pilot_bog_path.is_empty():
+  _pilot_bog_requested=ResourceLoader.load_threaded_request(_pilot_bog_path,"Resource",false,ResourceLoader.CACHE_MODE_IGNORE)==OK
  _plan_task=load("res://scripts/world/cold_region_plan_qa.gd").new()
  var started:bool=false
  if _review_context!=null:started=_plan_task.start_review("bog",HoneyBog.LAND,_review_context)
@@ -419,8 +455,10 @@ func _mount()->void:
  bog._land_phase();_phase("native land",phase)
  await get_tree().process_frame
  if not is_instance_valid(level) or not is_instance_valid(valley):bog.free();return
+ var native_scenes:Dictionary=await _pilot_bog(actual)
+ if not is_instance_valid(level) or not is_instance_valid(valley):bog.free();return
  phase=Time.get_ticks_msec()
- bog._town_phase(stream_options,true);_phase("original core town",phase)
+ bog._town_phase(stream_options,true,native_scenes);_phase("original core town [native scene]" if not native_scenes.is_empty() else "original core town",phase)
  await get_tree().process_frame
  while bog.home_detail_pending():
   if not is_instance_valid(level) or not is_instance_valid(valley):bog.free();return
@@ -473,6 +511,8 @@ func _phase(name_:String,start:int):
  print("COLD BOG main original phase ",name_," ms=",elapsed)
 
 func _exit_tree()->void:
+ if _pilot_bog_requested:
+  ResourceLoader.load_threaded_get(_pilot_bog_path);_pilot_bog_requested=false
  if _plan_task!=null:_plan_task.close();_plan_task=null
  if HoneyBog.LAND._land!=null and QUERY.exact("bog",HoneyBog.LAND._land):HoneyBog.LAND._land=null
 
