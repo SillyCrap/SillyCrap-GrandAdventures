@@ -66,6 +66,7 @@ const STEER_SETTLE := 0.25            # wait for residual velocity/facing after 
 var _steer_hold := 0.0
 const FIGHT_PREFS := preload("res://scripts/combat/preferences.gd")
 var _fight_slot := 1
+var _fight_look_left := 0.
 var _fight_frame := preload("res://scripts/combat/fight_frame.gd").new()
 var _combat_focus := preload("res://scripts/combat/soft_focus.gd").new()
 var shake_t := 0.0
@@ -97,6 +98,7 @@ func setup(t: Pet, player_prefix: String, gpu_weather:=false) -> PetCamera:
 	target = t
 	_combat_focus.reset(t)
 	_fight_frame.reset()
+	_fight_look_left = 0.
 	if not t.camera_rebase.is_connected(snap):t.camera_rebase.connect(snap)
 	process_physics_priority = 100
 	prefix = player_prefix
@@ -444,6 +446,7 @@ func follow(t: Pet) -> void:
 	target = t
 	_combat_focus.reset(t)
 	_fight_frame.reset()
+	_fight_look_left = 0.
 	if not t.camera_rebase.is_connected(snap):t.camera_rebase.connect(snap)
 	_ride = null; _ride_mix = 0.0; _ride_restore_pitch = false
 	_reset_rail()
@@ -469,6 +472,7 @@ func snap() -> void:
 	if target:
 		_combat_focus.reset(target)
 		_fight_frame.reset()
+		_fight_look_left = 0.
 		_reset_rail()
 		_reset_target_sample(target.global_position)
 		global_position = target.global_position + Vector3(0, pivot_h, 0)
@@ -631,12 +635,16 @@ func _process(dt: float) -> void:
 	if not active:
 		_combat_focus.reset(target)
 		_fight_frame.reset()
+		_fight_look_left = 0.
 		global_position = target.global_position + Vector3(0, pivot_h, 0)
 		return
 	var look := Vector2.ZERO if menu_input_blocked else Input.get_vector(prefix + "look_left", prefix + "look_right", prefix + "look_up", prefix + "look_down")
 	var drag := Vector2.ZERO if menu_input_blocked else pending_drag                                              # a finger or the mouse: turn with it, one to one
 	pending_drag = Vector2.ZERO
 	var aimed := look.length() > 0.1 or drag != Vector2.ZERO
+	_fight_look_left = maxf(0.,_fight_look_left-dt)
+	if _combat_focus.active or (target.moves.footwork or target.moves.defense.braced(target.power_t)):
+		_fight_look_left = 2.5
 	var has_grip := not menu_input_blocked and (touch_look_held or (prefix == "p1_" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)))
 	var ferry := target.get_meta("dolphin_ride",null) as Node3D if target.has_meta("dolphin_ride") else null
 	if is_instance_valid(ferry) and not ("at_stop" in ferry): ferry = null       # (carried by something that isn't a dolphin: the wind at the flying club)
@@ -658,8 +666,12 @@ func _process(dt: float) -> void:
 			_ride_manual = true
 		_ride_restore_pitch = false
 		if aimed:
-			yaw -= look.x * 2.8 * dt + drag.x * DRAG_YAW
-			pitch = clampf(pitch - look.y * 1.7 * dt - drag.y * DRAG_PITCH, -1.1, 0.35)
+			var rate := 1.
+			if _fight_look_left>0. and not is_instance_valid(_ride) and not is_instance_valid(_rail_body):
+				rate = FIGHT_PREFS.RATES[FIGHT_PREFS.read(_fight_slot,"aim")]
+				_fight_look_left = 2.5
+			yaw -= (look.x * 2.8 * dt + drag.x * DRAG_YAW)*rate
+			pitch = clampf(pitch - (look.y * 1.7 * dt + drag.y * DRAG_PITCH)*rate, -1.1, 0.35)
 		# A stationary touch still holds the shot rather than steering back.
 		idle_look = 0.0
 	else:
@@ -696,6 +708,7 @@ func _process(dt: float) -> void:
 	var render_at:=_target_for_render()
 	if focus_blocked or target.bubble_visit or target.death_active or target.fainted or target.frozen:
 		_fight_frame.reset()
+		if fight_view!=2 or menu_input_blocked:_fight_look_left = 0.
 	elif _combat_focus.active or _fight_frame.weight > 0.:
 		var foe := _combat_focus.current() if _combat_focus.active else null
 		_fight_frame.step(dt,render_at,foe,yaw,cam.get_viewport().get_visible_rect().size,fight_view==1)

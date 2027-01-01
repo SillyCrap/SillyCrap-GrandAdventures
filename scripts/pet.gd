@@ -1446,7 +1446,7 @@ func assist_cue() -> bool:
 	return (_guest_assist and Time.get_ticks_msec()<_guest_pose_expires) if puppet else moves.partner_target(self)!=null
 
 func reply_cue() -> bool:
-	return (_guest_reply and Time.get_ticks_msec()<_guest_pose_expires) if puppet else moves.defense.can_reply(power_t)
+	return (_guest_reply and Time.get_ticks_msec()<_guest_pose_expires) if puppet else (moves.defense.can_reply(power_t) or moves.slip_ready(power_t))
 
 func fighter_pose() -> Vector2:
 	if death_active or fainted or (rig and rig.ragdolling) or not power.is_empty():return Vector2.ZERO
@@ -1738,7 +1738,7 @@ func _physics_process(dt: float) -> void:
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(target.x, target.z), accel * dt)
 	velocity.x = flat.x
 	velocity.z = flat.y
-	if mv.length() > 0.25 and butt <= 0.0 and glide <= 0.0 and not winding and charging <= 0.0 and not scooting and sliding <= 0.0 and not sidestepping and not moves.footwork and not moves.defense.braced(power_t) and moves.clip.is_empty() and _casey_arc < 0.0:
+	if not inp.get("slug_reply",false) and mv.length() > 0.25 and butt <= 0.0 and glide <= 0.0 and not winding and charging <= 0.0 and not scooting and sliding <= 0.0 and not sidestepping and not moves.footwork and not moves.defense.braced(power_t) and moves.clip.is_empty() and _casey_arc < 0.0:
 		facing = mv.normalized()
 
 	# Walter gets one brief, steerable flutter per launch, never a permanent flight mode.

@@ -2438,6 +2438,7 @@ var _fight_buttons := {}
 func _refresh_fight_controls() -> void:
 	var slot := clampi(by_slot,1,5)
 	var view := FIGHT_PREFS.read(slot,"view")
+	_fight_buttons.aim.text = "P%d   Fight look speed   ·   %s" % [slot,FIGHT_PREFS.AIM[FIGHT_PREFS.read(slot,"aim")]]
 	_fight_buttons.view.text = "P%d   Combat camera   ·   %s" % [slot,FIGHT_PREFS.VIEWS[view]]
 
 	_fight_buttons.pad.text = "Pad   ·   "+("LT Guard   /   R3 Strike" if FIGHT_PREFS.read(slot,"pad") else "LT Strike   /   R3 Guard")
@@ -2448,7 +2449,7 @@ func _refresh_fight_controls() -> void:
 
 func _cycle_fight(key:String) -> void:
 	var slot := clampi(by_slot,1,5)
-	if key=="view":FIGHT_PREFS.cycle(slot,key)
+	if key in ["view","aim"]:FIGHT_PREFS.cycle(slot,key)
 	else:Game.swap_fight_controls(slot,key)
 	_refresh_fight_controls()
 
@@ -2465,10 +2466,14 @@ func _settings_gameplay_page() -> Control:
 	cname.text = PetCamera.VIEWS[int(cs.value)][0]
 	cs.value_changed.connect(_camera_pick.bind(cname))
 	_fight_buttons.view = _button("Combat camera",col,_cycle_fight.bind("view"))
+	_fight_buttons.aim = _button("Fight look speed",col,_cycle_fight.bind("aim"))
 	_fight_buttons.pad = _button("Pad controls",col,_cycle_fight.bind("pad"))
 	_fight_buttons.key_button = _button("Keyboard controls",col,_cycle_fight.bind("keys"))
 	for b in _fight_buttons.values():b.add_theme_font_size_override("font_size",20)
 	_refresh_fight_controls()
+	var guide := ADVENTURE.note("Tap Guard just before impact to parry. Hold to circle.\nStrike after a parry or timed dodge to counter.\nWhen a partner parries, strike to assist. Watch your aim!",16,Color("#9CE2CC"))
+	guide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(guide)
 	var adjust_hint := ADVENTURE.note("↑ / ↓ Choose setting   •   ← / → Adjust   •   Tap or drag on touch", 18, Color("#BFE9F8"))
 	adjust_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	adjust_hint.custom_minimum_size.x = 440

@@ -9,6 +9,8 @@ var answering := false
 var assisting := false
 var partner_opening:WeakRef
 var footwork := false
+var _slipped:WeakRef
+var _slip_end := -1.
 var _mark: WeakRef
 var _scan_at := -1.
 const CONTEXT := preload("res://scripts/combat/strike_context.gd")
@@ -130,6 +132,7 @@ static func _cheeks_tracks(player:AnimationPlayer,library:AnimationLibrary)->Ani
 
 func clear(reset := false, preserve_buffer := false) -> void:
 	defense.clear(reset)
+	if not preserve_buffer:_slipped=null
 	answering = false
 	assisting = false
 	footwork = false
@@ -221,8 +224,19 @@ func defend(p, actor:Node3D) -> int:
 	elif outcome==DEFENSE.Result.BLOCK:
 		p._fx("punch",-13.,.76,.18)
 	elif outcome==DEFENSE.Result.SLIP:
+		# Only a real avoided contact offers a quick turn into a riposte.
+		# Keep the dodge and its cooldown, remember one attacker briefly.
+		_slipped = weakref(actor)
+		_slip_end = p.power_t+.56
 		p._fx("whoosh",-16.,1.32)
+	if outcome!=DEFENSE.Result.MISS:
+		var level:=p.get_tree().root.get_node_or_null("Main") as Node
+		if level!=null and level.has_method("feel"):
+			level.feel(p.global_position,.85 if outcome==DEFENSE.Result.PARRY else .42,1.2)
 	return outcome
+
+func slip_ready(now:float)->bool:
+	return _slipped!=null and now<_slip_end and is_instance_valid(_slipped.get_ref())
 
 ## Hold guard for smaller steps and a facing independent of travel.
 ## No ongoing immunity. Releasing, retreating or jumping always gives it up.
@@ -260,11 +274,13 @@ func partner_target(p) -> Node3D:
 	return enemy if CONTEXT._near(p,enemy,3.8) else null
 
 func _reply(p,inp:Dictionary,foe:Node3D,grounded:bool,partner:bool)->bool:
-	if foe==null or not CONTEXT.reply_target(p,foe):return false
+	if not grounded or not p.power.is_empty() or foe==null or not CONTEXT.reply_target(p,foe):return false
 	var aim:Vector3 = (foe.global_position-p.global_position).slide(Vector3.UP).normalized()
 	if aim.is_zero_approx():return false
 	if p.who=="super_slug" and p.power_t>=p._slug_ready:
 		p.facing = aim
+		inp["slug_reply"]=true
+		_slipped=null
 		defense.clear()
 		inp.action=true
 	elif _hero_allowed(p,grounded):
@@ -286,6 +302,7 @@ func _defense_step(p,inp:Dictionary,grounded:bool,request:bool)->bool:
 		defense.clear()
 		return false
 	var steer:Vector3 = inp.move
+	if request and slip_ready(now) and _reply(p,inp,_slipped.get_ref() as Node3D,grounded,false):return true
 	if tap and not request and not inp.action and not inp.action_held and not inp.get("signature",false) and now>=next_attack and now>=next_dodge and now>=defense.ready_at and CONTEXT.can_request(p):
 		if p.who=="super_slug" and now<p._slug_ready:return false
 		var facing:Vector3 = p.facing if footwork or steer.length_squared()<=.04 else steer
@@ -314,6 +331,8 @@ func _defense_step(p,inp:Dictionary,grounded:bool,request:bool)->bool:
 ## its button, even on cooldown. Never spend the same edge twice.
 func steer(p, inp: Dictionary, grounded: bool, dt: float) -> void:
 	var who: String = p.who
+	if _slipped!=null and (not slip_ready(p.power_t) or not grounded or inp.jump or inp.interact or not allowed(p) or not p.power.is_empty()):
+		_slipped=null
 	var moving := (inp.move as Vector3).length_squared() > .0225
 	var pressed := bool(inp.get("signature",false))
 	var strike := bool(inp.get("action",false))
@@ -391,6 +410,10 @@ func steer(p, inp: Dictionary, grounded: bool, dt: float) -> void:
 	# normal movement is safe, and the original cooldown has elapsed.
 	if clip.is_empty() and buffered!="":
 		var kind:=buffered
+		if kind in ["hero","slug_check"] and slip_ready(p.power_t) and _reply(p,inp,_slipped.get_ref() as Node3D,grounded,false):
+			buffered=""
+			buffered_until=-1.
+			return
 		if kind=="hero" and _hero_allowed(p,grounded):
 			_hero_start(p);inp.signature=false;inp.action=false;inp.action_held=false
 			return

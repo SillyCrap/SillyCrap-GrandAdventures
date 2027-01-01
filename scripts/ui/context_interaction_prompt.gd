@@ -150,7 +150,7 @@ func _combat_hint()->Dictionary:
 	var label:="Tap Strike" if _touch_active() else strike
 	var verb:="%s · %s"%[label,move]
 	if not ready:verb="%s · Recover for %s"%[label,move]
-	elif p.reply_cue():verb="PARRY!   %s · Counter"%label
+	elif p.reply_cue():verb="OPEN!   %s · Counter"%label if main.guest or p.moves.slip_ready(p.power_t) else "PARRY!   %s · Counter"%label
 	elif p.assist_cue():verb="OPEN!   %s · Assist"%label
 	elif p.moves.assisting:verb="Assist · "+move
 	elif p.moves.answering:verb="Counter · "+move
