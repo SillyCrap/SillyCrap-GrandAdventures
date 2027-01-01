@@ -52,8 +52,41 @@ static func _stones() -> Dictionary:
 
 ## The land, worked out once.
 static func land():
-	if _land == null: _land = load("res://scripts/land/land_maker.gd").plan(order()); _cut(_land)
+	if _land == null:
+		_land = load("res://scripts/land/land_maker.gd").plan(order()); _cut(_land)
+		_bridge_landing(_land)
 	return _land
+
+
+# The final settled stream bank used to intersect the wooden deck at its
+# east landing. Regrade only the raised ground in the last deck section
+# against the original road profile; do not fill the brook or move the bridge.
+static func _bridge_landing(it) -> void:
+	var g=it.g
+	for bridge in it.bridges:
+		if bridge.kind!="wood":continue
+		var line=bridge.road.line
+		var end:int=bridge.to
+		if end<2 or end>=line.at.size()-1:continue
+		var at:Vector2=line.at[end]
+		if at.distance_to(Vector2(-247.28,-22.48))>2.0:continue
+		var near_line:=PackedVector2Array()
+		for i in range(end-2,mini(end+2,line.at.size())):near_line.append(line.at[i])
+		for k in it.within(near_line,bridge.wide*.5+g.step):
+			var q:Vector2=g.spot(k)
+			var best:=INF;var grade:=0.;var along:=0.
+			for i in range(end-2,mini(end+1,line.at.size()-1)):
+				var a:Vector2=line.at[i];var b:Vector2=line.at[i+1]
+				var p:=Geometry2D.get_closest_point_to_segment(q,a,b)
+				var dist:=q.distance_to(p)
+				if dist<best:
+					best=dist;var t:=a.distance_to(p)/maxf(.001,a.distance_to(b))
+					grade=lerpf(line.y[i],line.y[i+1],t);along=float(i-end)+t
+			if best>bridge.wide*.5+.5:continue
+			var blend:=1.-smoothstep(bridge.wide*.5,bridge.wide*.5+.5,best)
+			var margin:=lerpf(.16,0.,smoothstep(-.2,1.,along))
+			var cap:=grade-margin
+			if g.h[k]>cap:g.h[k]=lerpf(g.h[k],cap,blend)
 
 
 ## East of the join it lies just under the bog's cliffs, and rock that steep would show through them in stripes: so it stops there, all but the crack.
