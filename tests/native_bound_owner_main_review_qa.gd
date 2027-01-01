@@ -129,6 +129,9 @@ func run():
   for i in count:
    var selected:Vector3=main.world_stream_decision.positions[i].at;var pet:CharacterBody3D=main.player(i+1).pet
    _check(await _wait(func():return pet.is_on_floor() and pet.global_position.distance_to(selected)<3.,15.),"actual selected saved native seat grounded")
+  if not failures:
+   var mode_record:Dictionary=load("res://tests/bound_native_host_draft_capture.gd").write_mode(main,commit,["actual_bound_owner_continue_native_profile"])
+   _check(mode_record.get("ok",false),"actual selected source Continue mode observation bytes")
   await _finish(failures==0);return
  # Actual source physical regional admission, not fabricated physics.
  for pair in [["jade",host.cold_jade_qa],["bog",host.cold_bog_qa],["fixed_high",host.cold_fixed_high_qa],["highlake",host.cold_highlake_qa],["mine",host.cold_mine_qa],["named",host.cold_named_checkpoint_qa],["bowl",host.cold_bowl_qa]]:
@@ -165,5 +168,21 @@ func run():
  if not failures:
   var bowl=host.cold_bowl_qa;bowl._request()
   _check(await _wait(func():return bowl.state==bowl.State.READY,100.),"actual original Bowl append physical publication")
+  if failures:await _finish(false);return
+  var route:Dictionary=await load("res://tests/bound_native_review_routes.gd").new().run(main)
+  _check(route.get("ok",false),"actual original selected route, portals, cave, cart and applicable ferry: "+str(route.get("blocker","")))
+  if failures:await _finish(false);return
+  # Restore the exact actual deep Mine checkpoint before the disposable
+  # selected Continue test. Physical Game respawn, not a position write.
+  var deep:Dictionary=points[-1][1];var fire:Node3D=main.level.find_child(deep.fire,true,false)
+  g.set_checkpoint(fire.checkpoint_position(),1);pet.forced={"move":Vector3.ZERO};pet.respawn()
+  _check(await _wait(func():return pet.is_on_floor() and pet.global_position.distance_to(deep.pads[0])<3.,30.),"actual final deep Mine native selected save arrival")
   _check(load("res://scripts/save_game.gd").save(main),"actual disposable selected native save")
+  if failures:await _finish(false);return
+  var labels:Array=route.routes.duplicate();labels.append("actual_bound_owner_fresh_native_profile")
+  var capture=load("res://tests/bound_native_host_draft_capture.gd")
+  var mode_record:Dictionary=capture.write_mode(main,commit,labels)
+  _check(mode_record.get("ok",false),"actual current source Fresh mode observation bytes")
+  var draft:Dictionary=capture.write_fresh_identity(main,commit,labels)
+  _check(draft.get("ok",false) and draft.get("actual_native_host_verified")==false,"actual native combined identity FALSE source draft: "+str(draft.get("reason","")))
  await _finish(failures==0)
