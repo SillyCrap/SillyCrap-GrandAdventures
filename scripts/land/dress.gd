@@ -21,6 +21,7 @@ extends RefCounted
 ##   loose   true: it's snow, and it gives way when somebody treads on it, brushes it or lands near it        white  3: snow all over
 ##   holds   how much snow stays on it (0.7: a good bit's come off, more off some than others)
 ##   near    true: small stuff, only there near the players       dry stiff mossy  0..1 how it's drawn
+##   exclude_roots   exact authored world XZ root exclusions (2 cm tolerance), after original variant assignment; non-near scatter only
 ## An order's "scatter" changes any of it for one land: {"pine": {"share": 0.3}, "boulder": false, "fern": {"per": 0.4}}
 
 const FINE := preload("res://scripts/visual/how_fine.gd")
@@ -315,10 +316,19 @@ static func sow(land, critical:=true) -> Dictionary:
 			if mine.has(k.name): buffer.append_array(placed(land, k, mine[k.name], cell, where))
 			if where.is_empty(): continue
 			var sorts := clampi(ceili(where.size() / 2.0), 1, mini(kinds_, 3)); var first := (c.x * 3 + c.y * 5 + int(k.n)) % kinds_
+			# Author exclusions happen after the original seed/index/variant
+			# assignment. A single misplaced plant must not reshuffle a thicket.
+			var excluded: Array = k.get("exclude_roots", [])
 			for q in sorts:
 				var some := PackedFloat32Array(); var them := []
-				for i in range(q, where.size(), sorts): some.append_array(buffer.slice(i * 20, i * 20 + 20)); them.append(where[i])
-				here.append([k.name, (first + q) % kinds_, some, them])
+				if excluded.is_empty():
+					for i in range(q, where.size(), sorts): some.append_array(buffer.slice(i * 20, i * 20 + 20)); them.append(where[i])
+				else:
+					for i in range(q, where.size(), sorts):
+						var at: Vector3 = where[i][0].origin
+						if excluded.any(func(p): return Vector2(at.x, at.z).distance_squared_to(p) < 0.0004): continue
+						some.append_array(buffer.slice(i * 20, i * 20 + 20)); them.append(where[i])
+				if not them.is_empty(): here.append([k.name, (first + q) % kinds_, some, them])
 		made[n] = here
 	var workers:=critical_worker_count(cells.size()) if critical else -1
 	var job := WorkerThreadPool.add_group_task(work, cells.size(),workers,critical,"Land scatter buffers")

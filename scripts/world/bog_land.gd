@@ -25,6 +25,10 @@ const FIRE := Vector3(-154.3, -31.5, -92.4)       # the checkpoint, on a level b
 # Keep the authored surrounding willows and thickets unchanged. Existing
 # floor masking excludes these exact roots, not the rest of the forest.
 const INDOOR_TREE_ROOTS := [[Vector2(-179.0572, -48.08858), 0.02], [Vector2(-181.7933, -47.71949), 0.02], [Vector2(-164.181, -47.88824), 0.02]]
+# The two manually seeded bamboo clumps whose roots are inside WatchTower's
+# actual first-storey footprint. Filter after the original variant assignment
+# to preserve all other authored bamboo and willow placements verbatim.
+const WATCHTOWER_INDOOR_BAMBOO_ROOTS := [Vector2(-158.7821, -127.7836), Vector2(-159.809, -128.8203)]
 const STATION := Rect2(-167.5, -46, 17.5, 13)     # the two spoons stand here
 
 static var _land
@@ -34,7 +38,7 @@ static var old: Callable                          # how high the old land is (wo
 static func order() -> Dictionary:
 	return {"form": _form, "high": 1.0, "at": BOX.get_center(), "size": BOX.size, "seed": 23, "step": 1.25, "wear": 0.12, "blocky": 0.65, "mend": _mend, "meets": _meets,
 		"climate": true, "place": {"mud": 0.30, "wet": 0.40, "green": 1.0, "water": 0.3},
-		"scatter": {"pine": {"per": 0.004}, "flowers": {"per": 0.6}, "bamboo": {"per": 0.09, "size": [0.8, 1.45]}, "blossom": {"per": 0.004}, "reeds": {"per": 1.5}, "leafy": {"per": 0.004}, "leaning pine": {"per": 0.03}, "bank stone": {"per": 0.05}, "cobbles": {"per": 0.35}, "fern": {"per": 0.5}},
+		"scatter": {"pine": {"per": 0.004}, "flowers": {"per": 0.6}, "bamboo": {"per": 0.09, "size": [0.8, 1.45], "exclude_roots": WATCHTOWER_INDOOR_BAMBOO_ROOTS}, "blossom": {"per": 0.004}, "reeds": {"per": 1.5}, "leafy": {"per": 0.004}, "leaning pine": {"per": 0.03}, "bank stone": {"per": 0.05}, "cobbles": {"per": 0.35}, "fern": {"per": 0.5}},
 		"put": {"willow": WILLOWS.map(func(w): return {"at": w[0], "size": w[1], "turn": w[0].x * 1.7}), "bamboo": _thickets()},
 		"floors": [[PAGODA, 4.4], [TEAHOUSE + Vector2(-0.6, -0.8), 3.6], [Vector2(-167.2, -109.2), 3.0], [Vector2(-176.2, -83.4), 2.2], [Vector2(-187.5, -132.0), 5.0], [Vector2(-181.0, -132.8), 5.0], [Vector2(-175.0, -132.8), 4.2]] + load("res://scripts/world/bog_banks.gd").bare() + INDOOR_TREE_ROOTS,
 		"with": [
