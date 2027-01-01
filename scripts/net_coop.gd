@@ -1426,6 +1426,39 @@ func _sample_edges() -> void:
 			"jui": request_jui("","use")
 
 
+var _threaded_stream_admission:=bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread",false))
+
+func _physics_process(_dt:float)->void:
+	if _threaded_stream_admission and mode==Mode.HOST:_poll_native_stream_admission()
+
+func _poll_native_stream_admission()->void:
+	for id in _pending_stream_guests.keys():
+		var row:Dictionary=_pending_stream_guests[id]
+		if not native_pending_remote_connected(id,row.slot):
+			# A native dead transport must never receive RPC/welcome or
+			# another disconnect attempt merely because its id is stale.
+			main.cancel_stream_remote(id);_pending_stream_guests.erase(id);_protocol_verified.erase(id)
+			print("LAN streamed admission canceled disconnected native peer P",row.slot);continue
+		if Time.get_ticks_msec()>=row.deadline:
+			main.cancel_stream_remote(id);_pending_stream_guests.erase(id);print("LAN streamed admission expired P",row.slot);_reject_peer(id,false,row.packet);continue
+		if row.get("native_arrival_pending",false):
+			var state:int=main.poll_stream_remote_arrival(id,row.slot)
+			if state==0:continue # still waiting for actual native body transform
+			if state>0:
+				var pl=main.finish_stream_remote(id,row.slot)
+				if pl!=null:
+					_pending_stream_guests.erase(id)
+					print("LAN streamed admission native checkpoint and synchronized body ready P",row.slot)
+					_finish_peer_admission(id,row.slot,pl)
+					continue
+			main.cancel_stream_remote(id);_pending_stream_guests.erase(id);_reject_peer(id,false,row.packet);continue
+		if main.poll_stream_remote(id,row.slot):
+			var pl=main.admit_stream_remote(id,row.slot)
+			if pl!=null:
+				row["native_arrival_pending"]=true
+			else:
+				main.cancel_stream_remote(id);_pending_stream_guests.erase(id);_reject_peer(id,false,row.packet)
+
 func _process(dt: float) -> void:
 	match mode:
 		Mode.HOST:
@@ -1437,32 +1470,7 @@ func _process(dt: float) -> void:
 				guests.erase(id);_dungeon_departures.erase(id)
 			if _dungeon_stop_pending and not main.dungeon_has_visitors():
 				stop();return
-			for id in _pending_stream_guests.keys():
-				var row:Dictionary=_pending_stream_guests[id]
-				if not native_pending_remote_connected(id,row.slot):
-					# A native dead transport must never receive RPC/welcome or
-					# another disconnect attempt merely because its id is stale.
-					main.cancel_stream_remote(id);_pending_stream_guests.erase(id);_protocol_verified.erase(id)
-					print("LAN streamed admission canceled disconnected native peer P",row.slot);continue
-				if Time.get_ticks_msec()>=row.deadline:
-					main.cancel_stream_remote(id);_pending_stream_guests.erase(id);print("LAN streamed admission expired P",row.slot);_reject_peer(id,false,row.packet);continue
-				if row.get("native_arrival_pending",false):
-					var state:int=main.poll_stream_remote_arrival(id,row.slot)
-					if state==0:continue # still waiting for actual native body transform
-					if state>0:
-						var pl=main.finish_stream_remote(id,row.slot)
-						if pl!=null:
-							_pending_stream_guests.erase(id)
-							print("LAN streamed admission native checkpoint and synchronized body ready P",row.slot)
-							_finish_peer_admission(id,row.slot,pl)
-							continue
-					main.cancel_stream_remote(id);_pending_stream_guests.erase(id);_reject_peer(id,false,row.packet);continue
-				if main.poll_stream_remote(id,row.slot):
-					var pl=main.admit_stream_remote(id,row.slot)
-					if pl!=null:
-						row["native_arrival_pending"]=true
-					else:
-						main.cancel_stream_remote(id);_pending_stream_guests.erase(id);_reject_peer(id,false,row.packet)
+			if not _threaded_stream_admission:_poll_native_stream_admission()
 			for g in guests.values():
 				if Time.get_ticks_msec() - int(g.last) > INPUT_STALE_MS:
 					_clear_remote_input(main.player(g.slot))

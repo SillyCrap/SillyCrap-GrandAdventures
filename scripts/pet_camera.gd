@@ -86,6 +86,11 @@ var _ride_sweeping := false
 var _ride_query := PhysicsShapeQueryParameters3D.new()
 var _ride_probe := SphereShape3D.new()
 var _ride_safe_eye := Vector3.INF
+# Collision queries must run while Godot's physics space is synchronized.
+# Keep render-rate aim/input, but hold the last native collision-solved eye
+# in world coordinates until the next physics tick.
+var _threaded_physics := bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread", false))
+var _solved_eye := Vector3.INF
 var frame_offset := Vector2.ZERO        # leaning the view off-centre (player 5's bubble covers the middle)
 
 
@@ -444,6 +449,7 @@ func follow(t: Pet) -> void:
 	# A switched pet may replace an old one without changing the group count.
 	# Refresh exclusion RIDs before the first sweep from the new target.
 	_eye_crowd = -1
+	_solved_eye = Vector3.INF
 	_steer_hold = 0.0
 	if wind_fx:
 		wind_fx.target = t
@@ -467,7 +473,7 @@ func snap() -> void:
 		_eye_crowd = -1
 		_steer_hold = 0.0
 		if is_inside_tree() and cam:
-			_place_eye(0.0)
+			_request_eye_rebase()
 
 
 func _reset_target_sample(at: Vector3) -> void:
@@ -485,9 +491,12 @@ func _physics_process(_dt: float) -> void:
 	var max_step_sq:=.74*.74 if is_instance_valid(_rail_body) else MAX_SAMPLE_STEP_SQ
 	if not _current_target.is_finite() or _current_target.distance_squared_to(at) > max_step_sq:
 		_reset_target_sample(at)       # respawn, scripted move or fast correction: do not sweep through walls
-		return
-	_previous_target = _current_target
-	_current_target = at
+	else:
+		_previous_target = _current_target
+		_current_target = at
+	if _threaded_physics and active:
+		_combat_focus.physics_scan(target)
+		_solve_collision_eye(_dt)
 
 
 func _reset_rail() -> void:
@@ -720,9 +729,13 @@ func _process(dt: float) -> void:
 		global_position = global_position.lerp(want, minf(1.0, (22.0 if is_instance_valid(_ride) else 10.0) * dt))
 	_gusts(dt)
 	_apply()
-	_ferry_camera_clearance()
-	if not _ride_sweeping:
-		_place_eye(dt)
+	if _threaded_physics:
+		if _solved_eye.is_finite():
+			cam.global_position = _solved_eye
+		else:
+			cam.global_position = target.global_position + Vector3.UP * clampf(target.body_h * .55, .35, 1.1)
+	else:
+		_solve_collision_eye(dt)
 	target.view_yaw = yaw
 	_show_peripheral_banter(dt)
 
@@ -1009,7 +1022,20 @@ func place_now() -> void:
 	global_position = _target_for_render() + Vector3.UP * pivot_h
 	_apply()
 	_eye_reach = INF; _eye_side = INF
-	_place_eye(0.0)
+	_request_eye_rebase()
+
+
+func _request_eye_rebase() -> void:
+	_solved_eye = Vector3.INF
+	if not _threaded_physics or Engine.is_in_physics_frame():
+		_solve_collision_eye(0.0)
+
+
+func _solve_collision_eye(dt: float) -> void:
+	_ferry_camera_clearance()
+	if not _ride_sweeping:
+		_place_eye(dt)
+	_solved_eye = cam.global_position
 
 
 func _reach_out(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Vector3:

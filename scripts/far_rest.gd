@@ -235,6 +235,15 @@ func _carry_on(n, away: float, eyes: PackedVector3Array, dt: float, draw_end:=FO
 	left[0] -= dt
 	if left[0] > 0.0:
 		return
+	# Keep per-render visual wakeups. Only the native floor transaction
+	# must wait for the next fixed physics step with threaded physics.
+	if bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread", false)) and not Engine.is_in_physics_frame():
+		await n.get_tree().physics_frame
+		if not is_instance_valid(n) or not on or not _folk.has(n) or not is_same(_folk[n],left) or n.routine.is_empty():return
+		if not _last_eyes.is_empty():eyes=_last_eyes
+		away=_away(n.global_position,eyes)
+		if away<FOLK_WAKE or n.extra.has("opening_story_target") or n.puppet:
+			_wake(n);return
 	var i: int = (n.routine_i + int(left[1])) % n.routine.size()
 	var stop: Array = n.routine[i]
 	var spot: Vector3 = stop[0]

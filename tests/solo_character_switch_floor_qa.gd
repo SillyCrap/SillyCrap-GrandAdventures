@@ -17,7 +17,7 @@ func box(at:Vector3,size:Vector3)->StaticBody3D:
 func swap_to(p:Pet)->void:
  # The real Main handles Y on _process, rather than the physics signal.
  await get_tree().process_frame
- game._drive(p)
+ await game._drive(p)
 func put(p:Pet,at:Vector3)->void:
  p.global_position=at;p.velocity=Vector3.ZERO;p.reset_physics_interpolation()
  p.forced={"move":Vector3.ZERO}

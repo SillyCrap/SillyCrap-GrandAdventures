@@ -3715,7 +3715,10 @@ func _anim_in(n: Node) -> AnimationPlayer:
 	return null
 
 
+var _physics_pick_waiting := false
+
 func _pick() -> void:
+	if _physics_pick_waiting:return
 	_refresh_roster_status()
 	var pl = main.player(by_slot)
 	var roster:Array=DEV_CHEATS.roster_entries(main,by_slot)
@@ -3727,6 +3730,17 @@ func _pick() -> void:
 		main.net.pick(d.name)
 		close(false) # success sound only when the reliable host welcome changes our body
 		return
+	# Solo canonical swaps probe a real floor and clearance. A paused tree
+	# still emits physics_frame while the physics space is synchronized;
+	# keep the visible menu open and revalidate the exact seat on that tick.
+	if pl and main.players.size()==1 and pl.pet.char_name in ["Stiffles","Larry"] and d.name in ["Stiffles","Larry"] and bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread", false)) and not Engine.is_in_physics_frame():
+		var opened_at:=opened
+		var slot:=by_slot
+		_physics_pick_waiting=true
+		await get_tree().physics_frame
+		_physics_pick_waiting=false
+		if not is_open() or opened!=opened_at or by_slot!=slot or page!="chars" or main.player(slot)!=pl:return
+		if not DEV_CHEATS.can_select(main,slot,d.name):return
 	if pl and main.play_as(pl, d.name):
 		close(false) # Main owns actual committed swap feedback, including queued dungeon changes
 

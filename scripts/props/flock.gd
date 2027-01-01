@@ -155,7 +155,17 @@ func _refresh_visual_points()->void:
 var song: Node3D                    # birdsong rides along with the flock
 
 
-func _process(dt: float) -> void:
+# A crashing bird uses the native direct-space query. When Jolt is separate,
+# keep the entire flight/impact state transition in the synchronized phase.
+var _threaded_flock_physics:=bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread",false))
+
+func _physics_process(dt:float)->void:
+	if _threaded_flock_physics:_tick_flock(dt)
+
+func _process(dt:float)->void:
+	if not _threaded_flock_physics:_tick_flock(dt)
+
+func _tick_flock(dt:float)->void:
 	t += dt
 	_visual_poll-=dt
 	if _visual_poll<=0.0:

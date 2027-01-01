@@ -17,9 +17,12 @@ var active := false
 var _seen_pvp := -1
 var _ignored_pvp := -1
 var _owner: WeakRef
+var _scan_requested := false
+var _threaded_physics := bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread", false))
 
 func reset(p: Node3D = null) -> void:
 	focus = null
+	_scan_requested = false
 	scan_left = 0.0
 	manual_left = 0.0
 	retreat_left = 0.0
@@ -107,6 +110,18 @@ func _scan(p: Node3D, main: Node) -> Node3D:
 		if _sight(p,candidates[i]):return candidates[i]
 	return null
 
+# Executed from PetCamera's physics callback; line-of-sight remains
+# authoritative, but render input and camera easing remain per-frame.
+func physics_scan(p: Node3D) -> void:
+	if not _scan_requested:return
+	_scan_requested = false
+	if not is_instance_valid(p) or _owner == null or _owner.get_ref() != p:return
+	var main := _main(p)
+	if not _eligible(p,main) or manual_left > 0.0 or retreat_left > 0.0:return
+	var actor := _scan(p,main)
+	focus = weakref(actor) if is_instance_valid(actor) else null
+
+
 ## Returns a bounded yaw change, never an input override. Rear/side input
 ## takes priority immediately; a stationary held look surface is also manual.
 func step(p: Node3D, dt: float, yaw: float, steer: Vector2, manual: bool, blocked: bool) -> float:
@@ -121,10 +136,12 @@ func step(p: Node3D, dt: float, yaw: float, steer: Vector2, manual: bool, blocke
 	retreat_left = maxf(0.,retreat_left-dt)
 	if manual:
 		manual_left = MANUAL_SECONDS
+		_scan_requested = false
 		return 0.0
 	# Preserve camera-relative rear/side movement and deliberate disengagement.
 	if steer.y > .18 or absf(steer.x) > .30:
 		retreat_left = RETREAT_SECONDS
+		_scan_requested = false
 		focus = null
 		return 0.0
 	if manual_left > 0.0 or retreat_left > 0.0:
@@ -141,8 +158,11 @@ func step(p: Node3D, dt: float, yaw: float, steer: Vector2, manual: bool, blocke
 	var actor := current()
 	if scan_left <= 0.0 or (focus != null and not _range(p,actor,EXIT_RADIUS)):
 		scan_left = SCAN_SECONDS
-		actor = _scan(p,main)
-		focus = weakref(actor) if is_instance_valid(actor) else null
+		if _threaded_physics and not Engine.is_in_physics_frame():
+			_scan_requested = true
+		else:
+			actor = _scan(p,main)
+			focus = weakref(actor) if is_instance_valid(actor) else null
 	if not _range(p,actor,EXIT_RADIUS):
 		return 0.0
 	var direction := (actor.global_position-p.global_position).slide(Vector3.UP)

@@ -1575,7 +1575,7 @@ func _herder() -> Vector3:
 				play_act();whacks+=1
 				preload("res://scripts/jui_foley.gd").stick_swing(self)
 				var dir:=to.normalized()
-				get_tree().create_timer(.42,false).timeout.connect(func():_whack(foe,dir))
+				get_tree().create_timer(.42,false,true).timeout.connect(func():_whack(foe,dir))
 			state="idle";return Vector3.ZERO
 		if not grove.safe_step(self,to):
 			extra.erase("foe");state="idle";return Vector3.ZERO
@@ -2601,7 +2601,7 @@ func _powered(dt: float) -> Vector3:
 			var gloved:=power=="gloves"
 			# Contact lands in the committed act, not upon proximity or
 			# selecting a target. A step sideways, wall or lost grudge avoids it.
-			get_tree().create_timer(.34,false).timeout.connect(func():_town_punch(foe,aim,gloved))
+			get_tree().create_timer(.34,false,true).timeout.connect(func():_town_punch(foe,aim,gloved))
 			squash = -0.2
 		return Vector3.ZERO
 	return to2.normalized() * speed * 2.0

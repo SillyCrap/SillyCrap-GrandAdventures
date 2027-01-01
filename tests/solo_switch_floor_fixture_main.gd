@@ -14,7 +14,7 @@ func _ready()->void:
 func _make_fixture_seat(p:Pet,slot:int):
  var pl:=Player.new()
  pl.slot=slot;pl.pet=p;pl.def=p.def;p.controlled=true;p.prefix="p%d_"%slot
- pl.cam=PetCamera.new().setup(p,p.prefix);add_child(pl.cam);pl.cam.set_physics_process(false)
+ pl.cam=PetCamera.new().setup(p,p.prefix);add_child(pl.cam);pl.cam.set_physics_process(bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread", false)))
  pl.tag=Label.new();add_child(pl.tag)
  pl.map_notice=Label.new();add_child(pl.map_notice)
  players.append(pl)

@@ -21,6 +21,9 @@ var clumps: Array = []              # {node, vel, r, life}
 var rolled := 0                     # clumps that have rolled (tests)
 var t := 0.0
 var next_clump := 1.0
+var _threaded_physics := bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread", false))
+var _clump_wind := Vector3.ZERO
+var _clump_gust := 0.0
 
 static var _wisp_tex: Texture2D
 static var _puff_tex: Texture2D
@@ -227,7 +230,16 @@ func _process(dt: float) -> void:
 	air_lines.emitting = air > 0.025 and lines * air > 0.09
 	(air_lines.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = lines * 0.85 * air
 	air_lines.speed_scale = 0.7 + gust * 0.6
-	_clumps(dt, feet, w, gust)
+	if _threaded_physics:
+		_clump_wind = w
+		_clump_gust = gust
+	else:
+		_clumps(dt, feet, w, gust)
+
+
+func _physics_process(dt: float) -> void:
+	if _threaded_physics and is_instance_valid(target):
+		_clumps(dt, target.global_position, _clump_wind, _clump_gust)
 
 
 ## Snowballs tumbling in the gusts.

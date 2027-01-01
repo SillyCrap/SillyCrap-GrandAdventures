@@ -934,6 +934,18 @@ func _process(dt: float) -> void:
 	_mischief(dt)
 	_replacements(dt)
 	_small_talk(dt)
+	if not _threaded_town_physics:
+		_local_contact_tick(dt)
+
+
+# Native space queries must run inside the physics-step notification when
+# the physics server uses its own thread. Leave cosmetic cadence unchanged.
+var _threaded_town_physics := bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread", false))
+func _physics_process(dt:float)->void:
+	if _threaded_town_physics and not (main and main.guest):
+		_local_contact_tick(dt)
+
+func _local_contact_tick(dt:float)->void:
 	# Existing gags, tasks and conversations keep priority. Rare local heckles use the same budget.
 	_heckles.tick(self,dt)
 	seek_t -= dt

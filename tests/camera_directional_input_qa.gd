@@ -147,6 +147,9 @@ func run() -> void:
 	var wall := box(world,Vector3(-12,1.4,2.0),Vector3(7,4,.35))
 	await frames(4)
 	c1.place_now()
+	if bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread", false)):
+		await physics_frame
+		await process_frame
 	var blocked_reach: float = c1._eye_reach
 	check(c1.cam.global_position.z < wall.global_position.z-.16 and blocked_reach < c1.distance-1.0,"world collision still keeps camera in front of the wall")
 	axis(3,JOY_AXIS_LEFT_Y,-.95)

@@ -298,9 +298,12 @@ func _choose_hermit_region(h,eyes:PackedVector3Array,views:Array[Camera3D])->voi
 	h.home=dest;h.target=dest;h.global_position=dest+Vector3.UP*.05;h.velocity=Vector3.ZERO
 	h.state="idle";transfers+=1
 
-func _process(dt:float)->void:
-	if not is_instance_valid(main) or not main.is_playing():return
-	_clock+=dt;_t+=dt
+var _threaded_grove_physics:=bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread",false))
+
+func _physics_process(dt:float)->void:
+	if _threaded_grove_physics and is_instance_valid(main) and main.is_playing():_region_poll(dt)
+
+func _region_poll(dt:float)->void:
 	_poll-=dt
 	if _poll<=0. and not main.guest:
 		_poll=POLL
@@ -325,6 +328,11 @@ func _process(dt:float)->void:
 				if h.global_position.distance_to(at)>.35:
 					h.global_position=at+Vector3.UP*.05;h.home=at;h.target=at;h.velocity=Vector3.ZERO
 		wind=wind_at(Vector3.ZERO)
+
+func _process(dt:float)->void:
+	if not is_instance_valid(main) or not main.is_playing():return
+	_clock+=dt;_t+=dt
+	if not _threaded_grove_physics:_region_poll(dt)
 	# Only real leased visuals move. Trunk physics stays stationary/grounded.
 	for row:Dictionary in regions.values():
 		if not row.visual:continue

@@ -1741,6 +1741,11 @@ func play_as(pl: Player, n: String) -> bool:
 
 ## Solo: swap between Stiffles and Larry. (They change places: you stay where you are.)
 func _drive(p: Pet) -> void:
+	# Input edges arrive on render frames; keep the original synchronous
+	# landing/ownership transaction inside the next native physics window.
+	if bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread", false)) and not Engine.is_in_physics_frame():
+		await get_tree().physics_frame
+		if not is_instance_valid(p):return
 	var pl: Player = players[0] if not players.is_empty() else null
 	if pl!=null and is_instance_valid(pl.pet) and (pl.pet.has_meta("niu_mirror_review") or pl.pet.has_meta("fengxi_mirror_review") or pl.pet.has_meta("xianhe_mirror_review")):return
 	if pl == null or _owned(p) or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride") or p.has_meta("jade_incline_ride"):
@@ -1811,8 +1816,11 @@ func _show_local_notice(pl: Player, message: String) -> void:
 	pl.map_timer.tween_callback(pl.map_notice.hide)
 
 
+func _physics_process(_dt:float)->void:
+	if bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread",false)) and not _stream_remote_restoring.is_empty():_poll_stream_companion_restores()
+
 func _process(dt: float) -> void:
-	if not _stream_remote_restoring.is_empty():_poll_stream_companion_restores()
+	if not bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread",false)) and not _stream_remote_restoring.is_empty():_poll_stream_companion_restores()
 	if MOBILE_RUNTIME_HEALTH.supported():
 		# Startup failures retain their existing, more specific breadcrumb.
 		var playing:=state!=State.TITLE and not MOBILE_STARTUP_GUARD._active and not players.is_empty()
@@ -2957,6 +2965,9 @@ func _finish_title_adventure(request: Dictionary) -> void:
 	# player viewports come up, and no implicit enrollment in Main.start().
 	await get_tree().physics_frame
 	await get_tree().process_frame
+	# Separate Jolt only exposes direct-space queries at physics synchronization.
+	if bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread",false)):
+		await get_tree().physics_frame
 	if state != State.TITLE:
 		if hosting:get_tree().multiplayer_poll = previous_poll
 		return

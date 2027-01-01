@@ -85,6 +85,9 @@ func run():
 	var barrier:=box(w,Vector3(-12,1.5,1.55),Vector3(7,4,.25))
 	await physics_frame
 	await frames(30);c.place_now()
+	if bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread", false)):
+		await physics_frame
+		await process_frame
 	var near_blocked:float=c._eye_reach
 	check(near_blocked<reach_before-.8 and cam.global_position.z<barrier.global_position.z-.14,"native obstruction shortens spring without passing the wall")
 	check(absf(cam.fov-fov_before)<.08,"collision-shortened eye does not pump FOV")

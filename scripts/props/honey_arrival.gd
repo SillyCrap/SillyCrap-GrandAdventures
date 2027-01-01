@@ -26,9 +26,19 @@ static func bring(who: Pet, after := 0.0) -> Node3D:
 func _ready() -> void:
 	top_level = true; _tall = maxf(pet.body_h, 0.8)
 	blob = LIQUID.blob(SIZE); blob.visible = false; add_child(blob)
+	var threaded:=bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread",false))
+	set_process(not threaded);set_physics_process(threaded)
 
 
 func _process(dt: float) -> void:
+	_tick(dt)
+
+
+func _physics_process(dt: float) -> void:
+	_tick(dt)
+
+
+func _tick(dt: float) -> void:
 	if not is_instance_valid(pet): queue_free(); return
 	_t += dt
 	if _t < 0.0: return
