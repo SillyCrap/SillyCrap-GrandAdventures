@@ -25,6 +25,8 @@ var taken := 0
 var eaten_plain := 0
 var falling := -1.0                 # >= 0: tumbling in, this far through
 var fall_from := Vector3.ZERO
+var _threaded_landing:=bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread",false))
+var _settle_pending:=false
 var main
 # Stable physical source identity; guest replicas never enter main.powerups.
 var lan_origin:=Vector3.ZERO
@@ -122,6 +124,12 @@ func _tint(n: Node, c: Color) -> void:
 		_tint(ch, c)
 
 
+func _physics_process(_dt:float)->void:
+	if not _settle_pending:return
+	_settle_pending=false
+	if lan_replica or (is_instance_valid(main) and main.guest) or not visible or falling<1.0:return
+	_finish_landing()
+
 func _process(dt: float) -> void:
 	if lan_replica:
 		if _lan_goal.is_finite():
@@ -135,7 +143,7 @@ func _process(dt: float) -> void:
 	_check_session()
 	t += dt
 	if falling >= 0.0:
-		_tumble(dt)
+		if not _settle_pending:_tumble(dt)
 		return
 	if not visible:
 		if t > gone_until:
@@ -150,6 +158,7 @@ func _process(dt: float) -> void:
 ## Shaken off a bush (the one nearest, if there's one about) or blown in from up the mountain, and down it
 ## comes, tumbling on the wind, to [where] (or back where it lay before).
 func blow_in(where = null) -> void:
+	_settle_pending=false
 	_pick_kind()
 	if where != null:
 		spot = where
@@ -181,13 +190,20 @@ func _tumble(dt: float) -> void:
 	global_position = arc
 	orb.rotation = Vector3(k * 11.0, k * 7.0, 0)
 	if falling >= 1.0:
-		falling = -1.0
-		orb.rotation = Vector3.ZERO
-		if fixed_kind.is_empty() and grove_id.is_empty():
-			_settle()
-		else:
-			global_position = spot # Reuse measured shelf, never snap to a roof above it.
-		set_deferred("monitoring", true)
+		if _threaded_landing and fixed_kind.is_empty() and grove_id.is_empty() and not Engine.is_in_physics_frame():
+			# Keep the berry unavailable until its actual floor ray runs.
+			_settle_pending=true
+			return
+		_finish_landing()
+
+func _finish_landing()->void:
+	falling = -1.0
+	orb.rotation = Vector3.ZERO
+	if fixed_kind.is_empty() and grove_id.is_empty():
+		_settle()
+	else:
+		global_position = spot # Reuse measured shelf, never snap to a roof above it.
+	set_deferred("monitoring", true)
 
 
 ## Down onto whatever's under it.
@@ -204,6 +220,7 @@ func _settle() -> void:
 
 ## For tests (and a start already lying about): here, now, no tumble.
 func drop_here(at: Vector3, kind_ := "") -> void:
+	_settle_pending=false
 	spot = at
 	falling = -1.0
 	kind = kind_

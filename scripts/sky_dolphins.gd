@@ -21,6 +21,7 @@ var rained_on := 0                  # times someone got sweated on (tests)
 var low_passes := 0
 var t := 0.0
 var rng := RandomNumberGenerator.new()
+var _threaded_shadow:=bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread",false))
 
 
 func build() -> SkyDolphins:
@@ -40,6 +41,7 @@ func build() -> SkyDolphins:
 		e.rain = _rain()
 		add_child(e.rain)
 		e.shadow = _shadow()
+		if _threaded_shadow:e.shadow.hide()
 		add_child(e.shadow)
 		whales.append(e)
 	_far_pods()
@@ -101,6 +103,7 @@ func _release_whale(e:Dictionary)->void:
 	e.anim=null;e.face=null
 	var body:Node3D=e.body
 	e.body=null
+	e.erase("shadow_ground")
 	body.free()
 
 func _visual_tick()->void:
@@ -187,6 +190,16 @@ func _ready() -> void:
 		for e:Dictionary in whales+far:_mount_whale(e)
 	_step(0.0)
 
+
+func _physics_process(_dt:float)->void:
+	if not _threaded_shadow:return
+	for e:Dictionary in whales:
+		if not is_instance_valid(e.body) or not e.node.visible:
+			e.erase("shadow_ground")
+			continue
+		# Only the native terrain ray needs the synchronized physics phase.
+		# Keep the course, animation, and interpolated visual shadow on render frames.
+		e["shadow_ground"]=_ground_y(e.node.global_position)
 
 func _process(dt: float) -> void:
 	_visual_poll-=dt
@@ -278,14 +291,15 @@ func _step(dt: float) -> void:
 		rain.emitting = lowness > 0.4
 		# its shadow on the ground (a soft dark oval, bigger and fainter the higher it is)
 		var sh: MeshInstance3D = e.shadow
-		sh.visible=true
-		var ground := _ground_y(at)
-		sh.global_position = Vector3(at.x, ground + 0.08, at.z)
-		sh.rotation.y = atan2(fwd.x, fwd.z)
-		var height := at.y - ground
-		var k := clampf(1.0 - height / 140.0, 0.0, 1.0)
-		sh.scale = Vector3.ONE * lerpf(1.6, 1.0, k)
-		(sh.material_override as StandardMaterial3D).albedo_color.a = 0.08 + 0.42 * k * k
+		sh.visible=not _threaded_shadow or e.has("shadow_ground")
+		if sh.visible:
+			var ground:float=float(e.shadow_ground) if _threaded_shadow else _ground_y(at)
+			sh.global_position = Vector3(at.x, ground + 0.08, at.z)
+			sh.rotation.y = atan2(fwd.x, fwd.z)
+			var height := at.y - ground
+			var k := clampf(1.0 - height / 140.0, 0.0, 1.0)
+			sh.scale = Vector3.ONE * lerpf(1.6, 1.0, k)
+			(sh.material_override as StandardMaterial3D).albedo_color.a = 0.08 + 0.42 * k * k
 		if dt > 0.0 and prev.distance_to(at) > 50.0:
 			steam.restart()
 
