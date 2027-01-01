@@ -493,11 +493,16 @@ func _mount()->void:
  var native_scenes:Dictionary=await _pilot_bog(actual)
  if not is_instance_valid(level) or not is_instance_valid(valley):bog.free();return
  var phase:=Time.get_ticks_msec()
- bog._land_phase(native_scenes.get("__native_land",{}));_phase("native land [bulk cached]" if bog.land.has_meta("region_cache_geometry") else "native land",phase)
+ var land_worst:int=await bog._land_phase_paced(get_tree(),native_scenes.get("__native_land",{}))
+ _phase_max=maxi(_phase_max,land_worst)
+ print("COLD BOG land total paced elapsed_ms=",Time.get_ticks_msec()-phase)
  await get_tree().process_frame
  if not is_instance_valid(level) or not is_instance_valid(valley):bog.free();return
  phase=Time.get_ticks_msec()
- bog._town_phase(stream_options,true,native_scenes);_phase("original core town [native scene]" if not native_scenes.is_empty() else "original core town",phase)
+ bog._town_phase(stream_options,true,native_scenes,false);_phase("original core town [native scene]" if not native_scenes.is_empty() else "original core town",phase)
+ await get_tree().process_frame
+ if not is_instance_valid(level) or not is_instance_valid(valley):bog.free();return
+ phase=Time.get_ticks_msec();bog._bank_phase(native_scenes);_phase("original banks",phase)
  await get_tree().process_frame
  while bog.home_detail_pending():
   if not is_instance_valid(level) or not is_instance_valid(valley):bog.free();return
@@ -559,18 +564,19 @@ func _publish_bog_paced(bog:Node3D)->bool:
   if child.name in ["BogLand","Banks"]:
    for descendant in child.get_children():child.remove_child(descendant);rows.append([child,descendant])
  bog.hide();valley.add_child(bog)
- var worst:=0;var batch_start:=Time.get_ticks_usec();var count:=0
+ var worst:=0;var worst_name:="";var batch_start:=Time.get_ticks_usec();var count:=0
  for row in rows:
   if not is_instance_valid(bog) or not is_instance_valid(valley) or not is_instance_valid(level) or not is_instance_valid(row[0]):
    for detached in rows:
     if is_instance_valid(detached[1]) and detached[1].get_parent()==null:detached[1].free()
    return false
-  var begin:=Time.get_ticks_msec();row[0].add_child(row[1]);worst=maxi(worst,Time.get_ticks_msec()-begin);count+=1
+  var begin:=Time.get_ticks_msec();row[0].add_child(row[1]);var elapsed:=Time.get_ticks_msec()-begin;count+=1
+  if elapsed>worst:worst=elapsed;worst_name=str(row[1].get_path())
   if count>=3 or Time.get_ticks_usec()-batch_start>=1800:
    await get_tree().process_frame
    batch_start=Time.get_ticks_usec();count=0
  _phase_max=maxi(_phase_max,worst)
- print("COLD BOG paced native scene registration children=",rows.size()," max_child_ms=",worst)
+ print("COLD BOG paced native scene registration children=",rows.size()," max_child_ms=",worst," child=",worst_name)
  return is_instance_valid(bog) and is_instance_valid(valley)
 
 func _phase(name_:String,start:int):
