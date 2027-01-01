@@ -216,6 +216,22 @@ func _opening(t:float, span:float, alpha:float) -> void:
 		var h:=maxf(1.,span*.006)*sin(PI*u)
 		draw_line(point-Vector2(0,h),point+Vector2(0,h),Color(1.,.97,.70,alpha*.75),1.4,true)
 
+# Follow the leading lights all the way to the top corners. Hold the
+# tail of each trail until it arrives, even after the final half-turn.
+func _spark_tip(t:float, side:float, span:float, corner:Vector2) -> Vector2:
+	var progress:=smoothstep(0.,1.95,t)
+	var x:=sin(progress*TAU*1.5+.3)*.23
+	var path:=_card_center(t)+Vector2(side*x,-.09)*span
+	return path.lerp(corner,smoothstep(1.37,1.95,t))
+
+func _catch_light(corner:Vector2, radius:float, energy:float) -> void:
+	if energy<.001:return
+	var r:=radius*energy
+	var tint:=Color(1.,.97,.78,.95*energy)
+	draw_line(corner-Vector2.UP*r,corner+Vector2.UP*r,tint,maxf(1.,radius*.07),true)
+	draw_line(corner-Vector2.RIGHT*r*.61,corner+Vector2.RIGHT*r*.61,tint,maxf(1.,radius*.07),true)
+	draw_circle(corner,r*.18,tint,true,-1.,true)
+
 func _draw() -> void:
 	if face == null or back == null or size.x<20.0 or size.y<20.0:return
 	var t:=elapsed-DROP
@@ -232,27 +248,23 @@ func _draw() -> void:
 	if t>=1.90:angle+=sin((t-1.90)*2.4)*.055*(1.-smoothstep(3.15,4.1,t))
 	var tilt:=(-.15+.15*settle)+sin(t*2.5)*.014
 	var mid:=_card_center(t)
-	# A pair of sparks spirals out of the opening and catches the
-	# edges at the end of the turn. Keep the lettering clear on the hold.
-	if t<1.95:
-		for side:float in [-1.,1.]:
+	var h:=min_dim*.59*(.49+.51*smoothstep(.0,1.94,t))
+	var card_size := Vector2(h*float(face.get_width())/face.get_height(),h)
+	var poly := _card_polygon(mid,card_size,angle,tilt)
+	_halo(mid,min_dim*.425,opacity)
+	if t<2.42:
+		for i in 2:
+			var side:=1. if i==0 else -1.
 			var prev:=mid
 			for j in 13:
 				var u:=maxf(0.,t-.028*j)
-				var progress:=smoothstep(0.,1.95,u)
-				var x:=sin(progress*TAU*1.5+.3)*.23
-				var tip:=_card_center(u)+Vector2(side*x,-.09)*min_dim
-				var shine:=opacity*sin(PI*progress)*(1.-j/13.)
+				var tip:=_spark_tip(u,side,min_dim,poly[i])
+				var shine:=opacity*smoothstep(.0,.36,u)*(1.-smoothstep(1.86,2.08,u))*(1.-j/13.)
 				if j==0:
 					draw_circle(tip,min_dim*.007,Color(1.,.98,.81,shine),true,-1.,true)
 				else:
 					draw_line(prev,tip,Color(.24,1.,.63,.94*shine),maxf(1.,min_dim*.004),true)
 				prev=tip
-	var r:=min_dim*.425
-	_halo(mid,r,opacity)
-	var h:=min_dim*.59*(.49+.51*smoothstep(.0,1.94,t))
-	var card_size := Vector2(h*float(face.get_width())/face.get_height(),h)
-	var poly := _card_polygon(mid,card_size,angle,tilt)
 	var shadow := PackedVector2Array()
 	for p in poly:shadow.append(p+Vector2(0,min_dim*.015))
 	draw_colored_polygon(shadow,Color(.08,.025,.015,.44*opacity))
@@ -260,6 +272,8 @@ func _draw() -> void:
 	draw_polygon(poly,PackedColorArray([Color(1,1,1,opacity)]),PackedVector2Array([Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]),texture)
 	var rim := poly.duplicate(); rim.append(poly[0])
 	draw_polyline(rim,Color(1.0,.83,.42,.92*opacity),maxf(1.0,min_dim*.003),true)
+	var catch:=smoothstep(1.80,1.95,t)*(1.-smoothstep(1.95,2.31,t))
+	for i in 2:_catch_light(poly[i],min_dim*.061,catch*opacity)
 	if t>=1.65:
 		var sweep := -0.24+fposmod(t-1.65,1.85)/1.85*2.04
 		_shine(poly,sweep,.32*opacity)

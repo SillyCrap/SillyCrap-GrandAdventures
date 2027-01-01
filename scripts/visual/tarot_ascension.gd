@@ -6,6 +6,7 @@ const REVEAL := FALL.CLOUD+.36
 const DEPARTURE:=preload("res://assets/sfx/tarot/jade_departure.ogg")
 const DURATION := FALL.DURATION
 const PUFFS := 13
+const WAKE := 20
 const SPARKS := 36
 const PETALS := 24
 const CLOUD_SHADER := """
@@ -24,8 +25,11 @@ void fragment() {
 	float radius = length(p)+(detail.r-0.5)*0.37+(detail.g-0.5)*0.18;
 	float rim = smoothstep(0.46,0.78,radius);
 	vec3 glow = mix(vec3(0.024,0.33,0.21),vec3(0.89,1.09,0.91),clamp(0.55-p.y*0.57+detail.y*0.35,0.0,1.0));
-	ALBEDO = glow+rim*vec3(0.13,0.37,0.24);
-	ALPHA = (1.0-smoothstep(0.58,0.99,radius))*strength;
+	// Green channel selects the high cloud bank. Low, jade-tinted mist
+	// has its own envelope, including the impact before the beam opens.
+	vec3 low = mix(vec3(0.012,0.3,0.17),vec3(0.32,1.04,0.67),rim);
+	ALBEDO = mix(low,glow+rim*vec3(0.13,0.37,0.24),COLOR.g);
+	ALPHA = (1.0-smoothstep(0.58,0.99,radius))*COLOR.a*mix(1.0,strength,COLOR.g);
 }"""
 const BEAM_SHADER := """
 shader_type spatial;
@@ -98,7 +102,9 @@ func begin(body:Node3D, clock:AnimationPlayer) -> void:
 	vapor=_shader(CLOUD_SHADER)
 	vapor.set_shader_parameter("billows",preload("res://assets/textures/weather/smoke_billow.png"))
 	puff.material=vapor
-	crown=_batch(puff,PUFFS)
+	crown=_batch(puff,PUFFS+WAKE)
+	crown.visible_instance_count=PUFFS
+	crown.custom_aabb=AABB(Vector3(-5.,-.6,-5.),Vector3(10.,6.2,10.))
 	for i in PUFFS:crown.set_instance_color(i,Color(fposmod(i*.618,1.),1.,1.))
 	var shaft:=CylinderMesh.new()
 	shaft.top_radius=.62
@@ -111,6 +117,7 @@ func begin(body:Node3D, clock:AnimationPlayer) -> void:
 	_show_mesh(shaft,2.1)
 	gold=StandardMaterial3D.new()
 	gold.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	gold.vertex_color_use_as_albedo=true
 	gold.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	gold.blend_mode=BaseMaterial3D.BLEND_MODE_ADD
 	var halo:=TorusMesh.new()
@@ -208,6 +215,40 @@ func _batch(shape:Mesh, count:int) -> MultiMesh:
 	add_child(node)
 	return batch
 
+# Radius, height, half-width and opacity of the low mist. A small puff
+# marks the fall. The second ring draws in, then races out as the air
+# snaps back. Use the lens clock, including after a remote seek.
+static func _wake_sample(t:float, i:int) -> Vector4:
+	var seed:=sin(i*2.4)
+	var dt:=t-FALL.CLOUD
+	if t<1.20:
+		var u:=clampf((t-.54-.035*seed)/.61,0.,1.)
+		var spread:=1.-(1.-u)*(1.-u)
+		return Vector4(.36+spread*(1.18+.13*seed),.06+.10*sin(PI*u),
+			.21+.21*spread,.27*smoothstep(.0,.16,u)*(1.-smoothstep(.22,1.,u)))
+	var pull:=smoothstep(-.47,0.,dt)
+	var burst:=clampf(dt/(DURATION-FALL.CLOUD),0.,1.)
+	var wave:=1.-(1.-burst)*(1.-burst)
+	var radius:=lerpf(2.54,.32,pull)+3.36*wave
+	var height:=.09+.14*pull+.15*sin(PI*wave)-.10*wave
+	var density:=smoothstep(-.54,-.28,dt)*(1.-smoothstep(.20,.69,dt))
+	# Thin the centre when all twenty billows pass through the same point.
+	var width:=.15+radius*.126
+	return Vector4(radius*(1.+.058*seed),height+.04*seed,width,density*(.12+.31*smoothstep(.3,1.7,radius)))
+
+func _wake(t:float) -> void:
+	if (t>=1.20 and t<=FALL.CLOUD-.54) or t<.50:
+		crown.visible_instance_count=PUFFS
+		return
+	crown.visible_instance_count=PUFFS+WAKE
+	for i in WAKE:
+		var puff:=_wake_sample(t,i)
+		var angle:=TAU*i/WAKE+.20*t+.022*sin(i*4.3)
+		var p:=Vector3(cos(angle)*puff.x,puff.y,sin(angle)*puff.x)
+		var axes:=Basis.from_scale(Vector3(puff.z,puff.z*(.33+.06*cos(i*1.7)),1.))
+		crown.set_instance_transform(PUFFS+i,Transform3D(axes,p))
+		crown.set_instance_color(PUFFS+i,Color(fposmod(i*.618,1.),0.,1.,puff.w))
+
 # The sound has 0.84 s of intake before the low pressure transient. The
 # spatial SFX pool carries the decay after the encounter frees this node.
 func _departure(t:float) -> void:
@@ -286,6 +327,7 @@ func _sample(t:float) -> void:
 		var p:=Vector3(cos(a)*dist,FALL.HEIGHT+.54+.24*sin(a*3.+t*.6),sin(a)*dist)
 		var scale_:=Vector3(1.06,.74,1.)*(.92+.16*cos(i*4.57)+.24*flash)
 		crown.set_instance_transform(i,Transform3D(Basis.from_scale(scale_),p))
+	_wake(t)
 	_departure(t)
 	# Only the local duplicate fades. The deck, source mesh and materials
 	# used by another seat or a later attempt are untouched.

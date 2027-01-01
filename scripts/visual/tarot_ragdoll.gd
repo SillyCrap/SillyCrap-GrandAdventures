@@ -17,6 +17,9 @@ class Link:
 	var limit := 0.
 	var clearance := .052
 	var release_at := 0.
+	var lift_rotation := Quaternion.IDENTITY
+	var lift_delay := 0.
+	var guided := false
 	var tip := Vector3.ZERO
 	var prior := Vector3.ZERO
 	var previous_swing := Quaternion.IDENTITY
@@ -51,6 +54,9 @@ class Link:
 		var swing := Quaternion(from,dir)
 		var angle := swing.get_angle()
 		var cone := limit*smoothstep(release_at,release_at+.15,t)
+		# The rising column catches the torso and fans. The loose hands,
+		# feet, tail and wing tips still trail their moving parents.
+		if guided:cone*=1.-.78*smoothstep(1.42,1.93,t)
 		var weight := minf(.98,cone/maxf(.00001,angle))
 		var delta := Quaternion.IDENTITY.slerp(swing,weight)
 		# Bound angular speed on short levers when their parent changes direction.
@@ -116,6 +122,58 @@ static func _fit_link(sk:Skeleton3D, i:int, link:Link, bone:String) -> void:
 		link.lever=rest.affine_inverse()*Vector3(.11,.71,.91)
 		link.clearance=.08
 
+# As the weight comes off, change the support pose underneath the free
+# joints. Keep the original slump and ground contact intact. Offsets are
+# specified in model space and converted to the actual bind axes once.
+static func _lift_pose(sk:Skeleton3D, i:int, link:Link, bone:String, rig:int) -> void:
+	link.guided=bone in ["Spine","Thorax","Abdomen","Neck","Head"] or "Arm." in bone or "Root." in bone or bone.begins_with("Serpent")
+	var side:=1. if bone.ends_with(".L") else -1.
+	var offset:=Vector3.ZERO
+	match rig:
+		1: # Chest first, pack and tail trailing behind the shoulders.
+			if bone=="Spine":offset=Vector3(-.21,0.,0.)
+			elif bone=="Chest":offset=Vector3(-.38,.13,0.)
+			elif bone.begins_with("Shoulder."):
+				offset=Vector3(-.22,0.,side*.69)
+				link.lift_delay=.10+.05*side
+			elif bone=="SporePack":
+				offset=Vector3(.21,0.,-.16)
+				link.lift_delay=.19
+			elif bone.begins_with("Tail"):
+				var joint:=["TailBase","TailMid1","TailMid2","TailMid3","TailTip"].find(bone)
+				offset=Vector3(.07,.16,0.)
+				link.lift_delay=.11+.052*joint
+		2: # Unwind against the spin, then fan out from the centre.
+			if bone=="Waist":offset=Vector3(-.26,.42,0.)
+			elif bone=="Chest":offset=Vector3(-.21,.16,0.)
+			elif bone.begins_with("Shoulder."):
+				offset=Vector3(0.,side*.18,side*.60)
+				link.lift_delay=.15
+			elif bone.begins_with("CrownCurl"):
+				offset=Vector3(-.28,0.,-side*.30)
+				link.lift_delay=.055
+			elif bone.begins_with("Serpent") and (bone.ends_with(".L") or bone.ends_with(".R")):
+				var strand:=int(bone[7])
+				offset=Vector3(-.23,side*.16,-side*.38)
+				link.lift_delay=.056*strand+.024*side
+		3: # The six membranes open in pairs above the hanging abdomen.
+			if bone=="Collar":offset=Vector3(-.25,0.,0.)
+			elif bone.begins_with("UpperShoulder."):offset=Vector3(-.10,0.,side*.48)
+			elif bone.begins_with("LowerShoulder."):
+				offset=Vector3(.13,0.,-side*.28)
+				link.lift_delay=.18
+			elif bone.begins_with("Wing"):
+				var pair:=int(bone[4])
+				var tip:="Tip" in bone
+				offset=Vector3(0.,side*.14,side*(-.22 if tip else .55-.14*pair))
+				link.lift_delay=.073*pair+(.08 if tip else 0.)
+			elif bone.begins_with("Abdomen"):
+				offset=Vector3(-.15,0.,0.)
+				link.lift_delay=.24
+	if offset.is_zero_approx():return
+	var axes:=sk.get_bone_global_rest(i).basis.orthonormalized()
+	link.lift_rotation=Quaternion(axes.transposed()*offset.normalized(),offset.length())
+
 static func bake(sk:Skeleton3D, path:NodePath, source:Animation) -> Animation:
 	var clip:=Animation.new()
 	clip.resource_name="Ascension"
@@ -123,6 +181,8 @@ static func bake(sk:Skeleton3D, path:NodePath, source:Animation) -> Animation:
 	var links:Array[Link]=[]
 	# Skeleton IDs need not be topologically ordered.
 	var order:=sk.get_parentless_bones()
+	var rig:=1 if sk.find_bone("SporePack")>=0 else (2 if sk.find_bone("CoiledBody")>=0 else 3)
+	var turn:=.77 if rig==1 else (-1.47 if rig==2 else -.80)
 	var pivot:=sk.find_bone("Pelvis")
 	if pivot<0:pivot=sk.find_bone("CoiledBody")
 	links.resize(sk.get_bone_count())
@@ -139,6 +199,7 @@ static func bake(sk:Skeleton3D, path:NodePath, source:Animation) -> Animation:
 		link.rotation=source.find_track(track,Animation.TYPE_ROTATION_3D)
 		link.translation=source.find_track(track,Animation.TYPE_POSITION_3D)
 		link.limit=_limit(bone)
+		_lift_pose(sk,i,link,bone,rig)
 		if "Forearm." in bone:link.clearance=.108
 		if link.limit>0.:
 			if not children.is_empty():link.lever=sk.get_bone_rest(children[0]).origin
@@ -148,7 +209,7 @@ static func bake(sk:Skeleton3D, path:NodePath, source:Animation) -> Animation:
 				link.lever=sk.get_bone_global_rest(i).basis.inverse()*outward.normalized()*.13
 			_fit_link(sk,i,link,bone)
 			if link.lever.is_zero_approx():link.limit=0.
-		if link.rotation>=0 or link.limit>0. or link.parent<0:
+		if link.rotation>=0 or link.limit>0. or link.parent<0 or link.lift_rotation!=Quaternion.IDENTITY:
 			link.out_rot=_track(clip,track,Animation.TYPE_ROTATION_3D)
 		if link.translation>=0 or link.parent<0:
 			link.out_pos=_track(clip,track,Animation.TYPE_POSITION_3D)
@@ -158,7 +219,7 @@ static func bake(sk:Skeleton3D, path:NodePath, source:Animation) -> Animation:
 		# Release the bent knees gradually as the light carries the body.
 		var phase:=minf(1.,t/1.05)
 		var release:=.72*smoothstep(LIFT,2.34,t)
-		var spin:=Basis(Vector3.UP,lift*1.45)
+		var spin:=Basis(Vector3.UP,lift*turn)
 		var at:=phase*source.length
 		for i in order:
 			var link:=links[i]
@@ -166,6 +227,10 @@ static func bake(sk:Skeleton3D, path:NodePath, source:Animation) -> Animation:
 			if link.rotation>=0:local.basis=Basis(source.rotation_track_interpolate(link.rotation,at))
 			if link.translation>=0:local.origin=source.position_track_interpolate(link.translation,at)
 			if release>0.:local=local.interpolate_with(link.rest,release)
+			if t>1.35 and link.lift_rotation!=Quaternion.IDENTITY:
+				var unfold:=smoothstep(1.35,1.91,t-link.lift_delay)
+				var settle:=1.-.28*smoothstep(2.04,2.46,t-link.lift_delay*.4)
+				local.basis*=Basis(Quaternion.IDENTITY.slerp(link.lift_rotation,unfold*settle))
 			if link.parent<0:
 				var arc:=sin(PI*lift)
 				local.origin+=Vector3(.12*arc,lift*HEIGHT,.06*arc)

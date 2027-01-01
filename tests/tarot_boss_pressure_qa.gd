@@ -142,6 +142,45 @@ func skin_floor(actor:Node3D, sk:Skeleton3D, anim:AnimationPlayer, card:int) -> 
 	check(centre.length()<.10,"body centred in the opening "+str(centre))
 	print("Card ",card," skin Y ",minimum," across ",probes.size()," probes, lift offset ",centre.length())
 
+func light_motion(sk:Skeleton3D, anim:AnimationPlayer, card:int) -> void:
+	for side in [".L",".R"]:
+		var joint:=sk.find_bone(("UpperShoulder" if card==3 else "Shoulder")+side)
+		var bind:=sk.get_bone_rest(joint)
+		anim.seek(1.30,true)
+		var start:=sk.get_bone_pose_rotation(joint)
+		anim.seek(2.,true)
+		var spread:=sk.get_bone_pose_rotation(joint)
+		check(start.angle_to(spread)>.40 and start.angle_to(spread)<.80,"shoulders open within the lift")
+		check(sk.get_bone_pose_position(joint).distance_to(bind.origin)<.001,"preserve shoulder length")
+		anim.seek(1.30,true)
+		check(sk.get_bone_pose_rotation(joint).angle_to(start)<.002,"rewind to the limp pose")
+
+func wake() -> void:
+	var gone:=Light.FALL.CLOUD
+	var valid:=true
+	for i in Light.WAKE:
+		var impact:=Light._wake_sample(.75,i)
+		var draw_in:=Light._wake_sample(gone-.36,i)
+		var pause:=Light._wake_sample(gone,i)
+		var burst:=Light._wake_sample(gone+.37,i)
+		valid=valid and impact.w>.15 and Light._wake_sample(1.3,i).w==0.
+		valid=valid and draw_in.x>2. and pause.x<.36 and burst.x>2.6
+		valid=valid and burst.w>.21 and Light._wake_sample(Light.DURATION,i).w==0.
+		valid=valid and Light._wake_sample(gone-.36,i)==draw_in
+	check(valid,"ground impact, quiet interval, vacuum and low pressure front")
+	var popup:=Reward.new()
+	for size_:Vector2 in [Vector2(280,480),Vector2(920,340),Vector2(320,240)]:
+		popup.size=size_
+		popup.opening_uv=Vector2(.17,.19)
+		var span:=minf(size_.x,size_.y)
+		var end:=popup._card_center(1.95)
+		var poly:=popup._card_polygon(end,Vector2(.44,.59)*span,TAU*2.,-.014)
+		for j in 2:
+			var side:=1. if j==0 else -1.
+			var tip:=popup._spark_tip(1.95,side,span,poly[j])
+			check(tip.distance_to(poly[j])<.01 and Rect2(Vector2.ZERO,size_).has_point(tip),"descent glints meet both corners inside this seat")
+	popup.free()
+
 func rig(card:int) -> void:
 	var actor:Node3D=load(Catalog.source_for(card).path).instantiate()
 	root.add_child(actor)
@@ -167,6 +206,7 @@ func rig(card:int) -> void:
 			feet.append(worst)
 			check(worst<.004,"planted ankles "+key)
 	skin_floor(actor,sk,anim,card)
+	light_motion(sk,anim,card)
 	var head:=sk.find_bone("Head")
 	var base:=sk.get_bone_global_rest(head).origin.y
 	var lowest:=100.
@@ -195,7 +235,10 @@ func rig(card:int) -> void:
 			last[j]=q
 		if frame==40:slump=sk.get_bone_global_pose(head).origin.y
 		if frame<55:swing=maxf(swing,rest.angle_to(sk.get_bone_pose_rotation(detail)))
+		if frame==30 or frame==102:
+			check(effect.crown.visible_instance_count==Light.PUFFS+Light.WAKE,"shared batch includes the ground wake")
 		if frame==70:
+			check(effect.crown.visible_instance_count==Light.PUFFS,"wake rests between impact and pull")
 			check(actor.visible and effect.visible,"boss remains present in shaft")
 			check(effect.petals.instance_count==24 and effect.petals.mesh.get_surface_count()==1,"single shared lotus mesh")
 			check(effect.crest.position.y>2.8 and effect.crest.position.y<3.6,"card starts at the halo")
@@ -239,6 +282,7 @@ func run() -> void:
 		for fps in [30,60,120]:duel(card,fps)
 		rig(card)
 	hazards()
+	wake()
 	remote()
 	print("TAROT PRESSURE ",passed,"/",passed+failed)
 	quit(1 if failed else 0)

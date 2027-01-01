@@ -57,8 +57,19 @@ func rig(card:int) -> void:
 	check(-1 not in ids,"actual fitted parts")
 	sk.skeleton_updated.connect(_capture.bind(sk,ids))
 	await process_frame
+	var signatures:Array[Vector3]=[]
 	for key in layer.markers:
 		var t:float=layer.markers[key]
+		var a:=await sample(actor,sk,key,t*.32,0.,ids)
+		var b:=await sample(actor,sk,key,t*.46,0.,ids)
+		var c:=await sample(actor,sk,key,t*.60,0.,ids)
+		var pose:=Vector3(a,b,c)
+		signatures.append(pose)
+		check(pose.length()>.095 and maxf(a,maxf(b,c))<.45,"readable, bounded warning")
+		check(absf(b-await sample(actor,sk,key,t*.46,0.,ids))<.002,"warning can be rewound")
+		actor.defeated=true
+		check(await sample(actor,sk,key,t*.46,0.,ids)<.002,"death interrupts warning")
+		actor.defeated=false
 		var lead:=await sample(actor,sk,key,t-.1,0.,ids)
 		var counter:=await sample(actor,sk,key,t-.1,.19,ids)
 		var snap:=await sample(actor,sk,key,t+.11,0.,ids)
@@ -71,6 +82,7 @@ func rig(card:int) -> void:
 		check(await sample(actor,sk,key,t+.11,.19,ids)<.002,"let the ragdoll take over")
 		actor.defeated=false
 		print(key," incoming ",rad_to_deg(counter)," / outgoing ",rad_to_deg(snap)," degrees")
+	check(signatures[0].distance_to(signatures[1])>.045,"distinct gesture for each attack")
 	if card==1:
 		check(await sample(actor,sk,&"Duel/Brace",.6,.19,ids)>.05,"guard catches the blow")
 	actor.free()
