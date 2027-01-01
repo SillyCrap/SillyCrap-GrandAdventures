@@ -163,7 +163,15 @@ func _run():
 		# Exact source-only author identity, actual closed native reports and
 		# separately approved host/certificate bytes all required. Failure
 		# leaves only an unsigned disposable .staging directory; no export.
-		if source_commit.is_empty() or manifest.regions.size()!=6 or not manifest.regions.has_all(["lantern","jade","bog","farm","dock","stump"]) or building_count!=69:fail("physical package requires complete exact final-source six-region/69-building stage");return
+		if source_commit.is_empty() or manifest.regions.size()!=6 or not manifest.regions.has_all(["lantern","jade","bog","farm","dock","stump"]):fail("physical package requires complete exact final-source six-region stage");return
+		if physical in ["1","android_portable","windows_portable"]:
+			var standards=load("res://tools/land/standard_building_inventory.gd")
+			var closed:Dictionary=standards.load_exact(manifest.profile,building_source)
+			var report:Variant=JSON.parse_string(FileAccess.get_file_as_string("user://world_stream_host_native_acceptance.log"))
+			if closed.is_empty() or not standards.artifact_set_ok(closed.record,manifest.artifacts) or not report is Dictionary or report.get("source_commit")!=source_commit or report.get("standard_building_inventory_sha256")!=closed.sha256:fail("exact observed standard assembly inventory or native report binding refused");return
+			manifest["standard_building_inventory"]={"schema":1,"native_record_sha256":closed.sha256,"count":closed.record.packs.size()}
+			manifest.author_tools["res://tools/land/standard_building_inventory.gd"]=FileAccess.get_sha256("res://tools/land/standard_building_inventory.gd")
+		elif building_count!=69:fail("legacy preview requires original 69 standard assembly packs");return
 		for path in ["res://tools/land/shipped_physical_owners.gd","res://tools/land/shipped_terrain_stream.gd","res://tools/land/shipped_cave_artifact.gd","res://tools/land/shipped_building_proxies.gd","res://tools/land/shipped_building_certificate.gd"]:
 			var hash=FileAccess.get_sha256(path)
 			if hash.length()!=64:fail("physical author source identity missing "+path);return

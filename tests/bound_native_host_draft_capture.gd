@@ -59,7 +59,9 @@ static func observe_mode(main:Node3D,source_commit:String,routes:Array)->Diction
  for label in routes:
   if not label is String or label.is_empty() or unique.has(label):return _fail("invalid route observation label")
   unique[label]=true
- var evidence={"schema":1,"source_commit":source_commit,"actual_native_host_verified":false,"profile":REVIEW.profile(),"mode":mode,"seat_count":seats,"actual_connected_rosters":roster,"actual_checked_routes":routes.duplicate(true),"host_native":h.diagnostic(),"source_review_only":true}
+ var standard:Dictionary=load("res://tools/land/standard_building_inventory.gd").load_exact(REVIEW.profile(),BAKE.source_context())
+ if standard.is_empty():return _fail("exact independent native standard building inventory missing")
+ var evidence={"schema":1,"standard_building_inventory_sha256":standard.sha256,"source_commit":source_commit,"actual_native_host_verified":false,"profile":REVIEW.profile(),"mode":mode,"seat_count":seats,"actual_connected_rosters":roster,"actual_checked_routes":routes.duplicate(true),"host_native":h.diagnostic(),"source_review_only":true}
  if not BAKE.pure(evidence):return _fail("non-data mode report")
  return {"ok":true,"evidence":evidence}
 
