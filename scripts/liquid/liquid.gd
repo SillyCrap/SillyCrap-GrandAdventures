@@ -409,7 +409,11 @@ static func eaves(way: Array, ground := INF, seed_ := 1) -> Node3D:
 	var r := RandomNumberGenerator.new(); r.seed = seed_; var a: Vector3 = way[0]; var b: Vector3 = way[1]; var long := a.distance_to(b); var along := (b - a) / maxf(long, 0.01); var out := along.cross(Vector3.UP).normalized(); var mid := (a + b) * 0.5
 	var node := ooze(a, b, 0.17, out, INF, seed_, 0.075); node.name = "HoneyEaves"; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var ends := []; var x := r.randf_range(0.10, 0.22)
 	while x < long - 0.08:                                                          # the strings
-		var tall := 0.14 + 0.95 * pow(r.randf(), 2.0); var at := a + along * x + out * 0.045 + Vector3.DOWN * 0.03; st.append_from(hang(at, tall, r.randf_range(0.055, 0.10) * (0.8 + 0.4 * tall), seed_ + int(x * 90.0)).mesh, 0, Transform3D(Basis.IDENTITY, at))
+		var tall := 0.14 + 0.95 * pow(r.randf(), 2.0); var at := a + along * x + out * 0.045 + Vector3.DOWN * 0.03
+		# hang() creates a real unparented node; SurfaceTool only borrows its mesh.
+		var strand := hang(at, tall, r.randf_range(0.055, 0.10) * (0.8 + 0.4 * tall), seed_ + int(x * 90.0))
+		st.append_from(strand.mesh, 0, Transform3D(Basis.IDENTITY, at))
+		strand.free()
 		if tall > 0.42: ends.append(at + Vector3.DOWN * (tall - 0.03))
 		x += r.randf_range(0.13, 0.42)
 	var m := MeshInstance3D.new(); m.name = "Strings"; m.mesh = st.commit(); m.material_override = running(); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visibility_range_end = 60.0; node.add_child(m)
