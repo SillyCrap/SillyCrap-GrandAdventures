@@ -406,6 +406,14 @@ func broadcast_addresses() -> Array:
 
 var _pending_stream_guests:Dictionary={}
 
+## Exact pending authenticated physical participant, including the living
+## native ENet transport rather than a stale upper-layer peer id.
+func native_pending_remote_connected(id:int,slot:int)->bool:
+	var row:Dictionary=_pending_stream_guests.get(id,{})
+	if row.is_empty() or mode!=Mode.HOST or not is_instance_valid(peer) or row.get("session")!=peer or row.get("slot")!=slot or not _protocol_verified.has(id) or not multiplayer.get_peers().has(id):return false
+	var packet:Variant=row.get("packet")
+	return packet is ENetPacketPeer and is_instance_valid(packet) and packet.get_state()==ENetPacketPeer.STATE_CONNECTED
+
 func _on_peer_connected(id: int) -> void:
 	if mode != Mode.HOST:
 		return
@@ -426,10 +434,15 @@ func _on_peer_connected(id: int) -> void:
 		_reject_peer(id)
 		return
 	if streamed:
+		# Capture the actual native transport while the authenticated peer
+		# exists. SceneMultiplayer's id list can lag a real ENet disconnect.
+		var packet:ENetPacketPeer=peer.get_peer(id)
+		if not is_instance_valid(packet) or packet.get_state()!=ENetPacketPeer.STATE_CONNECTED:
+			_protocol_verified.erase(id);return
 		if not main.begin_stream_remote(id,slot):
 			print("LAN streamed admission refused before reservation for P",slot)
-			_reject_peer(id,false);return
-		_pending_stream_guests[id]={"slot":slot,"deadline":Time.get_ticks_msec()+STREAM_JOIN_TIMEOUT_MS-5000,"session":peer}
+			_reject_peer(id,false,packet);return
+		_pending_stream_guests[id]={"slot":slot,"deadline":Time.get_ticks_msec()+STREAM_JOIN_TIMEOUT_MS-5000,"session":peer,"packet":packet}
 		rpc_id(id,"_preparing_stream")
 		print("LAN streamed admission reserved native checkpoint for P",slot)
 		return
@@ -454,11 +467,12 @@ func _finish_peer_admission(id:int,slot:int,pl)->void:
 	main._flash("P%d joined over the network!" % slot)
 
 
-func _reject_peer(id: int, full := true) -> void:
+func _reject_peer(id: int, full := true, packet:ENetPacketPeer=null) -> void:
 	if full: rpc_id(id, "_full")
 	var connection := peer
 	get_tree().create_timer(0.5).timeout.connect(func():
 		if peer == connection and mode == Mode.HOST and multiplayer.get_peers().has(id):
+			if packet!=null and (not is_instance_valid(packet) or packet.get_state()!=ENetPacketPeer.STATE_CONNECTED):return
 			peer.disconnect_peer(id))
 
 
@@ -1425,8 +1439,13 @@ func _process(dt: float) -> void:
 				stop();return
 			for id in _pending_stream_guests.keys():
 				var row:Dictionary=_pending_stream_guests[id]
-				if row.session!=peer or not multiplayer.get_peers().has(id) or Time.get_ticks_msec()>=row.deadline:
-					main.cancel_stream_remote(id);_pending_stream_guests.erase(id);print("LAN streamed admission expired/disconnected P",row.slot);_reject_peer(id,false);continue
+				if not native_pending_remote_connected(id,row.slot):
+					# A native dead transport must never receive RPC/welcome or
+					# another disconnect attempt merely because its id is stale.
+					main.cancel_stream_remote(id);_pending_stream_guests.erase(id);_protocol_verified.erase(id)
+					print("LAN streamed admission canceled disconnected native peer P",row.slot);continue
+				if Time.get_ticks_msec()>=row.deadline:
+					main.cancel_stream_remote(id);_pending_stream_guests.erase(id);print("LAN streamed admission expired P",row.slot);_reject_peer(id,false,row.packet);continue
 				if row.get("native_arrival_pending",false):
 					var state:int=main.poll_stream_remote_arrival(id,row.slot)
 					if state==0:continue # still waiting for actual native body transform
@@ -1437,13 +1456,13 @@ func _process(dt: float) -> void:
 							print("LAN streamed admission native checkpoint and synchronized body ready P",row.slot)
 							_finish_peer_admission(id,row.slot,pl)
 							continue
-					main.cancel_stream_remote(id);_pending_stream_guests.erase(id);_reject_peer(id,false);continue
+					main.cancel_stream_remote(id);_pending_stream_guests.erase(id);_reject_peer(id,false,row.packet);continue
 				if main.poll_stream_remote(id,row.slot):
 					var pl=main.admit_stream_remote(id,row.slot)
 					if pl!=null:
 						row["native_arrival_pending"]=true
 					else:
-						main.cancel_stream_remote(id);_pending_stream_guests.erase(id);_reject_peer(id,false)
+						main.cancel_stream_remote(id);_pending_stream_guests.erase(id);_reject_peer(id,false,row.packet)
 			for g in guests.values():
 				if Time.get_ticks_msec() - int(g.last) > INPUT_STALE_MS:
 					_clear_remote_input(main.player(g.slot))

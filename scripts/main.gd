@@ -812,6 +812,7 @@ func _restore_root_3d() -> void:
 
 
 func _exit_tree() -> void:
+	_stream_remote_restoring.clear()
 	_runtime_health.finish()
 	_restore_root_3d()
 
@@ -1086,6 +1087,7 @@ func player(slot: int) -> Player:
 var _stream_remote_reservation=preload("res://scripts/world/lan_stream_checkpoint_reservation.gd").new()
 var _stream_remote_admission:Dictionary={}
 var _stream_remote_waiting:Dictionary={}
+var _stream_remote_restoring:Dictionary={}
 const REMOTE_ARRIVAL_SYNC=preload("res://scripts/world/lan_remote_arrival_sync.gd")
 
 func streamed_lan_host()->bool:return world_stream_decision.get("stream",false) and world_stream_decision.get("mode")=="lan_host"
@@ -1093,9 +1095,9 @@ func streamed_lan_guest()->bool:return world_stream_decision.get("stream",false)
 func begin_stream_remote(peer_id:int,slot:int)->bool:
 	return streamed_lan_host() and is_instance_valid(world_stream_host) and _stream_remote_reservation.reserve(world_stream_host,peer_id,slot)
 func poll_stream_remote(peer_id:int,slot:int)->bool:
-	return streamed_lan_host() and _stream_remote_reservation.ready(world_stream_host,peer_id)
+	return _stream_remote_restoring.is_empty() and streamed_lan_host() and _stream_remote_reservation.ready(world_stream_host,peer_id)
 func admit_stream_remote(peer_id:int,slot:int)->Player:
-	if _stream_remote_waiting.has(peer_id) or dungeon_has_visit(slot) or not poll_stream_remote(peer_id,slot):return null
+	if _stream_remote_waiting.has(peer_id) or dungeon_has_visit(slot) or not net.native_pending_remote_connected(peer_id,slot) or not poll_stream_remote(peer_id,slot):return null
 	var receipt:Dictionary=_stream_remote_reservation.arrival_receipt(peer_id)
 	if receipt.is_empty() or receipt.slot!=slot or receipt.session!=net.peer or not receipt.at.is_finite() or receipt.owner.is_empty():return null
 	# Existing canonical heroes may already be awake companions. Preserve
@@ -1127,10 +1129,11 @@ func poll_stream_remote_arrival(peer_id:int,slot:int)->int:
 	var w:Dictionary=_stream_remote_waiting.get(peer_id,{})
 	if w.is_empty() or not streamed_lan_host() or not is_instance_valid(world_stream_host) or not world_stream_host.admitted:return REMOTE_ARRIVAL_SYNC.INVALID
 	var r:Dictionary=w.receipt;var pl:Player=w.player;var p:Pet=w.actor
-	if r.slot!=slot or r.session!=net.peer or not net.multiplayer.get_peers().has(peer_id) or player(slot)!=pl or not pl.remote or pl.leaving or pl.pet!=p or not is_instance_valid(p) or not p.controlled or not p.frozen or w.old_frozen:return REMOTE_ARRIVAL_SYNC.INVALID
+	if r.slot!=slot or r.session!=net.peer or not net.native_pending_remote_connected(peer_id,slot) or player(slot)!=pl or not pl.remote or pl.leaving or pl.pet!=p or not is_instance_valid(p) or not p.controlled or not p.frozen or w.old_frozen:return REMOTE_ARRIVAL_SYNC.INVALID
 	if Game.checkpoint_for(slot)!=r.center or not Game.checkpoint_spawn_for(slot).is_equal_approx(r.at) or not _stream_remote_reservation.destination(peer_id).is_equal_approx(r.at):return REMOTE_ARRIVAL_SYNC.INVALID
 	var result:=REMOTE_ARRIVAL_SYNC.state(p,r.at,w.frame,w.ms)
 	if result!=REMOTE_ARRIVAL_SYNC.READY:return result
+	if not _stream_remote_restoring.is_empty():return REMOTE_ARRIVAL_SYNC.WAIT
 	# The same actual original native floor is rechecked after publication,
 	# before any normal authenticated guest input or welcome is enabled.
 	var space:=p.get_world_3d().direct_space_state
@@ -1167,12 +1170,50 @@ func cancel_stream_remote(peer_id:int)->void:
 	bubble_world.release(pl);pl.leaving=true;p.controlled=false;p.forced={}
 	_gone(pl,true)
 	if not previous.is_empty() and is_instance_valid(p) and not _owned(p):
-		p.global_position=previous.at;p.velocity=previous.velocity;p.facing=previous.facing;p.prefix=previous.prefix
-		p.frozen=previous.frozen;p.dozing=previous.dozing
+		# Restoring the previous scene transform has the inverse of the join
+		# race. An active companion must not resume on the old native body
+		# position until its exact previous position is published.
+		p.global_position=previous.at;p.facing=previous.facing;p.prefix=previous.prefix;p.dozing=previous.dozing
 		p.set_roster_dormant(previous.dormant)
-		if previous.fainted and not p.fainted:p.faint()
-		p.forced=previous.forced;p._stream_respawn_pending=previous.respawn_pending
+		p.frozen=true;p.velocity=Vector3.ZERO;p.forced={};p._stream_respawn_pending=false
 		p.force_update_transform();p.reset_physics_interpolation()
+		if previous.dormant:_complete_stream_companion_restore(p,previous)
+		else:_stream_remote_restoring[p]={"snapshot":previous,"frame":Engine.get_physics_frames(),"ms":Time.get_ticks_msec(),"fallback":false}
+
+func _complete_stream_companion_restore(p:Pet,previous:Dictionary)->void:
+	p.frozen=previous.frozen;p.dozing=previous.dozing;p.facing=previous.facing;p.prefix=previous.prefix
+	p.set_roster_dormant(previous.dormant)
+	if previous.fainted and not p.fainted:p.faint()
+	p.velocity=previous.velocity;p.forced=previous.forced;p._stream_respawn_pending=previous.respawn_pending
+
+func _poll_stream_companion_restores()->void:
+	for p in _stream_remote_restoring.keys():
+		var row:Dictionary=_stream_remote_restoring[p];var previous:Dictionary=row.snapshot
+		if not is_instance_valid(p) or not p.is_inside_tree() or _owned(p):
+			_stream_remote_restoring.erase(p);continue # never override different custody or scene
+		var result:=REMOTE_ARRIVAL_SYNC.state(p,previous.at,row.frame,row.ms)
+		if result==REMOTE_ARRIVAL_SYNC.WAIT:continue
+		_stream_remote_restoring.erase(p)
+		if result==REMOTE_ARRIVAL_SYNC.READY:
+			_complete_stream_companion_restore(p,previous);continue
+		# Exceptional native failure: remove the unsafe active body and allow
+		# the game's ordinary nearby companion wake once, still guarded by
+		# native sync. No guessed checkpoint or new remote welcome.
+		p.set_roster_dormant(true)
+		if not row.fallback:
+			_sidekicks()
+			if not p.roster_dormant and not _owned(p):
+				var fallback:Dictionary=previous.duplicate(true);fallback.at=p.global_position
+				p.frozen=true;p.velocity=Vector3.ZERO;p.forced={};p._stream_respawn_pending=false
+				p.force_update_transform();p.reset_physics_interpolation()
+				_stream_remote_restoring[p]={"snapshot":fallback,"frame":Engine.get_physics_frames(),"ms":Time.get_ticks_msec(),"fallback":true}
+				continue
+		# Never strand a permanently pending/frozen reservation. If the
+		# engine cannot publish either position, retain an inactive hero
+		# for normal future roster wake instead of an unsafe active body.
+		if previous.fainted and not p.fainted:p.faint()
+		p.prefix=previous.prefix;p.dozing=previous.dozing;p.facing=previous.facing
+		print("LAN restored companion retained inactive after native sync refusal")
 
 func join(slot: int, device := -1) -> Player:
 	var remote_admitted:bool=streamed_lan_host() and device==300+slot and _stream_remote_admission.get("slot")==slot and _stream_remote_admission.get("at",Vector3.INF).is_finite()
@@ -1590,6 +1631,7 @@ func _solo_swap_positions(old:Pet,next:Pet)->Dictionary:
 
 ## Explicit local picks may match; auto-joins still use distinct defaults.
 func play_as(pl: Player, n: String) -> bool:
+	if (n=="Stiffles" and _stream_remote_restoring.has(stiffles)) or (n=="Larry" and _stream_remote_restoring.has(larry)):return false
 	if pl!=null and is_instance_valid(pl.pet) and pl.pet.has_meta("dev_beelantis_visit"):return false
 	if pl!=null and is_instance_valid(pl.pet) and is_instance_valid(pl.pet._wonderland_test_visit()):return false
 	if pl!=null and is_instance_valid(pl.pet) and (pl.pet.has_meta("niu_mirror_review") or pl.pet.has_meta("fengxi_mirror_review") or pl.pet.has_meta("xianhe_mirror_review")):return false
@@ -1770,6 +1812,7 @@ func _show_local_notice(pl: Player, message: String) -> void:
 
 
 func _process(dt: float) -> void:
+	if not _stream_remote_restoring.is_empty():_poll_stream_companion_restores()
 	if MOBILE_RUNTIME_HEALTH.supported():
 		# Startup failures retain their existing, more specific breadcrumb.
 		var playing:=state!=State.TITLE and not MOBILE_STARTUP_GUARD._active and not players.is_empty()
