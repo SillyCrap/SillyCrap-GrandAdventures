@@ -41,7 +41,14 @@ var town_scan:=0.
 var seen_town:=""
 var inside_old:=false
 var destination_retry:=0.
-var distant_same_town:=0.
+# Normal travel is tied to a physical area entry/checkpoint, never to a
+# constantly moving player. Story staging uses its own existing lease.
+const ARRIVAL_LOCAL_REACH:=24.0
+const ROAM_REACH:=8.0
+var normal_town:=""
+var normal_entry:=Vector3.INF
+var normal_anchor:=Vector3.INF
+var roam_home:=Vector3.INF
 var walk_target:=Vector3.INF
 var roam_wait:=0.
 var stall:=0.
@@ -410,16 +417,15 @@ func _physics_process(dt:float)->void:
 		if story_owner.is_empty():
 			seen_town=_town_for(p,p.global_position) if p.is_on_floor() else ""
 			inside_old=not travel.town.is_empty() and _town_for(p,p.global_position,travel.town,2.5)==travel.town
+			if not seen_town.is_empty() and seen_town!=normal_town:
+				_set_normal_entry(p,seen_town)
+			# A cold/removed owner is not a reason to materialize at P1.
+			# Return to the same area anchor if native support returns.
+			if travel.phase==TRAVEL.Phase.PRESENT and not _normal_owner_ready(body.global_position,travel.town):
+				_begin_departure(p)
 		else:
 			seen_town="" if story_departing else "story:"+story_owner
 			inside_old=not story_departing and travel.town==seen_town
-	# A fast P1 can cross a long town while the walker is still far behind.
-	# After a sustained separation, reuse the existing shadow travel rather
-	# than teleporting a visible model or creating a second child.
-	if story_owner.is_empty() and travel.phase==TRAVEL.Phase.PRESENT and seen_town==travel.town and body.global_position.distance_to(p.global_position)>32.:
-		distant_same_town+=dt
-		if distant_same_town>=5.:_begin_departure(p);distant_same_town=0.
-	else:distant_same_town=0.
 	var event:String=travel.tick(dt,seen_town,inside_old)
 	match event:
 		"depart":_begin_departure(p)
@@ -481,6 +487,7 @@ func _appear(where:Vector3,p,town:String)->void:
 	if story_fast:travel.duration=.40
 	# Relocation only happens after complete invisibility; body never overlaps a player.
 	body.global_position=where;body.velocity=Vector3.ZERO
+	if story_owner.is_empty():roam_home=where
 	_set_city_layers(_in_private_city(p,where))
 	var d:Vector3=p.global_position-where
 	facing=atan2(d.x,d.z);model.rotation.y=facing
@@ -536,6 +543,89 @@ func _set_city_layers(inside:bool)->void:
 func _in_town(at:Vector3,id:String)->bool:
 	return _town_for(_seat1(true),at,id)==id and spots.dry(id,at)
 
+func _set_normal_entry(p,town:String)->void:
+	normal_town=town;normal_entry=p.global_position;normal_anchor=Vector3.INF
+
+func _normal_owner_ready(point:Vector3,town:String)->bool:
+	if not point.is_finite() or not _in_town(point,town):return false
+	# Pending authored detail can have a placeholder/retained floor but no
+	# full barriers or nearby NPCs. Never admit a region on Bella's behalf.
+	var level=main.get("level")
+	if is_instance_valid(level):
+		var path:="Valley/JadeValley" if town=="jade_valley" else "Valley/HoneyBog" if town=="honey_bog" else "HighMountain/Three Lantern City" if town=="three_lantern_city" else "HighMountain/Saddle" if town in ["wind_bell","lantern_pass"] else ""
+		var owner:Node=level.get_node_or_null(path) if not path.is_empty() else null
+		if not path.is_empty() and not is_instance_valid(owner):return false
+		if is_instance_valid(owner):
+			if owner.has_method("home_detail_pending") and owner.home_detail_pending():return false
+			if owner.has_method("is_resident") and not owner.is_resident():return false
+	var stream=main.get("world_stream_host")
+	if is_instance_valid(stream):
+		for owner in stream.building_owners:
+			if is_instance_valid(owner) and owner.requires_point(point,1.0) and not owner.resident():return false
+		for owner in stream.cave_owners:
+			if not is_instance_valid(owner) or owner.state==owner.State.READY:continue
+			if owner._touches(AABB(point-Vector3(.55,.1,.55),Vector3(1.1,2.1,1.1)),owner._guards):return false
+		var exclude:=_exclude()
+		for hero in _players():
+			if is_instance_valid(hero):exclude.append(hero.get_rid())
+		var hit:=_space().intersect_ray(PhysicsRayQueryParameters3D.create(point+Vector3.UP*.45,point-Vector3.UP*.65,1,exclude))
+		if not stream._floor_owner(hit):return false
+	return true
+
+func _anchor_floor(p,at:Vector3,town:String)->Vector3:
+	if not at.is_finite() or normal_entry.distance_to(at)>ARRIVAL_LOCAL_REACH or not _in_town(at,town):return Vector3.INF
+	var exclude:=_exclude();exclude.append(p.get_rid())
+	var point:=spots.floor_at(_space(),at,exclude,1.8)
+	return point if point.is_finite() and _normal_owner_ready(point,town) else Vector3.INF
+
+func _choose_normal_anchor(p,town:String)->Vector3:
+	# Real registered P1 respawn pad, then nearest registered local pad.
+	# Pads are already surveyed native standing surfaces; never unlock them.
+	var center:Vector3=Game.checkpoint_for(1)
+	var registry:Dictionary=Game.get("_checkpoint_site_pads")
+	var pads:Variant=registry.get(Vector3i((center*10.).round()))
+	if pads is PackedVector3Array and not pads.is_empty():
+		var saved:=_anchor_floor(p,pads[0],town)
+		if saved.is_finite():return saved
+	var best:=Vector3.INF
+	for key in registry:
+		var row:Variant=registry[key]
+		if not row is PackedVector3Array or row.is_empty():continue
+		var point:Vector3=row[0]
+		if normal_entry.distance_to(point)>ARRIVAL_LOCAL_REACH or normal_entry.distance_to(point)>=normal_entry.distance_to(best):continue
+		var safe:=_anchor_floor(p,point,town)
+		if safe.is_finite():best=safe
+	if best.is_finite():return best
+	# Authored actual area arrivals may exist where there is no checkpoint.
+	var atlas=main.exploration_map
+	if atlas!=null:
+		var area:Vector3=atlas._real_anchors.get(town,atlas._passenger_arrivals.get(town,Vector3.INF))
+		var safe:=_anchor_floor(p,area,town)
+		if safe.is_finite():return safe
+	# Last resort: the first grounded entrance into this area, not the live
+	# player position. All subsequent candidates remain physically checked.
+	return _anchor_floor(p,normal_entry,town)
+
+func _normal_clear(point:Vector3,p,town:String,spawning:=true)->bool:
+	# Walking visibly across the town is fine; only a new materialization
+	# must avoid the forward cone. Existing walk/player spacing still applies.
+	return _normal_owner_ready(point,town) and spots.separated(point,p,_players()) and _resident_clear(point) and (not spawning or not _in_player_lane(point))
+
+func _in_player_lane(point:Vector3)->bool:
+	# Nearby seats' actual forward/travel lanes, regardless of camera
+	# orientation. The child can be seen at a side, but not summoned in
+	# front of a running hero. No change to actual collision masks.
+	for hero in _players():
+		if not is_instance_valid(hero) or not hero.visible:continue
+		var delta:=Vector2(point.x-hero.global_position.x,point.z-hero.global_position.z)
+		if delta.length()>16. or absf(point.y-hero.global_position.y)>3.:continue
+		var facing_:Vector3=hero.facing
+		var forward:=Vector2(facing_.x,facing_.z).normalized()
+		var moving:=Vector2(hero.velocity.x,hero.velocity.z)
+		if forward.length_squared()>.1 and delta.normalized().dot(forward)>.45:return true
+		if moving.length()>1. and delta.normalized().dot(moving.normalized())>.45:return true
+	return false
+
 func _destination(p,town:String)->Vector3:
 	if town.is_empty():return Vector3.INF
 	if not story_owner.is_empty():
@@ -543,28 +633,28 @@ func _destination(p,town:String)->Vector3:
 		if point.is_finite() and _story_spacing(point):return point
 		return Vector3.INF
 	if not p.is_on_floor():return Vector3.INF
+	if normal_town!=town:_set_normal_entry(p,town)
+	if not normal_anchor.is_finite():normal_anchor=_choose_normal_anchor(p,town)
+	if not normal_anchor.is_finite():return Vector3.INF
+	if not _normal_owner_ready(normal_anchor,town):return Vector3.INF
 	var best:=Vector3.INF
-	var visible_fallback:=Vector3.INF
-	var offset:=rng.randf_range(0.,TAU)
-	var radii:=[4.35,5.5,7.0,9.5,12.0]
-	var first:=rng.randi_range(0,radii.size()-1)
 	var checked_paths:=0
-	for ring in 2:
-		var radius:float=radii[(first+ring)%radii.size()]
-		for j in 16:
-			var angle:=offset+TAU*float(j)/16.
-			var sample:Vector3=p.global_position+Vector3(cos(angle)*radius,0.,sin(angle)*radius)
-			var point:=spots.floor_at(_space(),sample,_exclude())
-			if not point.is_finite() or not _in_town(point,town) or not spots.separated(point,p,_players()) or not _resident_clear(point):continue
-			if checked_paths>=4:return best if best.is_finite() else visible_fallback
+	var offset:=rng.randf_range(0.,TAU)
+	var exclude:=_exclude();exclude.append(p.get_rid())
+	for radius:float in [3.8,5.2,7.0]:
+		for j in 12:
+			var angle:=offset+TAU*float(j)/12.
+			var sample:=normal_anchor+Vector3(cos(angle)*radius,0.,sin(angle)*radius)
+			var point:=spots.floor_at(_space(),sample,_exclude(),1.4)
+			if not point.is_finite() or not _normal_clear(point,p,town):continue
+			if checked_paths>=6:return best
 			checked_paths+=1
-			if not spots.arrival_walkable(_space(),p,point,_exclude(),func(v):return _in_town(v,town)):
-				if not visible_fallback.is_finite() and spots.visible_arrival(_space(),p,point,_exclude()):visible_fallback=point
-				continue
-			if _onscreen(point):
-				return point
+			if not spots.walkable(_space(),normal_anchor,point,exclude,func(v):return _normal_owner_ready(v,town)):continue
+			# Do not favor an on-screen materialization. A side/back location
+			# remains a fallback when local walls constrain the area.
+			if not _onscreen(point):return point
 			if not best.is_finite():best=point
-	return best if best.is_finite() else visible_fallback # same-level safe shadow-in; no visible teleport.
+	return best
 
 func _onscreen(where:Vector3)->bool:
 	for c in get_tree().get_nodes_in_group("player_cam"):
@@ -577,14 +667,15 @@ func _roam(dt:float,p)->void:
 	if roam_wait>0.:return
 	roam_wait=rng.randf_range(2.0,4.5)
 	var center:=body.global_position
-	var toward:Vector3=p.global_position-center;toward.y=0.
-	var base:=atan2(toward.z,toward.x) if toward.length()>14. else rng.randf_range(0.,TAU)
+	if not roam_home.is_finite():roam_home=center
+	var toward:Vector3=roam_home-center;toward.y=0.
+	var base:=atan2(toward.z,toward.x) if toward.length()>ROAM_REACH*.58 else rng.randf_range(0.,TAU)
 	var angles:=[0.,.7,-.7,1.4,-1.4,PI]
 	for offset:float in angles:
 		var angle:float=base+offset
 		var point:=spots.floor_at(_space(),center+Vector3(cos(angle),0.,sin(angle))*rng.randf_range(2.4,4.7),_exclude(),.75)
-		if not point.is_finite() or not _in_town(point,travel.town) or not spots.separated(point,p,_players()) or not _resident_clear(point):continue
-		if spots.walkable(_space(),center,point,_exclude(),func(v):return _in_town(v,travel.town)):
+		if not point.is_finite() or point.distance_to(roam_home)>ROAM_REACH or not _normal_clear(point,p,travel.town,false):continue
+		if spots.walkable(_space(),center,point,_exclude(),func(v):return _normal_owner_ready(v,travel.town)):
 			_set_walk(point);return
 
 func _set_walk(point:Vector3)->void:
@@ -740,7 +831,9 @@ func story_release(stage_id:String)->bool:
 	var p=_seat1(true)
 	if p!=null and travel.phase==TRAVEL.Phase.PRESENT:
 		var id:=_town_for(p,p.global_position)
-		if not id.is_empty() and _in_town(body.global_position,id):travel.town=id
+		if not id.is_empty() and _in_town(body.global_position,id):
+			travel.town=id
+			_set_normal_entry(p,id);roam_home=body.global_position
 	return true
 
 
