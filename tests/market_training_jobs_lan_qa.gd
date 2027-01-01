@@ -225,7 +225,10 @@ func local_run():
  if not is_instance_valid(market().creel):check(false,"genuine trap leased");quit(2);return
  var at:Vector3=market().creel.global_position
  check(await walk(p,[ground(.6,41.4),ground(.4,31.),ground(0.,24.3),at]),"native Stiffles actually walks paved Canal Street to trap")
+ q._process(.02)
+ check(preload("res://scripts/ui/context_interaction_offers.gd").choose(p).get("verb","")=="Pick up Ralph’s fishing trap","local physical quest trap shows actual interact cue")
  check(await press(p,"r_pickup") and market().phase(RALPH)==1 and is_instance_valid(q.props.get(RALPH)),"local authentic trap picked up")
+ check(preload("res://scripts/ui/context_interaction_offers.gd").choose(p).get("verb","")!="Pick up Ralph’s fishing trap","pickup offer disappears once trap carried")
  check(await walk(p,[ground(0.,24.3),ground(.4,31.),ground(.6,41.4),ground(-2.5,41.4)]),"returns along same real street with cargo")
  check(await press(p,"r_done") and q.state[RALPH]=="done" and game.gold_for(1)==6 and ralph.extra.get("flips",0)>0,"authentic Ralph flip/chuckle and one gold")
  await prepare_belton()

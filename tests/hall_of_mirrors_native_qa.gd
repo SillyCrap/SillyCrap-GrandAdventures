@@ -3,6 +3,8 @@ extends SceneTree
 # Does not substitute the actual full game Pet, or certify a world placement.
 const HALL:=preload("res://dungeons/hall_of_mirrors.tscn")
 class Walker extends CharacterBody3D:
+	var controlled:=true
+	var puppet:=false
 	var last_interact_t:float=0.0
 	var hall:Node3D
 	var seat:int=1
@@ -65,9 +67,16 @@ func _run()->void:
 	var lock_hit:=hall.get_world_3d().direct_space_state.intersect_ray(locked)
 	check(not lock_hit.is_empty() and lock_hit.collider==hall._door,"closed doorway is real solid collision")
 	check(hall.fall_recovery_position(1,actor)==null,"grounded actor is not relocated")
+	hall.publish_interaction_hint(1,actor)
+	check(preload("res://scripts/ui/context_interaction_offers.gd").choose(actor).is_empty(),"no mirror cue at distant chamber entry")
 	check(await press()=="","entry position cannot rotate distant optics")
 	await walk(0,9.8,"walk over first bridge to central mirror")
-	actor.seat=2;check(await press()=="","non-owner cannot manipulate actual nearby mirror");actor.seat=1
+	actor.seat=2
+	hall.publish_interaction_hint(2,actor)
+	check(preload("res://scripts/ui/context_interaction_offers.gd").choose(actor).is_empty(),"non-owner sees no mirror cue")
+	check(await press()=="","non-owner cannot manipulate actual nearby mirror");actor.seat=1
+	hall.publish_interaction_hint(1,actor)
+	check(preload("res://scripts/ui/context_interaction_offers.gd").choose(actor).get("verb","")=="Turn mirror","real owner sees actual mirror interact cue")
 	check(await press()=="mirror_turned","first central mirror physical interaction")
 	check(await press()=="mirror_turned","second central mirror physical interaction")
 	check(not hall._open,"one correctly aligned mirror does not open gate")
@@ -90,6 +99,8 @@ func _run()->void:
 	await walk(2.0,26.8,"approach exit shrine")
 	await walk(0,26.8,"align with real portcullis")
 	await walk(0,30.0,"walk through opened physical gate into reward shrine")
+	hall.publish_interaction_hint(1,actor)
+	check(preload("res://scripts/ui/context_interaction_offers.gd").choose(actor).get("verb","")=="Collect jade fan","real open shrine displays tool pickup cue")
 	check(await press()=="hall_mirror_optical_tool_preview","owner collects original modeled tool receipt")
 	check(receipts==[[1,"hall_mirror_optical_tool_preview"]],"one owner receipt and no recipe")
 	check(await press()=="" and receipts.size()==1,"no duplicate payout")

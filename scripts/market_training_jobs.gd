@@ -1,5 +1,6 @@
 extends RefCounted
 ## Ordinary Lantern Town visitors. Host-only durable phases and local leases.
+const OFFERS:=preload("res://scripts/ui/context_interaction_offers.gd")
 const CARRIER:=preload("res://scripts/quest_carrier_seats.gd")
 const LAND:=preload("res://scripts/world/lantern_land.gd")
 const RALPH:="ralph_missing_creel"
@@ -127,6 +128,8 @@ func _step_creel()->void:
 			_clear_creel();return
 		if is_instance_valid(creel):
 			if p.global_position.distance_squared_to(creel.global_position)>24.*24.:_clear_creel()
+			elif CARRIER.eligible(main,p,true) and _contact(p,creel,1.4):
+				OFFERS.publish(p,creel,"Pick up Ralph’s fishing trap","interact",1.41)
 			return
 		var x:Vector2=SPOTS[creel_spot]
 		if p.global_position.distance_squared_to(Vector3(x.x,LAND.ground_y(x.x,x.y),x.y))>24.*24.:

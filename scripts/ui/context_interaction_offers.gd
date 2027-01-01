@@ -31,6 +31,12 @@ static func choose(p)->Dictionary:
 		if row.reach>0. and at.is_finite() and p.global_position.distance_to(at)>=float(row.reach):continue
 		available.append(row)
 	if available.is_empty():return {}
+	# A physical action takes precedence over informational transport cues.
+	var explicit:=available.filter(func(row):return not str(row.action).is_empty())
+	if not explicit.is_empty():available=explicit
+	elif available.size()>1:
+		# Never describe an unrelated second automatic action as Interact.
+		return {}
 	# More than one provider can legitimately consume the game's same B edge.
 	# Don't promise a particular transaction when the game has no single
 	# universal priority selector. Keep the physical control honest.

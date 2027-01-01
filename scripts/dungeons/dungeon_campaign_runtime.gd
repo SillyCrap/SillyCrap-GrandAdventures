@@ -141,7 +141,13 @@ func _keep_surface(site:Dictionary,actor:CharacterBody3D,phase:String)->bool:
 	return true
 
 func route_input(actor:CharacterBody3D,inp:Dictionary)->Dictionary:
-	if not bool(inp.get("interact",false)):return {}
+	if not bool(inp.get("interact",false)):
+		# Same native idle input path; poll only once every six physics
+		# frames per seat, rather than ray-checking every frame.
+		if Engine.get_physics_frames()%6==0:
+			var hint_slot:=_seat(actor)
+			if hint_slot>0:session.publish_portal_hint(actor,hint_slot)
+		return {}
 	var slot:=_seat(actor)
 	if slot==0:return {}
 	var visit:Dictionary=session.controller.visits.active_visit(slot)

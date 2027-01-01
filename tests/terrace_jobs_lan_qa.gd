@@ -176,6 +176,10 @@ func local_run():
  await local_click(p,near(casey,Vector3(-.85,0,0)))
  check(q.state.casey_spare_jug=="on" and is_instance_valid(q.terrace_jobs.jug),"actual local controller accepts Casey")
  if not is_instance_valid(q.terrace_jobs.jug):quit(2);return
+ p.global_position=q.terrace_jobs.jug.global_position
+ await physics_frame
+ q._process(.02)
+ check(preload("res://scripts/ui/context_interaction_offers.gd").choose(p).get("verb","")=="Pick up Casey’s spare jug","actual eligible floor jug has interact cue")
  await local_click(p,q.terrace_jobs.jug.global_position)
  check(q.terrace_jobs.phase("casey_spare_jug")==1 and q.props.has("casey_spare_jug"),"Stiffles real local deck pickup")
  await local_click(p,near(casey,Vector3(-.85,0,0)))

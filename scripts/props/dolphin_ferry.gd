@@ -671,6 +671,11 @@ func _update_fare_offers(aboard:Array)->void:
 			_close_modal(p)
 	for p:Pet in aboard:
 		if _fare_seat(p)>0:_offer_player(p)
+		var offer:=_offer_for(p)
+		# Walking onto the saddle opens its real A/B fare modal. Once
+		# accepted, departure is automatic; never advertise a second B.
+		if not offer.is_empty() and offer.state=="accepted":
+			preload("res://scripts/ui/context_interaction_offers.gd").publish(p,self,"Wait aboard for departure","",sqrt(boarding_reach*boarding_reach+6.25))
 
 ## No debit on the UI gesture. Funded explicit consent is remembered only
 ## for this exact physical seat/berth visit, then charged at real departure.

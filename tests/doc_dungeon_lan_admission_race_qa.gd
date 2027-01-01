@@ -16,8 +16,27 @@ class Host extends Node3D:
 	var world_stream_host:Node
 	func is_playing()->bool:return true
 	func all_pets()->Array:return []
-	func player(_slot:int):return null
+	func player(slot:int):
+		for row in players:
+			if row.slot==slot:return row
+		return null
 	func menu_for(_slot:int):return null
+class HintHero extends CharacterBody3D:
+	var prefix:="p1_"
+	var controlled:=true
+	var puppet:=false
+	var fainted:=false
+	var death_active:=false
+	var roster_dormant:=false
+	var dozing:=false
+	var bubble_visit:=false
+	var frozen:=false
+	var menu_input_blocked:=false
+	func can_return_to_checkpoint()->bool:return true
+	func _on_ride_surface(_pet)->bool:return false
+	func _physics_process(_dt:float):
+		velocity=Vector3.DOWN*2.0;move_and_slide()
+
 var host:Host
 var runtime:Node
 var net:Node
@@ -87,6 +106,25 @@ func run()->void:
 	var hall:=floor_fixture("hall_of_mirrors")
 	await physics_frame;await physics_frame;net.mode=1
 	check(await runtime.register_site("hall_of_mirrors",hall,host,frame,resident,view,false),"enabled Hall still registers under resident host policy")
+	var hero:=HintHero.new();host.add_child(hero)
+	var collider:=CollisionShape3D.new();var capsule:=CapsuleShape3D.new()
+	capsule.radius=.32;capsule.height=1.25;collider.position.y=.63;collider.shape=capsule;hero.add_child(collider)
+	hero.collision_layer=8;hero.collision_mask=1
+	var gate:Node3D=hall.get_node("Threshold")
+	hero.global_position=gate.to_global(Vector3(0.,-.25,1.7))
+	host.players.append({"slot":1,"remote":false,"leaving":false,"pet":hero,"vp":null,"cam":null})
+	for i in 12:await physics_frame
+	var offers:=preload("res://scripts/ui/context_interaction_offers.gd")
+	for i in 7:
+		runtime.route_input(hero,{"interact":false})
+		await physics_frame
+	check(hero.is_on_floor() and offers.choose(hero).get("verb","")=="Enter dungeon","actual local grounded audited Hall aperture publishes real B entrance cue through runtime idle input")
+	hero.global_position=gate.to_global(Vector3(0.,-.25,2.5))
+	for i in 14:
+		runtime.route_input(hero,{"interact":false})
+		await physics_frame
+	check(offers.choose(hero).is_empty(),"leaving real gate range expires cue")
+	host.players.clear();hero.queue_free()
 	check(runtime.unmount("hall_of_mirrors"),"enabled Hall actual native unmount")
 	var knives:=floor_fixture("mountain_of_knives")
 	await physics_frame;await physics_frame

@@ -223,6 +223,22 @@ func begin(owner_seat:int)->bool:
 func entry_position()->Vector3:return $EntryMarker.global_position
 func exit_position()->Vector3:return $ExitGate.global_position
 
+func publish_interaction_hint(seat:int,actor:CharacterBody3D)->void:
+	if not is_instance_valid(actor) or not actor.is_inside_tree() or actor.get_world_3d()!=get_world_3d() or not actor.is_on_floor():return
+	var grouped:=not _group_key.is_empty()
+	if (grouped and (not _shared_actor(seat,actor) or _group_claims.has(seat))) or (not grouped and (_owner!=seat or _owner==0 or _finished)):return
+	var here:=to_local(actor.global_position)
+	if absf(here.y)>.8:return
+	for i:int in range(_mirrors.size()):
+		var center:=MIRROR_POS[i]
+		if Vector2(here.x-center.x,here.z-center.z).length()>2.45 or not _clear_actor_to(actor,to_global(center)):continue
+		if grouped and _open:return
+		preload("res://scripts/ui/context_interaction_offers.gd").publish(actor,self,"Turn mirror","interact",2.6,to_global(Vector3(center.x,0.,center.z)))
+		return
+	if _open and Vector2(here.x,here.z-31.1).length()<1.85 and is_instance_valid(_tool) and _clear_actor_to(actor,_tool.global_position):
+		if grouped and not bool(_group_members[seat].get("reward_eligible",false)):return
+		if combat_reward_ready(seat,actor):preload("res://scripts/ui/context_interaction_offers.gd").publish(actor,_tool,"Collect jade fan","interact",3.)
+
 func interact(seat:int,actor:Node3D)->String:
 	if not is_instance_valid(actor) or not actor is CharacterBody3D:return ""
 	var grouped:=not _group_key.is_empty()

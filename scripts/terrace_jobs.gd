@@ -1,5 +1,6 @@
 extends Node
 ## Two ordinary named town actors. Host-only objective/claim transitions.
+const OFFERS:=preload("res://scripts/ui/context_interaction_offers.gd")
 const CARRIER:=preload("res://scripts/quest_carrier_seats.gd")
 const WALTER:="walter_ground_school"
 const CASEY:="casey_spare_jug"
@@ -196,6 +197,8 @@ func step(dt:float)->void:
 			jug=jug_art()
 			if not is_instance_valid(jug):return
 			jug.name="CaseyQuestSpareJug";deck.add_child(jug);jug.global_position=at
+		if CARRIER.eligible(main,p,true) and _contact(p,jug,1.3):
+			OFFERS.publish(p,jug,"Pick up Casey’s spare jug","interact",1.31)
 		return
 	if is_instance_valid(jug):CARRIER.free_prop(jug);jug=null
 	var art:Node3D=q.props.get(CASEY)

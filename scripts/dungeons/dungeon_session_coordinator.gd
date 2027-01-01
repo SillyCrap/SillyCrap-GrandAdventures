@@ -136,6 +136,31 @@ func room_for(dungeon:String)->Node3D:
 ## before Powers.steer publishes last_interact_t to old NPC/quest systems.
 ## Actor and seat are checked against local registry or authenticated
 ## NetCoop admission. Impersonated slots/packet positions are never read.
+# Read-only hint uses the same mounted gate aperture and local entitlement
+# as the actual B dispatcher. No probing physical landing transitions.
+func publish_portal_hint(actor:CharacterBody3D,slot:int)->void:
+	if _review or not _host() or POLICY.local_actor(_main,slot)!=actor:return
+	if _needs_recovery.has(slot) or _pending_handoff.has(slot) or not controller.visits.pending_visit(slot).is_empty():return
+	var visit:Dictionary=controller.visits.active_visit(slot)
+	if not visit.is_empty():
+		var id:=str(visit.dungeon)
+		if not _mounted.has(id) or _actors.get(slot,0)!=actor.get_instance_id() or (not _shared(id) and _owners.get(id,0)!=slot) or (_shared(id) and controller.shared_group_key_for(slot,actor).is_empty()):return
+		var row:Dictionary=_mounted[id]
+		if not _audible_portal(slot,actor,id,true):return
+		if POLICY.in_front(row.exit,actor,row.opening):
+			preload("res://scripts/ui/context_interaction_offers.gd").publish(actor,row.exit,"Leave dungeon","interact",3.)
+		elif row.room.has_method("publish_interaction_hint"):
+			row.room.publish_interaction_hint(slot,actor)
+		return
+	var target:Node3D=null
+	for id:String in _mounted:
+		var row:Dictionary=_mounted[id]
+		if not POLICY.in_front(row.gate,actor,row.opening):continue
+		if target!=null:return # ambiguous portal, as in route_press
+		if not _audible_portal(slot,actor,id,false):return
+		target=row.gate
+	if target!=null:preload("res://scripts/ui/context_interaction_offers.gd").publish(actor,target,"Enter dungeon","interact",3.)
+
 func route_press(actor:CharacterBody3D,inp:Dictionary)->Dictionary:
 	var result:Dictionary={"consumed":false,"transitioned":false,"reply":""}
 	if not bool(inp.get("interact",false)) or not _host() or not is_instance_valid(actor) or not _game.has_method("wallet_owner"):return result
