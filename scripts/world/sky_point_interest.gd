@@ -17,20 +17,30 @@ static func cameras(host:Node)->Array[Camera3D]:
 static func _valid(cam:Camera3D,host:Node)->bool:
  return is_instance_valid(cam) and cam.is_inside_tree() and cam.is_current() and cam.get_world_3d()==host.get_world_3d()
 
-static func sees(cam:Camera3D,point:Vector3,radius:float,reach:float)->bool:
+static func sees(cam:Camera3D,point:Vector3,radius:float,reach:float,frusta:Variant=null)->bool:
  if not is_instance_valid(cam) or not cam.is_inside_tree() or not point.is_finite():return false
  var r:=maxf(0.,radius)
  if cam.global_position.distance_squared_to(point)>pow(reach+r,2.):return false
  # Godot's actual frustum is projection/aspect-aware. Determine its interior
  # side from a genuine point midway along the view, including lens offset.
- var inside:=cam.project_position(cam.get_viewport().get_visible_rect().size*.5,lerpf(cam.near,cam.far,.5))
- for plane:Plane in cam.get_frustum():
+ # Reuse projection data only inside a single read-only survey. Other
+ # callers retain their direct path and never inherit a previous view.
+ var inside:Vector3
+ var planes:Array[Plane]
+ if frusta!=null and frusta.has(cam):
+  inside=frusta[cam][0]
+  planes=frusta[cam][1]
+ else:
+  inside=cam.project_position(cam.get_viewport().get_visible_rect().size*.5,lerpf(cam.near,cam.far,.5))
+  planes=cam.get_frustum()
+  if frusta!=null:frusta[cam]=[inside,planes]
+ for plane:Plane in planes:
   if plane.distance_to(point)*signf(plane.distance_to(inside)) < -r:return false
  return true
 
-static func any_view(views:Array[Camera3D],point:Vector3,radius:float,reach:float)->bool:
+static func any_view(views:Array[Camera3D],point:Vector3,radius:float,reach:float,frusta:Variant=null)->bool:
  for cam in views:
-  if sees(cam,point,radius,reach):return true
+  if sees(cam,point,radius,reach,frusta):return true
  return false
 
 static func any_near(host:Node,at:Vector3,reach:float)->bool:
