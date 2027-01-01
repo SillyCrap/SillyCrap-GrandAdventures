@@ -44,6 +44,7 @@ const OPTIONS := {
 # Track only material lifetimes. High textures are referenced solely by the
 # live shader parameters, so switching back to Standard frees them.
 static var _detail_materials: Array[WeakRef] = []
+static var _next_detail_prune := 64
 
 
 static func register_texture_detail(material: Material, parameter: StringName, standard: Texture2D, higher_paths: PackedStringArray, quality: int, presence: StringName = &"") -> void:
@@ -52,15 +53,23 @@ static func register_texture_detail(material: Material, parameter: StringName, s
 	channels[parameter] = {"standard": standard, "higher": higher_paths, "presence": presence}
 	material.set_meta(&"texture_detail_channels", channels)
 	if not already_tracked:
-		_prune_texture_detail()
+		# Amortize the live list sweep while constructing or streaming a
+		# batch. Only weak handles can linger between sweeps.
+		if _detail_materials.size() >= _next_detail_prune:
+			_prune_texture_detail()
 		_detail_materials.append(weakref(material))
 	_update_texture_channel(material, parameter, channels[parameter], quality, {})
 
 
 static func _prune_texture_detail() -> void:
-	for i in range(_detail_materials.size() - 1, -1, -1):
-		if _detail_materials[i].get_ref() == null:
-			_detail_materials.remove_at(i)
+	var live := 0
+	for i in _detail_materials.size():
+		var entry := _detail_materials[i]
+		if entry.get_ref() != null:
+			if i != live: _detail_materials[live] = entry
+			live += 1
+	_detail_materials.resize(live)
+	_next_detail_prune = live + maxi(64, live >> 1)
 
 
 static func apply_texture_detail(quality: int) -> void:

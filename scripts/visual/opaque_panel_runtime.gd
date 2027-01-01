@@ -113,9 +113,10 @@ func _stop_tracking() -> void:
 func _scan_viewports(n: Node) -> void:
 	if n is Viewport:
 		_views[n.get_instance_id()] = weakref(n)
-	# Include internal tree children. No assumption about player slot count.
-	for child in n.get_children(true):
-		_scan_viewports(child)
+	# The native walk includes nested internal viewports. Runtime additions
+	# and removals are still tracked by the tree signals above.
+	for view: Viewport in n.find_children("*", "Viewport", true, false):
+		_views[view.get_instance_id()] = weakref(view)
 
 func _node_added(node: Node) -> void:
 	if node is Viewport:

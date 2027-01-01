@@ -25,6 +25,10 @@ static var _dressed_plank: ArrayMesh
 var bounce := 0.0                   # (tests) how much it's been bounced
 
 
+func _init() -> void:
+	add_to_group(&"far_rest_props")
+
+
 func build(from: Vector3, to: Vector3, sag_ := 1.0, dressed := false, gates := true) -> RopeBridge:      # (gates: the big frames you walk through at either end)
 	name = "RopeBridge"
 	a = from; b = to; sag = sag_

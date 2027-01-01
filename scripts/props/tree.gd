@@ -19,6 +19,10 @@ var coming := []                         # its snow, on the way down: [from, to,
 const FULL := 0.72
 
 
+func _init() -> void:
+	add_to_group(&"far_rest_props")
+
+
 func build(at: Vector3, height: float, pine: Material, snow: Material, summit_detail := false) -> PineTree:
 	h = height
 	position = at

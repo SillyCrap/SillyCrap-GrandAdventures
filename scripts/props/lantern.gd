@@ -138,6 +138,10 @@ static func make_lantern_mesh(parent: Node3D, size := 1.0) -> Node3D:
 	return knot
 
 
+func _init() -> void:
+	add_to_group(&"far_rest_props")
+
+
 func build(at: Vector3, cord_len := 0.6, light := false) -> HangingLantern:
 	position = at
 	cord = cord_len

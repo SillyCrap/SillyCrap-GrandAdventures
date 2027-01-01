@@ -103,6 +103,10 @@ static func dripper(parent: Node3D, kind_ := "honey") -> WaterFx:
 	return fx
 
 
+func _init() -> void:
+	add_to_group(&"far_rest_props")
+
+
 func add_drip(tip: Vector3, floor_y: float, every := 3.0) -> void:
 	var drop := MeshInstance3D.new()
 	var sm := SphereMesh.new(); sm.radius = 0.09 if kind == "honey" else 0.05; sm.height = sm.radius * 2.0

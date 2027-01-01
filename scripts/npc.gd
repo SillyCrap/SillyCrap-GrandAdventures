@@ -330,6 +330,7 @@ func mount_visual(bundle: PackedScene) -> void:
 			var length_:float=anim.get_animation(clip).length
 			if length_>0.0:anim.seek(fposmod(_visual_resume_phase+maxf(0.0,clock-_visual_resume_clock),length_),true)
 	if stream_visual:
+		set_meta("npc_visual_range_refresh",true)
 		model_root.rotation.y=facing
 		# The draw envelope matches the conservative distance policy used
 		# by FarRest; near rig/skin/texture fidelity is not modified.

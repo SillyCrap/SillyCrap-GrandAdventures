@@ -23,6 +23,10 @@ var _flare := 0.0                  # just lit: it flares up, and settles
 var _phase := 0.0
 
 
+func _init() -> void:
+	add_to_group(&"far_rest_props")
+
+
 func build(at: Vector3, pass_radius := 0.0) -> Campfire:
 	position = at
 	_phase = fposmod(at.x * 0.37 + at.z * 0.23,TAU)

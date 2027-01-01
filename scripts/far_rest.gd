@@ -47,18 +47,30 @@ func gather(level: Node) -> void:
 			level.add_child(panel_runtime)
 	decorative_particles.gather(level)
 	_props.clear()
-	_find(level)
+	_next = 0
+	# Built off-tree, indexed by SceneTree on entry. Other levels and
+	# title scenes can coexist during handover. Only admit this level.
+	if level.is_inside_tree():
+		for prop in level.get_tree().get_nodes_in_group(&"far_rest_props"):
+			if prop == level or level.is_ancestor_of(prop):
+				_register_prop(prop)
+	else:
+		_find(level)
 
 
 func _find(n: Node) -> void:
+	_register_prop(n)
+	for c in n.get_children():
+		_find(c)
+
+
+func _register_prop(n: Node) -> void:
 	var s: Script = n.get_script()
 	if s and n is Node3D and PROPS.has(s.resource_path):
 		var at: Vector3 = n.global_position
 		if s.resource_path.ends_with("rope_bridge.gd"):                   # (built in place: its own position means nothing)
 			at = n.global_transform * ((n.a + n.b) * 0.5)
 		_props.append([n, at, PROPS[s.resource_path], false])
-	for c in n.get_children():
-		_find(c)
 
 
 func tick(main, dt: float, now := false) -> void:
@@ -124,18 +136,21 @@ func tick(main, dt: float, now := false) -> void:
 	for n in main.folk.all:
 		if not is_instance_valid(n):
 			continue
-		if not _ranged.has(n):
+		var empty_lease:bool = n.stream_visual and not n.has_visual()
+		var refresh:bool = n.stream_visual and not empty_lease and n.get_meta("npc_visual_range_refresh",true)
+		var measured:bool = not _ranged.has(n) or refresh
+		if measured:
 			_ranged[n] = _limit_view(n)
-		var away := _away(n.global_position, eyes)
-		if n.stream_visual and n.has_visual():
-			# A newly mounted lease must not inherit obsolete child-node handles.
-			if not _ranged.has(n) or n.get_meta("npc_visual_range_refresh",true):
-				_ranged[n]=_limit_view(n)
-				n.set_meta("npc_visual_range_refresh",false)
-		elif n.stream_visual:
+		if refresh or (empty_lease and _visual.sleeping(n)):
+			# A replacement can arrive between two surveys. Release old
+			# rig handles even if we never observed the unmounted frame.
 			_visual.resume(n)
 			_offscreen_visual.erase(n)
+		if refresh:
+			n.set_meta("npc_visual_range_refresh",false)
+		elif empty_lease and not n.get_meta("npc_visual_range_refresh",true):
 			n.set_meta("npc_visual_range_refresh",true)
+		var away := _away(n.global_position, eyes)
 		var draw_end:float=_ranged[n]
 		if _folk.has(n):
 			if away < FOLK_WAKE or n.extra.has("opening_story_target") or n.puppet:
@@ -150,6 +165,9 @@ func tick(main, dt: float, now := false) -> void:
 			# The actor takes no steps while physically resting. LandLife
 			# must not perform expensive terrain/water/tread work for it.
 			n.set_meta(CONTACT_DORMANT,true)
+		# Continue physical routines above. A vacant model_root has no
+		# imported rig to inspect, suspend or wake on the next survey.
+		if empty_lease:continue
 		# Root body/physics/visibility stay exactly as before; only imported
 		# visual rig work is suspended beyond max draw range and wake buffer.
 		if not _folk.has(n) or not _can_visual_rest(n):
@@ -160,8 +178,9 @@ func tick(main, dt: float, now := false) -> void:
 		elif away>draw_end+VISUAL_REST_MARGIN:
 			# New outfits/effects since initial registration may have a
 			# longer actual draw range. Reinspect before suspending.
-			draw_end=_limit_view(n)
-			_ranged[n]=draw_end
+			if not measured:
+				draw_end=_limit_view(n)
+				_ranged[n]=draw_end
 			if away<=draw_end+VISUAL_REST_MARGIN:continue
 			var visual_root=n.get("model_root") as Node3D
 			if is_instance_valid(visual_root):_visual.suspend(n,visual_root)
