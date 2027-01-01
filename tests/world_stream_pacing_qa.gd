@@ -51,7 +51,7 @@ func run():
 			check(batch.size()==1,"one camera per batch")
 	cam.free()
 	var paths:=[]
-	for k in 3:
+	for k in 4:
 		var path:="user://stream_pacing_%d_%d.tscn"%[OS.get_process_id(),k]
 		var scene:=PackedScene.new()
 		var node:=Node3D.new()
@@ -102,6 +102,38 @@ func run():
 	check(stream.survey.is_empty(),"invalidated entry cleared")
 	check(stream._lease_owners.is_empty(),"no worker lease leak")
 	host.free()
+	# Instances can outlive the PackedScene itself. Eight paced mounts
+	# should share one real request even on an otherwise cold path.
+	host=Host.new()
+	root.add_child(host)
+	pet=Viewer.new()
+	host.add_child(pet)
+	host.players=[{"pet":pet,"cam":null}]
+	stream=load("res://scripts/visual_stream.gd").new()
+	for i in 8:add_actor(host,paths[3],float(i+1))
+	stream.tick(host,.0,true)
+	check(stream.requests.size()==1,"one request for eight identical paths")
+	for i in 240:
+		if ResourceLoader.load_threaded_get_status(paths[3])==ResourceLoader.THREAD_LOAD_LOADED:break
+		await process_frame
+	for i in 8:
+		stream.tick(host,.005)
+		check(stream.mounted==i+1 and stream.requests.is_empty(),"continue batch without another request")
+		check(stream._batch.size()==int(i<7),"drop batch reference at last mount")
+		await process_frame
+	# Walk away while the scene is still queued. No idle scene retention.
+	for i in 3:add_actor(host,paths[3],float(10+i))
+	stream.tick(host,0.,true)
+	for i in 240:
+		if stream.mounted>8:break
+		await process_frame
+		stream.tick(host,.001)
+	check(stream.mounted==9 and stream._batch.size()<=1,"second paced group")
+	pet.position.x=500.
+	stream.tick(host,.001)
+	check(stream._batch.is_empty() and stream.mounted==9,"camera cut drops pending batch")
+	host.free()
+	check(stream._lease_owners.is_empty() and stream._batch.is_empty(),"host releases all paths")
 	for path in paths:DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("WORLD STREAM PACING ",checks-failed,"/",checks)
 	quit(int(failed>0))

@@ -26,6 +26,10 @@ const POLL:=0.20
 const WAKE_PAD:=45.0
 const RELEASE_PAD:=85.0
 var requests:Dictionary={}
+# Instances keep meshes and materials alive but can drop their PackedScene.
+# Bridge only a current, visible batch across paced frames. Never keep an
+# idle model library, and never exceed the active path limit between ticks.
+var _batch:Dictionary={}
 var survey:Array=[]
 var chef_alt_survey:Array=[]
 var until:=0.0
@@ -83,6 +87,7 @@ func _close_host()->void:
 	for path:String in requests.keys():
 		if _lease_owner(path)==self:_lease_owners[path]=null
 	requests.clear()
+	_batch.clear()
 	survey.clear()
 	chef_alt_survey.clear()
 	_release_queue.clear()
@@ -152,6 +157,25 @@ static func wanted(actor:Npc,pets:PackedVector3Array,views:Array[Camera3D],resid
 	var radius:=maxf(2.,actor.height*1.6)+(18.0 if resident else 8.0)
 	return POINT_INTEREST.any_view(views,actor.global_position+Vector3.UP*actor.height*.5,radius,reach(actor,RELEASE_PAD if resident else WAKE_PAD),frusta)
 
+func _batch_needed(path:String,pets:PackedVector3Array,views:Array[Camera3D])->bool:
+	for row in survey:
+		if not is_instance_valid(row[0]) or not row[0].is_inside_tree():continue
+		var n:Npc=row[0]
+		if not n.has_visual() and n.visual_path()==path and wanted(n,pets,views,false):return true
+	if path==CHEF_ALT:
+		for row in chef_alt_survey:
+			if is_instance_valid(row[0]) and _chef_alt_needed(row[0],pets,views):return true
+	return false
+
+func _trim_batch(pets:PackedVector3Array,views:Array[Camera3D])->void:
+	if _batch.is_empty():return
+	var kept:=0
+	for path:String in _batch.keys():
+		if kept<request_limit and _batch_needed(path,pets,views):
+			kept+=1
+		else:
+			_batch.erase(path)
+
 func tick(host,dt:float,force:=false)->void:
 	if not is_instance_valid(host) or not host.is_inside_tree() or not _bind_host(host):return
 	until-=dt
@@ -201,6 +225,7 @@ func tick(host,dt:float,force:=false)->void:
 				survey.append([n,distance_at(n,eyes)])
 		survey.sort_custom(func(a,b):return a[1]<b[1])
 		chef_alt_survey.sort_custom(func(a,b):return a[1]<b[1])
+	if eyes.is_empty():_batch.clear()
 	var deadline:=Time.get_ticks_usec()+MUTATION_USEC
 	# Re-check each deferred release at its actual camera/interaction
 	# position. A sustained stream of costly frees must not starve mounts.
@@ -213,6 +238,7 @@ func tick(host,dt:float,force:=false)->void:
 			released+=1
 			if Time.get_ticks_usec()>=deadline:
 				_release_yielded=true
+				_trim_batch(pets,views)
 				return
 	_release_yielded=false
 	# Treat the completion as a single lease on the loader, not a permanent
@@ -246,8 +272,7 @@ func tick(host,dt:float,force:=false)->void:
 			n.mount_visual(resource);count+=1;mounted+=1
 		if path==CHEF_ALT and not _full(count,deadline):
 			count+=_install_chef_alts(resource,pets,views,MOUNTS-count,deadline)
-		# No resource stored here; instances share actual imported resources
-		# while any are alive. Cache hits use ResourceLoader's own weak cache.
+		if not eyes.is_empty():_batch[path]=resource
 	if eyes.is_empty():return
 	var outstanding:=false
 	var lookahead:=QUEUE_LOOKAHEAD
@@ -272,7 +297,9 @@ func tick(host,dt:float,force:=false)->void:
 			continue
 		# Obtain a strong reference without a synchronous fallback to disk
 		# if the last instance was freed between a cache test and load.
-		var resource:=ResourceLoader.get_cached_ref(path) as PackedScene if not path.is_empty() else null
+		var resource:=_batch.get(path) as PackedScene
+		if resource==null and not path.is_empty():
+			resource=ResourceLoader.get_cached_ref(path) as PackedScene
 		if resource==null and n.authentic_visual_available():
 			outstanding=true
 			if requests.size()<request_limit:_begin_request(path,host.get_tree())
@@ -285,6 +312,7 @@ func tick(host,dt:float,force:=false)->void:
 	if not outstanding:survey.clear()
 	if not _full(count,deadline) and not chef_alt_survey.is_empty():
 		_request_chef_alt(host,pets,views,MOUNTS-count,deadline)
+	_trim_batch(pets,views)
 
 static func _full(count:int,deadline:int)->bool:
 	return count>=MOUNTS or (count>0 and Time.get_ticks_usec()>=deadline)
@@ -312,7 +340,8 @@ func _request_chef_alt(host,pets:PackedVector3Array,views:Array[Camera3D],limit:
 	if _lease_owners.has(CHEF_ALT):
 		if requests.size()<request_limit:_begin_request(CHEF_ALT,host.get_tree())
 	else:
-		var resource:=ResourceLoader.get_cached_ref(CHEF_ALT) as PackedScene
+		var resource:=_batch.get(CHEF_ALT) as PackedScene
+		if resource==null:resource=ResourceLoader.get_cached_ref(CHEF_ALT) as PackedScene
 		if resource!=null:_install_chef_alts(resource,pets,views,limit,deadline)
 		elif requests.size()<request_limit:_begin_request(CHEF_ALT,host.get_tree())
 
