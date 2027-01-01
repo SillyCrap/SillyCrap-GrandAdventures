@@ -126,12 +126,27 @@ func _touch(i: int, pos: Vector2, down: bool) -> void:
 		taps += 1
 		if main and main.menu_for(1):
 			return                                                    # (the menu's own buttons take the tap)
+		# The context popup is an additional physical touch target for the
+		# exact same mapped action; ordinary controls and bindings remain.
+		var context_seat = main.player(1) if main else null
+		if context_seat and is_instance_valid(context_seat.view):
+			var context = context_seat.view.get_node_or_null("ContextInteraction")
+			if is_instance_valid(context):
+				var contextual:String=context.touch_action_at(pos)
+				if not contextual.is_empty() and InputMap.has_action(PREFIX+contextual):
+					if held.values().has(contextual):return
+					held[i]=contextual
+					Input.action_press(PREFIX+contextual)
+					return
 		for a in buttons:
 			var b: Array = buttons[a]
 			if pos.distance_to(b[0]) <= b[1] * 1.25:
 				if a == "pause":
 					main.open_menu(1)
 					return
+				# A popup and the existing B circle represent the same action.
+				# A second finger must not create a duplicate edge or release it.
+				if held.values().has(a):return
 				held[i] = a
 				Input.action_press(PREFIX + a)
 				return

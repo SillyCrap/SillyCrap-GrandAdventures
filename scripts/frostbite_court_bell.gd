@@ -176,6 +176,8 @@ func _physics_process(dt: float) -> void:
 		var t:float=pet.last_interact_t
 		if _pulls.has(id):
 			pulls[id]=_pulls[id]
+		if relative.length_squared()<3.4*3.4:
+			preload("res://scripts/ui/context_interaction_offers.gd").publish(pet,self,"Ring the bell","interact",3.4)
 		if relative.length_squared()<3.4*3.4 and pet.power_t-t<.18 and _pulls.get(id,-INF)!=t:
 			pulls[id]=t
 			push_ring(-flat,false)

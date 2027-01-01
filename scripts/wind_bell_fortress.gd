@@ -1021,6 +1021,8 @@ func _physics_process(dt:float)->void:
 		if offset.y<-.55 or offset.y>1.72:
 			continue
 		var id:=pet.get_instance_id()
+		if flat.length_squared()<2.56:
+			preload("res://scripts/ui/context_interaction_offers.gd").publish(pet,_bell_handle,"Ring the bell","interact")
 		if flat.length_squared()<2.56 and pet.power_t-pet.last_interact_t<.15 and _bell_pulls.get(id,-INF)!=pet.last_interact_t:
 			_bell_pulls[id]=pet.last_interact_t
 			_strike_bell(flat,false)

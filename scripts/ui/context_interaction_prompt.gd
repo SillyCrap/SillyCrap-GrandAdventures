@@ -1,0 +1,117 @@
+extends Control
+## One compact, seat-local gameplay cue. Uses the existing InputMap and
+## physical touch mapping; no gameplay action or binding is redefined here.
+const OFFERS:=preload("res://scripts/ui/context_interaction_offers.gd")
+const ROUTE:=preload("res://scripts/opening_chapter_route.gd")
+var main
+var seat
+var panel:PanelContainer
+var chip:Label
+var description:Label
+var current:Dictionary={}
+var combat_context:Script
+
+func setup(main_,seat_):
+	main=main_;seat=seat_;name="ContextInteraction"
+	combat_context=load("res://scripts/combat/strike_context.gd")
+	mouse_filter=Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel=PanelContainer.new();panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var box:=StyleBoxFlat.new();box.bg_color=Color(.06,.13,.17,.94);box.border_color=Color(.91,.73,.37,.9)
+	box.set_border_width_all(2);box.set_corner_radius_all(9)
+	box.content_margin_left=10;box.content_margin_right=12;box.content_margin_top=5;box.content_margin_bottom=5
+	panel.add_theme_stylebox_override("panel",box);add_child(panel)
+	var row:=HBoxContainer.new();row.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_theme_constant_override("separation",9);panel.add_child(row)
+	chip=Label.new();chip.mouse_filter=Control.MOUSE_FILTER_IGNORE;chip.add_theme_color_override("font_color",Color("#ffdc90"));chip.add_theme_font_size_override("font_size",18);row.add_child(chip)
+	description=Label.new();description.mouse_filter=Control.MOUSE_FILTER_IGNORE;description.add_theme_color_override("font_color",Color("#fff3d7"));description.add_theme_font_size_override("font_size",18);description.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;row.add_child(description)
+	resized.connect(_place);panel.hide()
+	return self
+
+func _place()->void:
+	if not is_instance_valid(panel):return
+	# At full and split resolutions keep above the existing bottom banner,
+	# away from wallet (bottom-left) and pause/virtual controls (right).
+	var full:=size.x>=700.
+	var font_size:=18 if full else 14
+	chip.add_theme_font_size_override("font_size",font_size);description.add_theme_font_size_override("font_size",font_size)
+	description.custom_minimum_size.x=0
+	var natural:=description.get_theme_font("font").get_string_size(description.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
+	description.custom_minimum_size.x=minf(natural,maxf(50.,size.x*.71-90.))
+	panel.reset_size()
+	panel.position=Vector2(maxf(4.,(size.x-panel.size.x)*.5),maxf(4.,size.y-panel.size.y-maxf(46.,size.y*(.28 if seat.slot==5 else .105))))
+
+func _allowed()->bool:
+	return is_instance_valid(main) and main.is_playing() and not main.in_cutscene and not get_tree().paused and seat!=null and not seat.remote and not seat.leaving and main.player(seat.slot)==seat and main.menu_for(seat.slot)==null and is_instance_valid(seat.pet) and seat.pet.controlled and seat.pet.visible and seat.pet.can_return_to_checkpoint() and not seat.pet.menu_input_blocked and not seat.pet.dozing and not (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(seat.slot))
+
+func _touch_active()->bool:
+	return seat!=null and seat.slot==1 and is_instance_valid(main) and is_instance_valid(main.get("touch")) and main.touch.active and main.touch.shown
+
+static func binding_label(slot:int,device:int,action:String,touch_enabled:=false,joy_name:="")->String:
+	if action.is_empty():return "AUTO"
+	if touch_enabled:return "Tap"
+	var key:="p%d_%s"%[slot,action]
+	if not InputMap.has_action(key):return ""
+	var keyboard:=""
+	for event in InputMap.action_get_events(key):
+		if event is InputEventJoypadButton and device>=0 and (event.device==device or event.device==-1):
+			var n:=joy_name.to_lower()
+			var ps:bool="playstation" in n or "dualshock" in n or "dualsense" in n or "ps4" in n or "ps5" in n
+			var nin:bool="nintendo" in n or "switch" in n or "joy-con" in n
+			match event.button_index:
+				JOY_BUTTON_A:return "Cross" if ps else "B" if nin else "A"
+				JOY_BUTTON_B:return "Circle" if ps else "A" if nin else "B"
+				JOY_BUTTON_X:return "Square" if ps else "Y" if nin else "X"
+				JOY_BUTTON_Y:return "Triangle" if ps else "X" if nin else "Y"
+				JOY_BUTTON_LEFT_SHOULDER:return "L1" if ps else "LB"
+				JOY_BUTTON_RIGHT_SHOULDER:return "R1" if ps else "RB"
+				_:return event.as_text().get_slice("(",0).strip_edges()
+		elif event is InputEventKey and keyboard.is_empty():
+			var k:Key=event.keycode if event.keycode!=0 else event.physical_keycode
+			if event.keycode==0 and DisplayServer.get_name()!="headless":
+				var translated:Key=DisplayServer.keyboard_get_keycode_from_physical(event.physical_keycode)
+				if translated!=0:k=translated
+			keyboard=OS.get_keycode_string(k)
+	return keyboard
+
+func _automatic_hint()->Dictionary:
+	# The opening Mayor conversation is not a B interaction. Its canonical
+	# certified story waits for both actors and automatically claims P1.
+	if main.guest or seat.slot!=1:return {}
+	var game=main.get_node_or_null("/root/Game")
+	if not is_instance_valid(game):return {}
+	var chapter=game.opening_chapter
+	if chapter.stage()!="meet_mayor" or not chapter.world_certified(main):return {}
+	var cast=main.get_node_or_null("OpeningStoryCast")
+	if not is_instance_valid(cast) or not is_instance_valid(cast._mayor()) or not ROUTE.near(seat.pet.global_position,ROUTE.MAYOR_ANCHOR,5.,3.):return {}
+	return {"action":"","verb":"Meeting the Mayor" if cast.ready_for_scene("meet_mayor") else "Wait for the Queen to join you"}
+
+func _combat_blocks(offer:Dictionary)->bool:
+	# Use the same real combat context as the host move system, not camera
+	# aim or a nearby passive animal. Explicit sparring exit remains real.
+	return offer.get("verb","")!="Leave sparring bout" and combat_context!=null and combat_context.admitted(seat.pet)
+
+func _process(_dt:float)->void:
+	if not _allowed():current={};panel.hide();return
+	var offer:=OFFERS.choose(seat.pet)
+	# Explicit actual actions win over an automatic informational cue.
+	if offer.is_empty():offer=_automatic_hint()
+	if offer.is_empty() or _combat_blocks(offer):current={};panel.hide();return
+	var action:=str(offer.action)
+	var joy_name:=Input.get_joy_name(seat.device) if seat.device>=0 else ""
+	var label:=binding_label(seat.slot,seat.device,action,_touch_active(),joy_name)
+	if _touch_active() and not action.is_empty() and main.touch.buttons.has(action):
+		label=str(main.touch.buttons[action][2])+" · Tap"
+	if label.is_empty():current={};panel.hide();return
+	if current.get("verb","")!=offer.verb or current.get("action","")!=action or chip.text!=label:
+		chip.text=label;description.text=offer.verb
+		current={"verb":offer.verb,"action":action}
+		_place();_place.call_deferred()
+	panel.show()
+
+## TouchControls owns physical touch input, exactly as for existing A/B/X/Y.
+## The popup never creates an alternate input, direct purchase or scene claim.
+func touch_action_at(pos:Vector2)->String:
+	if not _touch_active() or not _allowed() or not panel.visible or not panel.get_global_rect().has_point(pos):return ""
+	var offered:=OFFERS.choose(seat.pet)
+	if offered.is_empty() or _combat_blocks(offered) or offered.get("action","")!=current.get("action","") or offered.get("verb","")!=current.get("verb",""):return ""
+	return str(current.get("action",""))

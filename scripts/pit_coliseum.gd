@@ -508,6 +508,8 @@ func _physics_process(dt:float)->void:
 		var p=slot.pet
 		var id:int=p.get_instance_id()
 		if p.fainted:continue
+		if p.global_position.distance_to(PLAN.GONG)<2.75:
+			preload("res://scripts/ui/context_interaction_offers.gd").publish(p,self,"Leave sparring bout" if is_contender(p) else "Ring gong to spar","interact",2.75,PLAN.GONG)
 		if p.global_position.distance_to(PLAN.GONG)<2.75 and p.power_t-p.last_interact_t<.18 and p.last_interact_t>float(_last_interaction.get(id,-99.)):
 			_last_interaction[id]=p.last_interact_t
 			if not is_contender(p):_begin(p)

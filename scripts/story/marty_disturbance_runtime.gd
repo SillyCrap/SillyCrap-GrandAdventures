@@ -266,6 +266,8 @@ func _clear_trace()->void:
 	_trace=null;_trace_at=Vector3.INF
 
 func _prompt(p:Pet,line:String)->void:
+	if line.begins_with("Interact: "):
+		preload("res://scripts/ui/context_interaction_offers.gd").publish(p,self,line.trim_prefix("Interact: ").capitalize())
 	var now:=Time.get_ticks_msec()
 	var id:=p.get_instance_id()
 	if int(_prompts.get(id,0))>now:return

@@ -1956,6 +1956,8 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pl.note.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	pl.view.add_child(pl.note)
+	if not pl.remote:
+		pl.view.add_child(preload("res://scripts/ui/context_interaction_prompt.gd").new().setup(self,pl))
 	if pl.slot == 5:                                               # player 5: the blob
 		pl.view.material = blob_mat
 		pl.tag.position = Vector2(0, 0)

@@ -1236,6 +1236,8 @@ func _queen_conversation(local_pets=null) -> void:
 		var label_hint := "B" if pl.device >= 0 or DisplayServer.is_touchscreen_available() else "G"
 		if pl.slot != 1 and pl.device < 0 and not DisplayServer.is_touchscreen_available():
 			label_hint = ","
+		if ready and not queen.speech.speaking():
+			preload("res://scripts/ui/context_interaction_offers.gd").publish(p,queen,"Talk to the Queen" if queen_line==0 else "Continue talking to the Queen")
 		if not queen.speech.speaking():
 			prompt.text = "%s   %s" % [label_hint,"Talk to the Queen" if queen_line == 0 else "Continue talking"]
 			prompt.show()
@@ -1498,7 +1500,24 @@ func _update_offer_art()->void:
 	var rows:Array=[]
 	for pl in main.players:
 		if not pl.remote and not pl.leaving and is_instance_valid(pl.pet):
-			for row in _offer_rows(pl.pet,pl.slot):rows.append([row[4],pl.slot])
+			for row in _offer_rows(pl.pet,pl.slot):
+				rows.append([row[4],pl.slot])
+				var id:String=str(row[0]).trim_prefix("offer:")
+				if not JOBS.has(id) or k_is_terrace(id):continue # specialized paths have additional contact gates
+				var giver=main.folk.by_name.get(JOBS[id].giver)
+				if not _near_node(pl.pet,giver,REACH):continue
+				if (k_is_anti(id) or id==ALF_JOB) and not _alf_contact(pl.pet,giver):continue
+				if id==GRANNY_JOB and not _granny_contact(pl.pet,giver,REACH):continue
+				if id==GOMEZ_JOB and not _gomez_contact(pl.pet,giver,REACH):continue
+				preload("res://scripts/ui/context_interaction_offers.gd").publish(pl.pet,giver,"Ask about a quest: "+JOBS[id].giver,"interact",REACH)
+			if CARRIER_SEATS.eligible(main,pl.pet,true):
+				for id in ["delivery","hat","cheeks_drill"]:
+					if not JOBS.has(id) or state.get(id)!="on" or carrier.get(id)!=pl.pet:continue
+					var job:Dictionary=JOBS[id]
+					if (job.get("find",false) and not hat_recovered) or (job.get("trial",false) and not trial_done):continue
+					var receiver=main.folk.by_name.get(job.to)
+					if _near_node(pl.pet,receiver,REACH):
+						preload("res://scripts/ui/context_interaction_offers.gd").publish(pl.pet,receiver,"Finish quest: "+job.to,"interact",REACH)
 	offer_art.apply(rows)
 
 

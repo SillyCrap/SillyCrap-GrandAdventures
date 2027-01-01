@@ -1,0 +1,46 @@
+extends RefCounted
+## Read-only UI offers emitted by real interaction providers at the same
+## location/eligibility branch as their existing action. This owns no input,
+## quest facts, purchases, rewards, or targets. Offers expire automatically.
+const META:=&"context_interaction_offers"
+const LIFETIME_FRAMES:=12 # supports the 0.16s local conversation poll
+
+static func publish(p, source:Node, verb:String, action:="interact", reach:=0.0, point:=Vector3.INF)->void:
+	if not is_instance_valid(p) or not p.is_inside_tree() or not p.controlled or p.puppet or not p.visible or not is_instance_valid(source) or verb.is_empty():return
+	if not point.is_finite() and source is Node3D:point=source.global_position
+	var offers:Dictionary=p.get_meta(META,{})
+	var frame:=Engine.get_physics_frames()
+	for key in offers.keys():
+		if frame-int(offers[key].frame)>LIFETIME_FRAMES:offers.erase(key)
+	var key:=str(source.get_instance_id())+":"+action+":"+verb
+	offers[key]={"source":weakref(source),"verb":verb,"action":action,"reach":reach,"point":point,"frame":frame}
+	p.set_meta(META,offers)
+
+static func choose(p)->Dictionary:
+	if not is_instance_valid(p):return {}
+	var offers:Dictionary=p.get_meta(META,{})
+	var frame:=Engine.get_physics_frames()
+	var available:Array=[]
+	for key in offers.keys():
+		var row:Dictionary=offers[key]
+		var owner=row.source.get_ref()
+		if frame-int(row.frame)>LIFETIME_FRAMES or not is_instance_valid(owner) or not owner.is_inside_tree() or owner.is_queued_for_deletion():
+			offers.erase(key);continue
+		if owner is Node3D and not owner.is_visible_in_tree():continue
+		var at:Vector3=row.point
+		if row.reach>0. and at.is_finite() and p.global_position.distance_to(at)>=float(row.reach):continue
+		available.append(row)
+	if available.is_empty():return {}
+	# More than one provider can legitimately consume the game's same B edge.
+	# Don't promise a particular transaction when the game has no single
+	# universal priority selector. Keep the physical control honest.
+	var distinct:Dictionary={}
+	for row in available:
+		distinct[str(row.action)+":"+str(row.verb)]=row
+	if distinct.size()==1:return distinct.values()[0]
+	var actions:Dictionary={}
+	for row in available:actions[str(row.action)]=true
+	if actions.size()==1:return {"verb":"Interact nearby","action":actions.keys()[0]}
+	# Differing actions are exposed by the real providers; display one only
+	# if there is no ambiguity about its target. Current publishers use B.
+	return {}

@@ -42,6 +42,8 @@ class Resident extends Npc:
 		var delta := nearby.global_position-global_position
 		if absf(delta.y)>1.15:
 			return # no talk across a terrace retaining wall or gorge level
+		if nearby.controlled and delta.length()<2.78 and not speech.speaking() and not lines.is_empty():
+			preload("res://scripts/ui/context_interaction_offers.gd").publish(nearby,self,"Talk to "+char_name,"interact",2.78)
 		var pressed: bool = nearby.controlled and delta.length()<2.78 and nearby.power_t-nearby.last_interact_t<0.28 			and _last_press.get(nearby.get_instance_id(),-INF)!=nearby.last_interact_t
 		if pressed:
 			_last_press[nearby.get_instance_id()]=nearby.last_interact_t

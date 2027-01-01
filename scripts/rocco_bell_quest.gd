@@ -187,6 +187,11 @@ func step(_dt: float, seen: Dictionary, eligible_pets=null) -> void:
 		if dist<7.0 and stage!=Stage.DONE and (stage!=Stage.OFFER or offer_available()) and not referee.speech.speaking():
 			prompt.text=["Talk to Ringside Rocco","Ask Rocco for a hint","Return the bell clapper",""][stage]
 			prompt.show()
+		if _credit_delay<=0.0:
+			if stage==Stage.FIND and p==CARRIER_SEATS.pet_for(main,carrier_seat,not remote_claim) and clue_dist<PICK_RANGE and cache_delivered and is_instance_valid(_cache_drop) and _cache_drop.can_pick_up():
+				preload("res://scripts/ui/context_interaction_offers.gd").publish(p,cache,"Pick up bell clapper","interact",PICK_RANGE)
+			elif dist<TALK_RANGE and stage!=Stage.DONE and (stage!=Stage.OFFER or offer_available()):
+				preload("res://scripts/ui/context_interaction_offers.gd").publish(p,referee,["Talk to Rocco","Ask Rocco for a hint","Return bell clapper",""][stage],"interact",TALK_RANGE)
 		if not pressed or _credit_delay>0.0:
 			continue
 		if stage==Stage.FIND and p==CARRIER_SEATS.pet_for(main,carrier_seat,not remote_claim) and clue_dist<PICK_RANGE and cache_delivered and is_instance_valid(_cache_drop) and _cache_drop.can_pick_up():

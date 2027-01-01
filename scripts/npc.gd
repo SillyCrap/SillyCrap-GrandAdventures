@@ -2134,6 +2134,9 @@ func _drop_honey() -> void:
 	extra.erase("stolen_from_pouch")
 
 
+# Presentation-only sample budget. A nearby seat's actual stock offer is
+# refreshed at 10Hz rather than scanning all shop aliases every physics tick.
+var _interaction_hint_frame:Dictionary={}
 ## Minding the shop: someone at the counter gets the pitch; B (interact) buys, if they've the gold.
 func _serve(what: String, reach := 3.4) -> void:
 	var customer := _nearest_pet(reach)
@@ -2151,6 +2154,22 @@ func _serve(what: String, reach := 3.4) -> void:
 		var row=folk.main.player(slot)
 		if row==null or row.pet!=pet or row.leaving or pet.roster_dormant or pet.bubble_visit!=null:continue
 		if what=="market_map" and (not is_instance_valid(folk.main.quest_compass) or not folk.main.quest_compass.can_buy_fragment(slot,pet)):continue
+		if pet.global_position.distance_to(global_position)<reach and not (item.has("power") and pet.has_node("SpicyJui")) and (not stream_visual or has_visual()) and Engine.get_physics_frames()-int(_interaction_hint_frame.get(slot,-1000))>=maxi(1,roundi(float(Engine.physics_ticks_per_second)*.1)):
+			_interaction_hint_frame[slot]=Engine.get_physics_frames()
+			var vendor:String=Folk.BOG_RETAIL.stock_vendor(what) if char_name==Folk.BOG_RETAIL.EXCHANGE else char_name
+			var stock:Dictionary=folk.shop_stock.status(Folk.SHOP_STOCK.item_key(vendor,what))
+			var service:bool={"Alf":"song","Ralph":"insult","Walter":"flying"}.get(char_name,"")==what
+			if (service or (not stock.is_empty() and int(stock.quantity)>0)) and Folk.RETAIL_SITES.closed_seconds(folk.shop_stock,vendor)<=0:
+				var verb:="Buy %s (%dg)"%[item.item,item.price]
+				# These existing sellers can consume B through their own side job
+				# before a sale. Until a single contextual selector exists, never
+				# promise a purchase when their quest is available or owned by P.
+				var q=folk.main.get("quests")
+				if is_instance_valid(q) and q.has_method("_can_offer") and q.has_method("_offer_ready") and q.has_method("_job_pet"):
+					for id in {"Alf":["alf_band_practice","alf_honey_weed"],"Ralph":["ralph_missing_creel"],"Belton":["belton_footwork"],"Walter":["walter_ground_school"],"Granny Ram":["granny_chimes"],"Gomez":["gomez_barrel"]}.get(char_name,[]):
+						if (q._can_offer(id) and q._offer_ready(id,pet,self)) or (q.state.get(id)=="on" and q._job_pet(id)==pet):
+							verb="Interact with "+char_name;break
+				preload("res://scripts/ui/context_interaction_offers.gd").publish(pet,self,verb,"interact",reach)
 		var press:float=pet.last_interact_t
 		if press<=float(pet.get_meta("last_shop_press",-1.0)) or press<=extra.get("paid_at_"+str(slot),-1.0) or pet.power_t-press<0.0 or pet.power_t-press>=.25:continue
 		var d:float=pet.global_position.distance_to(global_position)
@@ -2184,6 +2203,9 @@ func _medusa() -> Vector3:
 	# A newly found real Tarot key gets its own explicit interaction. Scan the
 	# actual local seats instead of stealing a nearby second player's press.
 	for pet in _pets():
+		var pending:int=TAROT_ACTIVATION.pending_card(main_,self,pet)
+		if pending>0 and pending!=2:
+			preload("res://scripts/ui/context_interaction_offers.gd").publish(pet,self,"Activate Tarot #%d"%pending,"interact",TAROT_ACTIVATION.REACH)
 		var card:int=TAROT_ACTIVATION.consume_interact(main_,self,pet)
 		if card<=0:continue
 		play_act()
@@ -2200,6 +2222,7 @@ func _medusa() -> Vector3:
 				extra[greeting_key]=waiting_card
 				say("You brought me Moldfang’s card. Keep it safe, darling. We have more work ahead." if waiting_card==2 else "I know that card. Interact to activate Tarot #%d, darling."%waiting_card)
 			return Vector3.ZERO
+		preload("res://scripts/ui/context_interaction_offers.gd").publish(customer,self,"Change weather (3g)","interact",3.4)
 		if not extra.get("greeted", false):
 			extra["greeted"] = true
 			say("Three gold and I'll change the sky, darling. (B to pay.)")
