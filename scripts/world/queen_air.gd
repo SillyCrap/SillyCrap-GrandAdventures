@@ -84,6 +84,20 @@ func _watch() -> void:
 	if _made.has("restocked") and _made.restocked.visible != safe: _made.restocked.visible = safe; _made.raided.visible = not safe
 	var mid: Vector3 = hall.global_position; var near := false; var on_way := false
 	for c: Node3D in cams:
-		var p := c.global_position - mid; if absf(p.x) < 62.0 and p.y > -12.0 and p.y < 38.0 and p.z > -62.0: near = near or p.z < 67.0; on_way = on_way or p.z < 100.0
+		var p := c.global_position - mid
+		# The authored roof opening reaches y=44 above the honey. A flying
+		# hero or the camera itself can rise through its shaft; hiding
+		# the entire hall at y=38 removes visible court and rock below.
+		# Keep the conservative reveal confined to the shaft, not all
+		# of the outdoor ground above the cavern.
+		var sky: Vector3 = hall.get_parent().SKY
+		# sculpt_hive.py's chimney leans east by .25 m per metre
+		# above the hall and widens toward the opening.
+		var shaft_center := Vector2(sky.x + .25 * (p.y - 30.0), sky.z)
+		var shaft_radius := 6.5 + .10 * maxf(0.0, p.y - sky.y)
+		var shaft := p.y >= 38.0 and p.y < sky.y + 6.0 and Vector2(p.x, p.z).distance_squared_to(shaft_center) < shaft_radius * shaft_radius
+		if absf(p.x) < 62.0 and p.y > -12.0 and p.y < 38.0 and p.z > -62.0:
+			near = near or p.z < 67.0; on_way = on_way or p.z < 100.0
+		near = near or shaft
 	if hall.visible != near: hall.visible = near
 	if way.visible != on_way: way.visible = on_way
