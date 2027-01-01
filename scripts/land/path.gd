@@ -9,6 +9,9 @@ var y := PackedFloat32Array()             # the level at each point
 var run := PackedFloat32Array()           # how far along each is
 var _near := {}                           # square of ground -> the pieces that matter there
 var _reach := 0.0
+# Conservative bounds of all points that near() can actually return.
+# Computed alongside its immutable lookup grid, not across every actor.
+var _query_bounds := Rect2()
 
 
 ## A smooth line through [points] (Vector2, or Vector3 with a level you insist on). [wander] metres of wobble.
@@ -40,7 +43,7 @@ func even(rounds := 0) -> void:
 		var s := long * i / n
 		while k < at.size() - 2 and run[k + 1] < s: k += 1
 		out.append(at[k].lerp(at[k + 1], clampf((s - run[k]) / maxf(run[k + 1] - run[k], 0.0001), 0.0, 1.0)))
-	at = out; _measure(); y.resize(at.size()); _near.clear()
+	at = out; _measure(); y.resize(at.size()); _near.clear(); _query_bounds=Rect2()
 
 
 ## Where it doubles back so sharply that it folds, let the fold run back till there's room for a proper bend.
@@ -90,13 +93,19 @@ func long() -> float: return run[-1] if run.size() else 0.0
 ## Everything within [reach] metres of it can be asked for with near().
 func ready(reach: float) -> void:
 	_reach = reach; _near.clear(); var cell := maxf(reach, 6.0)
+	_query_bounds=Rect2()
+	if at.size()>1:_query_bounds=Rect2(at[0],Vector2.ZERO)
 	for i in at.size() - 1:
+		_query_bounds=_query_bounds.expand(at[i+1])
 		var lo := (at[i].min(at[i + 1]) - Vector2.ONE * reach) / cell; var hi := (at[i].max(at[i + 1]) + Vector2.ONE * reach) / cell
 		for gx in range(floori(lo.x), floori(hi.x) + 1):
 			for gz in range(floori(lo.y), floori(hi.y) + 1):
 				var key := Vector2i(gx, gz)
 				if not _near.has(key): _near[key] = PackedInt32Array()
 				_near[key].append(i)
+	# has_point excludes one rectangle edge; the extra centimetre keeps
+	# the exact <= _reach boundary safely in the admissible envelope.
+	if at.size()>1 and reach>=0.0 and is_finite(reach):_query_bounds=_query_bounds.grow(reach+0.01)
 
 
 ## [how far off, which point (whole number and a bit), which side: + is left of the way it goes], or nothing if it's out of reach.

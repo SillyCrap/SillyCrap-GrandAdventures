@@ -302,12 +302,18 @@ func _apply_stage(stage: String) -> void:
 			if m!=null:_hold(m)
 		STATE.MAYOR:
 			if q!=null:
-				var path:=ROUTE.ESCORT_TO_MAYOR.duplicate();path[-1]=_mayor_queen_spot()
-				# After entrance conversation, return via the actual junction
-				# before following the known MarketStreet route to the Mayor.
-				if not ROUTE.near(q.global_position,ROUTE.QUEEN_ANCHOR,2.,2.5):
-					path.push_front(ROUTE.QUEEN_GATE_JUNCTION)
-				_add_job(q,path,0,false)
+				# A restored MAYOR stage was already safely staged beside the
+				# Mayor before play. Do not send her back to the distant gate
+				# and make scene readiness fail while P1 approaches the Mayor.
+				if ROUTE.near(q.global_position,_mayor_queen_spot(),2.2,2.5):
+					_hold(q)
+				else:
+					var path:=ROUTE.ESCORT_TO_MAYOR.duplicate();path[-1]=_mayor_queen_spot()
+					# After entrance conversation, return via the actual junction
+					# before following the known MarketStreet route to the Mayor.
+					if not ROUTE.near(q.global_position,ROUTE.QUEEN_ANCHOR,2.,2.5):
+						path.push_front(ROUTE.QUEEN_GATE_JUNCTION)
+					_add_job(q,path,0,false)
 			if m!=null:_hold(m)
 			else:blocker="Waiting for the authentic Mayor model."
 		STATE.JOURNEY,STATE.REVEAL:

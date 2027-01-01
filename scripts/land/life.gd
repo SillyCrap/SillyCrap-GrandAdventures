@@ -63,8 +63,10 @@ static func under(tree: SceneTree, where: Vector3) -> Dictionary:
 static func _under_things(where:Vector3,things:Array)->Dictionary:
 	for t in things:
 		var here: Vector3 = t.to_local(where); var g = t.land.g
-		if not g.box().has_point(Vector2(here.x, here.z)) or absf(here.y - g.height(here.x, here.z)) > 1.6: continue
-		var out := {"land": t.land, "things": t, "y": t.to_global(Vector3(here.x, g.height(here.x, here.z), here.z)).y}
+		if not g.box().has_point(Vector2(here.x, here.z)):continue
+		var floor_:float=g.height(here.x,here.z)
+		if absf(here.y-floor_)>1.6:continue
+		var out := {"land": t.land, "things": t, "y": t.to_global(Vector3(here.x, floor_, here.z)).y}
 		for l in ["snow", "mud", "wet", "green", "road", "scree"]: out[l] = g.read(g.layer(l), here.x, here.z)
 		return out
 	return {}
@@ -80,7 +82,9 @@ func _init() -> void: at.resize(8); off.resize(8); speed.resize(8); movers.resiz
 static func _proximity_snapshot(things: Array) -> Array:
 	var entries: Array = []
 	for t in things:
-		entries.append([t.global_transform.affine_inverse(), t.land.g.box().grow(2.0)])
+		var world:Transform3D=t.global_transform
+		var box:Rect2=t.land.g.box()
+		entries.append([world.affine_inverse(),box.grow(2.0),t,box,world])
 	return entries
 
 
@@ -92,14 +96,63 @@ static func _near_land(where: Vector3, entries: Array) -> bool:
 	return false
 
 
-## The water query itself is unchanged. Only visit regions containing water
-## and cache their exact owner-thread inverse for this physics tick.
+## Same original underfoot result, including first-overlapping owner,
+## using the immutable transforms/boxes from this physics tick.
+static func _under_entries(where:Vector3,entries:Array)->Dictionary:
+	for entry in entries:
+		var here:Vector3=(entry[0] as Transform3D)*where
+		if not (entry[3] as Rect2).has_point(Vector2(here.x,here.z)):continue
+		var t:Node3D=entry[2];var g=t.land.g
+		var floor_:float=g.height(here.x,here.z)
+		if absf(here.y-floor_)>1.6:continue
+		var out:Dictionary={"land":t.land,"things":t,"y":((entry[4] as Transform3D)*Vector3(here.x,floor_,here.z)).y}
+		for l in ["snow","mud","wet","green","road","scree"]:out[l]=g.read(g.layer(l),here.x,here.z)
+		return out
+	return {}
+
+
+## Bound only exact WATER.depth's support, not a region's visible or
+## physics boundary. Rivers can extend beyond the land grid; the same
+## immutable path bounds are built by Path.ready for native and baked
+## rows. A polygon lake's round-indexed cell can extend half a grid step
+## beyond its ordinary rect, while radial lakes use their actual ring.
+## Missing/unrecognized operands deliberately bypass the new broadphase.
+static func _water_bounds(land)->Variant:
+	var box:=Rect2();var first:=true
+	for r in land.rivers:
+		var line=r.get("line")
+		if not is_instance_valid(line) or not "_query_bounds" in line:return null
+		if line._near.is_empty():continue # near() returns INF even before ready
+		var b:Rect2=line._query_bounds
+		if not b.has_area() or not b.is_finite():return null
+		box=b if first else box.merge(b);first=false
+	for l in land.lakes:
+		var b:Rect2
+		if l.has("inside"):
+			b=land.g.box().grow(float(land.g.step)*0.5+0.01)
+		elif l.has("ring") and l.ring.size()==40 and l.get("at") is Vector2:
+			var reach:float=float(l.ring.max())+.51
+			if reach<=0.0 or not is_finite(reach):return null
+			b=Rect2(l.at-Vector2.ONE*reach,Vector2.ONE*reach*2.)
+		else:return null
+		if not b.has_area() or not b.is_finite():return null
+		box=b if first else box.merge(b);first=false
+	return box
+
+
 static func _water_snapshot(things:Array)->Array:
 	var entries:Array=[]
 	for t in things:
 		if t.land.rivers.is_empty() and t.land.lakes.is_empty():continue
-		entries.append([t,t.global_transform.affine_inverse()])
+		entries.append([t,t.global_transform.affine_inverse(),_water_bounds(t.land)])
 	return entries
+
+
+static func _water_at(entry:Array,where:Vector3)->Vector2:
+	var local:Vector3=(entry[1] as Transform3D)*where
+	var bounds:Variant=entry[2]
+	if bounds is Rect2 and not bounds.has_point(Vector2(local.x,local.z)):return Vector2(0.0,-INF)
+	return WATER.depth(entry[0].land,local)
 
 
 ## Only FarRest's explicitly sleeping actors may skip contact work.
@@ -129,11 +182,11 @@ func _physics_process(dt: float) -> void:
 			var wet := false
 			for entry in water_regions:
 				var t:Node3D=entry[0]
-				var q: Vector2 = WATER.depth(t.land,(entry[1] as Transform3D)*where)
+				var q: Vector2 = _water_at(entry,where)
 				if q.x > 0.06: wet = true; LIQUID.wade(p, q.x, "water", t.to_global(Vector3(0, q.y, 0)).y, dt)
 			if not wet:
 				if p.has_meta(&"wading"): p.remove_meta(&"wading")
-				_tread(p, tall, dt, things)
+				_tread(p, tall, dt, proximity)
 			if look and p.velocity.length() > 1.2:
 				for t in things:                                                  # (brushing past a bush, or a low bough: the snow comes off)
 					var i: int = t.nearest(where + Vector3.UP * 0.3, 0.5 + tall * 0.45)
@@ -148,14 +201,14 @@ func _physics_process(dt: float) -> void:
 
 
 ## Somebody's feet.
-func _tread(p: CharacterBody3D, tall: float, dt: float, things:Array) -> void:
+func _tread(p: CharacterBody3D, tall: float, dt: float, entries:Array) -> void:
 	if not steps.has(p): steps[p] = [0.0, false, 0.0, false, 0.0]; p.tree_exited.connect(func(): steps.erase(p), CONNECT_ONE_SHOT)
 	var s: Array = steps[p]; var v := p.velocity; var flat := Vector2(v.x, v.z); var where := p.global_position
 	if not p.is_on_floor(): s[3] = true; s[4] = minf(s[4], v.y); return
 	var landed: bool = s[3] and s[4] < -3.0; var hard := clampf(-s[4] / 12.0, 0.0, 1.0); s[3] = false; s[4] = 0.0; s[0] += flat.length() * dt; s[2] += flat.length() * dt
 	var stride := tall * (0.42 if flat.length() < 4.0 else 0.6)
 	if s[0] < stride and s[2] < 0.2 and not landed: return
-	var u := _under_things(where,things)
+	var u := _under_entries(where,entries)
 	if u.is_empty():
 		if p.has_meta(&"underfoot"): p.remove_meta(&"underfoot")
 		s[0] = 0.0; s[2] = 0.0; return

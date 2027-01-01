@@ -25,7 +25,7 @@ func newer(entries:Array,where:Vector3)->Array:
 	var out:Array=[]
 	for entry in entries:
 		var t:Node3D=entry[0]
-		var q:Vector2=WATER.depth(t.land,(entry[1] as Transform3D)*where)
+		var q:Vector2=LIFE._water_at(entry,where)
 		if q.x>.06:out.append([t,q,t.to_global(Vector3(0,q.y,0)).y])
 	return out
 func batch(things:Array,points:PackedVector3Array,fast:bool)->int:
@@ -60,7 +60,8 @@ func run()->void:
 	var entries:=LIFE._water_snapshot(things)
 	check(entries.size()<things.size() and entries.size()>0,"dry region entries discarded only")
 	check(points.size()==2500 and Array(points).all(func(p):return old(things,p)==newer(entries,p)),"exact actual river and both lake-shape depth/surface/ownership results")
-	check(Array(points).all(func(p):return LIFE.under(self,p)==LIFE._under_things(p,things)),"exact underfoot sample/mud/snow/green/road and ordered terrain selection")
+	var near_entries:=LIFE._proximity_snapshot(things)
+	check(Array(points).all(func(p):return LIFE.under(self,p)==LIFE._under_entries(p,near_entries)),"exact underfoot sample/mud/snow/green/road and ordered terrain selection")
 	things[0].position+=Vector3(2,3,-5);things[3].rotation.y+=1
 	entries=LIFE._water_snapshot(things)
 	check(Array(points).all(func(p):return old(things,p)==newer(entries,p)),"next-tick transforms rebuilt after owner moves")
