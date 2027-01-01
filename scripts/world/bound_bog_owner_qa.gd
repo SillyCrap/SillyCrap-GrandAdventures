@@ -99,7 +99,7 @@ static func _review_choice(ctx:RefCounted,install_query:bool)->Dictionary:
 # survey and admitted by the immutable package gate. Never accept an arbitrary
 # user path / live dictionary / source QA registry as compiled authority.
 static func certified_artifacts()->PackedStringArray:
- return PackedStringArray(["owner.res","far.scn"])
+ return PackedStringArray(["owner.res","far.scn","near_town.res"])
 
 static func certified_record_ok(record:Dictionary)->bool:
  return certified_record_ok_for(record,"bog",NATIVE_OWNER,IDS,HoneyBog.LAND.BOX)
@@ -328,8 +328,7 @@ func configure(world:Node3D,owner:Node3D,rows:Dictionary,regional_context:RefCou
    if not is_instance_valid(far_visuals):return false
    add_child(far_visuals)
   _review_context=regional_context;_review_record=choice;level=world;valley=owner;original=choice.checkpoints.duplicate(true)
-  _configure_bog_pilot()
-  return true
+  return _configure_bound_near(regional_context,choice)
  if regional_context!=null:
   if not _authority().compiled(regional_context):return false
   var permit:RefCounted=regional_context
@@ -342,22 +341,15 @@ func configure(world:Node3D,owner:Node3D,rows:Dictionary,regional_context:RefCou
    if not is_instance_valid(far_visuals):return false
    add_child(far_visuals)
   _certified_permit=permit;_certified_record=choice;level=world;valley=owner;original=choice.checkpoints.duplicate(true)
-  return true
+  return _configure_bound_near(permit,choice)
  if not allowed() or rows.size()!=3:return false
  level=world;valley=owner;original=rows.duplicate(true);far_visuals=FAR.take("bog")
  if is_instance_valid(far_visuals):add_child(far_visuals)
  return true
 
-func _configure_bog_pilot()->void:
- if not OS.is_debug_build() or OS.has_feature("template") or _review_context==null:return
- if not "--qa-native-bog-town-pilot" in OS.get_cmdline_user_args():return
- var sha:=""
- for arg in OS.get_cmdline_user_args():
-  if arg.begins_with("--qa-native-bog-town-sha="):sha=arg.get_slice("=",1)
- if sha.length()!=64 or not sha.is_valid_hex_number(false):return
- var fine=load("res://scripts/visual/how_fine.gd")
- var path:="user://bog_native_town_pilot-mobile.res" if fine.lite else "user://bog_native_town_pilot.res"
- if FileAccess.get_sha256(path)==sha:_pilot_bog_path=path
+func _configure_bound_near(ctx:RefCounted,record:Dictionary)->bool:
+ _pilot_bog_path=load("res://scripts/world/native_lowland_near_binding.gd").path_for(ctx,"bog",record,"near_town.res")
+ return not _pilot_bog_path.is_empty()
 
 func _pilot_bog(actual)->Dictionary:
  if not _pilot_bog_requested:return {}
@@ -369,12 +361,17 @@ func _pilot_bog(actual)->Dictionary:
   if status==ResourceLoader.THREAD_LOAD_FAILED:ResourceLoader.load_threaded_get(_pilot_bog_path)
   return {}
  var bundle:Resource=ResourceLoader.load_threaded_get(_pilot_bog_path)
+ var ctx:RefCounted=_review_context if _review_context!=null else _certified_permit
+ var record:Dictionary=_review_record if _review_context!=null else _certified_record
+ if load("res://scripts/world/native_lowland_near_binding.gd").path_for(ctx,"bog",record,"near_town.res")!=_pilot_bog_path:return {}
  if bundle==null or bundle.get_script()!=null:return {}
  var height_hash:String=load("res://scripts/buildings/assembly_bake.gd")._digest([actual.g.w,actual.g.d,actual.g.from,actual.g.step,actual.g.h])
  if bundle.get_meta("qa_wall_profile",{})!=load("res://scripts/world/native_bound_owner_review.gd").profile() or bundle.get_meta("qa_wall_height","")!=height_hash:return {}
  var scenes:Variant=bundle.get_meta("qa_bog_scenes",{})
  if not scenes is Dictionary or scenes.is_empty():return {}
  var town=HoneyBog.TOWN
+ var expected:Array=town.WALKS.keys()+town.HOUSES.filter(func(h):return not h[0] in town.STREAM_HOUSES).map(func(h):return h[0])+town.HUTS.map(func(h):return h[0])
+ if scenes.keys()!=expected:return {}
  for id in scenes:
   if id in town.STREAM_HOUSES or (not town.WALKS.has(id) and not town.HOUSES.any(func(h):return h[0]==id) and not town.HUTS.any(func(h):return h[0]==id)) or not scenes[id] is PackedScene:return {}
  return scenes

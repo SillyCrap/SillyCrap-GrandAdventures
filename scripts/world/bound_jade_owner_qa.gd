@@ -60,7 +60,7 @@ static func _review_choice(ctx:RefCounted,install_query:bool)->Dictionary:
 
 static func _certified_common():return load("res://scripts/world/bound_bog_owner_qa.gd")
 static func certified_artifacts()->PackedStringArray:
- return PackedStringArray(["owner.res","far.scn"])
+ return PackedStringArray(["owner.res","far.scn","near_wall.scn","near_houses.res"])
 static func certified_record_ok(record:Dictionary)->bool:
  return _certified_common().certified_record_ok_for(record,"jade",NATIVE_OWNER,[SITE],LAND.BOX)
 static func choose_certified(permit:RefCounted)->Dictionary:
@@ -120,9 +120,7 @@ func configure(world:Node3D,owner:Node3D,row:Dictionary,regional_context:RefCoun
    if not is_instance_valid(far_visuals):return false
    add_child(far_visuals)
   _review_context=regional_context;_review_record=choice;level=world;valley=owner;original=choice.checkpoints[SITE].duplicate(true)
-  _configure_native_wall_pilot()
-  _configure_native_houses_pilot()
-  return true
+  return _configure_bound_near(regional_context,choice)
  if regional_context!=null:
   if not _certified_common()._authority().compiled(regional_context):return false
   var permit:RefCounted=regional_context
@@ -136,35 +134,18 @@ func configure(world:Node3D,owner:Node3D,row:Dictionary,regional_context:RefCoun
    if not is_instance_valid(far_visuals):return false
    add_child(far_visuals)
   _certified_permit=permit;_certified_record=choice;level=world;valley=owner;original=choice.checkpoints[SITE].duplicate(true)
-  return true
+  return _configure_bound_near(permit,choice)
  if not allowed() or row.is_empty():return false
  level=world;valley=owner;original=row.duplicate(true);far_visuals=FAR.take("jade")
  if is_instance_valid(far_visuals):add_child(far_visuals)
  return true
-# Validate the exact locally authored candidate before initiating background
-# decode. No artifact in user data is eligible for compiled package use.
-func _configure_native_wall_pilot()->void:
- if not OS.is_debug_build() or OS.has_feature("template") or _review_context==null:return
- if not "--qa-native-jade-wall-pilot" in OS.get_cmdline_user_args():return
- var sha:=""
- for arg in OS.get_cmdline_user_args():
-  if arg.begins_with("--qa-native-jade-wall-sha="):sha=arg.get_slice("=",1)
- if sha.length()!=64 or not sha.is_valid_hex_number(false):return
- var fine=load("res://scripts/visual/how_fine.gd")
- var path:="user://jade_wall_native_pilot-mobile.scn" if fine.lite else "user://jade_wall_native_pilot.scn"
- if FileAccess.get_sha256(path)!=sha:return
- _pilot_wall_path=path
-
-func _configure_native_houses_pilot()->void:
- if not OS.is_debug_build() or OS.has_feature("template") or _review_context==null:return
- if not "--qa-native-jade-houses-pilot" in OS.get_cmdline_user_args():return
- var sha:=""
- for arg in OS.get_cmdline_user_args():
-  if arg.begins_with("--qa-native-jade-houses-sha="):sha=arg.get_slice("=",1)
- if sha.length()!=64 or not sha.is_valid_hex_number(false):return
- var fine=load("res://scripts/visual/how_fine.gd")
- var path:="user://jade_houses_native_pilot-mobile.res" if fine.lite else "user://jade_houses_native_pilot.res"
- if FileAccess.get_sha256(path)==sha:_pilot_houses_path=path
+# Compiled bundles are read through the same verified regional manifest;
+# source review uses the exact immutable-by-hash local author evidence.
+func _configure_bound_near(ctx:RefCounted,record:Dictionary)->bool:
+ var binding=load("res://scripts/world/native_lowland_near_binding.gd")
+ _pilot_wall_path=binding.path_for(ctx,"jade",record,"near_wall.scn")
+ _pilot_houses_path=binding.path_for(ctx,"jade",record,"near_houses.res")
+ return not _pilot_wall_path.is_empty() and not _pilot_houses_path.is_empty()
 
 func _pilot_houses(actual)->Dictionary:
  if not _pilot_houses_requested:return {}
@@ -176,12 +157,17 @@ func _pilot_houses(actual)->Dictionary:
   if status==ResourceLoader.THREAD_LOAD_FAILED:ResourceLoader.load_threaded_get(_pilot_houses_path)
   return {}
  var bundle:Resource=ResourceLoader.load_threaded_get(_pilot_houses_path)
+ var ctx:RefCounted=_review_context if _review_context!=null else _certified_permit
+ var record:Dictionary=_review_record if _review_context!=null else _certified_record
+ if load("res://scripts/world/native_lowland_near_binding.gd").path_for(ctx,"jade",record,"near_houses.res")!=_pilot_houses_path:return {}
  if bundle==null or bundle.get_script()!=null:return {}
  var height_hash:String=load("res://scripts/buildings/assembly_bake.gd")._digest([actual.g.w,actual.g.d,actual.g.from,actual.g.step,actual.g.h])
  if bundle.get_meta("qa_wall_profile",{})!=load("res://scripts/world/native_bound_owner_review.gd").profile() or bundle.get_meta("qa_wall_height","")!=height_hash:return {}
  var scenes:Variant=bundle.get_meta("qa_houses",{})
  if not scenes is Dictionary or scenes.is_empty():return {}
  var town=load("res://scripts/world/jade_town.gd")
+ var expected:Array=town.HOUSES.filter(func(h):return not h[0] in town.STREAM_HOUSES).map(func(h):return h[0])
+ if scenes.keys()!=expected:return {}
  for id in scenes:
   if id in town.STREAM_HOUSES or not town.HOUSES.any(func(h):return h[0]==id) or not scenes[id] is PackedScene:return {}
  return scenes
@@ -196,6 +182,9 @@ func _pilot_wall(actual)->PackedScene:
   if status==ResourceLoader.THREAD_LOAD_FAILED:ResourceLoader.load_threaded_get(_pilot_wall_path)
   return null
  var scene:=ResourceLoader.load_threaded_get(_pilot_wall_path) as PackedScene
+ var ctx:RefCounted=_review_context if _review_context!=null else _certified_permit
+ var record:Dictionary=_review_record if _review_context!=null else _certified_record
+ if load("res://scripts/world/native_lowland_near_binding.gd").path_for(ctx,"jade",record,"near_wall.scn")!=_pilot_wall_path:return null
  if scene==null:return null
  var height_hash:String=load("res://scripts/buildings/assembly_bake.gd")._digest([actual.g.w,actual.g.d,actual.g.from,actual.g.step,actual.g.h])
  if scene.get_meta("qa_wall_profile",{})!=load("res://scripts/world/native_bound_owner_review.gd").profile() or scene.get_meta("qa_wall_height","")!=height_hash:
