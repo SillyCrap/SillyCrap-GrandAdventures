@@ -373,7 +373,7 @@ func _pilot_bog(actual)->Dictionary:
  if not scenes is Dictionary or scenes.is_empty():return {}
  var town=HoneyBog.TOWN
  for id in scenes:
-  if id in town.STREAM_HOUSES or (not town.WALKS.has(id) and not town.HOUSES.any(func(h):return h[0]==id)) or not scenes[id] is PackedScene:return {}
+  if id in town.STREAM_HOUSES or (not town.WALKS.has(id) and not town.HOUSES.any(func(h):return h[0]==id) and not town.HUTS.any(func(h):return h[0]==id)) or not scenes[id] is PackedScene:return {}
  return scenes
 
 func _lan_connected(main:Node)->bool:
