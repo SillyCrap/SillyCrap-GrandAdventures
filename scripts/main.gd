@@ -1380,6 +1380,76 @@ func _dungeon_apply_queued_pick(pl:Player,n:String,sender:int)->void:
 		_show_local_notice(pl,"P%d is now %s!"%[pl.slot,next.char_name])
 	else:_show_local_notice(pl,"Returning to your last kettle.")
 
+## Resolve a real native landing for a solo hero handoff at an existing
+## XZ, never on an unrelated floor underneath an abyss. Match the receiving
+## body's own collider (Larry is wider than Stiffles), including its corners.
+func _solo_swap_landing(body:Pet, at:Vector3, other:Pet) -> Vector3:
+	if not at.is_finite() or not is_instance_valid(body.col) or not body.col.shape is BoxShape3D:
+		return Vector3.INF
+	var box:BoxShape3D=body.col.shape.duplicate()
+	# Larry may stand up from scoot immediately after selection; test full room.
+	var lift:=maxf(0.,body.box_h-box.size.y)*.5
+	box.size.y+=lift*2.
+	var exclusions:Array[RID]=[body.get_rid(),other.get_rid()]
+	if is_instance_valid(world_stream_host) and not world_stream_host.sweep(at,at+Vector3.DOWN*.8,maxf(box.size.x,box.size.z)*.5,body.body_h,body):
+		return Vector3.INF
+	var space:=get_world_3d().direct_space_state
+	var basis:=body.col.global_basis
+	var offset:=body.col.global_position-body.global_position+basis.y*lift
+	var center:=at+offset.slide(Vector3.UP)
+	for sample:Vector2 in [Vector2.ZERO,Vector2(-1,-1),Vector2(-1,1),Vector2(1,-1),Vector2(1,1)]:
+		var point:=center+(basis.x*sample.x*box.size.x*.475+basis.z*sample.y*box.size.z*.475).slide(Vector3.UP)
+		var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(point+Vector3.UP*.8,point-Vector3.UP*.8,body.collision_mask,exclusions))
+		if hit.is_empty() or hit.normal.y<cos(body.floor_max_angle) or hit.collider is AnimatableBody3D:
+			return Vector3.INF
+	# Cast the actual shape, rather than putting its base at the centre ray
+	# (which can bury a wider character in an uphill bank).
+	var room:=PhysicsShapeQueryParameters3D.new()
+	room.shape=box
+	room.collision_mask=body.collision_mask
+	room.exclude=exclusions
+	room.transform=Transform3D(basis,at+offset+Vector3.UP*.8)
+	if not space.intersect_shape(room,1).is_empty():return Vector3.INF
+	room.motion=Vector3.DOWN*1.6
+	var cast:=space.cast_motion(room)
+	if cast.size()!=2 or cast[0]>=1.:return Vector3.INF
+	var landing:=at+Vector3.UP*(.8-1.6*cast[0]+.035)
+	if absf(landing.y-at.y)>.6:return Vector3.INF
+	room.motion=Vector3.ZERO
+	room.transform.origin=landing+offset
+	if not space.intersect_shape(room,1).is_empty():return Vector3.INF
+	return landing
+
+
+## Resolve both sides before mutating either hero, including a fainted
+## companion. A swap must not make the player cross a gap or force the old
+## body into a ledge; if unavailable, leave ownership unchanged.
+func _solo_swap_positions(old:Pet,next:Pet)->Dictionary:
+	if not old.is_on_floor() or not old.can_return_to_checkpoint() or (old.rig and old.rig.ragdolling) or old._on_ride_surface(old):return {}
+	if next.death_active or next.has_meta("jade_incline_ride") or next.has_meta("jade_cart_ride") or next.has_meta("dolphin_ride") or next.bubble_visit or (not next.fainted and next.rig and next.rig.ragdolling):return {}
+	# A companion standing on a hero or transport can retain last tick's
+	# moving-platform RID even after a teleport. Don't claim that state.
+	if not next.fainted and not next.roster_dormant:
+		if next._on_ride_surface(next):return {}
+		for i in next.get_slide_collision_count():
+			var hit:=next.get_slide_collision(i)
+			if hit.get_collider()==old and hit.get_normal().dot(Vector3.UP)>=cos(next.floor_max_angle):return {}
+	var at:=old.global_position
+	var landing:=_solo_swap_landing(next,at,old)
+	if not landing.is_finite():return {}
+	var spots:Array[Vector3]=[]
+	if not next.roster_dormant and not next.fainted and next.is_on_floor() and at.distance_to(next.global_position)<9.:
+		spots.append(next.global_position)
+	# Nearby deliberate companion step-aside, checked with both real widths.
+	for shift:Vector3 in [Vector3(1.6,0,.8),Vector3(-1.6,0,.8),Vector3(0,0,-1.8),Vector3(0,0,1.8)]:
+		spots.append(at+shift)
+	for candidate:Vector3 in spots:
+		if Vector2(candidate.x-at.x,candidate.z-at.z).length()<1.5:continue
+		var spare:=_solo_swap_landing(old,candidate,next)
+		if spare.is_finite():return {"landing":landing,"spare":spare}
+	return {}
+
+
 ## Explicit local picks may match; auto-joins still use distinct defaults.
 func play_as(pl: Player, n: String) -> bool:
 	if pl!=null and is_instance_valid(pl.pet) and is_instance_valid(pl.pet._wonderland_test_visit()):return false
@@ -1397,14 +1467,47 @@ func play_as(pl: Player, n: String) -> bool:
 	var old: Pet = pl.pet
 	var previous_name:String=old.char_name
 	var at := old.global_position
-	var last: Node3D = HONEY_SWAP.stand_in(old)                    # (what the old one looks like, to pop out)
 	var spare := at + Vector3(1.2, 0.3, 0.8)                       # where they stand if they're staying on as company
 	var p: Pet
 	var canonical: Pet = stiffles if n == "Stiffles" else (larry if n == "Larry" else null)
 	var busy := canonical != null and players.any(func(other): return other != pl and other.pet == canonical)
+	var solo_pair := players.size()==1 and not guest and canonical!=null and not busy and old in [stiffles,larry]
+	var safe:Dictionary={}
+	if solo_pair:
+		safe=_solo_swap_positions(old,canonical)
+		if safe.is_empty():
+			_show_local_notice(pl,"Can't change characters safely here.")
+			return false
+	var last: Node3D = HONEY_SWAP.stand_in(old)                    # (what the old one looks like, to pop out)
 	if canonical != null and not busy:
 		p = canonical
-		if p.roster_dormant:
+		if solo_pair:
+			spare=safe.spare
+			# CharacterBody transforms are synchronized on the next physics tick;
+			# during that tick each body can still occupy the other's old spot.
+			# Reuse the ordinary squeeze-past exception lease so neither can
+			# ride the other as a moving floor during the handoff.
+			var held:=old._past.has(p) or p._past.has(old)
+			var lease:=maxf(maxf(float(old._past.get(p,0.)),float(p._past.get(old,0.))),.35)
+			# One renewal, one timer on the newly controlled actor. Godot's
+			# collision exception list permits duplicates; adding on every
+			# reversal would otherwise leave permanent untracked exemptions.
+			old._past.erase(p)
+			p._past[old]=lease
+			if not held:
+				if not old.get_collision_exceptions().has(p):old.add_collision_exception_with(p)
+				if not p.get_collision_exceptions().has(old):p.add_collision_exception_with(old)
+			if p.roster_dormant:
+				_wake_hero(p,safe.landing)
+			elif p.fainted:
+				p.revive(safe.landing)
+			p.global_position=safe.landing
+			p.force_update_transform()
+			p.velocity=Vector3.ZERO
+			p.forced={}
+			p.facing=old.facing
+			p.reset_physics_interpolation()
+		elif p.roster_dormant:
 			_wake_hero(p, at + Vector3.UP * 0.30)
 			p.facing = old.facing
 		elif p.fainted:
@@ -1438,6 +1541,9 @@ func play_as(pl: Player, n: String) -> bool:
 		old.queue_free()
 	elif not local_split_menu_mode():
 		old.global_position = spare                                # solo companion steps aside
+		if solo_pair:
+			old.force_update_transform()
+			old.velocity=Vector3.ZERO
 		old.reset_physics_interpolation()
 	_sidekicks()
 	_refresh_menu_pause()

@@ -25,6 +25,15 @@ var _maps_ready := false
 var _prepared_kinds:=0
 var _prefetch_catalog:=false
 const CATALOG_LEAD:=32.0
+# The native draw distance is not a streaming radius. At an 8m tile
+# boundary the closest possible mesh center can be a tile diagonal nearer
+# than the quantized cell offset. On desktop, reserve a small bounded
+# invisible tile lead, then keep already-present tiles for another half
+# cell so movement across one threshold doesn't continuously respawn them.
+# Low-memory/mobile catalog and residency policy stay unchanged.
+const DESKTOP_PRELOAD:=4.0
+const DESKTOP_RETIRE:=4.0
+var _mesh_center_pad:=0.0
 
 ## A far region's near-only grass/fern/reed/pebble meshes have no
 ## collision or distant silhouette. Their original placements still use
@@ -35,6 +44,13 @@ func _prepare_kind()->void:
 	k["_mesh"]=DRESS.meshes(land,k)
 	k["_plain"]=DRESS.meshes(land,k,true) if k.has("plain") else []
 	k["_paint"]=DRESS.material(land,k)
+	if not FINE.lite:
+		# Source scatter placement centers remain within the tile. A rotated
+		# and scaled mesh's bounds can extend past those placement centers.
+		for mesh in k._mesh+k._plain:
+			var b:AABB=mesh.get_aabb()
+			var radius:=b.position.abs().max(b.end.abs()).length()
+			_mesh_center_pad=maxf(_mesh_center_pad,radius*float(k.size[1]))
 	_prepared_kinds+=1
 
 func _prepare_catalog()->void:
@@ -139,13 +155,27 @@ func _add_center(centers: Array[Vector2i], point: Vector3) -> void:
 		centers.append(c)
 
 
+func _resident_reach()->float:
+	return _reach if FINE.lite else _reach+_mesh_center_pad+DESKTOP_PRELOAD
+
+
+static func _cell_distance(offset:Vector2i, conservative:bool)->float:
+	# Min distance between two 8m cells, not distance between their
+	# arbitrary integer indices. This encloses every subcell camera
+	# position and every source placement center.
+	var d:=Vector2(offset).abs()
+	if conservative:d=(d-Vector2.ONE).max(Vector2.ZERO)
+	return d.length()*SIDE
+
+
 func _replan(centers: Array[Vector2i], box: Rect2) -> void:
 	_centers = centers
 	_last_box = box
 	_last_reach = _reach
 	_wanted.clear()
 	_pending.clear()
-	var r := ceili(_reach / SIDE)
+	var reach:=_resident_reach()
+	var r := ceili(reach / SIDE)+(0 if FINE.lite else 1)
 	var extent := Vector2.ONE * ((2 * r + 1) * SIDE)
 	for center in centers:
 		# Each region sees every seat. Reject a distant region before scanning
@@ -155,10 +185,17 @@ func _replan(centers: Array[Vector2i], box: Rect2) -> void:
 			continue
 		for z in range(-r, r + 1):
 			for x in range(-r, r + 1):
-				if Vector2(x, z).length() * SIDE < _reach:
+				if _cell_distance(Vector2i(x,z),not FINE.lite) < reach:
 					var c := center + Vector2i(x, z)
 					_wanted[c] = mini(_wanted.get(c, 999), x * x + z * z)
 	for c in tiles.keys():
+		if not FINE.lite and not _wanted.has(c):
+			# Keep only previously submitted tiles in the retirement ring;
+			# never enqueue new work beyond the preload footprint.
+			for center in centers:
+				if _cell_distance(c-center,true)<reach+DESKTOP_RETIRE:
+					_wanted[c]=(c-center).length_squared()
+					break
 		if not _wanted.has(c) and tiles[c] != null:
 			tiles[c].queue_free()
 			tiles.erase(c)
@@ -206,6 +243,6 @@ func _lay(c: Vector2i, made: Array) -> void:
 func fill(at: Vector3) -> void:
 	if _prepared_kinds<kinds.size():_prepare_catalog()
 	_last_reach = -1.0 # include manually filled tiles in the next retirement pass
-	var here := to_local(at); var c := Vector2i(floori(here.x / SIDE), floori(here.z / SIDE)); var r := ceili(_reach / SIDE)
+	var here := to_local(at); var c := Vector2i(floori(here.x / SIDE), floori(here.z / SIDE)); var reach:=_resident_reach(); var r := ceili(reach / SIDE)+(0 if FINE.lite else 1)
 	for z in range(-r, r + 1):
-		for x in range(-r, r + 1): var q := c + Vector2i(x, z); if tiles.get(q) == null and Vector2(x, z).length() * SIDE < _reach and _terrain_ready(q): _lay(q, _sums(q, land, kinds, thick))
+		for x in range(-r, r + 1): var q := c + Vector2i(x, z); if tiles.get(q) == null and _cell_distance(Vector2i(x,z),not FINE.lite) < reach and _terrain_ready(q): _lay(q, _sums(q, land, kinds, thick))

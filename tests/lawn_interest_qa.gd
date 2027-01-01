@@ -89,7 +89,13 @@ func _run() -> void:
 	check(_tile_set(lawn) == _reference(lawn, eyes), "camera-only return")
 	lawn.fill(lawn.to_global(Vector3(40, 0, -10)))
 	lawn._look()
-	check(_tile_set(lawn) == _reference(lawn, eyes), "manual fill retires")
+	var active:=_tile_set(lawn);var required:=_reference(lawn,eyes)
+	check(required.keys().all(func(c):return active.has(c)) and active.keys().all(func(c):
+		if required.has(c):return true
+		for eye in eyes:
+			var p:=lawn.to_local(eye.global_position)
+			if lawn._cell_distance(c-Vector2i(floori(p.x/8),floori(p.z/8)),true)<lawn._resident_reach()+LAWN.DESKTOP_RETIRE:return true
+		return false), "manual fill retires outside bounded retention ring")
 	lawn.free()
 	gate.free()
 	camera.free()
@@ -108,7 +114,9 @@ func _reference(lawn: Node3D, eyes: Array) -> Dictionary:
 			for eye in eyes:
 				var p := lawn.to_local(eye.global_position)
 				var offset := Vector2(x - floori(p.x / 8.0), z - floori(p.z / 8.0))
-				if offset.length() * 8.0 < lawn._reach:
+				var conservative:bool=not load("res://scripts/visual/how_fine.gd").lite
+				if conservative:offset=(offset.abs()-Vector2.ONE).max(Vector2.ZERO)
+				if offset.length() * 8.0 < lawn._resident_reach():
 					result[Vector2i(x,z)] = true
 	return result
 

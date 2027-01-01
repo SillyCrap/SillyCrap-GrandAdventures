@@ -151,10 +151,18 @@ func _physics_process(_delta: float) -> void:
 		var pet := _checkpoint_pending[i]
 		if not is_instance_valid(pet) or not pet.controlled or pet.puppet:
 			_checkpoint_pending.remove_at(i)
-		elif pet.can_return_to_checkpoint():
+		elif not overlaps_body(pet):
 			_checkpoint_pending.remove_at(i)
-			if overlaps_body(pet):
-				_activate_checkpoint(pet)
+		elif pet.can_return_to_checkpoint():
+			# The director deliberately clears movement history while a seat
+			# is frozen (ferry/cart/cutscene). A single early retry would be
+			# discarded before that seat can accumulate genuine contact.
+			# Keep the physical entry queued only while the body overlaps.
+			var main = get_tree().root.get_node_or_null("Main")
+			if main and main.get("story") and main.story._authority() and not main.story.checkpoint_bear._genuine_contact(pet):
+				continue
+			_checkpoint_pending.remove_at(i)
+			_activate_checkpoint(pet)
 	if _checkpoint_pending.is_empty():
 		set_physics_process(false)
 
