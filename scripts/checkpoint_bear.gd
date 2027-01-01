@@ -15,6 +15,7 @@ var retrying := false
 var active_retry_slot := 0
 var killed: Dictionary = {} # actual Bear-caused lethal seat receipts, not rewards
 var last: Dictionary = {}
+var _wagon_foot_rearm: Dictionary = {}
 var site := ""
 var anchor := Vector3.ZERO
 var hp := 0
@@ -92,6 +93,7 @@ func restore(data: Variant) -> void:
 	retry_slot=0
 	active_retry_slot=0
 	last.clear()
+	_wagon_foot_rearm.clear()
 	queued.clear()
 	if not data is Dictionary:return
 	for kind in ["rewarded","pending"]:
@@ -117,12 +119,36 @@ func _eligible(p: Pet) -> bool:
 	if pl==null or pl.leaving or pl.pet!=p:return false
 	return not pl.remote or (main.net and main.net.quest_remote_owner(slot,p) and main.net.snow_remote_ready(slot))
 
+## A native wagon's own physical deck is travel, not an on-foot
+## checkpoint approach. Do not infer transport from movement speed, a
+## nearby rail, or the name of an unrelated floor.
+static func native_wagon_passenger(p: Pet) -> bool:
+	if not is_instance_valid(p):return false
+	if p.has_meta("jade_cart_ride") or p.has_meta("jade_incline_ride"):return true
+	for i in p.get_slide_collision_count():
+		var contact:=p.get_slide_collision(i)
+		var body=contact.get_collider()
+		if contact.get_normal().y<=.4 or not body is AnimatableBody3D:continue
+		var owner=body.get_parent()
+		if is_instance_valid(owner) and owner.get_script()!=null and owner.get_script().resource_path=="res://scripts/jade_shuttle_cart.gd" and owner.get("_cart")==body:return true
+	return false
+
+func _wagon_contact_blocked(p: Pet) -> bool:
+	if native_wagon_passenger(p):
+		last.erase(p)
+		_wagon_foot_rearm[p]=true
+		return true
+	return _wagon_foot_rearm.has(p) and not p.is_on_floor()
+
 func _genuine_contact(p: Pet) -> bool:
+	if _wagon_contact_blocked(p):return false
 	var sample: Dictionary=last.get(p,{})
 	if sample.is_empty() or clock-float(sample.get("since",0.0))<.35:return false
 	var prev: Vector3=sample.pos
 	var step: Vector3=p.global_position-prev
-	return step.length()<=1.5 and (step.slide(Vector3.UP).length()>=.002 or float(sample.get("moved",0.0))>=clock-.12)
+	var genuine:=step.length()<=1.5 and (step.slide(Vector3.UP).length()>=.002 or float(sample.get("moved",0.0))>=clock-.12)
+	if genuine:_wagon_foot_rearm.erase(p)
+	return genuine
 
 ## Return true only for an already-cleared kettle and genuine crossing.
 ## A new kettle is an unresolved proposal: no save, pad switch or ignition.
@@ -258,7 +284,7 @@ func _connected_shoulder(from: Vector3,to: Vector3) -> bool:
 
 func _start(id: String,at: Vector3,p: Pet,arena_id:="",is_retry:=false) -> bool:
 	var b: Npc=story.bear
-	if not departure.is_empty() or not is_instance_valid(b) or not _eligible(p):return false
+	if not departure.is_empty() or not is_instance_valid(b) or not _eligible(p) or _wagon_contact_blocked(p):return false
 	var arena:=id if arena_id.is_empty() else arena_id
 	if not required_ids().has(id) or not required_ids().has(arena):return false
 	var pos:=_landing(at,p,arena)
@@ -318,12 +344,32 @@ func _participants() -> Array[Pet]:
 			out.append(p)
 	return out
 
+## Genuine foot movement remains observable during the Bear's cosmetic
+## victory departure. A previously earned public kettle can then accept
+## a real revisit; stationary teleports still reset the original samples.
+func _sample_contact_motion() -> void:
+	for p in story.main.all_pets():
+		if not p is Pet:
+			last.erase(p);continue
+		if _wagon_contact_blocked(p) or not _eligible(p):
+			last.erase(p);continue
+		var old: Dictionary=last.get(p,{})
+		var since: float=old.get("since",clock)
+		var moved: float=old.get("moved",-100.0)
+		if not old.is_empty():
+			var delta: Vector3=p.global_position-old.pos
+			if delta.length()>1.5:since=clock;moved=-100.0
+			elif delta.slide(Vector3.UP).length()>.002:moved=clock
+		last[p]={"pos":p.global_position,"since":since,"moved":moved}
+
 func tick(dt: float) -> void:
 	if not story._authority() or not story.main.is_playing():
 		last.clear()
+		_wagon_foot_rearm.clear()
 		return
 	clock+=dt
 	if not departure.is_empty():
+		_sample_contact_motion()
 		_tick_departure(dt)
 		return
 	_queue_retry()
@@ -335,17 +381,7 @@ func tick(dt: float) -> void:
 			if _start(item.id,item.at,item.pet,item.arena,item.retry):
 				queued.erase(item)
 				break
-	for p in story.main.all_pets():
-		if not p is Pet or not _eligible(p):
-			last.erase(p);continue
-		var old: Dictionary=last.get(p,{})
-		var since: float=old.get("since",clock)
-		var moved: float=old.get("moved",-100.0)
-		if not old.is_empty():
-			var delta: Vector3=p.global_position-old.pos
-			if delta.length()>1.5:since=clock;moved=-100.0
-			elif delta.slide(Vector3.UP).length()>.002:moved=clock
-		last[p]={"pos":p.global_position,"since":since,"moved":moved}
+	_sample_contact_motion()
 	if site.is_empty():return
 	var b: Npc=story.bear
 	var party:=_participants()

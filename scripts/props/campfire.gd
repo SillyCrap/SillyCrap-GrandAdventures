@@ -130,11 +130,14 @@ func _on_body(b: Node) -> void:
 	if not b is Pet or not b.controlled or b.puppet:
 		return
 	var pet := b as Pet
-	if pet.can_return_to_checkpoint():
+	var main = get_tree().root.get_node_or_null("Main")
+	var wagon_transit:bool=main!=null and main.get("story")!=null and main.story._authority() and main.story.checkpoint_bear.native_wagon_passenger(pet)
+	if pet.can_return_to_checkpoint() and not wagon_transit:
 		_activate_checkpoint(pet)
 	elif not _checkpoint_pending.has(pet):
-		# If the ferry or cart puts the player inside the trigger before
-		# returning their controls, bank the arrival once they are released.
+		# A ferry/cart may enter this trigger before controls return, or
+		# a physics-driven wagon may still carry a fully controlled rider.
+		# Queue only this overlap and wait for a genuine on-foot approach.
 		_checkpoint_pending.append(pet)
 		set_physics_process(true)
 
