@@ -235,6 +235,8 @@ static func opening_snapshot(main, slot: int) -> Dictionary:
 			1:objective="Follow the road with the group to the Queen's cave."
 			2:objective="Walk through the cave passage to the overlook."
 	if stage==OPENING.AMBUSH:objective="Enter Jade Valley's gate street and defeat the entire ambush."
+	if chapter.pending_native_source(main):
+		return {"detail":"Travel toward Jade Valley. Its original story actors and street will be checked before entry.","status":"Travel to Jade Valley"}
 	if not chapter.world_certified(main) or (main.net!=null and main.net.mode not in [0,1]):
 		return {"detail":"Saved step %d: %s Waiting for the world and story cast."%[ordinal,objective],"status":"Paused"}
 	var lead := "You lead the group." if slot==1 else "Follow Player 1's lead."

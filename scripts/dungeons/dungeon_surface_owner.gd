@@ -41,9 +41,37 @@ const SOURCE_REVIEW_FLAG:="--experimental-hall-stream-review"
 static func _streamed(host:Node)->bool:
 	return bool(host.world_stream_decision.get("stream",false)) or is_instance_valid(host.world_stream_host)
 
+## Narrow independent source test only. This authorizes no package or
+## guest. Native actual source/provider and per-site floor checks still
+## have to pass before any real room may register.
+static func _bound_home_host_review(host:Node)->bool:
+	if OS.has_feature("template") or not OS.is_debug_build() or not "--qa-bound-world-main" in OS.get_cmdline_user_args():return false
+	var native=host.world_stream_host
+	if not is_instance_valid(native) or not native.admitted or is_instance_valid(native.verified_package) or native.runtimes.size()!=2 or not is_instance_valid(host.level):return false
+	for rt in native.runtimes:
+		if not is_instance_valid(rt) or not rt.get_parent().get_meta("source_qa_only",false) or rt.get_script().resource_path!="res://scripts/land/bound_baked_runtime.gd":return false
+	var high=host.level.high
+	var header:Resource=native.runtimes[1]._bound.header_bake()
+	var prep=load("res://scripts/land/high_prepared_generation.gd")
+	var proof:Dictionary=header.get_meta(prep.META,{})
+	if high.rock!=header or proof.get("native_route_certificate")!=false or proof.get("admission_owner_verified")!=false:return false
+	# First exact source check once per actual host/header. The old
+	# source-only review repeated the 23 MiB raw hash every physics frame.
+	var checked:Dictionary=native.get_meta("bound_source_qa_identity_check",{})
+	if checked.get("header_id")==header.get_instance_id() and checked.get("identity")==proof.get("identity",{}):return true
+	if proof.get("identity",{})!=prep.generation():return false
+	native.set_meta("bound_source_qa_identity_check",{"header_id":header.get_instance_id(),"identity":proof.identity.duplicate(true)})
+	return true
+
+static func _bound_certified_host(host:Node)->bool:
+	if not OS.has_feature("template") or not is_instance_valid(host) or not is_instance_valid(host.world_stream_host):return false
+	var native=host.world_stream_host;var permit:RefCounted=native.verified_package
+	return permit!=null and permit==host._world_stream_package and permit.claims_bound_split() and permit.permits_native_route("actual_dungeon_campaign_native_surface") and native.admitted and native.runtimes.size()==2 and native.runtimes[1]._certified_permit==permit and native.runtimes[1].get_parent().get_meta("certified_header")==host.level.high.rock
+
 static func deployment_allowed(host:Node)->bool:
 	if not is_instance_valid(host) or host.guest:return false
 	if not _streamed(host):return true
+	if _bound_home_host_review(host) or _bound_certified_host(host):return true
 	if OS.has_feature("template") or not SOURCE_REVIEW_FLAG in OS.get_cmdline_user_args() or not "--experimental-world-stream-select" in OS.get_cmdline_user_args():return false
 	var native=host.world_stream_host
 	return is_instance_valid(native) and native.admitted and not is_instance_valid(native.verified_package) and native.runtimes.size()==2 and host.world_stream_decision.get("stream",false) and native.selected_decision==host.world_stream_decision and native.selected_decision.get("mode","")=="offline_fresh" and native.selected_decision.get("seats",[])==[1,2] and native.selected_dispatch_ready()
@@ -60,6 +88,15 @@ func _stream_surface_ready(row:Dictionary)->bool:
 	# The complete actual stone gate/approach envelope, including the two
 	# original authored stairs. Requests cold cells and waits on collision.
 	if not native.sweep(pose.origin+Vector3.DOWN*.5,pose.origin+Vector3(0,0,0),5.0,7.0):return false
+	if _bound_home_host_review(main) or _bound_certified_host(main):
+		# These sites were originally on specifically authenticated
+		# independent owners, not a generic near-cell AABB.
+		if row.site_id==CATALOG.approved_site(CAULDRON).site_id:return _cauldron_floor_ready(_cauldron_source(),row)
+		if row.site_id==CATALOG.approved_site(WEAVER).site_id:return _weaver_floor_ready(_weaver_source(),row)
+		if row.site_id==CATALOG.approved_site(DRAGON).site_id:
+			var scatter=native.runtimes[1].scatter_stream
+			if not scatter.request_batch_keys(PackedStringArray(scatter._tread_rows.keys())):return false
+			return _dragon_floor_ready(_dragon_source(),row)
 	var space:=get_world_3d().direct_space_state
 	for local:Vector3 in [Vector3(0,0,2.5),Vector3(0,0,3.7),Vector3(-.9,0,2.5),Vector3(.9,0,2.5)]:
 		var at:=pose*local
@@ -86,7 +123,7 @@ func _physics_process(dt:float)->void:
 	_watch=0.
 	# Streamed source review has evidence for Hall only.
 	var eligible:Array[String]=[HALL]
-	if not _streamed(main):eligible.append_array([KNIVES,CAULDRON,WEAVER,DRAGON])
+	if not _streamed(main) or _bound_home_host_review(main):eligible.append_array([KNIVES,CAULDRON,WEAVER,DRAGON])
 	for id in eligible:
 		if is_instance_valid(main.net) and main.net.mode!=0 and not main.net.dungeon_lan_room_enabled(id):
 			_attempted_near.erase(id);continue
@@ -138,9 +175,9 @@ func _cauldron_floor_ready(source:Node3D,row:Dictionary)->bool:
 # record validations at immutable terrain publication. Do not mount
 # against an incomplete streamed world, alternate source or unproved art.
 func _weaver_source()->Node3D:
-	if not is_instance_valid(main.level) or _streamed(main):return null
+	if not is_instance_valid(main.level) or (_streamed(main) and not _bound_home_host_review(main)):return null
 	var high=main.level.high
-	if not is_instance_valid(high) or high.get_script()==null or high.get_script().resource_path!="res://scripts/high_mountain.gd" or not is_instance_valid(high.rock) or high.rock.resource_path!="res://assets/land/high_mountain.res":return null
+	if not is_instance_valid(high) or high.get_script()==null or high.get_script().resource_path!="res://scripts/high_mountain.gd" or not is_instance_valid(high.rock) or (high.rock.resource_path!="res://assets/land/high_mountain.res" and not _bound_home_host_review(main)):return null
 	# Two Falls Camp took over the ground round this gate (falls_land.gd, DOOR):
 	# the same heights as the mountain had there, kept clear, on its own piece.
 	var falls=main.level.get("falls")
@@ -194,11 +231,15 @@ func _mount_weaver(row:Dictionary,replica:bool=false)->void:
 func _dragon_source()->Node3D:
 	if not is_instance_valid(main.level):return null
 	var high=main.level.high
-	if not is_instance_valid(high) or not is_instance_valid(high.rock) or high.rock.resource_path!="res://assets/land/high_mountain.res":return null
+	if not is_instance_valid(high) or not is_instance_valid(high.rock) or (high.rock.resource_path!="res://assets/land/high_mountain.res" and not _bound_home_host_review(main)):return null
 	var lake:Node3D=high.get_node_or_null("HighLakeAdventure")
 	if lake==null or lake.get_script()==null or lake.get_script().resource_path!="res://scripts/high_lake_adventure.gd":return null
 	var land:Node3D=high.get_node_or_null("Land")
 	if land==null or not land.get_meta("dragon_highlake_tread_exact",false):return null
+	if _bound_home_host_review(main) or _bound_certified_host(main):
+		var rt:Node3D=main.world_stream_host.runtimes[1]
+		if not rt.scatter_stream.request_batch_keys(PackedStringArray(rt.scatter_stream._tread_rows.keys())):return null
+		return rt
 	return land.get_node_or_null("Ground") as Node3D
 
 func _dragon_floor_ready(ground:Node3D,row:Dictionary)->bool:
@@ -216,7 +257,7 @@ func _dragon_floor_ready(ground:Node3D,row:Dictionary)->bool:
 	for i in samples.size():
 		var at:=pose*samples[i];var y:float=high.land_face_y(at.x,at.z)
 		var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(at.x,y+1.8,at.z),Vector3(at.x,y-1.2,at.z),POLICY.FLOOR_MASK))
-		if hit.is_empty() or hit.collider!=ground or hit.normal.y<.55 or absf(hit.position.y-y)>.15:return false
+		if hit.is_empty() or (not ground.owns_ready_floor(hit.collider,hit.position) if _bound_home_host_review(main) else hit.collider!=ground) or hit.normal.y<.55 or absf(hit.position.y-y)>.15:return false
 		if i<25:initial_min=minf(initial_min,hit.position.y);initial_max=maxf(initial_max,hit.position.y)
 		elif i<34:
 			if hit.position.y<167.45 or hit.position.y>168.36:return false
@@ -277,7 +318,7 @@ func mount_surveys(id:String=HALL,replica:bool=false)->void:
 		if not POLICY.live_host(main) or not deployment_allowed(main):return
 		if is_instance_valid(main.net) and main.net.mode!=0 and not main.net.dungeon_room_replication_ready():return
 	if is_instance_valid(main.net) and main.net.mode!=0 and not main.net.dungeon_lan_room_enabled(id):return
-	if not ROOM_MASKS.has(id) or (_streamed(main) and id!=HALL):return
+	if not ROOM_MASKS.has(id) or (_streamed(main) and id!=HALL and not _bound_home_host_review(main)):return
 	var row:=CATALOG.approved_site(id)
 	if row.is_empty() or not _stream_surface_ready(row):
 		_attempted_near.erase(id);return

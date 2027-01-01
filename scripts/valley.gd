@@ -80,6 +80,8 @@ var _cave_seen_slots := {}
 const HOME_INTEREST:=preload("res://scripts/world/home_lowland_interest.gd")
 const HOME_EYES:=preload("res://scripts/world/sky_point_interest.gd")
 var _home_loading:=false
+var cold_bog_qa:Node
+var cold_jade_qa:Node
 var visits := 0                      # (tests)
 
 
@@ -334,16 +336,41 @@ static func fall_limit(at: Vector3) -> float:
 	return -14.0
 
 
-func build(level, cave_artifact: Resource = null, cave_host_verified := false, stream_options:Dictionary={}, spawn_interest:Dictionary={}) -> Node3D:
+func build(level, cave_artifact: Resource = null, cave_host_verified := false, stream_options:Dictionary={}, spawn_interest:Dictionary={},cold_bog_sites:Dictionary={},cold_jade_site:Dictionary={},certified_permit:RefCounted=null,source_native_review_context:RefCounted=null) -> Node3D:
 	name = "Valley"
+	# Distinct source-only review context never becomes a package permit.
+	var regional_context:RefCounted=certified_permit if source_native_review_context==null else source_native_review_context
+	var ambiguous_context:=certified_permit!=null and source_native_review_context!=null
+	if ambiguous_context:
+		for region in ["bog","jade"]:
+			load("res://scripts/world/cold_region_query_qa.gd").remove_certified(region,certified_permit)
+			load("res://scripts/world/cold_region_query_qa.gd").remove_review(region,source_native_review_context)
 	_trail_dressing(level.terrain)
 	preload("res://scripts/jade_survey_perch.gd").attach(self, level.terrain)
 	var defer_detail:bool=HOME_INTEREST.may_defer(spawn_interest,stream_options)
-	jade = JADE.new().build(level,stream_options,defer_detail)
-	add_child(jade)
-	_cavern(cave_artifact,cave_host_verified,spawn_interest,defer_detail)
-	bog = HoneyBog.new().build(level,stream_options,defer_detail)
-	add_child(bog)
+	if not ambiguous_context and not cold_jade_site.is_empty() and (regional_context!=null or OS.is_debug_build() and not OS.has_feature("template")):
+		cold_jade_qa=load("res://scripts/world/bound_jade_owner_qa.gd").new()
+		if not cold_jade_qa.configure(level,self,cold_jade_site,regional_context):
+			if certified_permit!=null:load("res://scripts/world/cold_region_query_qa.gd").remove_certified("jade",certified_permit)
+			if source_native_review_context!=null:load("res://scripts/world/cold_region_query_qa.gd").remove_review("jade",source_native_review_context)
+			cold_jade_qa.free();cold_jade_qa=null
+		else:
+			cold_jade_qa.name="OriginalJadeColdCertified" if certified_permit!=null else ("OriginalJadeColdNativeReview" if source_native_review_context!=null else "OriginalJadeColdSourceQA");add_child(cold_jade_qa)
+	if not is_instance_valid(cold_jade_qa):
+		jade = JADE.new().build(level,stream_options,defer_detail)
+		add_child(jade)
+	_cavern(cave_artifact,cave_host_verified,spawn_interest,defer_detail or is_instance_valid(cold_jade_qa))
+	if not ambiguous_context and not cold_bog_sites.is_empty() and (regional_context!=null or OS.is_debug_build() and not OS.has_feature("template")):
+		cold_bog_qa=load("res://scripts/world/bound_bog_owner_qa.gd").new()
+		if not cold_bog_qa.configure(level,self,cold_bog_sites,regional_context):
+			if certified_permit!=null:load("res://scripts/world/cold_region_query_qa.gd").remove_certified("bog",certified_permit)
+			if source_native_review_context!=null:load("res://scripts/world/cold_region_query_qa.gd").remove_review("bog",source_native_review_context)
+			cold_bog_qa.free();cold_bog_qa=null
+		else:
+			cold_bog_qa.name="OriginalBogColdCertified" if certified_permit!=null else ("OriginalBogColdNativeReview" if source_native_review_context!=null else "OriginalBogColdSourceQA");add_child(cold_bog_qa)
+	if not is_instance_valid(cold_bog_qa):
+		bog = HoneyBog.new().build(level,stream_options,defer_detail)
+		add_child(bog)
 	set_process(home_detail_pending())
 	return self
 
@@ -359,6 +386,8 @@ func _home_detail_step()->void:
 	if not home_detail_pending():set_process(false)
 
 func ensure_home_lowland_arrival(at:Vector3)->void:
+	if is_instance_valid(cold_bog_qa) and (not at.is_finite() or cold_bog_qa.requires_arrival(at)):cold_bog_qa.request()
+	if is_instance_valid(cold_jade_qa) and (not at.is_finite() or cold_jade_qa.requires_arrival(at)):cold_jade_qa.request()
 	# Unexpected explicit arrival outside the home envelope: native complete
 	# detail before transport applies its existing destination. Ground and
 	# checkpoint support were never removed.

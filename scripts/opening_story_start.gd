@@ -16,6 +16,11 @@ static func prepare(main, fresh: bool) -> Dictionary:
 	var director=main.get_node_or_null("OpeningCinematics")
 	if not is_instance_valid(producer) or not is_instance_valid(cast) or not is_instance_valid(daughter) or not is_instance_valid(director):
 		return {"ready":false,"reason":"story_components_unavailable"}
+	var cold=main.level.valley.get("cold_jade_qa") if is_instance_valid(main.level.valley) else null
+	if is_instance_valid(cold) and cold.state==cold.State.COLD:
+		if cold.startup_pending(main,chapter,producer,cast,daughter,director,fresh):
+			return {"ready":false,"home_ready":true,"reason":"home_ready_pending_actual_jade_native_certificate"}
+		return {"ready":false,"reason":"pending_actual_jade_startup_refused"}
 	if not daughter.can_prepare_story() or not director.can_prepare_story():
 		return {"ready":false,"reason":"authentic_story_cast_or_presentation_unavailable"}
 	if not chapter.certify_ambush(main,producer):

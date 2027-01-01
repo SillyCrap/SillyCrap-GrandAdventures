@@ -46,25 +46,29 @@ static func create_certified(permit:RefCounted,owner:String)->Node3D:
 	if not OS.has_feature("template") or permit==null or permit.get_script()==null or permit.get_script().resource_path!="res://scripts/world/verified_world_stream_package.gd" or not permit.is_verified_for_stream():return null
 	var selected:Dictionary=permit.bound_split_construction(owner)
 	if selected.is_empty():return null
-	var data=BOUND.open_certified(owner,permit)
+	var data=permit.split_data(owner)
 	if data==null:return null
 	var plan:Dictionary=selected.plan
 	if plan.source_sha!=data._record.source_sha or plan.native_route_certificate!=true or plan.admission_owner_verified!=true:return null
 	plan.generation=data._split.manifest().generation
 	var rt=load("res://scripts/land/bound_baked_runtime.gd").new()
 	rt._bound=data;rt._certified_permit=permit;rt._certified_owner=owner
+	var assembled:Dictionary=load("res://scripts/world/certified_bound_native_details.gd").initial(data,owner,plan,selected.active,permit)
+	if assembled.is_empty():rt.free();return null
 	var placeholders:Array=[];placeholders.resize(data.cell_count())
-	if not rt.configure_plan(plan,placeholders,data.land().skin(),SKIN.CELL*data.header_bake().step,selected.active,permit):
+	if not rt.configure_plan(plan,placeholders,data.land().skin(),SKIN.CELL*data.header_bake().step,assembled.active,permit):
 		rt.free();return null
-	var scatter=SCATTER.new()
-	if not scatter.configure_certified(data,rt,permit,owner) or not rt.pin_initial(scatter.admission_dependencies(rt._admission)) or not rt.prepare_manifest():
+	var scatter=load("res://scripts/world/bound_high_scatter_qa.gd").new() if owner=="high" else SCATTER.new()
+	if not scatter.configure_certified(data,rt,permit,owner) or (owner=="high" and not scatter.setup_treads(data)) or not rt.pin_initial(scatter.admission_dependencies(rt._admission)) or not rt.prepare_manifest():
 		scatter.free();rt.free();return null
 	var root:=Node3D.new();root.name="BoundLandCertifiedBase"
 	rt.name="BakedCellStream";scatter.name="BakedScatterStream"
 	root.add_child(rt);root.add_child(scatter);rt.scatter_stream=scatter
 	scatter.prepare(root,rt.initial_focus)
 	if scatter.status().failed>0:root.free();return null
+	if not load("res://scripts/world/certified_bound_native_details.gd").attach(data,owner,root,rt,scatter,assembled,permit):root.free();return null
 	root.set_meta("land",data.land());root.set_meta("cell_stream",rt)
+	root.set_meta("certified_header",data.header_bake())
 	return root
 
 func _runtime_allowed()->bool:

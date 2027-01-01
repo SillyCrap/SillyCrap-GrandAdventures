@@ -73,7 +73,7 @@ func reserve(host:Node,peer_id:int,slot:int)->bool:
 func _request(host:Node,row:Dictionary)->bool:
 	var at:Vector3=row.at
 	var box:=AABB(at-Vector3(.65,1.45,.65),Vector3(1.30,4.0,1.30))
-	var ready:=REGION.request(host.get_parent(),at)
+	var ready:=REGION.request(host.get_parent(),at,true)
 	for rt in host.runtimes:
 		var keys:=PackedStringArray()
 		for key in rt.interested(at,1.):
@@ -111,7 +111,8 @@ func ready(host:Node,peer_id:int)->bool:
 	if not host.sweep(at,at+Vector3.DOWN*1.35,.55,1.7):return false
 	var space:PhysicsDirectSpaceState3D=main.get_world_3d().direct_space_state
 	var hit:Dictionary=host._native_floor_at(space,at-Vector3.UP,1.,exclusions)
-	if row.has("owner") and host._owner_name(hit)!=row.owner:return false
+	if row.has("owner") and host._owner_name(hit)!=row.owner:
+		if not load("res://scripts/world/bound_lan_region_qa.gd").connected(main) or not host._selected_owner_matches(hit,row.owner):return false
 	if not host._floor_owner(hit) or hit.normal.y<.81 or absf(at.y-hit.position.y-1.)>.035 or not host._native_standing_clear(space,hit.position,exclusions):return false
 	for edge:Vector2 in EDGE.EDGE_SAMPLES:
 		var foot:Dictionary=host._native_floor_at(space,hit.position+Vector3(edge.x,0,edge.y),.25,exclusions)

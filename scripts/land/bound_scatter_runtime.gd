@@ -39,6 +39,9 @@ func _configure_index(data,terrain,index)->bool:
 		staged[id]={"kind":k,"source":[],"bounds":row.bounds,"physical_bounds":row.physical_bounds,"deps":row.deps,"state":BatchState.MISSING,"proxy":null,"frame":-1,"shape_count":0,"retries":0,"retry_at":0.}
 	_footprints=index
 	return _index_rows(staged)
+func _runtime_data_allowed()->bool:
+	return allowed() if _certified_permit==null else (OS.has_feature("template") and _certified_permit.valid_split_runtime(_certified_owner,_certified_record))
+
 func _source_row(key:String)->Array:
 	if _footprints==null:return []
 	if _certified_permit==null:return _footprints.row_payload(key) if allowed() else []

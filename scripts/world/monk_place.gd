@@ -61,10 +61,11 @@ static func _vista_inputs_match()->bool:
 			if typeof(constants[key])!=TYPE_OBJECT:plan.append([key,constants[key]])
 	return JSON.stringify(plan,"",true,true).sha256_text()==VISTA_PLAN
 
-func _load_vista()->Node3D:
-	if not _vista_inputs_match():return null
-	if not ResourceLoader.exists(VISTA_PATH,"PackedScene") or FileAccess.get_sha256(VISTA_PATH)!=VISTA_SHA:return null
-	var scene=ResourceLoader.load(VISTA_PATH,"PackedScene")
+func _vista_preflight()->bool:
+	return _vista_inputs_match() and ResourceLoader.exists(VISTA_PATH,"PackedScene") and FileAccess.get_sha256(VISTA_PATH)==VISTA_SHA
+func _load_vista(packed:PackedScene=null)->Node3D:
+	if not _vista_preflight():return null
+	var scene=packed if packed!=null else ResourceLoader.load(VISTA_PATH,"PackedScene")
 	if not scene is PackedScene:return null
 	var node=scene.instantiate()
 	var g=LAND.land().g
@@ -76,18 +77,31 @@ func _load_vista()->Node3D:
 			node.free();return null
 	return node
 
-func prepare(level,high,interest:Dictionary)->Node3D:
-	if not may_defer(interest):return build(level,true,high)
-	_vista=_load_vista()
-	if not is_instance_valid(_vista):return build(level,true,high)
+func prepare(level,high,interest:Dictionary,fixed:Dictionary={})->Node3D:
+	var source=load("res://scripts/world/bound_fixed_land_qa.gd") if not fixed.is_empty() else null
+	if fixed.is_empty() and not may_defer(interest):return build(level,true,high)
+	if source!=null and source.full_choice(fixed):_vista=source.skyline(fixed)
+	elif source!=null and fixed.get("defer_far",false)==true and source.FAR_FLAG in OS.get_cmdline_user_args():
+		if _vista_preflight():
+			_vista=Node3D.new();_vista.name="OriginalVistaPendingSourceQA";_vista.set_meta("source_qa_far_deferred",true)
+	else:_vista=_load_vista()
+	if not is_instance_valid(_vista):
+		if source!=null:source.release(fixed.id)
+		return build(level,true,high)
 	name="MonkForest"
-	land=LAND.put_up();add_child(land);load("res://scripts/land_cover.gd").beneath(land)
+	land=source.shell(fixed) if source!=null else null
+	if source!=null and not is_instance_valid(land):
+		source.release(fixed.id);_vista.free();_vista=null
+		return build(level,true,high)
+	if not is_instance_valid(land):land=LAND.put_up();add_child(land);load("res://scripts/land_cover.gd").beneath(land)
+	else:add_child(land)
 	_old_ones()
 	meditation_guru=load("res://scripts/world/monk_forest_guru.gd").build(self)
 	if meditation_guru:add_child(meditation_guru);made["Guru"]=meditation_guru
 	add_child(_vista)
-	_assembly=ASSEMBLY.new()
-	_assembly.admit_source()
+	if source==null or not source.full_choice(fixed):
+		_assembly=ASSEMBLY.new()
+		_assembly.admit_source()
 	_resident=false
 	return self
 
@@ -114,7 +128,7 @@ func _interest(host:Node,lead:float)->bool:
 	return false
 
 func _process(dt:float)->void:
-	if _resident or _step_pending:return
+	if _resident or _step_pending or has_meta("source_qa_fixed_managed"):return
 	_poll-=dt
 	if _poll>0 and not is_instance_valid(_stage):return
 	_poll=.2
@@ -136,7 +150,7 @@ func _advance(host:Node,urgent:bool)->void:
 	var finished:=_one_step()
 	while urgent and not finished:finished=_one_step()
 	if not finished:return
-	load("res://scripts/world_budget.gd").tidy(_stage,true)
+	load("res://scripts/world_budget.gd").tidy(_stage,FINE.lite)
 	for child in _stage.get_children():
 		_stage.remove_child(child);add_child(child)
 	made.merge(_stage.made,true)

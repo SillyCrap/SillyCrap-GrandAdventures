@@ -485,6 +485,9 @@ func _ready() -> void:
 			["Bogdan", 1.0, 0.95, "SouthWalk"],
 		]:
 			_bog_frog(d, vy)
+			if is_instance_valid(val.cold_bog_qa):
+				var parked:Npc=by_name[d[0]]
+				parked.set_meta("source_qa_cold_bog_actor",true);parked.set_played(true)
 		_add({"name": "Stallkeeper Lan", "role": "local", "model": "ram", "height": 1.05, "at": Vector3(-117.4, vy + 0.5, -58.6),
 			"voice": "ram", "pitch": 1.05, "roam": 2.0, "speed": 0.8})
 		WALKING_ROUTES.assign(by_name["Stallkeeper Lan"], WALKING_ROUTES.MARKET, main.level.terrain, true)
@@ -527,6 +530,10 @@ func _ready() -> void:
 	_cave(CaveShelter.BEAR_GYM)
 	_farm_scene()
 	MountainLocals.build(self)
+	if val and is_instance_valid(val.cold_jade_qa):
+		for name_ in val.cold_jade_qa.ACTORS:
+			var actor:Npc=by_name.get(name_)
+			if is_instance_valid(actor):actor.set_meta("source_qa_cold_jade_actor",true);actor.set_played(true)
 	if val and is_instance_valid(val.bog): preload("res://scripts/world/frogs.gd").on(self, val.bog)      # (the rest of the Ralphs: only for show, so they aren't in [all])
 	_high_lake_sellers()
 	if main.level.high and main.level.high.has_node("Saddle"): install_saddle_folk(main.level.high.get_node("Saddle"))

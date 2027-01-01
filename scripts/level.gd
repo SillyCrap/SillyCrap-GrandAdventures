@@ -104,7 +104,7 @@ func _construction_steps(streamed:Dictionary) -> Array:
 		["Jade Valley, queen cave and Honey Bog", _build_valley.bind(streamed)],
 		["hollow and goat shrine", _build_hollow],
 		["high mountain and towns", _build_high.bind(streamed)],
-		["mansion, docks, club and mine", _build_upper_venues],
+		["mansion, docks, club and mine", _build_upper_venues.bind(streamed.get("certified_mine_choice",streamed.get("review_mine_choice",streamed.get("source_qa_mine_choice",{}))),streamed.get("compiled_world_permit"),streamed.get("source_native_review_context"))],
 		["gloom and honey route", _build_gloom],
 		["harbor and ferries" if streamed.get("spawn_interest",{}).is_empty() else "local passenger route shell", _build_ferries.bind(streamed.get("spawn_interest",{}))],
 		["stump home and boundary", _build_home],
@@ -195,7 +195,7 @@ func _build_lower_approaches(interest:Dictionary={}) -> void:
 
 
 func _build_valley(streamed:Dictionary) -> void:
-	valley = Valley.new().build(self,streamed.get("cave_artifact"),streamed.get("cave_host_verified",false),streamed.get("building_options",{}),streamed.get("spawn_interest",{}))
+	valley = Valley.new().build(self,streamed.get("cave_artifact"),streamed.get("cave_host_verified",false),streamed.get("building_options",{}),streamed.get("spawn_interest",{}),streamed.get("cold_bog_qa",{}),streamed.get("cold_jade_qa",{}),streamed.get("compiled_world_permit"),streamed.get("source_native_review_context"))
 	add_child(valley)
 
 
@@ -204,7 +204,8 @@ func ensure_home_lowland_arrival(at:Vector3)->void:
 
 
 func _build_hollow() -> void:
-	preload("res://scripts/after_build.gd").do(preload("res://scripts/two_spoons_station.gd").install.bind(self,terrain))
+	if not is_instance_valid(valley) or not is_instance_valid(valley.cold_bog_qa):
+		preload("res://scripts/after_build.gd").do(preload("res://scripts/two_spoons_station.gd").install.bind(self,terrain))
 	hollow = MedusaHollow.new().build(terrain)                          # Medusa's, behind the running fall
 	add_child(hollow)
 
@@ -216,19 +217,23 @@ func _build_high(streamed:Dictionary) -> void:
 	add_child(goat_shrine)
 
 
-func _build_upper_venues() -> void:
+func _build_upper_venues(mine_choice:Dictionary={},permit:RefCounted=null,review:RefCounted=null) -> void:
 	preload("res://scripts/pirate_cat_docks.gd").install(self,high)
 	preload("res://scripts/boots_pants_club.gd").install(self,high)
 	preload("res://scripts/scary_mansion.gd").install(self,high)
-	mine = JadeMine.new().build(self)                                   # the rockfall, and the way on: the jadeite mine
-	add_child(mine)
+	var delayed:Node3D=null
+	if not mine_choice.is_empty() and (permit!=null or review!=null or (OS.is_debug_build() and not OS.has_feature("template"))):
+		mine=JadeMine.new();delayed=load("res://scripts/world/bound_mine_owner_qa.gd").new()
+		if not delayed.configure(self,mine,mine_choice,permit if permit!=null else review):delayed.free();delayed=null;mine.free()
+	if is_instance_valid(delayed):add_child(mine);add_child(delayed)
+	else:mine=JadeMine.new().build(self);add_child(mine)
 
 
 func _build_gloom() -> void:
 	preload("res://scripts/route_landmarks.gd").install(self,terrain,high)
 	gloom = MountGloom.new().build(self, BearWharf.SADDLE, BearWharf.LAND, true,false)                                # and out the other side, Mount Gloom
 	add_child(gloom)
-	add_child(preload("res://scripts/golden_honey_route.gd").new().build(self))
+	if not mine.has_meta("source_qa_cold_mine"):add_child(preload("res://scripts/golden_honey_route.gd").new().build(self))
 
 
 func _build_ferries(spawn_interest:Dictionary={}) -> void:

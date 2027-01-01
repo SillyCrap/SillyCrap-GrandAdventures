@@ -86,14 +86,18 @@ static func house_order(h:Array, ground:Callable)->Dictionary:
 const HOME_DEFER_HOUSES := ["TravellersGuild","TownHall","HoneyShop","HatShop","WeedShop","PeachPagoda","HillHouse1","HillHouse2","LanternWorkshop","HillTeahouse","HillHouse3","HillPavilion"]
 
 static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}, defer_detail:=false, pending:Array=[]) -> Dictionary:
-	var made := {}; var corners := []; for p in LAND.WALL: corners.append(Vector3(p.x, LAND.TOWN, p.y))
-	made.Walls = RAMPART.put(parent, corners, {"high": 5.4, "bed": ground, "gates": GATES, "tops": [LOOKOUT], "place": PLACE, "seed": 2, "stairs": [{"at": Vector2(-101.0, -72.0), "way": 1}, {"at": Vector2(-139.4, -116.0), "way": 1}, {"at": Vector2(-100.3, -117.6), "way": -1}]}); made.Walls.name = "CityWall"
+	var made := {}
+	_wall(parent,ground,made)
 	for h in HOUSES:
 		if defer_detail and h[0] in HOME_DEFER_HOUSES: pending.append(_house.bind(parent,ground,stream_options,made,h))
 		else: _house(parent,ground,stream_options,made,h)
 	made.Streets = pave(parent,ground)
 	load("res://scripts/world/jade_yard.gd").build(parent, ground, made,defer_detail); return made
 
+
+static func _wall(parent:Node3D,ground:Callable,made:Dictionary)->void:
+	var corners := []; for p in LAND.WALL: corners.append(Vector3(p.x, LAND.TOWN, p.y))
+	made.Walls = RAMPART.put(parent, corners, {"high": 5.4, "bed": ground, "gates": GATES, "tops": [LOOKOUT], "place": PLACE, "seed": 2, "stairs": [{"at": Vector2(-101.0, -72.0), "way": 1}, {"at": Vector2(-139.4, -116.0), "way": 1}, {"at": Vector2(-100.3, -117.6), "way": -1}]}); made.Walls.name = "CityWall"
 
 static func _house(parent:Node3D,ground:Callable,stream_options:Dictionary,made:Dictionary,h:Array)->void:
 	var placement:=house_order(h,ground);var o:Dictionary=placement.order;var at:Vector2=placement.at;var turn:float=placement.turn;var y:float=placement.y

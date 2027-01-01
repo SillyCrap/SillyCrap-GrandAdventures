@@ -301,7 +301,9 @@ func _can_board(_pet:Node,from:int,to:int)->bool:
  # Preserve the first discovery of Jadeite Mine and Mount Gloom; the old
  # first ferry was a shortcut to Summit Camp, not straight into Gloom.
  # The volcanic-to-summit service remains available once physically there.
- if _is_open(from):return true
+ if _is_open(from):
+  if is_instance_valid(_main) and _main.get_script()!=null and _main.get_script().resource_path=="res://scripts/main.gd" and is_instance_valid(_main.world_stream_host) and is_instance_valid(_main.world_stream_host.cold_mine_qa) and _main.world_stream_host.cold_mine_qa.runtime_allowed() and to>=0 and to<landings.size() and not _main.world_stream_host.cold_mine_qa.transport_ready(landings[to],_pet):return false
+  return true
  if not is_instance_valid(_main):return false
  if Time.get_ticks_msec()>_discovery_notice_at:
   _discovery_notice_at=Time.get_ticks_msec()+4000

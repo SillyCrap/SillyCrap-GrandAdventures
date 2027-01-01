@@ -172,6 +172,9 @@ const POWER_SPOTS := [Vector3(-7, 0, 0.2), Vector3(7.6, 0, 5), Vector3(3.6, 0, -
 
 ## The mountain, built and made cheap to draw. Not in the game yet: safe on any thread.
 func _build_world() -> MountainLevel:
+	load("res://scripts/world/cold_region_query_qa.gd").reset()
+	load("res://scripts/world/bound_fixed_land_qa.gd").reset()
+	load("res://scripts/world/lower_slopes.gd").clear_certified_header()
 	var streamed:Dictionary=load("res://scripts/world/world_stream_host_candidate.gd").prepare(world_stream_candidate) if not world_stream_candidate.is_empty() else {}
 	if not _spawn_region_interest.is_empty():streamed["spawn_interest"]=_spawn_region_interest
 	var made: MountainLevel = MountainLevel.new().build(streamed)
@@ -190,6 +193,25 @@ func _build_world_on_main() -> MountainLevel:
 	MOBILE_STARTUP_GUARD.mark("Preparing terrain streaming")
 	AFTER_BUILD.hold_main_during_construction(true)
 	await get_tree().process_frame
+	load("res://scripts/world/cold_region_query_qa.gd").reset()
+	load("res://scripts/world/lower_slopes.gd").clear_certified_header()
+	load("res://scripts/world/bound_fixed_land_qa.gd").reset()
+	if OS.is_debug_build() and not OS.has_feature("template") and "--qa-cold-lowland-query" in OS.get_cmdline_user_args():
+		load("res://scripts/world/cold_lowland_far_qa.gd").clear()
+	# Explicit native source QA selection identity; not exported or
+	# default world authority. Preserve selected Fresh/Continue distinction.
+	if OS.is_debug_build() and not OS.has_feature("template") and "--qa-bound-world-main" in OS.get_cmdline_user_args() and world_stream_candidate.get("bound_source_qa",false):
+		world_stream_candidate["bound_actual_arrival"]=world_stream_decision.get("arrival_mode",world_stream_decision.get("mode",""))
+		world_stream_candidate["bound_actual_mode"]=world_stream_decision.get("mode","")
+		if load("res://scripts/world/bound_lan_region_qa.gd").selected(self):
+			world_stream_candidate["bound_actual_mode"]=world_stream_candidate["bound_actual_arrival"]
+		world_stream_candidate["bound_actual_slot"]=world_stream_decision.get("slot_id","")
+		world_stream_candidate["bound_actual_save_sha"]=world_stream_decision.get("save_sha256","")
+		var review=load("res://scripts/world/native_bound_owner_review.gd")
+		if review.requested():
+			var context=review.new()
+			if context.open(world_stream_candidate,world_stream_decision,world_stream_selection.get("registry",{}),Game):world_stream_candidate["source_native_review_context"]=context
+			else:world_stream_candidate.erase("source_native_review_context")
 	var streamed:Dictionary=WORLD_STREAM_HOST.prepare(world_stream_candidate) if not world_stream_candidate.is_empty() else {}
 	if not _spawn_region_interest.is_empty():streamed["spawn_interest"]=_spawn_region_interest
 	var made:=MountainLevel.new()
@@ -446,7 +468,7 @@ func _ready() -> void:
 	# Android Auto normally resolves to plain at material construction. The
 	# immutable preview must use that exact effective profile before its
 	# worker starts, not the pre-application sentinel handheld=-1.
-	if _android_preview_distribution:
+	if _android_preview_distribution or (OS.has_feature("template") and OS.get_name()=="Android" and OS.has_feature("android_portable_stream")):
 		GameGraphics.material_settings(int(SaveGame.get_setting("material_quality")))
 	get_tree().root.theme = UiTheme.make()                              # one look for every menu and panel
 	Game.reset()
@@ -508,6 +530,11 @@ func _ready() -> void:
 		if not packaged and "--experimental-world-stream-select" in OS.get_cmdline_user_args() and not world_stream_selection.is_empty():
 			while not _startup_gate.has_request():
 				await get_tree().process_frame
+			if OS.is_debug_build() and not OS.has_feature("template") and world_stream_selection.get("source_qa_only",false) and world_stream_candidate.get("bound_source_qa",false) and world_stream_candidate.get("verified_package")==null:
+				var mine_source=load("res://scripts/world/bound_mine_owner_qa.gd")
+				if mine_source.allowed():
+					var extended:Dictionary=mine_source.supplement_registry(world_stream_selection.registry)
+					if not extended.is_empty():world_stream_selection.registry=extended
 			world_stream_decision=STREAM_SELECTION.decide(_startup_gate.peek_request(),world_stream_selection.certificate,world_stream_selection.registry,world_stream_candidate,Game,world_stream_selection.get("verified",false))
 			world_stream_candidate=world_stream_decision.config
 			print("WORLD STREAM TITLE decision ",world_stream_decision.get("reason","")," partial=",world_stream_decision.get("stream",false))
@@ -556,6 +583,7 @@ func _ready() -> void:
 		MOBILE_STARTUP_GUARD.mark("Verifying physical world owners")
 		var h=WORLD_STREAM_HOST.new()
 		h.verified_package=_world_stream_package
+		h.review_context=world_stream_candidate.get("source_native_review_context")
 		if h.setup(level):
 			world_stream_host=h;add_child(h)
 			h.selected_decision=world_stream_decision
@@ -601,6 +629,12 @@ func _ready() -> void:
 	if is_instance_valid(level.ridge):excluded_harbor_sites.append_array(level.ridge.cold_checkpoint_sites())
 	if is_instance_valid(level.farm):excluded_harbor_sites.append_array(level.farm.cold_checkpoint_sites())
 	if is_instance_valid(level.canyon):excluded_harbor_sites.append_array(level.canyon.cold_checkpoint_sites())
+	if is_instance_valid(world_stream_host) and is_instance_valid(world_stream_host.cold_named_checkpoint_qa):
+		excluded_harbor_sites.append_array(world_stream_host.cold_named_checkpoint_qa.cold_ids())
+	if is_instance_valid(level.valley) and is_instance_valid(level.valley.cold_bog_qa):excluded_harbor_sites.append_array(level.valley.cold_bog_qa.cold_ids())
+	if is_instance_valid(level.valley) and is_instance_valid(level.valley.cold_jade_qa):excluded_harbor_sites.append_array(level.valley.cold_jade_qa.cold_ids())
+	if is_instance_valid(world_stream_host) and is_instance_valid(world_stream_host.cold_fixed_high_qa):excluded_harbor_sites.append_array(world_stream_host.cold_fixed_high_qa.cold_ids())
+	if is_instance_valid(world_stream_host) and is_instance_valid(world_stream_host.cold_mine_qa):excluded_harbor_sites.append_array(world_stream_host.cold_mine_qa.cold_ids())
 	preload("res://scripts/upper_route_checkpoints.gd").install(level,[],excluded_harbor_sites)
 	add_child(bubble_world)
 	bubble_world.setup(self)
@@ -699,6 +733,13 @@ func _ready() -> void:
 		sillypad_seats = SILLYPAD_SEATS.new()
 		add_child(sillypad_seats)
 	exploration_map.register_landmarks(level)
+	# Cold source-only checkpoint geometry must not erase an already
+	# discovered public atlas destination on Continue. This is the exact
+	# prior native surveyed fire world anchor, not a live checkpoint pad.
+	if is_instance_valid(world_stream_host) and is_instance_valid(world_stream_host.cold_named_checkpoint_qa):
+		for id in world_stream_host.cold_named_checkpoint_qa.rows:
+			if id in ["monk_forest","great_wall_lakeshore","great_wall_play_shore"]:
+				exploration_map._register_arrival(id,world_stream_host.cold_named_checkpoint_qa.rows[id].center-Vector3.UP*.5)
 	# One P1-local narrator daughter; exact motion asset gate.
 	load("res://scripts/narrator_daughter.gd").install(self)
 	# Local-only deterministic snow encounters; all world terrain, seats' controls,
@@ -887,10 +928,14 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 		# companion position. Ordinary resident Continue uses the current
 		# surveyed primary pad (including historical moved-fire aliases).
 		var buddy_at: Vector3 = Game.checkpoint + Vector3(-1.5,0.5,1.98) if world_stream_decision.get("stream",false) else preload("res://scripts/world/ordinary_save_companion_arrival.gd").position(Game)
+		var selected_buddy:Dictionary=world_stream_decision.get("companion",{})
+		var native_source_pad:bool=OS.is_debug_build() and not OS.has_feature("template") and "--qa-bound-world-main" in OS.get_cmdline_user_args() and world_stream_decision.get("stream",false) and not is_instance_valid(_world_stream_package) and selected_buddy.get("reason")=="actual original surveyed solo companion pad"
+		var native_certified_pad:bool=OS.has_feature("template") and is_instance_valid(_world_stream_package) and _world_stream_package.claims_bound_split() and is_instance_valid(world_stream_host) and world_stream_host.admitted and world_stream_decision.get("stream",false) and selected_buddy.get("reason")=="actual original surveyed solo companion pad" and players.size()==1 and selected_buddy.get("pad_index")==2
+		if native_source_pad or native_certified_pad:buddy_at=selected_buddy.at
 		for p in all_pets():
 			if not _owned(p) and not p.roster_dormant:
 				p.global_position = buddy_at
-				if not world_stream_decision.get("stream",false):
+				if not world_stream_decision.get("stream",false) or native_source_pad or native_certified_pad:
 					p.velocity = Vector3.ZERO
 					p.reset_physics_interpolation()
 	starting = false
@@ -1589,7 +1634,7 @@ func _chart_walk(dt: float) -> void:
 		if pet.bubble_visit or pet.has_meta("dev_encounter_practice") or pet.has_meta("dungeon_visual_lease") or dungeon_has_visit(pl.slot):
 			pl.route_hint.hide()
 			continue
-		var tip := preload("res://scripts/jade_route.gd").hint(pet,level.mine.line_hub)
+		var tip := "" if level.mine.has_meta("source_qa_cold_mine") and pet.global_position.y<=-150. else preload("res://scripts/jade_route.gd").hint(pet,level.mine.line_hub)
 		if pl.route_hint.text != tip:
 			pl.route_hint.text = tip
 		pl.route_hint.visible = not tip.is_empty() and not menu_for(pl.slot)

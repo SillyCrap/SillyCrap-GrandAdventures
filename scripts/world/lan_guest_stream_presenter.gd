@@ -29,7 +29,7 @@ func setup(main:Node3D,runtimes:Array,buildings:Array=[],caves:Array=[],permit=n
 	var certified:bool=is_instance_valid(permit) and permit.is_verified_for_stream() and permit.permits_mode("lan_guest",1)
 	if is_instance_valid(_main) or (not certified and (OS.has_feature("template") or OPT_IN not in OS.get_cmdline_user_args())) or not is_instance_valid(main) or not main.is_inside_tree() or runtimes.is_empty():return false
 	for rt in runtimes:
-		if not _owner(main,rt,"res://scripts/land/baked_stream_runtime.gd") or rt._auto_interest:return false
+		if not _terrain_owner(main,rt) or rt._auto_interest:return false
 	for owner in buildings:
 		if not _owner(main,owner,"res://scripts/world/building_stream_owner.gd"):return false
 	for cave in caves:
@@ -39,6 +39,21 @@ func setup(main:Node3D,runtimes:Array,buildings:Array=[],caves:Array=[],permit=n
 
 func _owner(main:Node,owner:Variant,script_path:String)->bool:
 	return is_instance_valid(owner) and owner is Node3D and owner.is_inside_tree() and not owner.is_queued_for_deletion() and main.is_ancestor_of(owner) and owner.get_script()!=null and owner.get_script().resource_path==script_path
+
+func _terrain_owner(main:Node,owner:Variant)->bool:
+	if _owner(main,owner,"res://scripts/land/baked_stream_runtime.gd"):return true
+	return _owner(main,owner,"res://scripts/land/bound_baked_runtime.gd") and load("res://scripts/world/bound_lan_region_qa.gd").terrain(main,owner)
+
+## On actual regional admission, inherit only the current already-verified
+## host census, never accept a caller-supplied building or cave array.
+func refresh_native_owners(main:Node,host:Node,permit:RefCounted)->bool:
+ if not OS.has_feature("template") or main!=_main or not is_instance_valid(host) or host!=main.world_stream_host or not host.admitted or permit==null or host.verified_package!=permit or not permit.claims_bound_split() or not permit.permits_mode("lan_guest",1):return false
+ for owner in host.building_owners:
+  if not _owner(main,owner,"res://scripts/world/building_stream_owner.gd"):return false
+ for cave in host.cave_owners:
+  if not _owner(main,cave,"res://scripts/world/queen_cave_stream_owner.gd"):return false
+ _buildings.assign(host.building_owners);_caves.assign(host.cave_owners)
+ return true
 
 func _guest_pet()->CharacterBody3D:
 	if not is_instance_valid(_main) or not _main.is_inside_tree() or not _main.get("guest"):return null
@@ -93,14 +108,14 @@ func _request(pet:CharacterBody3D,returning:=false)->bool:
 		box=box.merge(AABB(at-Vector3(radius,.75,radius),Vector3(radius*2.,height+1.5,radius*2.)))
 	var points:Array=[at]
 	if not from.is_equal_approx(at):points.append(from)
-	var cameras:Array=[] if returning else _cameras();_keys.clear();var ready:=REGION.request(_main,at)
+	var cameras:Array=[] if returning else _cameras();_keys.clear();var ready:=REGION.request(_main,at,true)
 	var now:=Time.get_ticks_msec()
 	var submit:=now>=_next_broad_ms or not _broad_target.is_finite() or _broad_target.distance_to(at)>=MAX_INTERPOLATION
 	if submit:
 		_broad_target=at;_next_broad_ms=now+BROAD_INTEREST_MS;broad_submissions+=1
 		_requested={"points":points.duplicate(),"cameras":cameras.duplicate()}
 	for rt in _runtimes:
-		if not _owner(_main,rt,"res://scripts/land/baked_stream_runtime.gd"):return false
+		if not _terrain_owner(_main,rt):return false
 		if submit:rt.request_points(points,cameras)
 		var keys:=PackedStringArray();var center:=box.get_center();var reach:=Vector2(box.size.x,box.size.z).length()*.5
 		for key in rt.interested(center,reach):
@@ -264,10 +279,11 @@ func _remote_ready(p:CharacterBody3D,at:Vector3)->bool:
 	if not focus.is_finite() or absf(at.y-focus.y)>40. or Vector2(at.x-focus.x,at.z-focus.z).length()>72.:return false
 	# Never submit distant party points. A nearby other puppet may be
 	# presented only in local geometry already published for this view.
+	if load("res://scripts/world/bound_lan_region_qa.gd").selected(_main) and not load("res://scripts/world/bound_lan_region_qa.gd").target(_main,at,false):return false
 	var box:=AABB(at-Vector3(.65,1.45,.65),Vector3(1.30,4.0,1.30))
 	if p.global_position.distance_to(at)<MAX_INTERPOLATION:box=box.merge(AABB(p.global_position-Vector3(.65,1.45,.65),Vector3(1.30,4.0,1.30)))
 	for rt in _runtimes:
-		if not _owner(_main,rt,"res://scripts/land/baked_stream_runtime.gd"):return false
+		if not _terrain_owner(_main,rt):return false
 		var center:=box.get_center();var reach:=Vector2(box.size.x,box.size.z).length()*.5
 		for key in rt.interested(center,reach):
 			if rt.bounds(key).grow(.10).intersects(box) and rt.state(key)!=CELL.CellState.READY:return false

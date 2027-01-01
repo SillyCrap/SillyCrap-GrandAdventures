@@ -37,15 +37,32 @@ func cold_checkpoint_sites() -> Array: return [] if _resident else [SITE]
 
 
 ## Ready for the game: all of it at once if anybody's going to wake up near it (or nobody knows where they will), else the ground and the view.
-func prepare(ground: Node, interest: Dictionary) -> Node3D:
+func prepare(ground: Node, interest: Dictionary,fixed:Dictionary={}) -> Node3D:
 	name = "Three Lantern City"; terrain = ground
-	_ground(); _fall_rock(); meditation_spots.assign(SITTERS.map(func(p): return on(p)))
+	var source=load("res://scripts/world/bound_fixed_land_qa.gd") if not fixed.is_empty() else null
+	var full_proxy:Node3D=null
+	if source!=null and source.full_choice(fixed):
+		full_proxy=source.skyline(fixed)
+		if not is_instance_valid(full_proxy):
+			source.release(fixed.id);source=null;fixed={};interest={}
+	land=source.shell(fixed) if source!=null else null
+	var fixed_valid:=is_instance_valid(land)
+	if not fixed_valid:
+		if source!=null:source.release(fixed.id)
+		if is_instance_valid(full_proxy):full_proxy.free();full_proxy=null;interest={}
+		_ground()
+	else:add_child(land)
+	_fall_rock(); meditation_spots.assign(SITTERS.map(func(p): return on(p)))
 	var arrival := Node3D.new(); arrival.name = "Arrival"; arrival.position = on(ARRIVAL, 0.0); add_child(arrival)
-	if interest.is_empty() or Array(interest.get("points", [])).any(func(at): return point_near(at)):
+	if not fixed_valid and (interest.is_empty() or Array(interest.get("points", [])).any(func(at): return point_near(at))):
 		for q in _steps(): q[1].call()
 		_resident = true
 	else:
-		_proxy = load(TOWN.FAR).show(); add_child(_proxy)
+		if is_instance_valid(full_proxy):_proxy=full_proxy
+		elif fixed_valid and fixed.get("defer_far",false)==true and source.FAR_FLAG in OS.get_cmdline_user_args():
+			_proxy=Node3D.new();_proxy.name="OriginalCityVistaPendingSourceQA";_proxy.set_meta("source_qa_far_deferred",true)
+		else:_proxy = load(TOWN.FAR).show()
+		add_child(_proxy)
 	return self
 
 
@@ -78,7 +95,7 @@ func build(_level, whole := true) -> Node3D:
 
 
 func _process(dt: float) -> void:
-	if _resident or _building or not is_instance_valid(_proxy): return
+	if _resident or _building or has_meta("source_qa_fixed_managed") or not is_instance_valid(_proxy): return
 	_poll -= dt
 	if _poll > 0.0: return
 	_poll = 0.25; var host = get_tree().root.get_node_or_null("Main")
@@ -88,7 +105,7 @@ func _process(dt: float) -> void:
 
 
 ## The houses, one a frame: what holds you up first, then the nearest to whoever's coming.
-func _hydrate(host: Node) -> void:
+func _hydrate(host: Node, source_assembly=null, native_step:Callable=Callable(), publish_folk:=true) -> void:
 	if not is_instance_valid(host) or not is_inside_tree(): return
 	var todo := _steps()
 	while not todo.is_empty():
@@ -97,7 +114,17 @@ func _hydrate(host: Node) -> void:
 			var far := -1.0 if todo[i][2] == null else 1.0e6
 			if todo[i][2] != null: for p: Vector2 in who: far = minf(far, p.distance_to(todo[i][2]))
 			if far < near: near = far; best = i
-		todo[best][1].call(); todo.remove_at(best)
+		var next:Array=todo[best];var label:String=next[0]
+		var cached:Node3D=null
+		if source_assembly!=null and source_assembly.wanted(label):
+			await source_assembly.await_row(label,self)
+			if not is_instance_valid(host) or not is_inside_tree():return
+		var stage_start:=Time.get_ticks_msec() if native_step.is_valid() else 0
+		if source_assembly!=null and source_assembly.wanted(label):cached=source_assembly.materialize(label,LAND.ground_y)
+		if is_instance_valid(cached):add_child(cached);made[label]=cached
+		else:next[1].call()
+		if native_step.is_valid():native_step.call(label+ (" [native assembly]" if is_instance_valid(cached) else ""),stage_start)
+		todo.remove_at(best)
 		await get_tree().process_frame
 		if not is_instance_valid(host) or not is_inside_tree(): return
 	if is_instance_valid(_proxy): _proxy.queue_free(); _proxy = null
@@ -106,7 +133,7 @@ func _hydrate(host: Node) -> void:
 	await get_tree().physics_frame
 	if not is_instance_valid(host) or not is_inside_tree(): return
 	await load("res://scripts/upper_route_checkpoints.gd").install(host.level, [SITE])
-	if is_instance_valid(host.folk): host.folk.install_snow_city_locals(self)
+	if publish_folk and is_instance_valid(host.folk): host.folk.install_snow_city_locals(self)
 	_building = false
 
 

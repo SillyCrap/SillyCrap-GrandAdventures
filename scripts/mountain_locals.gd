@@ -85,7 +85,7 @@ static func build(folk: Folk) -> Array[Npc]:
 			[[Vector2(113.0,-615.0),"work",4.2,-1.4],[Vector2(114.5,-616.1),"idle",5.5,-0.61]],
 			["This knot means the bridge is clear. The messy ones mean my mittens are cold.",
 			 "I tie the flags from solid ground. Somehow they still get the better of me."])
-	if valley and is_instance_valid(valley.jade) and level.terrain:
+	if valley and (is_instance_valid(valley.jade) or is_instance_valid(valley.cold_jade_qa)) and level.terrain:
 		# On the hill over the river, by their own doors.
 		_spawn(folk,results,level.terrain,"Tea Seller Min","ram",1.04,"ram",1.07,false,
 			[[Vector2(-67.4,-82.8),"work",6.2,-1.39],[Vector2(-66.6,-81.6),"idle",6.8,-0.5]],

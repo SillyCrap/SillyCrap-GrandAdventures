@@ -33,6 +33,8 @@ var _ambush_outside := false
 var _ambush_entry_ready := false
 var _certified_world: WeakRef
 var _certified_director: WeakRef
+var _source_pending_world:WeakRef
+var _source_pending_owner:WeakRef
 
 func stage() -> String:return _stage
 func route_leg() -> int:return _route_leg
@@ -105,6 +107,7 @@ func _change(value: String, leg := 0) -> void:
 	changed.emit(_stage,_route_leg)
 
 func reset() -> void:
+	_source_pending_world=null;_source_pending_owner=null
 	_early_cave_seen=false
 	_clear_certificate()
 	_serial+=1
@@ -137,6 +140,33 @@ func world_certified(main) -> bool:
 	var d=_certified_director.get_ref()
 	return _certified_world.get_ref()==main and _authored_director(main,d)
 
+# Explicit source-only pending startup. This enrolls the actual first
+# objective with NO physical ambush or cast certificate, no claims,
+# rewards or fake progress. Existing normal title path is untouched.
+func pending_native_source(main,owner=null)->bool:
+	if _source_pending_world==null or _source_pending_owner==null or not is_instance_valid(main) or _source_pending_world.get_ref()!=main or _stage!=AMBUSH or not is_instance_valid(main.level) or not is_instance_valid(main.level.valley):return false
+	var actual=_source_pending_owner.get_ref()
+	return is_instance_valid(actual) and (owner==null or actual==owner) and actual==main.level.valley.cold_jade_qa and actual.runtime_allowed()
+
+func begin_pending_native_source(main,owner,fresh:bool)->bool:
+	if not is_instance_valid(main) or main.is_playing() or main.guest or not is_instance_valid(main.level) or not is_instance_valid(main.level.valley):return false
+	if not is_instance_valid(owner) or owner!=main.level.valley.cold_jade_qa or not owner.runtime_allowed() or owner.state!=owner.State.COLD or not is_instance_valid(main.world_stream_host) or not main.world_stream_host.admitted:return false
+	if OS.has_feature("template"):
+		var permit:RefCounted=main.world_stream_host.verified_package
+		if permit==null or permit.get_script()==null or permit.get_script().resource_path!="res://scripts/world/verified_world_stream_package.gd" or permit.bound_region_binding("jade").is_empty() or not permit.bound_region_selection().get("opening_pending_ok",false):return false
+	elif not OS.is_debug_build() or not "--qa-cold-jade-owner" in OS.get_cmdline_user_args():return false
+	if main.net!=null and main.net.mode!=0:
+		if main.net.mode!=main.net.Mode.HOST or not owner._lan_connected(main):return false
+	if (fresh and _stage!=DORMANT) or (not fresh and (_stage!=AMBUSH or _route_leg!=0 or _early_cave_seen)):return false
+	_clear_certificate();_source_pending_world=weakref(main);_source_pending_owner=weakref(owner)
+	if fresh:_change(AMBUSH)
+	return true
+
+func finish_pending_native_source(main,owner)->bool:
+	if not pending_native_source(main,owner) or not world_certified(main) or not is_instance_valid(owner) or owner.state!=owner.State.MOUNTING:return false
+	_source_pending_world=null;_source_pending_owner=null
+	return true
+
 ## Explicit fresh title adventure only; old slots are never silently enrolled.
 func begin_new_adventure() -> bool:
 	if _stage!=DORMANT or _certified_world==null or not world_certified(_certified_world.get_ref()):return false
@@ -149,6 +179,7 @@ func save_state() -> Dictionary:
 	return data
 
 func restore(data: Variant) -> void:
+	_source_pending_world=null;_source_pending_owner=null
 	_early_cave_seen=false
 	_clear_certificate()
 	_serial+=1

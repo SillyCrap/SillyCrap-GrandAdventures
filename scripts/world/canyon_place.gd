@@ -124,7 +124,10 @@ func _load_vista()->Node3D:
 	return vista
 
 static func may_defer(interest:Dictionary)->bool:
-	if not interest.get("fresh_local",false) and not interest.get("ordinary_continue",false):return false
+	var source_only:bool=OS.is_debug_build() and not OS.has_feature("template") and "--qa-bound-world-main" in OS.get_cmdline_user_args() and "--qa-cold-existing-canyon" in OS.get_cmdline_user_args() and interest.get("source_canyon_local",false)==true
+	var permit:RefCounted=interest.get("canyon_certified_permit")
+	var certified:bool=OS.has_feature("template") and permit!=null and permit.get_script()!=null and permit.get_script().resource_path=="res://scripts/world/verified_world_stream_package.gd" and not permit.canyon_certified_points().is_empty() and PackedVector3Array(permit.canyon_certified_points())==interest.get("points")
+	if not interest.get("fresh_local",false) and not interest.get("ordinary_continue",false) and not source_only and not certified:return false
 	var points:Variant=interest.get("points")
 	if not points is PackedVector3Array and not points is Array:return false
 	if points.is_empty():return false

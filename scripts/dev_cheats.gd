@@ -404,6 +404,18 @@ func _disable_all() -> String:
 
 
 func _move(seat, at: Vector3, facing: Vector3, ensure_lowland:=true) -> void:
+	if is_instance_valid(main) and is_instance_valid(main.world_stream_host) and is_instance_valid(main.world_stream_host.cold_mine_qa) and not main.world_stream_host.cold_mine_qa.direct_ready(at):
+		main._flash("Preparing original Jade Mine native rail destination. Retry once ready.");return
+	if is_instance_valid(main) and is_instance_valid(main.world_stream_host) and is_instance_valid(main.world_stream_host.cold_highlake_qa) and not main.world_stream_host.cold_highlake_qa.direct_ready(at):
+		main._flash("Preparing original High Lake native destination. Retry once ready.");return
+	if is_instance_valid(main) and is_instance_valid(main.level) and is_instance_valid(main.level.valley) and is_instance_valid(main.level.valley.cold_bog_qa) and not main.level.valley.cold_bog_qa.direct_ready(at):
+		main._flash("Preparing original lowland floor. Retry this destination once ready.")
+		return
+	if is_instance_valid(main) and is_instance_valid(main.level) and is_instance_valid(main.level.valley) and is_instance_valid(main.level.valley.cold_jade_qa) and not main.level.valley.cold_jade_qa.direct_ready(at):
+		main._flash("Preparing original Jade floor and story cast. Retry this destination once ready.")
+		return
+	if is_instance_valid(main) and is_instance_valid(main.world_stream_host) and is_instance_valid(main.world_stream_host.cold_fixed_high_qa) and not main.world_stream_host.cold_fixed_high_qa.direct_ready(at):
+		main._flash("Preparing original mountain destination. Retry once ready.");return
 	var pet: Pet = seat.pet
 	pet.velocity = Vector3.ZERO
 	pet._unassisted_drop_start = INF

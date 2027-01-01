@@ -36,16 +36,30 @@ var made := {}                       # what bog_town.gd built, by name
 
 
 func build(level,stream_options:Dictionary={},defer_detail:=false) -> HoneyBog:
+	_land_phase()
+	_town_phase(stream_options,defer_detail)
+	_cave_phase(defer_detail)
+	_life_phase(level)
+	return self
+
+# Same order and original constructors for all ordinary builds. Explicit
+# source-only regional QA may budget these detached owner steps over frames.
+func _land_phase()->void:
 	name = "HoneyBog"
 	land = LAND.land().build(); land.name = "BogLand"; add_child(land); no_shade(land)
+
+func _town_phase(stream_options:Dictionary,defer_detail:bool)->void:
 	made = TOWN.build(self, LAND.ground_y,stream_options,defer_detail,_home_pending); made.merge(preload("res://scripts/world/bog_banks.gd").build(self, LAND.ground_y))
+
+func _cave_phase(defer_detail:bool)->void:
 	cave = preload("res://scripts/world/bog_cave.gd").build(defer_detail); add_child(cave)
+
+func _life_phase(level)->void:
 	haze = preload("res://scripts/world/honey_haze.gd").build(); add_child(haze)
 	cold = preload("res://scripts/world/bog_sneeze.gd").on(self)
 	pads = preload("res://scripts/liquid/lily_pads.gd").new().build({"level": LAND.HONEY, "patches": PADS, "big": BIG_PADS, "free": _room, "seed": 6}); add_child(pads)
 	for s in SOUNDS: _hum(s)
 	preload("res://scripts/bee_route_signs.gd").install(self, level.terrain)
-	return self
 
 
 func home_detail_pending()->bool:return not _home_pending.is_empty()

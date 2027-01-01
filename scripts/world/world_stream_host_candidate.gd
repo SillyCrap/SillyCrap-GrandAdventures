@@ -31,9 +31,18 @@ var cave_owners:Array[Node3D]=[]
 var owner_waits:=0
 var selected_decision:Dictionary={}
 var verified_package:RefCounted
+var review_context:RefCounted
+const REGION_AUTHORITY=preload("res://scripts/world/bound_region_authority.gd")
 var build_profile:Dictionary={}
 var material_deferred_notice:=false
 var _snow_window_cache:Dictionary={}
+var cold_named_checkpoint_qa:Node
+var cold_bowl_qa:Node
+var cold_bog_qa:Node
+var cold_jade_qa:Node
+var cold_fixed_high_qa:Node
+var cold_highlake_qa:Node
+var cold_mine_qa:Node
 const SITES=preload("res://scripts/upper_route_checkpoints.gd")
 const SEATS=preload("res://scripts/world/lan_stream_seats.gd")
 
@@ -45,10 +54,16 @@ static func _refuse(reason:String)->Dictionary:
 ## Validate and detach both original source providers before ordinary world
 ## construction; invalid/missing one means zero partial providers.
 static func prepare(config:Dictionary)->Dictionary:
+ LOWER.set_source_qa_header(null)
+ LOWER.clear_certified_header()
+ if config.get("bound_source_qa",false) and config.get("verified_package")==null and "--qa-bound-world-main" in OS.get_cmdline_user_args() and not OS.has_feature("template"):
+  return load("res://scripts/world/bound_world_main_qa.gd").prepare(config)
  if config.is_empty():return _refuse("empty verified owner configuration")
  var permit:RefCounted=config.get("verified_package")
  if permit!=null:
   if not CELL.stream_allowed(permit):return _refuse("signed cell permit refused")
+  if permit.claims_bound_split():
+   return load("res://scripts/world/certified_bound_native_details.gd").prepare(permit,config)
  elif not OPT in OS.get_cmdline_user_args() or OS.has_feature("template"):return _refuse("source-only world permit unavailable")
  if not config.has_all(["lower_plan","lower_active","high_plan","high_active","prepared_path"]):return _refuse("provider configuration incomplete")
  var ppath:String=config.prepared_path
@@ -99,6 +114,26 @@ func setup(level:Node3D)->bool:
   if level.is_ancestor_of(owner):building_owners.append(owner)
  for owner in level.get_tree().get_nodes_in_group("cave_stream_owner"):
   if level.is_ancestor_of(owner):cave_owners.append(owner)
+ var certified_regions:bool=is_instance_valid(verified_package) and verified_package.claims_bound_split()
+ if certified_regions or (OS.is_debug_build() and not OS.has_feature("template") and "--qa-bound-world-main" in OS.get_cmdline_user_args() and verified_package==null):
+  var cold:Dictionary=high.get_meta("certified_named_cold",{}) if certified_regions else high.get_meta("source_qa_named_cold",{})
+  if not cold.is_empty():
+   cold_named_checkpoint_qa=load("res://scripts/world/bound_named_checkpoint_qa.gd").new()
+   if not cold_named_checkpoint_qa.configure(self,level,cold,verified_package if certified_regions else review_context):
+    cold_named_checkpoint_qa.free();setup_failure="source QA exact cold checkpoint owner refused";return false
+   add_child(cold_named_checkpoint_qa)
+  cold_bowl_qa=high.get_node_or_null("OriginalBowlColdSourceQA")
+  if is_instance_valid(cold_bowl_qa):cold_bowl_qa.set_host(self)
+  if is_instance_valid(level.valley) and is_instance_valid(level.valley.cold_bog_qa):
+   cold_bog_qa=level.valley.cold_bog_qa;cold_bog_qa.set_host(self)
+  if is_instance_valid(level.valley) and is_instance_valid(level.valley.cold_jade_qa):
+   cold_jade_qa=level.valley.cold_jade_qa;cold_jade_qa.set_host(self)
+  cold_fixed_high_qa=level.high.get_node_or_null("OriginalFixedHighOwnersSourceQA")
+  if is_instance_valid(cold_fixed_high_qa):cold_fixed_high_qa.set_host(self)
+  cold_highlake_qa=level.high.get_node_or_null("OriginalHighLakeColdOwnerSourceQA")
+  if is_instance_valid(cold_highlake_qa):cold_highlake_qa.set_host(self)
+  cold_mine_qa=level.get_node_or_null("OriginalMineColdOwnerSourceQA")
+  if is_instance_valid(cold_mine_qa):cold_mine_qa.set_host(self)
  var fine=preload("res://scripts/visual/how_fine.gd")
  build_profile={"lite":fine.lite,"plain":fine.plain_materials(),"handheld":fine.handheld}
  if is_instance_valid(verified_package) and not verified_package.verify_live_owners(level,building_owners,cave_owners):
@@ -109,6 +144,44 @@ func setup(level:Node3D)->bool:
  name="WorldStreamHostCandidate"
  process_physics_priority=-100
  return runtimes.size()==2
+
+## Source-only review refreshes actual attached source building/cave owners
+## after a true native region mount. No package/host certificate is granted.
+func refresh_review_regional_owners(region:String)->bool:
+ if not admitted or verified_package!=null or not REGION_AUTHORITY.review(review_context) or region not in ["jade","bog"]:return false
+ var level:Node3D=get_parent().level
+ if not is_instance_valid(level) or not is_instance_valid(level.valley):return false
+ var publishing:Node=level.valley.cold_jade_qa if region=="jade" else level.valley.cold_bog_qa
+ if not is_instance_valid(publishing) or not publishing.runtime_allowed() or publishing.state!=publishing.State.MOUNTING:return false
+ var new_buildings:Array[Node3D]=[];var new_caves:Array[Node3D]=[]
+ for owner in get_tree().get_nodes_in_group("building_stream_owner"):
+  if level.is_ancestor_of(owner) and owner.get_script()!=null and owner.get_script().resource_path=="res://scripts/world/building_stream_owner.gd":new_buildings.append(owner)
+ for owner in get_tree().get_nodes_in_group("cave_stream_owner"):
+  if level.is_ancestor_of(owner) and owner.get_script()!=null and owner.get_script().resource_path=="res://scripts/world/queen_cave_stream_owner.gd":new_caves.append(owner)
+ building_owners=new_buildings;cave_owners=new_caves
+ return true
+
+## A genuinely selected whole lowland region may attach its original
+## already-signed building stream owners after initial admission. Recheck
+## exact owner census/plan/transform and publish the host list atomically.
+func refresh_certified_regional_owners(region:String)->bool:
+ if not admitted or not is_instance_valid(verified_package) or not verified_package.claims_bound_split() or region not in ["jade","bog"]:return false
+ var level:Node3D=get_parent().level
+ if not is_instance_valid(level) or not is_instance_valid(level.valley):return false
+ var publishing:Node=level.valley.cold_jade_qa if region=="jade" else level.valley.cold_bog_qa
+ if not is_instance_valid(publishing) or publishing.state!=publishing.State.MOUNTING:return false
+ var new_buildings:Array[Node3D]=[];var new_caves:Array[Node3D]=[]
+ for owner in get_tree().get_nodes_in_group("building_stream_owner"):
+  if level.is_ancestor_of(owner):new_buildings.append(owner)
+ for owner in get_tree().get_nodes_in_group("cave_stream_owner"):
+  if level.is_ancestor_of(owner):new_caves.append(owner)
+ if not verified_package.verify_live_owners(level,new_buildings,new_caves,publishing):return false
+ building_owners=new_buildings;cave_owners=new_caves
+ var main=get_parent()
+ if main.guest and is_instance_valid(main.net):
+  var presentation=main.net.guest_presentation()
+  if not is_instance_valid(presentation) or not presentation.refresh_native_owners(main,self,verified_package):return false
+ return true
 
 # Before the original eager pad survey, request only cold buildings whose
 # exact authored collision/clearance envelope intersects the real site.
@@ -225,6 +298,14 @@ func _check_box(box:AABB,actor:CharacterBody3D=null)->bool:
  var owner_allowed:=_owners_ready(box,actor)
  if not owner_allowed:owner_waits+=1
  allowed=allowed and owner_allowed
+ if admitted:
+  if is_instance_valid(cold_named_checkpoint_qa) and not cold_named_checkpoint_qa.sweep_ready(box,actor):allowed=false
+  if is_instance_valid(cold_bowl_qa) and not cold_bowl_qa.sweep_ready(box,actor):allowed=false
+  if is_instance_valid(cold_bog_qa) and not cold_bog_qa.sweep_ready(box,actor):allowed=false
+  if is_instance_valid(cold_jade_qa) and not cold_jade_qa.sweep_ready(box,actor):allowed=false
+  if is_instance_valid(cold_fixed_high_qa) and not cold_fixed_high_qa.sweep_ready(box,actor):allowed=false
+  if is_instance_valid(cold_highlake_qa) and not cold_highlake_qa.sweep_ready(box,actor):allowed=false
+  if is_instance_valid(cold_mine_qa) and not cold_mine_qa.sweep_ready(box,actor):allowed=false
  checks+=1;waits+=int(not allowed)
  return allowed
 
@@ -235,6 +316,8 @@ static func motion(body:CharacterBody3D,delta:Vector3,radius:float,height:float)
  active.actor_ids[id]=true
  var a:=body.global_position;var b:=a+delta
  if not a.is_finite() or not b.is_finite():return false
+ if is_instance_valid(active.cold_fixed_high_qa) and not active.cold_fixed_high_qa.far_motion_ready(body,b):return false
+ if is_instance_valid(active.cold_mine_qa) and not active.cold_mine_qa.reveal_ready(body,b):return false
  var origin:=Vector3(minf(a.x,b.x)-radius,minf(a.y,b.y)-.8,minf(a.z,b.z)-radius)
  var end:=Vector3(maxf(a.x,b.x)+radius,maxf(a.y,b.y)+height+.8,maxf(a.z,b.z)+radius)
  var box:=AABB(origin,end-origin)
@@ -397,6 +480,52 @@ func _owner_name(hit:Dictionary)->String:
  var path:=String(get_parent().level.get_path_to(body))
  return "" if "@" in path else "independent:"+path
 
+func _selected_owner_matches(hit:Dictionary,expected:String)->bool:
+ if _owner_name(hit)==expected:return true
+ if is_instance_valid(verified_package):
+  return _floor_owner(hit) and load("res://scripts/world/bound_mine_owner_qa.gd").certified_saved_owner_matches(get_parent(),hit,expected,verified_package)
+ if REGION_AUTHORITY.review(review_context):
+  return _floor_owner(hit) and load("res://scripts/world/bound_mine_owner_qa.gd").review_saved_owner_matches(get_parent(),hit,expected,review_context)
+ if not _floor_owner(hit) or not OS.is_debug_build() or OS.has_feature("template") or not expected.begins_with("independent:SourceQAMine/"):return false
+ return load("res://scripts/world/bound_mine_owner_qa.gd").source_saved_owner_matches(get_parent(),hit,expected)
+
+# Each newly deferred original region's sealed site rows contribute only
+# their actual cold exact aliases. A shared alias or unexpected live group
+# fails closed rather than silently lowering the original registry census.
+func _certified_regional_cold_aliases(sealed:Dictionary)->Dictionary:
+ var groups:Dictionary={}
+ var sources=[["named_checkpoints",cold_named_checkpoint_qa],["bog",cold_bog_qa],["jade",cold_jade_qa],["fixed_high",cold_fixed_high_qa],["mine",cold_mine_qa]]
+ for row in sources:
+  if not is_instance_valid(row[1]):continue
+  var binding:Dictionary=verified_package.bound_region_binding(row[0])
+  if binding.is_empty():return {}
+  var record:Dictionary=binding.record
+  var sites:Dictionary={}
+  match row[0]:
+   "named_checkpoints":sites=record.named
+   "bog","jade":sites=record.checkpoints
+   "fixed_high":
+    for name in record.regions:sites.merge(record.regions[name].sites)
+   "highlake":sites=record.sites
+   "mine":sites=record.original.duplicate(true);sites.merge(record.gold.sites)
+  for site in row[1].cold_ids():
+   if not sites.has(site) or groups.has(site):return {}
+   var native:Dictionary=sites[site]
+   if not native.get("aliases") is Array or native.aliases.is_empty():return {}
+   for alias in native.aliases:
+    if not sealed.pads.has(alias) or sealed.pads[alias]!=native.pads:return {}
+   groups[site]=native.aliases.duplicate()
+ if is_instance_valid(get_parent().level.canyon):
+  var canyon=get_parent().level.canyon
+  var binding:Dictionary=verified_package.bound_region_binding("named_checkpoints")
+  for site in canyon.cold_checkpoint_sites():
+   if not verified_package.permits_native_route("actual_canyon_native_settlement") or binding.is_empty() or groups.has(site) or not binding.record.named.has(site):return {}
+   var record:Dictionary=binding.record.named[site]
+   for alias in record.aliases:
+    if not sealed.pads.has(alias) or sealed.pads[alias]!=record.pads:return {}
+   groups[site]=record.aliases.duplicate()
+ return {"ok":true,"groups":groups}
+
 func selected_dispatch_ready()->bool:
  if selected_decision.is_empty() or not selected_decision.get("stream",false):return true
  if not selected_dependencies_ready():return false
@@ -412,6 +541,16 @@ func selected_dispatch_ready()->bool:
   if is_instance_valid(main.level.ridge):cold.append_array(main.level.ridge.cold_checkpoint_sites())
   if is_instance_valid(main.level.farm):cold.append_array(main.level.farm.cold_checkpoint_sites())
   var omitted:=[]
+  var physical_cold_count:=0
+  if verified_package.claims_bound_split():
+   var regions:=_certified_regional_cold_aliases(sealed)
+   if not regions.get("ok",false):return false
+   for site in regions.groups:
+    if site in cold:return false
+    physical_cold_count+=1
+    for key in regions.groups[site]:
+     if original.has(key) or key in omitted:return false
+     omitted.append(key)
   if not cold.is_empty():
    var sites=preload("res://scripts/world/spawn_region_interest.gd").certified_site_keys(sealed)
    if sites.is_empty():return false
@@ -420,7 +559,8 @@ func selected_dispatch_ready()->bool:
     var key:Vector3i=sites[site]
     if original.has(key) or key in omitted:return false
     omitted.append(key)
-  if main.level.campfires.size()!=load("res://scripts/checkpoint_bear.gd").registered_ids().size()-omitted.size() or original.size()!=int(sealed.get("original_registered_groups",-1))-omitted.size():return false
+    physical_cold_count+=1
+  if main.level.campfires.size()!=load("res://scripts/checkpoint_bear.gd").registered_ids().size()-physical_cold_count or original.size()!=int(sealed.get("original_registered_groups",-1))-omitted.size():return false
   for key in sealed.pads:
    if key in omitted:continue
    if not original.has(key) or original[key].size()!=sealed.pads[key].size():return false
@@ -442,11 +582,20 @@ func selected_dispatch_ready()->bool:
   if not registered.has(row.center_key) or not registered[row.center_key][row.seat-1].is_equal_approx(row.at):return false
   if not sweep(row.at,row.at+Vector3.DOWN*1.35,.55,1.7):return false
   var hit:Dictionary=_native_floor_at(space,row.at-Vector3.UP,1.,transient)
-  if _owner_name(hit)!=row.owner or not _registered_floor_ready(main.stiffles,row.at,transient):return false
+  if not _selected_owner_matches(hit,row.owner) or not _registered_floor_ready(main.stiffles,row.at,transient):return false
  var c:Dictionary=selected_decision.companion
  if not c.is_empty():
+  if c.get("reason")=="actual original surveyed solo companion pad":
+   if positions.size()!=1 or c.get("pad_index")!=2 or c.get("center_key")!=positions[0].center_key:return false
+   if is_instance_valid(verified_package):
+    if not verified_package.claims_bound_split():return false
+    var exact:Dictionary=verified_package.registry().companion_returns.get(c.center_key,{})
+    if exact.get("kind")!="surveyed_pad" or exact.get("pad_index")!=2 or exact.get("at")!=c.at or exact.get("owner")!=c.owner:return false
+   elif not OS.is_debug_build() or OS.has_feature("template") or not "--qa-bound-world-main" in OS.get_cmdline_user_args():return false
+   var key:Vector3i=c.center_key
+   if not registered.has(key) or registered[key].size()!=5 or not registered[key][2].is_equal_approx(c.at) or not sweep(c.at,c.at+Vector3.DOWN*1.35,.55,1.7) or not _registered_floor_ready(main.larry,c.at,transient):return false
   var hit:Dictionary=_native_floor_at(space,c.at-Vector3.UP,1.,transient)
-  if _owner_name(hit)!=c.owner or hit.normal.y<.81 or not _native_standing_clear(space,hit.position,transient) or not _native_full_body_lands(space,c.at,transient):return false
+  if not _selected_owner_matches(hit,c.owner) or hit.normal.y<.81 or not _native_standing_clear(space,hit.position,transient) or not _native_full_body_lands(space,c.at,transient):return false
   for edge:Vector2 in probe.EDGE_SAMPLES:
    var foot:Dictionary=_native_floor_at(space,hit.position+Vector3(edge.x,0,edge.y),.25,transient)
    if not _floor_owner(foot) or foot.normal.y<.81 or absf(foot.position.y-hit.position.y)>.24:return false

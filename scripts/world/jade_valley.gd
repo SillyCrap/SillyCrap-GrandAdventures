@@ -14,11 +14,20 @@ var made := {}                       # what jade_town.gd and jade_yard.gd built,
 
 
 func build(_level,stream_options:Dictionary={},defer_detail:=false) -> Node3D:
+	_land_phase()
+	_town_phase(stream_options,defer_detail)
+	_lantern_phase()
+	return self
+
+func _land_phase()->void:
 	name = "JadeValley"
 	land = LAND.land().build(); land.name = "JadeLand"; add_child(land); HoneyBog.no_shade(land)
+
+func _town_phase(stream_options:Dictionary,defer_detail:bool)->void:
 	made = TOWN.build(self, LAND.ground_y,stream_options,defer_detail,_home_pending)
+
+func _lantern_phase()->void:
 	add_child(SkyLanterns.new().build(Vector3(-119.0, LAND.TOWN, -76.0)).with_near_spill(1))
-	return self
 
 
 ## The houses you can go into.

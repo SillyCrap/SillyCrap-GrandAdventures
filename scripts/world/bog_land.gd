@@ -67,7 +67,12 @@ static func land():
 	return _land
 
 
-static func ground_y(x: float, z: float) -> float: return land().height(x, z)
+static func ground_y(x: float, z: float) -> float:
+	# Explicit source QA only: exact original native ground interpolation.
+	# The header never constructs/authorizes a physical owner.
+	var cached:float=load("res://scripts/world/cold_region_query_qa.gd").height("bog",x,z)
+	if is_finite(cached):return cached
+	return land().height(x,z)
 ## Where ours is the ground, and the old land's gone. The corner with the hidden crack in it stays as it was.
 static func covers(x: float, z: float) -> bool:
 	return x > BOX.position.x + 1.6 and x < BOX.end.x - 1.6 and z > BOX.position.y + 1.6 and z < BOX.end.y - 1.6 and not (x < -202.5 and z > -54.0)

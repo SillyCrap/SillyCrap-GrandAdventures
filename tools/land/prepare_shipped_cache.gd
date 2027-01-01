@@ -90,11 +90,11 @@ func _run():
 		var split=item.split("=",true,1)
 		if split.size()==2:args[split[0]]=split[1]
 	var physical=String(args.get("physical_stream","0"))
-	if physical not in ["0","1","preview","android_preview"]:fail("physical_stream must be explicitly 0, 1, Windows preview, or Android preview");return
+	if physical not in ["0","1","preview","android_preview","android_portable","windows_portable"]:fail("physical_stream must explicitly select ordinary, native, preview, or typed portable");return
 	var target=String(args.get("target",""))
 	if not target in ["Linux","Windows","Android"]:fail("unsupported target profile");return
-	if (target=="Android")!=(physical=="android_preview"):fail("Android requires explicit provisional preview author");return
-	if physical=="preview" and target!="Windows":fail("Windows preview cannot certify another platform");return
+	if (target=="Android")!=(physical in ["android_preview","android_portable"]):fail("Android requires explicit preview or typed portable author");return
+	if physical in ["preview","windows_portable"] and target!="Windows":fail("Windows preview cannot certify another platform");return
 	var out=String(args.get("out",""))
 	if not out.begins_with("user://packaged_cache_stage/") or ".." in out or DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(out)):fail("unsafe/existing output");return
 	var stage=out+".staging"
@@ -103,6 +103,13 @@ func _run():
 	var packer=load(PACK_PATH)
 	var bake=load("res://scripts/buildings/assembly_bake.gd")
 	var fine=load("res://scripts/visual/how_fine.gd")
+	var quality:String=String(args.get("handheld",""))
+	if not quality.is_empty():
+		if target=="Android" or quality not in ["-1","0"] or fine.lite:fail("invalid explicit Full desktop author profile");return
+		if quality=="0":
+			load("res://scripts/mats.gd").set_handheld_materials(false)
+			load("res://scripts/terrain.gd").set_handheld_materials(false)
+		elif fine.handheld!=-1:fail("not exact Auto full author profile");return
 	if target=="Android":
 		if not fine.lite:fail("Android preview author requires LIGHT_WORLD=1");return
 		load("res://scripts/mats.gd").set_handheld_materials(true)
@@ -113,7 +120,7 @@ func _run():
 	if lower_info.is_empty() or lower_info.sha256!=lower_sha or building_source.is_empty():fail("exact current source identity unavailable");return
 	var imports=_imports(bake,target=="Android")
 	if imports.is_empty():fail("complete selected imported dependency bytes unavailable");return
-	var manifest={"schema":1,"profile":{"engine_hash":Engine.get_version_info().hash,"engine_string":Engine.get_version_info().string,"game_version":str(ProjectSettings.get_setting("application/config/version","")),"os":target,"arch":"arm64" if target=="Android" else "x86_64","features":["android","android_physical_preview"] if target=="Android" else (["windows"] if physical=="preview" else []),"lite":fine.lite,"plain":fine.plain_materials(),"handheld":fine.handheld},"artifacts":{},"imports":imports,"regions":{},"building_source":building_source,"lower":lower_info}
+	var manifest={"schema":1,"profile":{"engine_hash":Engine.get_version_info().hash,"engine_string":Engine.get_version_info().string,"game_version":str(ProjectSettings.get_setting("application/config/version","")),"os":target,"arch":"arm64" if target=="Android" else "x86_64","features":(["android","android_portable_stream"] if physical=="android_portable" else ["android","android_physical_preview"]) if target=="Android" else (["windows","windows_portable_stream"] if physical=="windows_portable" else (["windows"] if physical=="preview" else [])),"lite":fine.lite,"plain":fine.plain_materials(),"handheld":fine.handheld},"artifacts":{},"imports":imports,"regions":{},"building_source":building_source,"lower":lower_info}
 	var author_tools={}
 	for path in ["res://tools/land/prepare_shipped_cache.gd","res://tools/land/region_bake_cache.gd","res://tools/land/baked_cell_pack.gd"]:
 		var hash=FileAccess.get_sha256(path)
@@ -152,7 +159,7 @@ func _run():
 		if key.length()!=64 or info.is_empty() or FileAccess.get_file_as_string(src+".sha256").strip_edges()!=info.sha256 or r==null or r.get_meta("version",-1)!=bake.VERSION or r.get_meta("key","")!=key or r.get_meta("source","")!=building_source or not r.get_meta("payload",null) is Dictionary or not _copy(src,stage,"buildings/"+file,manifest):fail("stale/damaged standard building pack "+file);return
 		building_count+=1
 	if building_count==0:fail("no exact standard building packs");return
-	if physical in ["1","preview","android_preview"]:
+	if physical in ["1","preview","android_preview","android_portable","windows_portable"]:
 		# Exact source-only author identity, actual closed native reports and
 		# separately approved host/certificate bytes all required. Failure
 		# leaves only an unsigned disposable .staging directory; no export.
@@ -161,7 +168,18 @@ func _run():
 			var hash=FileAccess.get_sha256(path)
 			if hash.length()!=64:fail("physical author source identity missing "+path);return
 			manifest.author_tools[path]=hash
-		if physical=="android_preview":
+		if physical in ["android_portable","windows_portable"]:
+			var platform:String="android" if physical=="android_portable" else "windows"
+			var author_path:String="res://tools/land/shipped_"+platform+"_portable.gd"
+			var scope_path:String="res://scripts/world/"+platform+"_portable_stream_scope.gd"
+			for path in [author_path,scope_path]:
+				var hash=FileAccess.get_sha256(path)
+				if hash.length()!=64:fail("typed portable source identity missing "+path);return
+				manifest.author_tools[path]=hash
+			var author=load(author_path).new()
+			if not author.add_to_manifest(manifest,stage,_copy):fail("same-source native reference portable author rejected");return
+			if not manifest.has(platform+"_portable_stream") or manifest.has("physical_stream_profile"):fail("invalid target-only portable profile");return
+		elif physical=="android_preview":
 			var author_path="res://tools/land/shipped_android_preview.gd"
 			var scope_path="res://scripts/world/android_preview_scope.gd"
 			for path in [author_path,scope_path]:

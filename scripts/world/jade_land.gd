@@ -46,7 +46,12 @@ static func land():
 	return _land
 
 
-static func ground_y(x: float, z: float) -> float: return land().height(x, z)
+static func ground_y(x: float, z: float) -> float:
+	# Explicit source QA only: exact original native ground interpolation.
+	# The header never constructs/authorizes a physical owner.
+	var cached:float=load("res://scripts/world/cold_region_query_qa.gd").height("jade",x,z)
+	if is_finite(cached):return cached
+	return land().height(x,z)
 static func covers(x: float, z: float) -> bool: return rim(Vector2(x, z)) > 1.6
 
 

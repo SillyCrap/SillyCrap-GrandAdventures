@@ -43,6 +43,8 @@ static func select(decision:Dictionary,request:Dictionary,enabled:bool,game=null
  if not enabled:return {}
  var points:=PackedVector3Array()
  var fresh_local:=false
+ var source_canyon_local:=false
+ var certified_canyon:RefCounted=null
  if decision.get("stream",false):
   for row in decision.get("positions",[]):
    if not row is Dictionary or not row.get("at") is Vector3 or not row.at.is_finite():return {}
@@ -51,6 +53,25 @@ static func select(decision:Dictionary,request:Dictionary,enabled:bool,game=null
   if not companion.is_empty():
    if not companion.get("at") is Vector3 or not companion.at.is_finite():return {}
    points.append(companion.at)
+  # The old signed-stream selector intentionally did not grant the
+  # ordinary Canyon's additional omitted checkpoint groups. Only this
+  # explicit source-only native review may prove the same locality from
+  # the real selected title request / original surveyed recovery pads.
+  var source:Dictionary=decision.get("config",{})
+  var mode:String=decision.get("mode","")
+  var permit:RefCounted=source.get("verified_package")
+  if OS.has_feature("template") and permit!=null and permit.get_script()!=null and permit.get_script().resource_path=="res://scripts/world/verified_world_stream_package.gd":
+   var native_points:Array=permit.canyon_certified_points()
+   if not native_points.is_empty():
+    points=PackedVector3Array(native_points);certified_canyon=permit
+  if OS.is_debug_build() and not OS.has_feature("template") and "--qa-bound-world-main" in OS.get_cmdline_user_args() and "--qa-cold-existing-canyon" in OS.get_cmdline_user_args() and source.get("bound_source_qa",false)==true and source.get("verified_package")==null and mode in ["offline_fresh","offline_continue"] and decision.get("arrival_mode",mode)==mode and request.get("kind","")=="adventure" and request.get("data",{}).get("host")==false and request.get("data",{}).get("fresh")== (mode=="offline_fresh"):
+   var q:=source.duplicate(true)
+   q["bound_actual_arrival"]=mode;q["bound_actual_mode"]=mode;q["bound_actual_slot"]=decision.get("slot_id","");q["bound_actual_save_sha"]=decision.get("save_sha256","")
+   var original:Dictionary=load("res://scripts/world/bound_named_checkpoint_qa.gd").saved_interest(q,q.get("bound_inventory",{}))
+   if original.get("ok",false):
+    source_canyon_local=true
+    for at:Vector3 in original.points:
+     if not points.has(at):points.append(at)
  elif request.get("kind","")=="adventure" and request.get("data",{}).get("fresh",false) and not request.get("data",{}).get("host",false):
   # Authentic fresh-game home source, not a guessed player save location.
   points.append(load("res://scripts/world/stump_home.gd").FIRE)
@@ -58,7 +79,10 @@ static func select(decision:Dictionary,request:Dictionary,enabled:bool,game=null
  elif ordinary_mobile_continue:
   return ordinary_continue_interest(request,game)
  if points.is_empty():return {}
- return {"schema":1,"points":points,"fresh_local":fresh_local}
+ var result:Dictionary={"schema":1,"points":points,"fresh_local":fresh_local}
+ if source_canyon_local:result["source_canyon_local"]=true
+ if certified_canyon!=null:result["canyon_certified_permit"]=certified_canyon
+ return result
 
 # The ordinary Android fallback was eagerly assembling every unrelated
 # harbor/dock/farm/city for a Continue while New deferred them. Inspect all

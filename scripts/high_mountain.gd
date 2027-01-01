@@ -107,15 +107,43 @@ func build(level,streamed:Dictionary={},spawn_interest:Dictionary={}) -> HighMou
 	preload("res://scripts/visual/strata.gd").mountain(self)
 	towns = ClimbTowns.new().build(level,self)                                      # the monastery, the Spires
 	add_child(towns)
-	add_child(load("res://scripts/world/saddle_place.gd").new().prepare(level, self, spawn_interest))          # Lantern Pass and Wind-Bell Fortress, up on the saddle
-	add_child(load("res://scripts/world/monk_place.gd").new().prepare(level, self, spawn_interest))            # and the monks' forest, under it
-	add_child(load("res://scripts/world/city_place.gd").new().prepare(self, spawn_interest))
+	var stream_permit:RefCounted=streamed.get("compiled_world_permit")
+	var stream_review:RefCounted=streamed.get("source_native_review_context")
+	if stream_permit!=null and stream_review!=null:
+		stream_permit=null;stream_review=null
+	var fixed:Dictionary=streamed.get("certified_fixed_choices",{}) if stream_permit!=null else (streamed.get("review_fixed_choices",{}) if stream_review!=null else streamed.get("source_qa_fixed_choices",{}))
+	var saddle:Dictionary=fixed.get("saddle",{});var monk:Dictionary=fixed.get("monk",{});var city:Dictionary=fixed.get("city",{})
+	add_child(load("res://scripts/world/saddle_place.gd").new().prepare(level,self,saddle.get("interest",spawn_interest),saddle))
+	add_child(load("res://scripts/world/monk_place.gd").new().prepare(level,self,monk.get("interest",spawn_interest),monk))
+	add_child(load("res://scripts/world/city_place.gd").new().prepare(self,city.get("interest",spawn_interest),city))
+	if not fixed.is_empty():
+		var manager=load("res://scripts/world/bound_fixed_high_owner_qa.gd").new();manager.name="OriginalFixedHighOwnersSourceQA"
+		if manager.configure(level,self,fixed,stream_permit,stream_review):add_child(manager);print("COLD FIXED actual original far shells ",manager.records.keys())
+		else:
+			manager.free()
+			if stream_permit!=null or stream_review!=null:
+				# No unguarded compiled shell survives a failed configuration.
+				for id in fixed:
+					var names={"saddle":"Saddle","monk":"MonkForest","city":"Three Lantern City"}
+					var old=get_node_or_null(names.get(id,""))
+					if not is_instance_valid(old) or not is_instance_valid(old.land) or old.land.get_meta("source_qa_cold_fixed_land","")!=id:continue
+					remove_child(old);old.free()
+					load("res://scripts/world/bound_fixed_land_qa.gd").release(id)
+					var original=load("res://scripts/world/"+id+"_place.gd").new()
+					if id=="city":add_child(original.prepare(self,{}))
+					else:add_child(original.prepare(level,self,{}))
 	load("res://scripts/road_police_patrol.gd").install(self,true)
 	add_child(preload("res://scripts/snowy_ridge_outpost.gd").new().build(self))
 	alf_farm = AlfFarm.new().build(self)
 	add_child(alf_farm)
 	level.weed = alf_farm.weed
-	add_child(load("res://scripts/high_lake_adventure.gd").new().build(self))
+	var lake_choice:Dictionary=streamed.get("certified_highlake_choice",{}) if stream_permit!=null else (streamed.get("review_highlake_choice",{}) if stream_review!=null else streamed.get("source_qa_highlake_choice",{}))
+	var lake_manager:Node3D=null
+	if not lake_choice.is_empty() and (stream_permit!=null or stream_review!=null or (OS.is_debug_build() and not OS.has_feature("template"))):
+		lake_manager=load("res://scripts/world/bound_highlake_owner_qa.gd").new()
+		if not lake_manager.configure(level,self,lake_choice,stream_permit,stream_review):lake_manager.free();lake_manager=null
+	if is_instance_valid(lake_manager):add_child(lake_manager)
+	else:add_child(load("res://scripts/high_lake_adventure.gd").new().build(self))
 	add_child(load("res://scripts/pit_coliseum.gd").new().build(self))
 	return self
 

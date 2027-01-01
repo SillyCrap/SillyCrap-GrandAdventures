@@ -55,7 +55,19 @@ func can_prepare_fresh() -> bool:
 ## Before actual player cameras reveal the new/load-selected adventure.
 ## Never relocate an actor during an already visible play session.
 func prepare_before_play() -> bool:
-	if not _offline() or main.is_playing():return false
+	return _prepare_actual_cast(false)
+
+func prepare_after_pending_native(owner)->bool:
+	if not is_instance_valid(owner) or not chapter.pending_native_source(main,owner) or owner.state!=owner.State.MOUNTING or not owner._cast_screened(main):return false
+	return _prepare_actual_cast(true)
+
+func abort_pending_native_source()->void:
+	for entry in _saved.values():
+		if is_instance_valid(entry.actor):_release_actor(entry.actor,true)
+	_jobs.clear();_saved.clear();_prepared=false;_queen_waiting_hidden=false;_queen_handoff_staged=false
+
+func _prepare_actual_cast(late:bool)->bool:
+	if not _offline() or main.is_playing()!=late:return false
 	_stage_seen=""
 	_prepared=false
 	_queen_waiting_hidden=false
@@ -490,7 +502,7 @@ func _approach_queen_gate(p:Node3D)->void:
 
 func _physics_process(dt: float) -> void:
 	chapter.observe(main,game,dt)
-	if not main.is_playing():return
+	if not main.is_playing() or chapter.pending_native_source(main):return
 	if not _offline() or not chapter.world_certified(main):
 		# Runtime authority was lost. Preserve the saved pending stage,
 		# but never leave collision/FarRest leases in a guest/uncertified world.

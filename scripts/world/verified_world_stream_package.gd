@@ -31,9 +31,16 @@ var _android_preview:=false
 var _prepared_checked:Resource
 var _selected_split_active:Dictionary={}
 var _split_bindings:Dictionary={}
+var _bound_data_cache:Dictionary={}
+const BOUND_REGIONS={"named_checkpoints":"bound_named_checkpoint_qa","bowl":"bound_bowl_append_cold_qa","bog":"bound_bog_owner_qa","jade":"bound_jade_owner_qa","fixed_high":"bound_fixed_land_qa","highlake":"bound_highlake_owner_qa","mine":"bound_mine_owner_qa"}
+var _bound_region_bindings:Dictionary={}
+var _bound_region_selected:Dictionary={}
+var _bound_native_profile:Dictionary={}
+var _bound_native_report_sha:=""
+var _bound_source_commit:=""
 
 func _reject(reason:String)->bool:
-	_verified=false;_windows_preview=false;_android_preview=false;_base.clear();_scope.clear();_registry.clear();_profile.clear();_keys.clear();_owner_rows.clear();_prepared_record.clear();_prepared_checked=null;_selected_split_active.clear();_split_bindings.clear();_gate=null;error=reason
+	_verified=false;_windows_preview=false;_android_preview=false;_base.clear();_scope.clear();_registry.clear();_profile.clear();_keys.clear();_owner_rows.clear();_prepared_record.clear();_prepared_checked=null;_selected_split_active.clear();_split_bindings.clear();_bound_data_cache.clear();_bound_region_bindings.clear();_bound_region_selected.clear();_bound_native_profile.clear();_bound_native_report_sha="";_bound_source_commit="";_gate=null;error=reason
 	return false
 func _hash_valid(s:Variant,n:=64)->bool:
 	if not s is String or s.length()!=n:return false
@@ -79,6 +86,8 @@ func _registry_ok(r:Dictionary,source:String)->bool:
 	for k in r.companion_returns:
 		var row=r.companion_returns[k]
 		if not r.pads.has(k) or not row is Dictionary or not row.get("at") is Vector3 or not row.at.is_finite() or not _owner_ok(row.get("owner")):return false
+		if row.has("kind") or row.has("pad_index"):
+			if row.size()!=4 or row.get("kind")!="surveyed_pad" or row.get("pad_index")!=2 or r.pads[k].size()!=5 or row.at!=r.pads[k][2] or row.owner!=r.owners[k][2]:return false
 	return not PREP._hash(r).is_empty()
 func _active_ok(a:Variant)->bool:
 	return a is Dictionary and a.get("schema",0)==1 and a.get("host_verified",false)==true and a.get("seats") is Array and a.get("pins") is Array and a.get("cameras") is Array and _hash_valid(PREP._hash(a))
@@ -204,9 +213,13 @@ func verify_prepared(prepared:Resource)->bool:
 func open(lite:bool,plain:bool,handheld:int)->bool:
 	if _verified:return profile_compatible(lite,plain,handheld)
 	var android_requested:=ANDROID_PREVIEW.requested()
+	var android_portable=load("res://scripts/world/android_portable_stream_scope.gd")
+	var windows_portable=load("res://scripts/world/windows_portable_stream_scope.gd")
+	var android_portable_requested:bool=android_portable!=null and android_portable.requested()
+	var windows_portable_requested:bool=windows_portable!=null and windows_portable.requested()
 	if not OS.has_feature("template"):return _reject("not compiled")
-	if android_requested:
-		if not lite or not plain or handheld!=1:return _reject("not exact Android lite/plain preview quality")
+	if android_requested or android_portable_requested:
+		if not lite or not plain or handheld!=1:return _reject("not exact Android lite/plain quality")
 	elif not OS.get_name() in ["Linux","Windows"] or lite or plain:return _reject("not supported compiled desktop quality")
 	_gate=PACKAGE.shared(lite,plain,handheld)
 	var gate_error:=""
@@ -224,7 +237,22 @@ func open(lite:bool,plain:bool,handheld:int)->bool:
 	if not profile_compatible(lite,plain,handheld):return _reject("not exact package profile")
 	var preview:=false
 	var mobile_preview:=false
-	if m.has(ANDROID_PREVIEW.MARKER):
+	var portable:=false
+	if m.has("android_portable_stream") or m.has("windows_portable_stream"):
+		if m.has("android_portable_stream") and m.has("windows_portable_stream") or m.has(ANDROID_PREVIEW.MARKER) or m.has(WINDOWS_PREVIEW.MARKER):return _reject("conflicting portable targets")
+		var is_android:bool=m.has("android_portable_stream")
+		var helper=android_portable if is_android else windows_portable
+		var marker_name:String="android_portable_stream" if is_android else "windows_portable_stream"
+		if helper==null or not helper.runtime_target_allowed(lite,plain,handheld):return _reject("portable target/runtime quality mismatch")
+		var evidence:Dictionary=helper.inspect(m)
+		if evidence.is_empty():return _reject("portable exact native reference inventory mismatch")
+		var marker:Dictionary=m[marker_name]
+		if _artifact_sha(PATHS.certificate)!=marker.reference_host_sha or _artifact_sha(BUILDING_CERT)!=marker.reference_building_sha:return _reject("portable source host certificate bytes mismatch")
+		m=m.duplicate(false)
+		for key in evidence:m[key]=evidence[key]
+		portable=true
+	elif android_portable_requested or windows_portable_requested:return _reject("portable target manifest missing")
+	elif m.has(ANDROID_PREVIEW.MARKER):
 		if not android_requested or m.has(WINDOWS_PREVIEW.MARKER):return _reject("Android hardware preview not selected")
 		var mobile_reference:=ANDROID_PREVIEW.inspect(m)
 		if mobile_reference.is_empty():return _reject("Android portable reference or target inventory mismatch")
@@ -272,18 +300,23 @@ func open(lite:bool,plain:bool,handheld:int)->bool:
 	_prepared_record=terrain.duplicate(true)
 	_base={"lower_plan":lower,"high_plan":high,"lower_active":c.lower_active.duplicate(true),"high_active":c.high_active.duplicate(true),"prepared_path":_gate.artifact_path(PATHS.prepared),"cave_artifact":cave,"cave_host_verified":true,"building_options":{"runtime_admission":true,"expanded_admission":true,"jade_admission":true,"bog_admission":true}}
 	_verified=true;_windows_preview=preview;_android_preview=mobile_preview;error=""
-	var claims_split:=_scope.has("split_payloads") or _scope.has("split_scatter_footprints") or _scope.has("split_dependencies")
+	_bound_native_profile=c.profile.duplicate(true);_bound_native_report_sha=c.native_report_sha;_bound_source_commit=source
+	var claims_split:=_scope.has("split_payloads") or _scope.has("split_scatter_footprints") or _scope.has("split_dependencies") or _scope.has("bound_region_owners")
+	if portable and not claims_split:return _reject("portable target must contain complete typed split/region owners")
 	if claims_split:
 		if preview or mobile_preview:return _reject("split physical contract not available in preview")
+		if _scope.get("bound_region_contract")!="typed_native_selected_regions_v1":return _reject("no closed independently certified native selected region contract")
 		for owner in ["lower","high"]:
-			var data=load("res://scripts/land/bound_slope_data.gd").open_certified(owner,self)
+			var data=split_data(owner)
 			if data==null:return _reject("split immutable data owner refused "+owner)
 			var scatter=load("res://scripts/land/slope_scatter_index.gd").new()
 			if not scatter.open_certified(data._split,self,owner):return _reject("split immutable scatter owner refused "+owner)
-		# Deliberately fail closed until the separately tested certified
-		# BoundBakedRuntime/host construction path exists. Never silently
-		# use ordinary terrain under a claimed new split certificate.
-		return _reject("certified bound split runtime construction unavailable")
+		# Complete regional scope is independently sealed, distinct from the split cell data.
+		if not _verify_region_inventory():return _reject("certified native region owner inventory incomplete")
+		# This only recognizes the genuinely certified closed data contract.
+		# Actual selected detached construction, live owner/native support
+		# census and initial Main handoff are still mandatory. A refusal at
+		# any stage returns to the ordinary original world path.
 	# Do not decode high until a real selected physical world needs it.
 	# Host loads the verified path once; verify_prepared checks its complete
 	# exact typed cut and native geometry before any detached publication.
@@ -304,13 +337,27 @@ func selection(request:Dictionary,game)->Dictionary:
 	if not is_verified_for_stream():return {"stream":false,"reason":error,"config":{}}
 	var scope=_scope.duplicate(true);scope.schema=1;scope.host_contract=CONTRACT
 	var result:Dictionary=load("res://scripts/world/world_stream_title_selection.gd").decide(request,scope,registry(),base_config(),game,true)
-	_selected_split_active.clear()
+	_selected_split_active.clear();_bound_region_selected.clear()
 	if result.get("stream",false) and _scope.has("split_payloads"):
 		var chosen:Dictionary=result.get("config",{})
 		for owner in ["lower","high"]:
 			var active=chosen.get(owner+"_active")
 			if not _active_ok(active):_selected_split_active.clear();return result
 			_selected_split_active[owner]=active.duplicate(true)
+		_bound_region_selected={"mode":result.mode,"arrival_mode":result.arrival_mode,"positions":result.positions.duplicate(true),"companion":result.companion.duplicate(true),"seats":result.seats.duplicate(),"active":_selected_split_active.duplicate(true),"durable_complete":result.arrival_mode=="offline_fresh","durable_keys":[],"durable_points":[],"pending_bear":false,"opening_pending_ok":result.arrival_mode=="offline_fresh"}
+		if result.arrival_mode=="offline_continue":
+			var save=load("res://scripts/save_game.gd")
+			var view:Dictionary=load("res://scripts/world/save_arrival_preview.gd").selected(result.slot_id,[1,2,3,4,5],game,Vector3.INF,_registry.pads)
+			if view.get("ok",false) and view.get("all_have_survey",false) and view.get("save_sha256") == result.save_sha256:
+				for row in view.rows:
+					_bound_region_selected.durable_keys.append(row.center_key)
+					_bound_region_selected.durable_points.append(row.pad_candidate)
+				_bound_region_selected.durable_complete=view.rows.size()==5
+			var progress:Variant=save._slot_record(result.slot_id).get("progress",{})
+			var bear:Variant=progress.get("checkpoint_bear",{}) if progress is Dictionary else null
+			_bound_region_selected.pending_bear=not bear is Dictionary or not bear.get("pending",[]).is_empty() or not bear.get("proposed_slots",[]).is_empty() or int(bear.get("retry_slot",0))>0
+			var opening:Variant=progress.get("opening_chapter") if progress is Dictionary else null
+			_bound_region_selected.opening_pending_ok=_bound_region_selected.durable_complete and opening is Dictionary and opening.get("version")==1 and opening.get("stage")=="initial_ambush" and opening.get("route_leg")==0 and opening.get("early_cave_seen",false)==false
 	return result
 
 ## A future certified runtime receives only the plan already approved by
@@ -350,9 +397,22 @@ func _live_owner_refused(reason:String)->bool:
 	live_owner_reason=reason
 	return false
 
-func verify_live_owners(level:Node3D,buildings:Array,caves:Array)->bool:
+func verify_live_owners(level:Node3D,buildings:Array,caves:Array,publishing:Node=null)->bool:
 	live_owner_reason=""
-	if not is_verified_for_stream() or not is_instance_valid(level) or not level.is_inside_tree() or level.get_script()==null or level.get_script().resource_path!="res://scripts/level.gd" or buildings.size()!=_owner_rows.size() or buildings.size()!=21 or caves.size()!=1:return _live_owner_refused("provider/profile census: %d buildings, %d caves"%[buildings.size(),caves.size()])
+	if not is_verified_for_stream() or not is_instance_valid(level) or not level.is_inside_tree() or level.get_script()==null or level.get_script().resource_path!="res://scripts/level.gd" or _owner_rows.size()!=21 or caves.size()!=1:return _live_owner_refused("provider/profile census: %d buildings, %d caves"%[buildings.size(),caves.size()])
+	var expected_ids:Dictionary=_owner_rows.duplicate()
+	if claims_bound_split():
+		if not is_instance_valid(level.valley):return _live_owner_refused("missing actual Valley")
+		for pair in [["jade","JadeValley",level.valley.cold_jade_qa],["bog","HoneyBog",level.valley.cold_bog_qa]]:
+			var adapter=pair[2]
+			if not is_instance_valid(adapter):continue
+			if not level.is_ancestor_of(adapter) or not adapter.runtime_allowed() or bound_region_binding(pair[0]).is_empty():return _live_owner_refused("unauthenticated delayed region "+pair[0])
+			if adapter==publishing:
+				if adapter.state!=adapter.State.MOUNTING:return _live_owner_refused("unready published region "+pair[0])
+			elif adapter.state!=adapter.State.READY:
+				for id in _owner_rows:
+					if id.begins_with(pair[1]+"/"):expected_ids.erase(id)
+	if buildings.size()!=expected_ids.size():return _live_owner_refused("authenticated resident building census %d/%d"%[buildings.size(),expected_ids.size()])
 	var seen={};var bake=load("res://scripts/buildings/assembly_bake.gd")
 	for n in buildings:
 		if not is_instance_valid(n) or not n is Node3D or not level.is_ancestor_of(n) or n.get_script()==null or n.get_script().resource_path!="res://scripts/world/building_stream_owner.gd":return _live_owner_refused("building owner identity")
@@ -365,7 +425,7 @@ func verify_live_owners(level:Node3D,buildings:Array,caves:Array)->bool:
 			authentic=valley.get("jade") if str(region.name)=="JadeValley" else valley.get("bog")
 		if authentic!=region:return _live_owner_refused("authored region identity")
 		var id=str(region.name)+"/"+str(n.name)
-		if seen.has(id) or not _owner_rows.has(id):return _live_owner_refused("unknown or duplicate building "+id)
+		if seen.has(id) or not expected_ids.has(id):return _live_owner_refused("unknown or duplicate building "+id)
 		seen[id]=true
 		var expected=_owner_rows[id];var order=n.get_meta("order",null)
 		if str(region.get_parent().get_path_to(n))!=expected.relative_path or n.global_transform!=expected.transform or n.get("_key")!=expected.key or not order is Dictionary or not bake.pure(order) or bake._digest(order)!=expected.plan_sha:return _live_owner_refused("building transform/key/plan "+id)
@@ -441,4 +501,90 @@ func valid_split_runtime(owner:String,record:Dictionary)->bool:
 
 func split_data(owner:String):
 	if bound_split_owner_binding(owner).is_empty():return null
-	return load("res://scripts/land/bound_slope_data.gd").open_certified(owner,self)
+	if not _bound_data_cache.has(owner):
+		var data=load("res://scripts/land/bound_slope_data.gd").open_certified(owner,self)
+		if data==null:return null
+		_bound_data_cache[owner]=data
+	return _bound_data_cache[owner]
+
+func owns_bound_header(owner:String,header:Resource)->bool:
+	return is_verified_for_stream() and _bound_data_cache.has(owner) and _bound_data_cache[owner].header_bake()==header
+
+func claims_bound_split()->bool:
+	return is_verified_for_stream() and _scope.has("split_payloads")
+
+func permits_native_route(route:String)->bool:
+	return is_verified_for_stream() and _scope.get("tested_routes",[]).has(route)
+
+func canyon_certified_points()->Array:
+	if not claims_bound_split() or not permits_native_route("actual_canyon_native_settlement") or not FINE.lite or not FINE.plain_materials():return []
+	var choice:=bound_region_selection();var record:=bound_region_binding("named_checkpoints")
+	if choice.is_empty() or record.is_empty() or not choice.durable_complete or choice.pending_bear:return []
+	var pts:Array=[]
+	for row in choice.positions:pts.append(row.at)
+	if not choice.companion.is_empty():pts.append(choice.companion.at)
+	for at in choice.durable_points:
+		if not at in pts:pts.append(at)
+	for id in ["chasm_settlements","chasm_north_bank","chasm_bell_tower"]:
+		var row:Dictionary=record.record.named.get(id,{})
+		if row.is_empty():return []
+		for alias in row.aliases:
+			if not _registry.pads.has(alias) or _registry.pads[alias]!=row.pads or alias in choice.durable_keys:return []
+	return pts
+
+## Every regional owner record is derived from the same native scope
+## certificate and actual report, never from a caller's config/debug state.
+func _verify_region_inventory()->bool:
+	var scope:Variant=_scope.get("bound_region_owners")
+	if not scope is Dictionary or scope.size()!=BOUND_REGIONS.size() or not scope.has_all(BOUND_REGIONS.keys()):return false
+	var expected:Dictionary={}
+	var manifest:Dictionary=_gate._manifest
+	for owner in BOUND_REGIONS:
+		var module=load("res://scripts/world/"+BOUND_REGIONS[owner]+".gd")
+		if module==null or not module.has_method("certified_artifacts") or not module.has_method("certified_record_ok"):return false
+		var paths:PackedStringArray=module.certified_artifacts(_bound_native_profile) if owner=="fixed_high" else module.certified_artifacts()
+		var root:String="region_owners/"+String(owner)+"/"
+		var record_path:String=root+"owner.res"
+		if paths.is_empty() or not "owner.res" in paths:return false
+		var a:Variant=scope[owner]
+		if not a is Dictionary or a.size()!=9 or not a.has_all(["schema","source_commit","engine_hash","profile","native_report_sha","native_owner_verified","record_sha256","artifact_paths","artifact_sha256"]):return false
+		if a.schema!=1 or a.source_commit!=_bound_source_commit or a.engine_hash!=Engine.get_version_info().hash or a.profile!=_bound_native_profile or a.native_report_sha!=_bound_native_report_sha or a.native_owner_verified!=true or not _hash_valid(a.record_sha256) or a.record_sha256!=_artifact_sha(record_path):return false
+		if not a.artifact_paths is PackedStringArray or a.artifact_paths!=paths or not a.artifact_sha256 is Dictionary or a.artifact_sha256.size()!=paths.size() or not a.artifact_sha256.has_all(Array(paths)):return false
+		var artifacts:Dictionary={}
+		for relative in paths:
+			var rel:String=root+relative
+			if expected.has(rel) or relative.is_empty() or relative.begins_with("/") or rel.contains("..") or rel.contains("\\") or not manifest.artifacts.has(rel):return false
+			var full:String=_gate.artifact_path(rel)
+			var row:Dictionary=manifest.artifacts[rel]
+			var native:Variant=a.artifact_sha256[relative]
+			if full.is_empty() or not _hash_valid(row.get("sha256")) or not row.has("bytes") or float(row.bytes)<=0 or not native is Dictionary or native.size()!=2 or native.get("sha256")!=row.sha256 or not native.get("bytes") is int or float(native.bytes)!=float(row.bytes):return false
+			expected[rel]=true
+			artifacts[relative]={"path":full,"sha256":row.sha256,"bytes":int(row.bytes)}
+		var resource:Resource=_gate.load_artifact(record_path)
+		if resource==null or resource.get_script()!=null or (resource.get_meta_list().size()!=1 or not resource.has_meta("native_owner_record")):return false
+		var record:Variant=resource.get_meta("native_owner_record")
+		if not record is Dictionary or record.is_empty() or not module.certified_record_ok(record):return false
+		_bound_region_bindings[owner]={"record":record,"attestation":a.duplicate(true),"artifacts":artifacts}
+	for rel in manifest.artifacts:
+		if rel is String and rel.begins_with("region_owners/") and not expected.has(rel):return false
+	var summary:Variant=_prepared_record.get("bound_region_author_scope")
+	return _bound_region_bindings.size()==BOUND_REGIONS.size() and summary is Dictionary and summary.size()==4 and summary.get("schema")==1 and summary.get("source_author_only")==true and summary.get("scope_digest")==PREP._hash(scope) and float(summary.get("artifacts",-1))==float(expected.size())
+
+func bound_region_binding(owner:String)->Dictionary:
+	if not OS.has_feature("template") or not is_verified_for_stream() or not _bound_region_bindings.has(owner):return {}
+	return _bound_region_bindings[owner].duplicate(true)
+
+func valid_bound_region_runtime(owner:String)->bool:
+	return OS.has_feature("template") and is_verified_for_stream() and _bound_region_bindings.has(owner)
+
+func valid_bound_region_record(owner:String,record:Dictionary)->bool:
+	return valid_bound_region_runtime(owner) and _bound_region_bindings[owner].record==record
+
+func bound_region_selection()->Dictionary:
+	if not OS.has_feature("template") or not is_verified_for_stream() or _bound_region_bindings.size()!=BOUND_REGIONS.size():return {}
+	return _bound_region_selected.duplicate(true)
+
+func bound_region_choice(owner:String)->Dictionary:
+	if bound_region_selection().is_empty() or not BOUND_REGIONS.has(owner):return {}
+	var module=load("res://scripts/world/"+BOUND_REGIONS[owner]+".gd")
+	return module.choose_certified(self) if module!=null and module.has_method("choose_certified") else {}

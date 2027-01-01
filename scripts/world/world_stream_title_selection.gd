@@ -79,8 +79,24 @@ static func decide(request:Dictionary,certificate:Dictionary,registry:Dictionary
    var original:Vector3=preview.rows[0].checkpoint_center+Vector3(-1.5,.5,1.98)
    var returns:Variant=registry.get("companion_returns",{})
    var row:Variant=returns.get(preview.rows[0].center_key,{}) if returns is Dictionary else {}
-   if not row is Dictionary or not row.get("at") is Vector3 or not row.at.is_equal_approx(original) or not _owner_known(row.get("owner")):return _full("uncertified_original_solo_companion_return")
-   companion={"at":row.at,"owner":row.owner,"reason":"actual original solo companion return"}
+   if row is Dictionary and row.get("at") is Vector3 and row.at.is_equal_approx(original) and _owner_known(row.get("owner")):
+    companion={"at":row.at,"owner":row.owner,"reason":"actual original solo companion return"}
+   elif certificate.has("bound_region_owners") and base.get("verified_package")!=null and OS.has_feature("template") and row is Dictionary and row.get("kind")=="surveyed_pad" and row.get("pad_index")==2:
+    var key:Vector3i=preview.rows[0].center_key
+    var pads:Variant=registry.pads.get(key);var owners:Variant=registry.owners.get(key)
+    if not pads is PackedVector3Array or pads.size()!=5 or not owners is Array or owners.size()!=5 or row.get("at")!=pads[2] or row.get("owner")!=owners[2] or not _owner_known(row.owner):return _full("uncertified_original_solo_companion_return")
+    companion={"at":row.at,"owner":row.owner,"reason":"actual original surveyed solo companion pad","center_key":key,"pad_index":2}
+   elif mode==CONTINUE and OS.is_debug_build() and not OS.has_feature("template") and "--qa-bound-world-main" in OS.get_cmdline_user_args() and base.get("bound_source_qa",false) and registry.get("actual_native_host_verified")==false and registry.get("source_commit") is String and registry.source_commit.length()==40:
+    # The existing ordinary Main already uses this exact original
+    # surveyed unused pad (index 2) when its old approximate solo
+    # offset is unsafe. Source-only: independently observed five native
+    # pads/owners, then actual registered and live body proof before play.
+    var key:Vector3i=preview.rows[0].center_key
+    var pads:Variant=registry.pads.get(key)
+    var owners:Variant=registry.owners.get(key)
+    if not pads is PackedVector3Array or pads.size()!=5 or not pads[2].is_finite() or not owners is Array or owners.size()!=5 or not _owner_known(owners[2]):return _full("uncertified_original_solo_companion_return")
+    companion={"at":pads[2],"owner":owners[2],"reason":"actual original surveyed solo companion pad","center_key":key,"pad_index":2}
+   else:return _full("uncertified_original_solo_companion_return")
  var config:=base.duplicate(true)
  for name in ["lower","high"]:
   var active:Dictionary=config[name+"_active"]
