@@ -62,11 +62,11 @@ func run():
   if arg.begins_with("--native-review-") and arg.contains("="):var parts=arg.split("=",true,1);opts[parts[0]]=parts[1]
  var phase:String=opts.get("--native-review-phase","");var profile:String=opts.get("--native-review-profile","")
  var commit:String=opts.get("--native-review-commit","")
- if phase not in ["author","fresh","continue"] or profile not in ["mobile","full"] or commit.length()!=40 or not commit.is_valid_hex_number(false):quit(2);return
+ if phase not in ["author","fresh","fresh_boot","continue"] or profile not in ["mobile","full"] or commit.length()!=40 or not commit.is_valid_hex_number(false):quit(2);return
  var author_only:bool=phase=="author";var mobile:bool=profile=="mobile"
  if author_only!=("--qa-native-owner-author-only" in OS.get_cmdline_user_args()) or (not author_only and not REVIEW.requested()):quit(2);return
- var count:int=1 if phase=="continue" else int(opts.get("--native-review-seats","5"))
- if count not in [1,2,5]:quit(2);return
+ var count:int=int(opts.get("--native-review-seats","1" if phase=="continue" else "5"))
+ if count<1 or count>5:quit(2);return
  var settings:=ConfigFile.new();settings.set_value("game","material_quality",1 if mobile else 0);settings.set_value("game","opening_film",false);settings.save("user://settings.cfg")
  var fine=load("res://scripts/visual/how_fine.gd");fine.lite=mobile
  load("res://scripts/mats.gd").set_handheld_materials(mobile);load("res://scripts/terrain.gd").set_handheld_materials(mobile)
@@ -94,7 +94,7 @@ func run():
   main._title_front.play_button.pressed.emit();await process_frame
   var field:LineEdit=main._title_picker.find_child("AdventureName",true,false)
   if field==null:_check(false,"actual fresh title name entry");await _finish(false);return
-  field.text=_slot_label(profile,phase);field.text_submitted.emit(field.text)
+  field.text=_slot_label(profile,"boot"+str(count) if phase=="fresh_boot" else phase);field.text_submitted.emit(field.text)
  if not await _wait(func():return main.is_playing() and main.players.size()==count,600.):_check(false,"actual selected title became playable");await _finish(false);return
  var host:Node=main.world_stream_host
  _check(is_instance_valid(host) and host.admitted and host.verified_package==null and main.world_stream_decision.get("stream",false) and main.world_stream_decision.mode==mode,"actual source selected native host; compiled authority absent")
@@ -137,6 +137,16 @@ func run():
  for pair in [["jade",host.cold_jade_qa],["bog",host.cold_bog_qa],["fixed_high",host.cold_fixed_high_qa],["highlake",host.cold_highlake_qa],["mine",host.cold_mine_qa],["named",host.cold_named_checkpoint_qa],["bowl",host.cold_bowl_qa]]:
   _check(is_instance_valid(pair[1]),"actual source owner initially deferred "+pair[0])
  if failures:await _finish(false);return
+ if phase=="fresh_boot":
+  # Independent actual title-selected roster; no inferred seat matrix
+  # from Fresh5, nor repetition of the full route identity suite.
+  for i in count:
+   var selected:Vector3=main.world_stream_decision.positions[i].at;var pet:CharacterBody3D=main.player(i+1).pet
+   _check(await _wait(func():return pet.is_on_floor() and pet.global_position.distance_to(selected)<3.,15.),"actual selected fresh seat "+str(i+1)+" grounded")
+  if not failures:
+   var mode_record:Dictionary=load("res://tests/bound_native_host_draft_capture.gd").write_mode(main,commit,["actual_bound_owner_fresh_native_profile","actual_selected_fresh_ground_and_cold_owners"])
+   _check(mode_record.get("ok",false),"actual selected source Fresh mode observation bytes")
+  await _finish(failures==0);return
  var points:Array=[]
  for entry in [["jade","jade_valley"],["bog","honey_bog"]]:
   var row:Dictionary=context.bound_region_binding(entry[0]).record.checkpoints[entry[1]];points.append([entry[1],row])
