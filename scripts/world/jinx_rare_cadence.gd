@@ -2,8 +2,10 @@ extends RefCounted
 ## Rare travel-based opportunity, independent of headcount. World service
 ## only feeds consecutive, supported walking/running samples of actual actors.
 ## While a Jinx is live, nobody accrues a second chance.
-const MIN_DIST:=45.
-const MAX_DIST:=130.
+## More first/repeat opportunities on eligible paths; keep the admitted
+## encounter cooldown unchanged so this is still a rare hazard.
+const MIN_DIST:=32.
+const MAX_DIST:=96.
 const COOLDOWN:=125.
 var rng:=RandomNumberGenerator.new()
 var next_distance:=0.

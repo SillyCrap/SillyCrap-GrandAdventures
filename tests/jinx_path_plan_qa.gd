@@ -69,5 +69,41 @@ func run():
  ck(npc_offer,"eligible powered NPC identity can sponsor a rare crossing, not P1")
  c.resolve(false)
  ck(c.cooldown>=18. and c.distance==0.,"unsafe geometry cools down failed offers")
+ # Match each previous release random draw, measuring actual new cadence.
+ var before:=0.
+ var after:=0.
+ var old_window_offers:=0
+ var new_window_offers:=0
+ var all_earlier:=true
+ for seed_ in 256:
+  var old=RandomNumberGenerator.new();old.seed=seed_
+  var old_dist:=old.randf_range(45.,130.)
+  c.reset(seed_)
+  before+=old_dist
+  after+=c.next_distance
+  all_earlier=all_earlier and c.next_distance<old_dist
+  old_window_offers+=int(old_dist<=60.)
+  var seen:=false
+  for i in 61:
+   if not c.observe(.5,[{"id":3,"at":Vector3(0,0,i),"eligible":true,"moving":true}],false).is_empty():seen=true;break
+  new_window_offers+=int(seen)
+ ck(all_earlier and before/after>=1.25 and before/after<=1.50,"same seeded random draw gives moderate 25–50% higher eligible-distance opportunity rate")
+ ck(new_window_offers>old_window_offers and new_window_offers<256,"60m walk yields more opportunities, never a guaranteed encounter")
+ print("JINX CADENCE matched seeds 256 previous/new mean metres ",before/256.," / ",after/256.,"; prior/new 60m opportunities ",old_window_offers," / ",new_window_offers)
+ c.reset(17)
+ var idle_unsafe:=false
+ for i in 300:
+  var rows:Array=[{"id":1,"at":Vector3(0,0,i),"eligible":false,"moving":true},{"id":2,"at":Vector3(3,0,i),"eligible":true,"moving":false}]
+  if not c.observe(.5,rows,false).is_empty():idle_unsafe=true
+ ck(not idle_unsafe and c.distance==0.,"ineligible moving sample and idle eligible sample cannot accrue")
+ for i in 200:
+  if not c.observe(.5,[{"id":5,"at":Vector3(0,0,i),"eligible":true,"moving":true}],false).is_empty():break
+ c.resolve(true)
+ var admitted_wait:float=c.cooldown
+ ck(admitted_wait>=125. and admitted_wait<=175.,"original admitted cooldown exact 125–175 seconds")
+ var early:=false
+ for i in 200:
+  if not c.observe(.5,[{"id":5,"at":Vector3(i,0,0),"eligible":true,"moving":true}],false).is_empty():early=true
+ ck(not early and c.distance==0. and c.cooldown>0.,"continued motion cannot bypass first 100 seconds of admitted cooldown")
  stage.queue_free();await process_frame
  print("JINX PATH QA ",good,"/",good+bad);quit(0 if bad==0 else 1)
