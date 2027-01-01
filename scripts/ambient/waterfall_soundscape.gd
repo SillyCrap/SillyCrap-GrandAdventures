@@ -56,12 +56,15 @@ static func profile(width:float,drop:float)->Vector3:
 	# smooth inverse-distance tail; gain never exceeds -5 dB.
 	return Vector3(lerpf(-10.0,-5.0,strength),lerpf(4.5,8.0,strength),lerpf(48.0,86.0,strength))
 
-func wanted(ear:Vector3)->Dictionary:
+func wanted(ear:Vector3)->Dictionary:return wanted_ears([ear])
+
+func wanted_ears(ears:Array)->Dictionary:
 	var rows:Array=[]
 	for n in get_tree().get_nodes_in_group(GROUP):
 		if not valid_source(n) or n.get_world_3d()!=get_world_3d():continue
 		var p:=profile(float(n.get_meta(&"width",1.0)),float(n.get_meta(&"drop",8.0)))
-		var d:float=n.global_position.distance_to(ear)
+		var d:=INF
+		for ear:Vector3 in ears:d=minf(d,n.global_position.distance_to(ear))
 		if d>=p.z:continue
 		rows.append({"id":n.get_instance_id(),"at":n.global_position,"source":weakref(n),"profile":p,"dist":d})
 	rows.sort_custom(func(a,b):return a.dist<b.dist)
@@ -122,8 +125,10 @@ func _target(row:Dictionary,ear:Vector3)->void:
 	row.target=p.x-tail-(8.0 if blocked else 0.0)
 	row.cutoff=2600.0 if blocked else 16000.0
 
-func _update(ear:Vector3)->void:
-	var next:=wanted(ear)
+func _update(ear:Vector3)->void:_update_ears([ear])
+
+func _update_ears(ears:Array)->void:
+	var next:=wanted_ears(ears)
 	for id in leases.keys():
 		var row:Dictionary=leases[id]
 		if not next.has(id):row.target=FLOOR_DB
@@ -132,18 +137,18 @@ func _update(ear:Vector3)->void:
 		if not leases.has(id):continue
 		var row:Dictionary=leases[id]
 		row.at=next[id].at
-		_target(row,ear)
+		_target(row,liquid.closest_ear(ears,row.at))
 
 func _physics_process(dt:float)->void:
 	if not is_instance_valid(liquid) or get_tree().paused:
 		_clear();return
-	var ear:Node3D=liquid.listener()
-	if not is_instance_valid(ear):
+	var ears:Array=liquid.listeners().map(func(cam):return cam.global_position)
+	if ears.is_empty():
 		_clear();return
 	until-=dt
 	if until<=0.0:
 		until=POLL
-		_update(ear.global_position)
+		_update_ears(ears)
 	for id in leases.keys():
 		var row:Dictionary=leases[id]
 		var source:Node3D=row.source.get_ref()

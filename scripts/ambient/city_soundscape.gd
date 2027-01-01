@@ -1,7 +1,7 @@
 extends Node3D
 ## Supplemental city music and genuine market foley. No map/music mutation.
-## Main has one actual audio listener per device: only that local seat can
-## wake these sources. A LAN guest uses its own first active local seat.
+## One shared musical layer and market bed per device; eligible local
+## cameras may request them, but never multiply tracks or gain.
 const GATE=preload("res://scripts/story/voice_scene_gate.gd")
 const LAND=preload("res://scripts/world/city_land.gd")
 const FLOOR_DB:=-60.0
@@ -29,20 +29,24 @@ func setup(host:Node)->Node3D:
  process_mode=Node.PROCESS_MODE_ALWAYS
  return self
 
-func _listener()->Dictionary:
- if not is_instance_valid(main) or not main.is_playing() or GATE.cinematic(main):return {}
+func _listeners()->Array:
+ var rows:Array=[]
+ if not is_instance_valid(main) or not main.is_playing() or GATE.cinematic(main):return rows
  for pl in main.players:
   if pl.remote or pl.leaving:continue
   if not is_instance_valid(pl.vp) or not pl.vp.audio_listener_enable_3d:continue
-  if main.menu_for(pl.slot)!=null:return {}
-  if not is_instance_valid(pl.pet) or not pl.pet.visible or pl.pet.roster_dormant or pl.pet.bubble_visit:return {}
-  if main.has_method("dungeon_has_visit") and main.dungeon_has_visit(pl.slot):return {}
-  if pl.pet.has_method("_wonderland_test_visit") and is_instance_valid(pl.pet._wonderland_test_visit()):return {}
-  for key in ["niu_mirror_review","fengxi_mirror_review","xianhe_mirror_review","dev_encounter_practice"]:
-   if pl.pet.has_meta(key):return {}
-  if not is_instance_valid(pl.cam) or not is_instance_valid(pl.cam.cam):return {}
-  return {"pet":pl.pet.global_position,"ear":pl.cam.cam.global_position}
- return {}
+  if main.menu_for(pl.slot)!=null:continue
+  if not is_instance_valid(pl.pet) or not pl.pet.visible or pl.pet.roster_dormant or pl.pet.bubble_visit:continue
+  if main.has_method("dungeon_has_visit") and main.dungeon_has_visit(pl.slot):continue
+  if pl.pet.has_method("_wonderland_test_visit") and is_instance_valid(pl.pet._wonderland_test_visit()):continue
+  if ["niu_mirror_review","fengxi_mirror_review","xianhe_mirror_review","dev_encounter_practice"].any(func(key):return pl.pet.has_meta(key)):continue
+  if not is_instance_valid(pl.cam) or not is_instance_valid(pl.cam.cam):continue
+  rows.append({"pet":pl.pet.global_position,"ear":pl.cam.cam.global_position})
+ return rows
+
+func _listener()->Dictionary:
+ var rows:=_listeners()
+ return rows[0] if not rows.is_empty() else {}
 
 func _city()->Node3D:
  if not is_instance_valid(main.level) or not is_instance_valid(main.level.high):return null
@@ -98,10 +102,7 @@ func desired(c:Node3D,pet:Vector3,ear:Vector3,speaking:bool)->Dictionary:
  var band:Node3D=c.made.get("WarmWool")
  if not is_instance_valid(band):return want
  var inn:Node3D=c.made.get("Inn")
- var music_blocked:=pet.distance_to(band.global_position)<46. or ear.distance_to(band.global_position)<46. or _river_near(pet) or _river_near(ear)
- # Respect the real nearby club, not a duplicate copy of its track.
- var club:Node3D=c.made.get("BootsPants")
- if is_instance_valid(club) and (_horizontal(pet,club.global_position)<19. or _horizontal(ear,club.global_position)<19.):music_blocked=true
+ var music_blocked:=_music_blocked(c,pet,ear)
  var inn_at:=_forecourt(inn)
  if not music_blocked and inn_at.is_finite() and _horizontal(pet,inn_at)<8. and absf(pet.y-inn_at.y)<4. and ear.distance_to(inn_at)<22.:
   want["music"]={"kind":"inn","at":inn_at,"db":THEME_DB if not speaking else FLOOR_DB}
@@ -119,6 +120,29 @@ func desired(c:Node3D,pet:Vector3,ear:Vector3,speaking:bool)->Dictionary:
  # Under actual nearby dialogue or competing water it is fully silent.
  if c.made.has("BrewFountain") and _horizontal(pet,MARKET)<21. and absf(pet.y-MARKET.y)<6. and ear.distance_to(MARKET)<32. and not _river_near(pet) and not _river_near(ear):
   want["market"]={"kind":"market","at":MARKET,"db":FLOOR_DB if speaking else MARKET_DB}
+ return want
+
+func _music_blocked(c:Node3D,pet:Vector3,ear:Vector3)->bool:
+ var band:Node3D=c.made.get("WarmWool")
+ if not is_instance_valid(band):return true
+ var club:Node3D=c.made.get("BootsPants")
+ return pet.distance_to(band.global_position)<46. or ear.distance_to(band.global_position)<46. or _river_near(pet) or _river_near(ear) or (is_instance_valid(club) and (_horizontal(pet,club.global_position)<19. or _horizontal(ear,club.global_position)<19.))
+
+func desired_ears(c:Node3D,rows:Array)->Dictionary:
+ var want:={}
+ var distance:={}
+ var block_music:=false
+ for row in rows:
+  if not _town_floor(row.pet):continue
+  block_music=block_music or _music_blocked(c,row.pet,row.ear)
+  var found:=desired(c,row.pet,row.ear,_speech_near(row.ear))
+  for key in found:
+   var d:float=row.ear.distance_squared_to(found[key].at)
+   if not distance.has(key) or d<float(distance[key]):
+    want[key]=found[key];distance[key]=d
+ # Shared output cannot layer the title and city tracks, or a second
+ # supplemental track over a nearby band/club/water source.
+ if block_music:want.erase("music")
  return want
 
 func _clear()->void:
@@ -151,8 +175,8 @@ func _open(key:String,s:Dictionary)->void:
  voices[key]={"player":p,"kind":s.kind,"at":s.at,"target":s.db}
 
 func _process(dt:float)->void:
- var listener:=_listener()
- if listener.is_empty():
+ var listeners:=_listeners()
+ if listeners.is_empty():
   if not voices.is_empty():_clear()
   return
  wait-=dt
@@ -160,8 +184,7 @@ func _process(dt:float)->void:
   wait=POLL
   var c:=_city()
   var want:={}
-  if c!=null and _town_floor(listener.pet):
-   want=desired(c,listener.pet,listener.ear,_speech_near(listener.ear))
+  if c!=null:want=desired_ears(c,listeners)
   for key in voices.keys():
    var old:Dictionary=voices[key]
    var target:Dictionary=want.get(key,{})

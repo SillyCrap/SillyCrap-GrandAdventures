@@ -103,6 +103,16 @@ func _run()->void:
 	check(p.playing and p.global_position==Vector3(5,.65,1) and p.stream is AudioStreamOggVorbis and p.volume_db==-9.0,"crossing anchored to destination; no global bass/UI cue")
 	local.pet.global_position=Vector3(200,0,200)
 	check(director.wanted(PORTAL.listener(host)).is_empty(),"far portal does not lease")
+	var primary:=seat(host,false,3);host.players=[primary,remote,local]
+	primary.pet.global_position=Vector3(300,0,0);primary.cam.cam.global_position=primary.pet.global_position
+	local.pet.global_position=Vector3.ZERO;local.cam.cam.global_position=Vector3.ZERO
+	director._stop();director._physics_process(.25)
+	check(director._lease==a.get_instance_id() and director.get_child_count()==2,"P2-near eligible portal selected with P1 distant, one bed/detail only")
+	check(PORTAL.crossing(host,local.pet),"second eligible local actor can play its actual committed crossing cue")
+	primary.pet.global_position=Vector3.ZERO;primary.cam.cam.global_position=Vector3.ZERO
+	director._physics_process(.25)
+	check(director._lease==a.get_instance_id() and director.get_child_count()==2,"duplicate local portal approach cannot duplicate lease")
+	host.players=[remote,local]
 	host.queue_free()
 	await process_frame
 	for voice in sfx.pool:voice.stop();voice.stream=null

@@ -27,24 +27,32 @@ func setup(host:Node)->Node3D:
 	_rng.randomize()
 	return self
 
-## One real output listener per device. Match Main's local camera selection
-## rather than waking every remote player's sources (LAN is not an audio mix).
-func listener()->Node3D:
-	if not is_instance_valid(main) or not main.is_playing() or GATE.cinematic(main): return null
+## Shared device audio: collect every eligible local ordinary-world ear.
+## Missing/remote/private seats cannot keep streamed water sources alive.
+func listeners()->Array[Camera3D]:
+	var ears:Array[Camera3D]=[]
+	if not is_instance_valid(main) or not main.is_playing() or GATE.cinematic(main) or get_tree().paused:return ears
 	for pl in main.players:
-		if pl.remote or pl.leaving: continue
-		if main.menu_for(pl.slot)!=null: return null
-		if not is_instance_valid(pl.pet) or pl.pet.bubble_visit or pl.pet.roster_dormant or not pl.pet.visible: return null
-		# The native dungeon visit lease and real mirror actor metadata also
-		# isolate alternate scenes when their camera happens to be near a
-		# surface coordinate. A private realm must not wake overworld ponds.
-		if main.has_method("dungeon_has_visit") and main.dungeon_has_visit(pl.slot): return null
-		for key in ["niu_mirror_review","fengxi_mirror_review","xianhe_mirror_review","dev_encounter_practice"]:
-			if pl.pet.has_meta(key): return null
-		if not is_instance_valid(pl.cam) or not is_instance_valid(pl.cam.cam): return null
-		if not pl.vp.audio_listener_enable_3d: return null
-		return pl.cam.cam
-	return null
+		if pl.remote or pl.leaving or main.menu_for(pl.slot)!=null:continue
+		if not is_instance_valid(pl.pet) or pl.pet.bubble_visit or pl.pet.roster_dormant or not pl.pet.visible:continue
+		if main.has_method("dungeon_has_visit") and main.dungeon_has_visit(pl.slot):continue
+		if pl.pet.has_method("_wonderland_test_visit") and is_instance_valid(pl.pet._wonderland_test_visit()):continue
+		if ["niu_mirror_review","fengxi_mirror_review","xianhe_mirror_review","dev_encounter_practice"].any(func(key):return pl.pet.has_meta(key)):continue
+		if not is_instance_valid(pl.cam) or not is_instance_valid(pl.cam.cam) or not is_instance_valid(pl.vp) or not pl.vp.audio_listener_enable_3d:continue
+		ears.append(pl.cam.cam)
+	return ears
+
+func listener()->Node3D:
+	var ears:=listeners()
+	return ears[0] if not ears.is_empty() else null
+
+static func closest_ear(ears:Array,at:Vector3)->Vector3:
+	var best:=Vector3.INF
+	var distance:=INF
+	for eye:Vector3 in ears:
+		var d:=at.distance_squared_to(eye)
+		if d<distance:distance=d;best=eye
+	return best
 
 ## A sampled vertex, not a guessed AABB centre. Sparse fixed world anchors are
 ## kept by spatial cell; the nearest source for any one surface is selected.
@@ -106,9 +114,14 @@ func _discover()->void:
 
 ## Stable anchor choice, capped at three. One spatial source per liquid
 ## surface, no doubling just because another split-screen seat approaches it.
-func wanted(ear:Vector3)->Dictionary:
+func wanted(ear:Vector3)->Dictionary:return wanted_ears([ear])
+
+func wanted_ears(ears:Array)->Dictionary:
 	var rows: Array=[]
-	var plunges:=WATERFALL.plunge_points(get_tree(),ear,get_world_3d())
+	var plunges:Array[Vector3]=[]
+	for ear:Vector3 in ears:
+		for point in WATERFALL.plunge_points(get_tree(),ear,get_world_3d()):
+			if not plunges.has(point):plunges.append(point)
 	for id in anchors:
 		var item: Dictionary=anchors[id]
 		var mesh:Node3D=item.node.get_ref()
@@ -117,7 +130,7 @@ func wanted(ear:Vector3)->Dictionary:
 		var d:=REACH*REACH
 		for pos:Vector3 in item.points:
 			if item.kind!="honey" and WATERFALL.at_plunge(plunges,pos):continue
-			var dd:=pos.distance_squared_to(ear)
+			var dd:=pos.distance_squared_to(closest_ear(ears,pos))
 			if dd<d:
 				d=dd; closest=pos
 		if not closest.is_finite(): continue
@@ -125,7 +138,8 @@ func wanted(ear:Vector3)->Dictionary:
 		# drag a playing source with the camera or induce artificial Doppler.
 		if leases.has(id):
 			var previous:Vector3=leases[id].at
-			if previous.distance_to(ear)<sqrt(d)+6.0 and previous.distance_to(ear)<REACH and (item.kind=="honey" or not WATERFALL.at_plunge(plunges,previous)):
+			var near_ear:=closest_ear(ears,previous)
+			if previous.distance_to(near_ear)<sqrt(d)+6.0 and previous.distance_to(near_ear)<REACH and (item.kind=="honey" or not WATERFALL.at_plunge(plunges,previous)):
 				closest=previous
 		rows.append({"id":id,"at":closest,"kind":item.kind,"dist":d})
 	rows.sort_custom(func(a,b):return a.dist<b.dist)
@@ -190,14 +204,17 @@ func _occluded(ear:Vector3,at:Vector3)->bool:
 	var point:Vector3=hit.position
 	return point.distance_to(at)>.8 and point.distance_to(ear)>.3
 
-func _tick_sources(ear:Vector3)->void:
-	var want:=wanted(ear)
+func _tick_sources(ear:Vector3)->void:_tick_ears([ear])
+
+func _tick_ears(ears:Array)->void:
+	var want:=wanted_ears(ears)
 	for id in leases:
 		var r:Dictionary=leases[id]
 		# Relocation fades completely; don't jump a live source.
 		if not want.has(id) or r.at.distance_squared_to(want[id].at)>.02:
 			r.target=FLOOR_DB
 			continue
+		var ear:=closest_ear(ears,r.at)
 		var blocked:=_occluded(ear,r.at)
 		var range_gain:=smoothstep(8.0,REACH,ear.distance_to(r.at))*4.0
 		r.target=_bed_db(r.kind)-range_gain-(8.0 if blocked else 0.0)
@@ -215,8 +232,8 @@ func _pop(r:Dictionary)->void:
 	if audio and sfx:sfx.play_stream(audio,r.at,-10.0,_rng.randf_range(.94,1.05),"Ambience",14.0,2.5)
 
 func _physics_process(dt:float)->void:
-	var ear:=listener()
-	if not is_instance_valid(ear):
+	var ears:Array=listeners().map(func(cam):return cam.global_position)
+	if ears.is_empty():
 		_clear()
 		return
 	refresh-=dt
@@ -226,7 +243,7 @@ func _physics_process(dt:float)->void:
 	until-=dt
 	if until<=0.0:
 		until=POLL
-		_tick_sources(ear.global_position)
+		_tick_ears(ears)
 	for id in leases.keys():
 		var r:Dictionary=leases[id]
 		var p:AudioStreamPlayer3D=r.player
@@ -235,7 +252,7 @@ func _physics_process(dt:float)->void:
 		if r.target<=FLOOR_DB and p.volume_db<=FLOOR_DB+.01:
 			_remove(id)
 			continue
-		if r.kind=="honey" and r.target>FLOOR_DB and ear.global_position.distance_squared_to(r.at)<100.0:
+		if r.kind=="honey" and r.target>FLOOR_DB and closest_ear(ears,r.at).distance_squared_to(r.at)<100.0:
 			r.next_pop-=dt
 			if r.next_pop<=0.0:
 				r.next_pop=_rng.randf_range(12.0,24.0)

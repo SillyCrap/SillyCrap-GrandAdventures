@@ -99,6 +99,17 @@ func _run()->void:
 	await physics_frame
 	check(sound._occluded(Vector3(0,.35,0),Vector3(4,.35,0)),"actual static wall occludes line of sound")
 	check(not sound._occluded(Vector3(0,.35,0),Vector3(-4,.35,0)),"clear route does not muffle")
+	var primary:=seat(host,false,3);host.players=[primary,remote,local]
+	primary.cam.cam.global_position=Vector3(1000,0,1000)
+	local.cam.cam.global_position=Vector3.ZERO
+	var all_ears:Array=sound.listeners().map(func(cam):return cam.global_position)
+	check(all_ears.size()==2 and sound.wanted_ears(all_ears).has(honey.get_instance_id()),"P2-near honey selected while first local view distant")
+	sound._clear();sound._tick_ears(all_ears)
+	check(sound.leases.size()==3 and sound.leases.has(honey.get_instance_id()),"P2-near real liquid leases share original device cap")
+	primary.cam.cam.global_position=Vector3.ZERO
+	sound._tick_ears(sound.listeners().map(func(cam):return cam.global_position))
+	check(sound.leases.size()==3,"overlapping local ears cannot multiply liquid source leases")
+	host.players=[remote,local]
 	var sfx:=root.get_node("Sfx")
 	check(sfx.pool.size()==32,"existing bounded SFX pool")
 	var old:int=sfx.next

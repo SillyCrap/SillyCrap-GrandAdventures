@@ -117,7 +117,14 @@ func run():
  a.vp.audio_listener_enable_3d=false
  b.vp.audio_listener_enable_3d=true;await cycle(d)
  ck(d.voices.has("market") and kind(d)=="","active local listener reassigns to P2")
- b.vp.audio_listener_enable_3d=false
+ a.vp.audio_listener_enable_3d=true
+ go(a,Vector3(94,25,-345));go(b,gate);await cycle(d)
+ ck(kind(d)=="city" and d.voices.size()==1,"P2 near city activates one native music layer even while P1 listener enabled elsewhere")
+ go(a,gate);await cycle(d)
+ ck(kind(d)=="city" and d.voices.size()==1,"both local views near same city anchor do not duplicate music")
+ go(a,Vector3(94,49.3,-345));go(b,Vector3(-3.82807,62.8,-349.3614));await cycle(d)
+ ck(kind(d)=="" and d.voices.has("market"),"P1 real band area and P2 inn never stack competing supplemental music")
+ a.vp.audio_listener_enable_3d=false;b.vp.audio_listener_enable_3d=false
  r.vp.audio_listener_enable_3d=true;await tick(d)
  ck(d.voices.is_empty(),"remote seat never acts as local audio listener")
  h.queue_free();await process_frame;await process_frame;await process_frame

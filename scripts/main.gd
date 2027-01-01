@@ -1181,6 +1181,7 @@ func _gone(pl: Player) -> void:
 		Game.bind_pad(pl.slot, -1)
 	if pl.slot == 1:
 		Game.bind_pad(1, -1)
+	if is_instance_valid(pl.vp):pl.vp.audio_listener_enable_3d=false # released view cannot hear during deferred disposal
 	pl.view.queue_free()
 	if pl.pet != stiffles and pl.pet != larry:
 		_release_npc_name(pl.pet.char_name)
@@ -1872,7 +1873,7 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.vp = SubViewport.new()                                       # the same world, their own camera
 	pl.vp.use_occlusion_culling = true
 	pl.vp.add_child(preload("res://scripts/visual/hides_what_you_see.gd").new())
-	pl.vp.audio_listener_enable_3d = false                          # (see _listen: one view hears the world)
+	pl.vp.audio_listener_enable_3d = false                          # enabled by _listen after seat admission
 	pl.view.setup(pl.vp, not _mobile_mode())
 	GameGraphics.viewport_settings(pl.vp, SaveGame.get_setting("render_scale"),
 			SaveGame.get_setting("shadow_quality"), false, SaveGame.get_setting("anti_aliasing"))
@@ -2040,14 +2041,14 @@ func _layout(instant: bool) -> void:
 			tw.tween_property(pl.view, "size", r.size, LAYOUT_TIME)
 
 
-## Each device has one physical output listener: the first active local seat.
-## A remote host seat is a camera for presentation, never our listener.
+## All local views hear their own nearby 3D sources on the shared
+## physical output. Godot 4.8 mixes one positional stream using the
+## maximum contribution per speaker across enabled listeners (not a
+## second copy per camera). Remote host views never become local ears.
 func _listen() -> void:
-	var first := true
 	for pl in players:
-		pl.vp.audio_listener_enable_3d = first and not pl.leaving and not pl.remote
-		if pl.vp.audio_listener_enable_3d:
-			first = false
+		if is_instance_valid(pl.vp):
+			pl.vp.audio_listener_enable_3d = not pl.leaving and not pl.remote
 
 
 ## The welcome controls are shared UI. Joining, leaving, and laying out the

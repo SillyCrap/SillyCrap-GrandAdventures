@@ -105,6 +105,14 @@ func _run()->void:
 	local.pet.remove_meta("niu_mirror_review")
 	audio._physics_process(.4)
 	check(not audio.leases.is_empty(),"ordinary world resumes after private return")
+	var primary:=seat(host,false,3);host.players=[primary,remote,local]
+	primary.cam.cam.global_position=expected+Vector3(300,10,0)
+	audio._clear();audio._physics_process(.4)
+	check(audio.leases.has(marker.get_instance_id()) and audio.leases.size()<=2,"P2-near real waterfall wakes even with P1 listener distant")
+	primary.cam.cam.global_position=local.cam.cam.global_position
+	audio._physics_process(.4)
+	check(audio.leases.size()<=2,"overlapping local listeners preserve device-wide two waterfall cap")
+	host.players=[remote,local]
 	marker.queue_free()
 	audio._physics_process(.01)
 	check(not audio.leases.has(marker.get_instance_id()),"retired source drops immediately, no persistent voice")

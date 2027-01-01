@@ -36,20 +36,24 @@ func setup(host:Node)->Node3D:
 	_rng.randomize()
 	return self
 
-## Match Main's one shared device output; never select remote seat zero.
-## All real private realms rely on their own explicit anchor lease.
-static func listener(host:Node)->Dictionary:
-	if not is_instance_valid(host) or not host.is_inside_tree() or not host.is_playing() or host.get("guest")==true or host.get_tree().paused or GATE.cinematic(host):return {}
+## One shared lease, but any authorized local seat may qualify it.
+## Private realms keep their own existing explicit anchor admission.
+static func listeners(host:Node)->Array:
+	var rows:Array=[]
+	if not is_instance_valid(host) or not host.is_inside_tree() or not host.is_playing() or host.get("guest")==true or host.get_tree().paused or GATE.cinematic(host):return rows
 	for pl in host.players:
-		if pl.remote or pl.leaving:continue
-		if host.menu_for(pl.slot)!=null:return {}
+		if pl.remote or pl.leaving or host.menu_for(pl.slot)!=null:continue
 		var p=pl.pet
-		if not is_instance_valid(p) or not p.visible or p.roster_dormant or p.bubble_visit or p.has_meta("dev_encounter_practice"):return {}
-		if not is_instance_valid(pl.vp) or not pl.vp.audio_listener_enable_3d or not is_instance_valid(pl.cam) or not is_instance_valid(pl.cam.cam):return {}
+		if not is_instance_valid(p) or not p.visible or p.roster_dormant or p.bubble_visit or p.has_meta("dev_encounter_practice"):continue
+		if not is_instance_valid(pl.vp) or not pl.vp.audio_listener_enable_3d or not is_instance_valid(pl.cam) or not is_instance_valid(pl.cam.cam):continue
 		var ear:Vector3=pl.cam.cam.global_position
-		if not ear.is_finite() or not p.global_position.is_finite():return {}
-		return {"slot":pl.slot,"pet":p,"ear":ear}
-	return {}
+		if not ear.is_finite() or not p.global_position.is_finite():continue
+		rows.append({"slot":pl.slot,"pet":p,"ear":ear})
+	return rows
+
+static func listener(host:Node)->Dictionary:
+	var rows:=listeners(host)
+	return rows[0] if not rows.is_empty() else {}
 
 static func _ordinary(host:Node,seat:Dictionary)->bool:
 	if host.has_method("dungeon_has_visit") and host.dungeon_has_visit(seat.slot):return false
@@ -79,6 +83,19 @@ func wanted(seat:Dictionary)->Dictionary:
 			best=d
 			row={"id":id,"at":at}
 	return row
+
+func wanted_ears(seats:Array)->Dictionary:
+	var result:={}
+	var best:=INF
+	for seat in seats:
+		var row:=wanted(seat)
+		if row.is_empty():continue
+		var dist:float=row.at.distance_squared_to(seat.ear)
+		if dist<best:
+			best=dist
+			result=row
+			result["ear"]=seat.ear
+	return result
 
 func _player()->AudioStreamPlayer3D:
 	var p:=AudioStreamPlayer3D.new()
@@ -127,14 +144,14 @@ func _crackle()->void:
 		_detail.play()
 
 func _physics_process(dt:float)->void:
-	var seat:=listener(main)
-	if seat.is_empty():
+	var seats:=listeners(main)
+	if seats.is_empty():
 		_stop()
 		return
 	_until-=dt
 	if _until<=0.0:
 		_until=POLL
-		_wanted=wanted(seat)
+		_wanted=wanted_ears(seats)
 		if sources.is_empty():
 			_stop()
 			set_physics_process(false)
@@ -153,7 +170,7 @@ func _physics_process(dt:float)->void:
 	_bed.global_position=_wanted.at
 	_detail.global_position=_wanted.at
 	_bed.volume_db=move_toward(_bed.volume_db,-13.0,dt*35.0)
-	if _wanted.at.distance_squared_to(seat.ear)<81.0:
+	if _wanted.at.distance_squared_to(_wanted.ear)<81.0:
 		_next_crackle-=dt
 		if _next_crackle<=0.0:
 			_next_crackle=_rng.randf_range(10.0,20.0)
@@ -163,8 +180,7 @@ func _physics_process(dt:float)->void:
 ## Use the actual destination, not a denied approach or the far old portal.
 ## Do not fabricate a remote guest event or cross-speaker private cue.
 static func crossing(host:Node,actor:Node3D)->bool:
-	var seat:=listener(host)
-	if seat.is_empty() or seat.pet!=actor:return false
+	if not listeners(host).any(func(seat):return seat.pet==actor):return false
 	var path:=DIR+"portal_dimensional_crossing.ogg"
 	if not ResourceLoader.exists(path):return false
 	var sound:=load(path) as AudioStream
