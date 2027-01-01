@@ -90,8 +90,8 @@ func run():
  var made:Dictionary={}
  var packs:Dictionary={}
  for h in town.HOUSES:
-  if not h[0] in TARGETS:continue
-  if h[0] in town.STREAM_HOUSES:quit(2);return
+  if h[0] in town.STREAM_HOUSES:continue
+  if not "--all-native-houses" in OS.get_cmdline_user_args() and not h[0] in TARGETS:continue
   var t:=Time.get_ticks_usec()
   town._house(container,land.ground_y,{},made,h)
   var house:Node3D=made[h[0]]
@@ -113,7 +113,7 @@ func run():
  var path:="user://jade_houses_native_pilot-mobile.res" if mobile else "user://jade_houses_native_pilot.res"
  if ResourceSaver.save(resource,path,ResourceSaver.FLAG_COMPRESS)!=OK:quit(3);return
  var t:=Time.get_ticks_usec()
- if ResourceLoader.load_threaded_request(path,"Resource",true,ResourceLoader.CACHE_MODE_IGNORE_DEEP)!=OK:quit(4);return
+ if ResourceLoader.load_threaded_request(path,"Resource",false,ResourceLoader.CACHE_MODE_IGNORE)!=OK:quit(4);return
  var long:=0.
  while ResourceLoader.load_threaded_get_status(path)==ResourceLoader.THREAD_LOAD_IN_PROGRESS:
   var before:=Time.get_ticks_usec();await process_frame;long=maxf(long,(Time.get_ticks_usec()-before)/1000.)
