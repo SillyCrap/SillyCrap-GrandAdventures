@@ -4,7 +4,26 @@ extends RefCounted
 
 const FACE = preload("res://scripts/face_pose.gd")
 const SHADER = preload("res://scripts/props/dolphin_eyelid.gdshader")
+# These imports are immutable at runtime. PackedScene residency can end while
+# a tiny derived eye mesh remains useful; ObjectIDs are recreated on reload.
+const AUTHORED_MODELS := ["res://assets/models/sky/dolphin_seraphic.glb", "res://assets/models/sky/dolphin_angelwing.glb"]
 static var _eye_patches: Dictionary = {}
+static var _transient_sources: Dictionary = {}
+
+
+static func _eye_cache_key(model: Node3D, mesh: ArrayMesh) -> Variant:
+	# Raw GLTF-generated or custom meshes have no stable authored identity.
+	# Preserve identity-only reuse for them, without accumulating stale patches.
+	for id in _transient_sources.keys():
+		if _transient_sources[id].get_ref() == null:
+			_transient_sources.erase(id)
+			_eye_patches.erase(id)
+	var path := mesh.resource_path
+	if model.scene_file_path in AUTHORED_MODELS and path.begins_with(model.scene_file_path + "::"):
+		return path
+	var id := mesh.get_instance_id()
+	_transient_sources[id] = weakref(mesh)
+	return id
 
 
 static func attach(model: Node3D, offset: float) -> SkeletonModifier3D:
@@ -22,7 +41,7 @@ static func attach(model: Node3D, offset: float) -> SkeletonModifier3D:
 	var is_angel := String(mi.name).to_lower().contains("angelwing")
 	var eye := Vector4(0.436, 0.454, 0.431, 0.457) if is_angel else Vector4(0.439, 0.453, 0.440, 0.453)
 	# Same immutable eye mesh for every instance of each source model.
-	var key := mi.mesh.get_instance_id()
+	var key: Variant = _eye_cache_key(model, mi.mesh)
 	if not _eye_patches.has(key):
 		_eye_patches[key] = _eye_mesh(mi.mesh, eye)
 	var patch := _eye_patches[key] as ArrayMesh
