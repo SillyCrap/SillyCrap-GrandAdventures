@@ -59,7 +59,22 @@ static func _resource(path:String)->Resource:
 ## Local author tests also pin exact source dependencies; a future export
 ## integration must retain its independent signed manifest and native permit.
 func open_index(source:String,directory:String,expected_index_sha:String,limit:=3)->bool:
+	return _open_index_checked(source,directory,expected_index_sha,limit,null,"")
+
+func open_certified(permit:RefCounted,owner:String,limit:=3)->bool:
 	_reset()
+	if not OS.has_feature("template") or permit==null or permit.get_script()==null or permit.get_script().resource_path!="res://scripts/world/verified_world_stream_package.gd":return false
+	var binding:Dictionary=permit.bound_split_owner_binding(owner)
+	if binding.is_empty():return false
+	return _open_index_checked(binding.dependency.source_path,"res://assets/prebaked_cache/terrain_split/"+owner+"/split",binding.record.split_index_sha,limit,permit,owner)
+
+func _open_index_checked(source:String,directory:String,expected_index_sha:String,limit:int,permit:RefCounted,owner:String)->bool:
+	_reset()
+	var certified:Dictionary={}
+	if permit!=null:
+		if not OS.has_feature("template") or permit.get_script()==null or permit.get_script().resource_path!="res://scripts/world/verified_world_stream_package.gd":return false
+		certified=permit.bound_split_owner_binding(owner)
+		if certified.is_empty() or source!=certified.dependency.source_path or directory!="res://assets/prebaked_cache/terrain_split/"+owner+"/split" or expected_index_sha!=certified.record.split_index_sha:return false
 	if not safe_source(source) or not safe_directory(directory) or not hash_ok(expected_index_sha) or limit<0 or limit>MAX_ENTRIES:return false
 	var path:=directory.path_join("index.res")
 	if FileAccess.get_sha256(path)!=expected_index_sha:return false
@@ -69,8 +84,14 @@ func open_index(source:String,directory:String,expected_index_sha:String,limit:=
 	if not p is Dictionary or p.get("schema")!=SCHEMA or p.get("source_path")!=source or not hash_ok(p.get("source_sha")) or FileAccess.get_sha256(source)!=p.source_sha or p.get("source_bytes")!=file_size(source):return false
 	if p.get("native_route_certificate")!=false or p.get("admission_owner_verified")!=false or p.get("support_bounds_verified")!=false:return false
 	if not p.get("dependency_sha256") is Dictionary:return false
-	for dep in p.dependency_sha256:
-		if not dep is String or not (dep.begins_with("res://") or dep.begins_with("user://")) or dep.contains("..") or not hash_ok(p.dependency_sha256[dep]) or FileAccess.get_sha256(dep)!=p.dependency_sha256[dep]:return false
+	if permit!=null:
+		# The approved immutable scope binds exact author source dependency
+		# bytes. Compiled exports must never scan raw .gd or user:// files.
+		var dep:Dictionary=certified.dependency
+		if p.source_sha!=dep.source_sha or p.source_bytes!=dep.source_bytes or p.generation!=dep.generation or p.dependency_sha256!=dep.dependency_sha256:return false
+	else:
+		for dep in p.dependency_sha256:
+			if not dep is String or not (dep.begins_with("res://") or dep.begins_with("user://")) or dep.contains("..") or not hash_ok(p.dependency_sha256[dep]) or FileAccess.get_sha256(dep)!=p.dependency_sha256[dep]:return false
 	if not _artifact_ok(p.get("header"),"header.res") or not p.get("mesh_rows") is Array or p.mesh_rows.is_empty() or not p.get("scatter_rows") is Array or not p.get("scatter_kinds") is Array:return false
 	if not p.get("generation") is String or p.generation!=source.get_file().get_basename()+":"+p.source_sha:return false
 	var keys:Dictionary={}

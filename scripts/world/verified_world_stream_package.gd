@@ -29,9 +29,11 @@ var _verified:=false
 var _windows_preview:=false
 var _android_preview:=false
 var _prepared_checked:Resource
+var _selected_split_active:Dictionary={}
+var _split_bindings:Dictionary={}
 
 func _reject(reason:String)->bool:
-	_verified=false;_windows_preview=false;_android_preview=false;_base.clear();_scope.clear();_registry.clear();_profile.clear();_keys.clear();_owner_rows.clear();_prepared_record.clear();_prepared_checked=null;_gate=null;error=reason
+	_verified=false;_windows_preview=false;_android_preview=false;_base.clear();_scope.clear();_registry.clear();_profile.clear();_keys.clear();_owner_rows.clear();_prepared_record.clear();_prepared_checked=null;_selected_split_active.clear();_split_bindings.clear();_gate=null;error=reason
 	return false
 func _hash_valid(s:Variant,n:=64)->bool:
 	if not s is String or s.length()!=n:return false
@@ -270,6 +272,18 @@ func open(lite:bool,plain:bool,handheld:int)->bool:
 	_prepared_record=terrain.duplicate(true)
 	_base={"lower_plan":lower,"high_plan":high,"lower_active":c.lower_active.duplicate(true),"high_active":c.high_active.duplicate(true),"prepared_path":_gate.artifact_path(PATHS.prepared),"cave_artifact":cave,"cave_host_verified":true,"building_options":{"runtime_admission":true,"expanded_admission":true,"jade_admission":true,"bog_admission":true}}
 	_verified=true;_windows_preview=preview;_android_preview=mobile_preview;error=""
+	var claims_split:=_scope.has("split_payloads") or _scope.has("split_scatter_footprints") or _scope.has("split_dependencies")
+	if claims_split:
+		if preview or mobile_preview:return _reject("split physical contract not available in preview")
+		for owner in ["lower","high"]:
+			var data=load("res://scripts/land/bound_slope_data.gd").open_certified(owner,self)
+			if data==null:return _reject("split immutable data owner refused "+owner)
+			var scatter=load("res://scripts/land/slope_scatter_index.gd").new()
+			if not scatter.open_certified(data._split,self,owner):return _reject("split immutable scatter owner refused "+owner)
+		# Deliberately fail closed until the separately tested certified
+		# BoundBakedRuntime/host construction path exists. Never silently
+		# use ordinary terrain under a claimed new split certificate.
+		return _reject("certified bound split runtime construction unavailable")
 	# Do not decode high until a real selected physical world needs it.
 	# Host loads the verified path once; verify_prepared checks its complete
 	# exact typed cut and native geometry before any detached publication.
@@ -289,7 +303,25 @@ func permits_lan_host_roster(local:int,total:int)->bool:
 func selection(request:Dictionary,game)->Dictionary:
 	if not is_verified_for_stream():return {"stream":false,"reason":error,"config":{}}
 	var scope=_scope.duplicate(true);scope.schema=1;scope.host_contract=CONTRACT
-	return load("res://scripts/world/world_stream_title_selection.gd").decide(request,scope,registry(),base_config(),game,true)
+	var result:Dictionary=load("res://scripts/world/world_stream_title_selection.gd").decide(request,scope,registry(),base_config(),game,true)
+	_selected_split_active.clear()
+	if result.get("stream",false) and _scope.has("split_payloads"):
+		var chosen:Dictionary=result.get("config",{})
+		for owner in ["lower","high"]:
+			var active=chosen.get(owner+"_active")
+			if not _active_ok(active):_selected_split_active.clear();return result
+			_selected_split_active[owner]=active.duplicate(true)
+	return result
+
+## A future certified runtime receives only the plan already approved by
+## this package and the actual selected title request's active interest.
+## No caller-supplied plan, mode, active interest or boolean is accepted.
+func bound_split_construction(owner:String)->Dictionary:
+	if bound_split_owner_binding(owner).is_empty() or _selected_split_active.size()!=2 or not _selected_split_active.has(owner):return {}
+	var plan:Dictionary=_base.get(owner+"_plan",{})
+	var active:Dictionary=_selected_split_active[owner]
+	if plan.get("native_route_certificate")!=true or plan.get("admission_owner_verified")!=true or not _active_ok(active):return {}
+	return {"plan":plan.duplicate(true),"active":active.duplicate(true)}
 func building_source()->String:return _gate.building_source() if is_verified_for_stream() else ""
 func building_proxy(key:String)->Resource:
 	if not is_verified_for_stream() or not _keys.has(key):return null
@@ -350,15 +382,63 @@ func verify_live_owners(level:Node3D,buildings:Array,caves:Array)->bool:
 	if not live_cave_payload_matches(_base.cave_artifact,proof,_profile.get("lite",false),cave.get("_mobile_profile")):return _live_owner_refused("cave profile/source/face proof")
 	return true
 
-## Optional data-only seam for a future jointly-certified split package.
-## Existing v1 signed packages lack this typed scope field and return null.
-## Scope digest is already verified against both combined and terrain
-## manifests by open(); no unsigned draft can select this path.
-func split_data(owner:String):
-	if not is_verified_for_stream() or _windows_preview or _android_preview:return null
-	var bindings=_scope.get("split_payloads",{})
-	if not bindings is Dictionary or bindings.size()!=2 or not bindings.has_all(["lower","high"]) or not owner in ["lower","high"]:return null
-	var record=bindings.get(owner)
-	if not record is Dictionary:return null
+## Internal read-only owner binding from the actual immutable and fully
+## verified compiled package. No caller-supplied path, user cache, source
+## digest or editor probe can confer a bound split identity.
+func bound_split_owner_binding(owner:String)->Dictionary:
+	if not OS.has_feature("template") or not is_verified_for_stream() or _windows_preview or _android_preview or owner not in ["lower","high"]:return {}
+	# Immutable package bytes and exact signed authority are checked once;
+	# construction may ask for the same typed binding several times.
+	if _split_bindings.has(owner):return _split_bindings[owner].duplicate(true)
+	var payloads=_scope.get("split_payloads")
+	var footprints=_scope.get("split_scatter_footprints")
+	var dependencies=_scope.get("split_dependencies")
+	for group in [payloads,footprints,dependencies]:
+		if not group is Dictionary or group.size()!=2 or not group.has_all(["lower","high"]):return {}
+	var record=payloads[owner];var fp=footprints[owner];var dep=dependencies[owner]
+	if not record is Dictionary or record.size()!=5 or not record.has_all(["source_sha","split_index_sha","plain_index_sha","mesh_cells","scatter_cells"]):return {}
+	if not fp is Dictionary or fp.size()!=5 or not fp.has_all(["path","sha256","bytes","native_identity","row_count"]):return {}
+	if not dep is Dictionary or dep.size()!=5 or not dep.has_all(["source_path","source_sha","source_bytes","generation","dependency_sha256"]):return {}
+	var source_path:=LOWER if owner=="lower" else PACKAGE.ROOT+PATHS.prepared
 	var expected:String=_scope.owner_registry.lower if owner=="lower" else _base.high_plan.source_sha
-	return load("res://scripts/land/bound_slope_data.gd").open_bound_data(owner,record,_gate._manifest.artifacts,expected)
+	if not _hash_valid(expected) or record.source_sha!=expected or dep.source_sha!=expected or dep.source_path!=source_path or dep.generation!=source_path.get_file().get_basename()+":"+expected:return {}
+	if not dep.source_bytes is int or dep.source_bytes<=0:return {}
+	var raw=FileAccess.open(source_path,FileAccess.READ)
+	if raw==null or raw.get_length()!=dep.source_bytes or FileAccess.get_sha256(source_path)!=expected:return {}
+	if not _hash_valid(record.split_index_sha) or not _hash_valid(record.plain_index_sha) or not record.mesh_cells is int or record.mesh_cells<=0 or not record.scatter_cells is int or record.scatter_cells<0:return {}
+	if not dep.dependency_sha256 is Dictionary or dep.dependency_sha256.is_empty():return {}
+	for path in dep.dependency_sha256:
+		if not path is String or not path.begins_with("res://") or path.contains("..") or path.contains("\\") or not _hash_valid(dep.dependency_sha256[path]):return {}
+	var wanted:="terrain_split/"+owner+"/scatter_footprints.res"
+	if fp.path!=wanted or not _hash_valid(fp.sha256) or not fp.bytes is int or fp.bytes<=0 or not fp.row_count is int or fp.row_count<=0:return {}
+	var identity=fp.native_identity
+	if not identity is Dictionary or identity.size()!=4 or not identity.has_all(["engine_hash","engine_string","handheld","source_sha"]):return {}
+	var ver:=Engine.get_version_info()
+	if identity.engine_hash!=ver.hash or identity.engine_string!=ver.string or identity.handheld!=_profile.handheld or not identity.source_sha is Dictionary or identity.source_sha.is_empty():return {}
+	for path in identity.source_sha:
+		if not path is String or path.contains("..") or path.contains("\\") or not (path.begins_with("res://scripts/land/") or path in ["res://scripts/mats.gd","res://scripts/visual/how_fine.gd"]) or not _hash_valid(identity.source_sha[path]):return {}
+	var m:Dictionary=_gate._manifest
+	var summary=_prepared_record.get("bound_split_author_scope",{})
+	if not summary is Dictionary or summary.size()!=4 or summary.get("schema")!=1 or summary.get("source_author_only")!=true or summary.get("scope_digest")!=PREP._hash([payloads,footprints,dependencies]):return {}
+	var count:=0
+	for rel in m.artifacts:
+		if rel is String and rel.begins_with("terrain_split/"):count+=1
+	if not summary.get("artifacts") is int and not summary.get("artifacts") is float:return {}
+	if float(summary.artifacts)!=float(count) or count<=0:return {}
+	var prefix:="terrain_split/"+owner+"/"
+	if _artifact_sha(prefix+"split/index.res")!=record.split_index_sha or _artifact_sha(prefix+"plain/index.res")!=record.plain_index_sha or _artifact_sha(wanted)!=fp.sha256:return {}
+	var frow:Dictionary=m.artifacts.get(wanted,{})
+	if float(frow.get("bytes",-1))!=float(fp.bytes):return {}
+	var binding={"record":record.duplicate(true),"dependency":dep.duplicate(true),"footprint":fp.duplicate(true),"artifacts":m.artifacts.duplicate(true)}
+	_split_bindings[owner]=binding
+	return binding.duplicate(true)
+
+## Lightweight current permit check for every native cell/batch publication.
+## Never rehash the original full slope or duplicate the complete signed
+## manifest per row. Rejection/profile change invalidates this route.
+func valid_split_runtime(owner:String,record:Dictionary)->bool:
+	return OS.has_feature("template") and is_verified_for_stream() and not _windows_preview and not _android_preview and _split_bindings.has(owner) and _split_bindings[owner].record==record
+
+func split_data(owner:String):
+	if bound_split_owner_binding(owner).is_empty():return null
+	return load("res://scripts/land/bound_slope_data.gd").open_certified(owner,self)

@@ -27,6 +27,15 @@ static func _matches(allow:Dictionary, rel:String, digest:String, size:int)->boo
 ## caller-supplied paths, does not modify a package or certificate, and does
 ## not claim that a passed allowlist is signed or native-route certified.
 static func open_bound_data(owner:String, record:Dictionary, allow:Dictionary, expected_source_sha:String):
+	return _open_bound_data(owner,record,allow,expected_source_sha,null)
+
+static func open_certified(owner:String,permit:RefCounted):
+	if not OS.has_feature("template") or permit==null or permit.get_script()==null or permit.get_script().resource_path!="res://scripts/world/verified_world_stream_package.gd":return null
+	var binding:Dictionary=permit.bound_split_owner_binding(owner)
+	if binding.is_empty():return null
+	return _open_bound_data(owner,binding.record,binding.artifacts,binding.dependency.source_sha,permit)
+
+static func _open_bound_data(owner:String, record:Dictionary, allow:Dictionary, expected_source_sha:String, permit:RefCounted):
 	if not owner in ["lower","high"] or record.size()!=FIELDS.size() or not record.has_all(FIELDS):return null
 	if not SPLIT.hash_ok(expected_source_sha) or record.source_sha!=expected_source_sha or not SPLIT.hash_ok(record.split_index_sha) or not SPLIT.hash_ok(record.plain_index_sha):return null
 	if not record.mesh_cells is int or record.mesh_cells<1 or not record.scatter_cells is int or record.scatter_cells<0:return null
@@ -38,7 +47,10 @@ static func open_bound_data(owner:String, record:Dictionary, allow:Dictionary, e
 	var plain_size:=SPLIT.file_size(ROOT+plain_dir+"index.res")
 	if not _matches(allow,split_dir+"index.res",record.split_index_sha,split_size) or not _matches(allow,plain_dir+"index.res",record.plain_index_sha,plain_size):return null
 	var reader:=SPLIT.new()
-	if not reader.open_index(source,ROOT+split_dir.trim_suffix("/"),record.split_index_sha,0):return null
+	if permit==null:
+		if not reader.open_index(source,ROOT+split_dir.trim_suffix("/"),record.split_index_sha,0):return null
+	else:
+		if not reader.open_certified(permit,owner,0):return null
 	var plains:=PLAIN.new()
 	if not plains.open(reader,record.split_index_sha,ROOT+plain_dir.trim_suffix("/"),record.plain_index_sha):return null
 	var plan:=reader.manifest();var sky:=plains.manifest()

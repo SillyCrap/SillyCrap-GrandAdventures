@@ -33,15 +33,31 @@ static func native_identity()->Dictionary:
 	return {"engine_hash":version.hash,"engine_string":version.string,"handheld":FINE.handheld,"source_sha":hashes}
 
 func open(reader,split_sha:String,path:String,expected_sha:String)->bool:
+	return _open_checked(reader,split_sha,path,expected_sha,null,"")
+
+func open_certified(reader,permit:RefCounted,owner:String)->bool:
 	_rows={};_header={};_reader=null
+	if not OS.has_feature("template") or permit==null or permit.get_script()==null or permit.get_script().resource_path!="res://scripts/world/verified_world_stream_package.gd":return false
+	var binding:Dictionary=permit.bound_split_owner_binding(owner)
+	if binding.is_empty():return false
+	return _open_checked(reader,binding.record.split_index_sha,"res://assets/prebaked_cache/"+binding.footprint.path,binding.footprint.sha256,permit,owner)
+
+func _open_checked(reader,split_sha:String,path:String,expected_sha:String,permit:RefCounted,owner:String)->bool:
+	_rows={};_header={};_reader=null
+	var binding:Dictionary={}
+	if permit!=null:
+		if not OS.has_feature("template") or permit.get_script()==null or permit.get_script().resource_path!="res://scripts/world/verified_world_stream_package.gd":return false
+		binding=permit.bound_split_owner_binding(owner)
+		if binding.is_empty() or split_sha!=binding.record.split_index_sha or path!="res://assets/prebaked_cache/"+binding.footprint.path or expected_sha!=binding.footprint.sha256:return false
 	if reader==null or not SPLIT.hash_ok(split_sha) or not SPLIT.hash_ok(expected_sha) or not (path.begins_with("user://") or path.begins_with("res://assets/prebaked_cache/terrain_split/")) or path.contains("..") or not path.ends_with(".res") or FileAccess.get_sha256(path)!=expected_sha:return false
 	var source:Dictionary=reader.manifest()
 	if source.is_empty():return false
 	var res:=SPLIT._resource(path)
 	if res==null:return false
 	var data=res.get_meta("slope_scatter_footprints",{})
-	var identity:=native_identity()
+	var identity:Dictionary=binding.footprint.native_identity if permit!=null else native_identity()
 	if identity.is_empty() or not data is Dictionary or data.get("native_identity",{})!=identity:return false
+	if permit!=null and (not data.get("rows") is Dictionary or data.rows.size()!=binding.footprint.row_count):return false
 	if not data is Dictionary or data.get("schema")!=1 or data.get("source_sha")!=source.source_sha or data.get("generation")!=source.generation or data.get("split_index_sha")!=split_sha or data.get("lite")!=FINE.lite or data.get("plain")!=FINE.plain_materials() or data.get("native_route_certificate")!=false or data.get("admission_owner_verified")!=false or not data.get("rows") is Dictionary or data.rows.is_empty():return false
 	var keys:Dictionary={}
 	for mesh in source.mesh_rows:keys[source.generation+":"+String(mesh.key)]=true

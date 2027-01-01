@@ -154,8 +154,23 @@ func add_to_manifest(manifest:Dictionary,stage:String,copy_exact:Callable,host_c
 		if manifest.artifacts.has(REL[key]):return false
 	for key in paths:
 		if not copy_exact.call(paths[key],stage,REL[key],manifest) or manifest.artifacts.get(REL[key],{}).get("sha256","")!=FileAccess.get_sha256(paths[key]):return false
+	# Optional newer compact split contract. A partial field set is a
+	# hard author refusal, not a reason to silently ship ordinary authority
+	# under a split-certified label. Original packages have no split scope.
+	var has_split:bool=c.scope.has("split_payloads") or c.scope.has("split_scatter_footprints") or c.scope.has("split_dependencies")
+	var split_summary:Dictionary={}
+	if has_split:
+		if not c.scope.has_all(["split_payloads","split_scatter_footprints","split_dependencies"]) or not manifest.get("author_tools") is Dictionary:return false
+		var split_writer=load("res://tools/land/shipped_bound_split_payloads.gd")
+		split_summary=split_writer.add_to_manifest(manifest,stage,copy_exact,c)
+		if split_summary.is_empty():return false
+		for path in ["res://tools/land/shipped_bound_split_payloads.gd","res://tools/land/bound_slope_inventory.gd","res://tools/land/slope_split_author.gd","res://tools/land/pack_slope_plain.gd","res://tools/land/slope_scatter_footprint_author.gd"]:
+			var hash:=FileAccess.get_sha256(path)
+			if not _hash_valid(hash):return false
+			manifest.author_tools[path]=hash
 	# JSON manifest stores only fixed scalar identity. Complete typed plans,
 	# probe vectors, cut identity and active config live in verified .res files.
 	manifest["terrain_stream"]={"source_commit":c.source_commit,"host_contract":c.host_contract,"host_certified":true,"native_report_sha":c.native_report_sha,"checkpoint_registry_sha":c.scope.checkpoint_registry_sha,"scope_digest":PREP._hash(c.scope),"supported_modes":c.scope.supported_modes,"unsupported_modes":c.scope.unsupported_modes,"tested_seats":c.scope.tested_seats,"tested_mode_seats":c.scope.tested_mode_seats,"tested_routes":c.scope.tested_routes,"owner_registry":c.scope.owner_registry,"lower":low,"high":high,"prepared_fingerprint":p.identity.fingerprint,"prepared_components":p.components,"paths":REL,"author_source_sha":FileAccess.get_sha256("res://tools/land/shipped_terrain_stream.gd")}
 	if c.scope.has("tested_lan_host_rosters"):manifest["terrain_stream"]["tested_lan_host_rosters"]=c.scope.tested_lan_host_rosters
+	if has_split:manifest["terrain_stream"]["bound_split_author_scope"]=split_summary
 	return true

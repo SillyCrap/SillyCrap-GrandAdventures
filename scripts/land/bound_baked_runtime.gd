@@ -4,6 +4,8 @@ extends "res://scripts/land/baked_stream_runtime.gd"
 const BOUND=preload("res://scripts/land/bound_slope_data.gd")
 const SCATTER=preload("res://scripts/land/bound_scatter_runtime.gd")
 var _bound
+var _certified_permit:RefCounted
+var _certified_owner:=""
 static func allowed()->bool:
 	return OS.is_debug_build() and not OS.has_feature("template") and "--qa-bound-slope-runtime" in OS.get_cmdline_user_args() and OPT_IN in OS.get_cmdline_user_args()
 
@@ -35,8 +37,43 @@ static func create(data,raw_plan:Dictionary,active:Dictionary,footprints:String,
 	root.set_meta("source_qa_only",true)
 	return root
 
+## Future production base terrain constructor. The existing verified package
+## and its actual title selection are the only inputs; do not grant native
+## authority from a raw source draft or a caller's active-interest dictionary.
+## This constructor is not yet wired to complete physical owner/host
+## construction, so the package gate deliberately remains fail-closed.
+static func create_certified(permit:RefCounted,owner:String)->Node3D:
+	if not OS.has_feature("template") or permit==null or permit.get_script()==null or permit.get_script().resource_path!="res://scripts/world/verified_world_stream_package.gd" or not permit.is_verified_for_stream():return null
+	var selected:Dictionary=permit.bound_split_construction(owner)
+	if selected.is_empty():return null
+	var data=BOUND.open_certified(owner,permit)
+	if data==null:return null
+	var plan:Dictionary=selected.plan
+	if plan.source_sha!=data._record.source_sha or plan.native_route_certificate!=true or plan.admission_owner_verified!=true:return null
+	plan.generation=data._split.manifest().generation
+	var rt=load("res://scripts/land/bound_baked_runtime.gd").new()
+	rt._bound=data;rt._certified_permit=permit;rt._certified_owner=owner
+	var placeholders:Array=[];placeholders.resize(data.cell_count())
+	if not rt.configure_plan(plan,placeholders,data.land().skin(),SKIN.CELL*data.header_bake().step,selected.active,permit):
+		rt.free();return null
+	var scatter=SCATTER.new()
+	if not scatter.configure_certified(data,rt,permit,owner) or not rt.pin_initial(scatter.admission_dependencies(rt._admission)) or not rt.prepare_manifest():
+		scatter.free();rt.free();return null
+	var root:=Node3D.new();root.name="BoundLandCertifiedBase"
+	rt.name="BakedCellStream";scatter.name="BakedScatterStream"
+	root.add_child(rt);root.add_child(scatter);rt.scatter_stream=scatter
+	scatter.prepare(root,rt.initial_focus)
+	if scatter.status().failed>0:root.free();return null
+	root.set_meta("land",data.land());root.set_meta("cell_stream",rt)
+	return root
+
+func _runtime_allowed()->bool:
+	if _certified_permit==null:return allowed()
+	if not OS.has_feature("template") or not stream_allowed(_certified_permit) or _bound==null:return false
+	return _certified_permit.valid_split_runtime(_certified_owner,_bound._record)
+
 func configure(generation:String,cells:Array,material:Material,side:float,grid_keys:PackedStringArray=PackedStringArray(),permit:RefCounted=null)->bool:
-	if not allowed() or permit!=null or _bound==null or not _entries.is_empty() or material==null or not is_finite(side) or side<=0.0:return false
+	if not _runtime_allowed() or permit!=_certified_permit or _bound==null or not _entries.is_empty() or material==null or not is_finite(side) or side<=0.0:return false
 	var desc:Array=_bound.mesh_descriptors()
 	if cells.size()!=desc.size() or grid_keys.size()!=desc.size() or generation!=_bound._split.manifest().generation:return false
 	for i in desc.size():
@@ -61,7 +98,7 @@ func configure(generation:String,cells:Array,material:Material,side:float,grid_k
 	return true
 
 func prepare_manifest()->bool:
-	if not allowed() or not _manifest_ok or is_inside_tree():return false
+	if not _runtime_allowed() or not _manifest_ok or is_inside_tree():return false
 	for key in _initial:
 		if state(key)!=CellState.MISSING or not prepare_initial(key):return false
 	for key in ids():
@@ -73,7 +110,7 @@ func prepare_manifest()->bool:
 	return true
 
 func _make_cell(key:String)->bool:
-	if not allowed() or not _entries.has(key) or state(key)!=CellState.MISSING:return false
+	if not _runtime_allowed() or not _entries.has(key) or state(key)!=CellState.MISSING:return false
 	var row:Dictionary=_entries[key]
 	var pair:Array=_bound.near_pair(row.ordinal)
 	if pair.size()!=2:row.state=CellState.FAILED;return false
