@@ -101,7 +101,15 @@ func _scan(p: Node3D, main: Node) -> Node3D:
 	var existing := current()
 	# Distance hysteresis prevents the view bouncing among a pack.
 	if _valid(p,existing,main,EXIT_RADIUS) and _sight(p,existing):
-		return existing
+		if p.global_position.distance_squared_to(existing.global_position) < 25.:return existing
+		var close:Node3D
+		var best := 9.
+		for other in candidates:
+			var gap := p.global_position.distance_squared_to(other.global_position)
+			if gap < best and _sight(p,other):
+				close = other
+				best = gap
+		return close if close != null else existing
 	candidates.sort_custom(func(a:Node3D,b:Node3D):return p.global_position.distance_squared_to(a.global_position)<p.global_position.distance_squared_to(b.global_position))
 	for i in mini(candidates.size(),4):
 		if _sight(p,candidates[i]):return candidates[i]
@@ -123,7 +131,7 @@ func step(p: Node3D, dt: float, yaw: float, steer: Vector2, manual: bool, blocke
 		manual_left = MANUAL_SECONDS
 		return 0.0
 	# Preserve camera-relative rear/side movement and deliberate disengagement.
-	if steer.y > .18 or absf(steer.x) > .30:
+	if steer.y > .18:
 		retreat_left = RETREAT_SECONDS
 		focus = null
 		return 0.0
@@ -131,7 +139,7 @@ func step(p: Node3D, dt: float, yaw: float, steer: Vector2, manual: bool, blocke
 		return 0.0
 	if p.face_pose and p.face_pose.action=="spicy" or p.rig and p.rig.ragdolling:
 		return 0.0
-	if not p.moves.clip.is_empty() or p.charging > 0.0 or p.scooting or p.glide > 0.0:
+	if p.charging > 0.0 or p.scooting or p.glide > 0.0:
 		return 0.0
 	var serial := int(p.combat_contact_serial)
 	if serial != _seen_pvp:
@@ -151,6 +159,10 @@ func step(p: Node3D, dt: float, yaw: float, steer: Vector2, manual: bool, blocke
 	var error := angle_difference(yaw,goal)
 	# Do not make a forward-moving player turn 180 degrees towards a threat
 	# behind them. They can stop and look, or willingly engage.
+	if absf(steer.x) > .30 or not p.moves.clip.is_empty() or p._larry_pose.begins_with("larry_dodge"):
+		# Preserve framing throughout a sidestep or strike without rotating input.
+		active = true
+		return 0.0
 	var moving := steer.length_squared() > .05
 	if moving and absf(error) > 1.05:
 		return 0.0

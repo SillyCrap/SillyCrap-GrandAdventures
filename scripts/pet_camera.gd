@@ -64,6 +64,9 @@ const DRAG_PITCH := 0.0045
 const RECENTER_AFTER := 2.5            # leave the camera where you put it this long before easing back behind them
 const STEER_SETTLE := 0.25            # wait for residual velocity/facing after releasing rear or side input
 var _steer_hold := 0.0
+const FIGHT_PREFS := preload("res://scripts/combat/preferences.gd")
+var _fight_slot := 1
+var _fight_frame := preload("res://scripts/combat/fight_frame.gd").new()
 var _combat_focus := preload("res://scripts/combat/soft_focus.gd").new()
 var shake_t := 0.0
 var arm: SpringArm3D
@@ -93,9 +96,11 @@ var frame_offset := Vector2.ZERO        # leaning the view off-centre (player 5'
 func setup(t: Pet, player_prefix: String, gpu_weather:=false) -> PetCamera:
 	target = t
 	_combat_focus.reset(t)
+	_fight_frame.reset()
 	if not t.camera_rebase.is_connected(snap):t.camera_rebase.connect(snap)
 	process_physics_priority = 100
 	prefix = player_prefix
+	_fight_slot = clampi(prefix.to_int(),1,5)
 	arm = SpringArm3D.new()
 	arm.spring_length = distance
 	arm.margin = 0.3
@@ -438,6 +443,7 @@ func follow(t: Pet) -> void:
 	if is_instance_valid(target) and target.camera_rebase.is_connected(snap):target.camera_rebase.disconnect(snap)
 	target = t
 	_combat_focus.reset(t)
+	_fight_frame.reset()
 	if not t.camera_rebase.is_connected(snap):t.camera_rebase.connect(snap)
 	_ride = null; _ride_mix = 0.0; _ride_restore_pitch = false
 	_reset_rail()
@@ -462,6 +468,7 @@ func snap() -> void:
 	if is_instance_valid(_screen_impact): _screen_impact.rebase()
 	if target:
 		_combat_focus.reset(target)
+		_fight_frame.reset()
 		_reset_rail()
 		_reset_target_sample(target.global_position)
 		global_position = target.global_position + Vector3(0, pivot_h, 0)
@@ -623,6 +630,7 @@ func _process(dt: float) -> void:
 		return
 	if not active:
 		_combat_focus.reset(target)
+		_fight_frame.reset()
 		global_position = target.global_position + Vector3(0, pivot_h, 0)
 		return
 	var look := Vector2.ZERO if menu_input_blocked else Input.get_vector(prefix + "look_left", prefix + "look_right", prefix + "look_up", prefix + "look_down")
@@ -676,27 +684,34 @@ func _process(dt: float) -> void:
 	_rail_mix=lerpf(_rail_mix,1.0 if on_rail else 0.0,1.-exp(-dt*8.0))
 	var can_recenter := _can_recenter(dt)
 	var steer := Input.get_vector(prefix+"left",prefix+"right",prefix+"up",prefix+"down") if not menu_input_blocked else Vector2.ZERO
-	var focus_blocked := menu_input_blocked or on_rail or _rail_mix>=.05 or is_instance_valid(_ride) or _ride_mix>.05
+	var fight_view := FIGHT_PREFS.read(_fight_slot,"view")
+	var focus_blocked := fight_view == 2 or menu_input_blocked or on_rail or _rail_mix>=.05 or is_instance_valid(_ride) or _ride_mix>.05
 	var focus_turn: float = _combat_focus.step(target,dt,yaw,steer,aimed or has_grip,focus_blocked)
 	yaw += focus_turn
-	if not _combat_focus.active and not on_rail and _rail_mix<.05 and not is_instance_valid(_ride) and idle_look > RECENTER_AFTER and flat.length() > 2.0 and can_recenter:
+	if not _combat_focus.active and _combat_focus.retreat_left <= 0. and not on_rail and _rail_mix<.05 and not is_instance_valid(_ride) and idle_look > RECENTER_AFTER and flat.length() > 2.0 and can_recenter:
 		var behind := atan2(-target.facing.x, -target.facing.z)
 		yaw = lerp_angle(yaw, behind, minf(1.0, 0.9 * dt))
 	if not is_instance_valid(_ride):
 		_rail_shot(dt,on_rail,aimed,has_grip)
 	var render_at:=_target_for_render()
+	if focus_blocked or target.bubble_visit or target.death_active or target.fainted or target.frozen:
+		_fight_frame.reset()
+	elif _combat_focus.active or _fight_frame.weight > 0.:
+		var foe := _combat_focus.current() if _combat_focus.active else null
+		_fight_frame.step(dt,render_at,foe,yaw,cam.get_viewport().get_visible_rect().size,fight_view==1)
 	var want := render_at + Vector3(0, pivot_h + _ride_mix*2.8 + _rail_mix*.24, 0)
 	if VIEWS[view][0] == "Adventure":
 		# Platform impulses aren't ordinary running input. The existing
 		# rail speed feel adds its own FOV & line effect below.
 		ahead = ahead.lerp(Vector3(flat.x, 0, flat.y) * AHEAD * (1.-_rail_mix), minf(1.0, 2.0 * dt))
-		want += ahead
+		want += ahead * (1.-_fight_frame.weight)
 		_speed_feel(dt, flat.length()*(1.-_rail_mix))
 	else:
 		cam.fov = VIEWS[view][5]
 	_update_exploration_lens(dt)
 	_floor_rush(dt,not is_instance_valid(_ride))
-	cam.fov = lerpf(cam.fov,65.0,_ride_mix)
+	want += _fight_frame.offset * _fight_frame.weight
+	cam.fov = lerpf(_fight_frame.fov(cam.fov),65.0,_ride_mix)
 	if target.bubble_visit:
 		cam.fov = 71.0
 		want -= ahead
@@ -896,10 +911,10 @@ func _see_past() -> void:
 
 func _apply() -> void:
 	_see_past()
-	rotation = Vector3(pitch, yaw, 0)
+	rotation = Vector3(_fight_frame.pitch(pitch), yaw, 0)
 	# Keep the express view compact inside the mine. The normal collision
 	# sweeps still shorten this length further against real walls.
-	var rail_distance:=lerpf(distance,minf(distance,3.25),_rail_mix)
+	var rail_distance:=lerpf(_fight_frame.distance(distance),minf(distance,3.25),_rail_mix)
 	arm.spring_length = 5.9 if target.bubble_visit else rail_distance + _ride_mix * 18.0
 	var lens_shift := 1.0 - _ride_mix
 	if shake_t > 0.0:
@@ -995,7 +1010,7 @@ func _place_eye(dt: float) -> void:
 	var right := global_basis.x.normalized()
 	# Over-the-shoulder offset squeezes against tunnel sides at bends;
 	# blend toward the deck center, preserving all world collision sweeps.
-	var rail_side:=side*lerpf(1.0,.15,_rail_mix)
+	var rail_side:=side*(1.-_fight_frame.weight*.9)*lerpf(1.0,.15,_rail_mix)
 	var aside := _reach_out(space, pivot, pivot + right * rail_side)
 	var got := (aside - pivot).dot(right)
 	_eye_side = got if absf(got) < absf(_eye_side) or not is_finite(_eye_side) else move_toward(_eye_side, got, dt * 2.0)

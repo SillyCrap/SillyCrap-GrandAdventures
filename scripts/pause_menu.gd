@@ -402,6 +402,7 @@ func _show(which: String, from := "", audible:=true) -> void:
 				(pages.settings as ScrollContainer).scroll_vertical = 0
 			_refresh_settings_sliders()
 		"settings_audio", "settings_gameplay":
+			if which == "settings_gameplay":_refresh_fight_controls()
 			(pages[which] as ScrollContainer).scroll_vertical = 0
 			_refresh_settings_sliders()
 		"voice_conversation":
@@ -2431,6 +2432,19 @@ func _settings_audio_page() -> Control:
 	return p
 
 
+const FIGHT_PREFS := preload("res://scripts/combat/preferences.gd")
+var _fight_buttons := {}
+
+func _refresh_fight_controls() -> void:
+	var slot := clampi(by_slot,1,5)
+	var view := FIGHT_PREFS.read(slot,"view")
+	_fight_buttons.view.text = "P%d   Combat camera   ·   %s" % [slot,FIGHT_PREFS.VIEWS[view]]
+
+func _cycle_fight(key:String) -> void:
+	var slot := clampi(by_slot,1,5)
+	FIGHT_PREFS.cycle(slot,key)
+	_refresh_fight_controls()
+
 func _settings_gameplay_page() -> Control:
 	var p := _panel("GAMEPLAY")
 	var col: VBoxContainer = p.find_child("List", true, false)
@@ -2443,6 +2457,8 @@ func _settings_gameplay_page() -> Control:
 	var cname := _settings_slider_row(col, cs, "Camera", "camera")
 	cname.text = PetCamera.VIEWS[int(cs.value)][0]
 	cs.value_changed.connect(_camera_pick.bind(cname))
+	_fight_buttons.view = _button("Combat camera",col,_cycle_fight.bind("view"))
+	_refresh_fight_controls()
 	var adjust_hint := ADVENTURE.note("↑ / ↓ Choose setting   •   ← / → Adjust   •   Tap or drag on touch", 18, Color("#BFE9F8"))
 	adjust_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	adjust_hint.custom_minimum_size.x = 440
