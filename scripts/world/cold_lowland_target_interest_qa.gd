@@ -5,13 +5,14 @@ extends RefCounted
 ## considered, never arbitrary ambient NPC motion.
 const HOME=preload("res://scripts/world/home_lowland_interest.gd")
 const WOOD=preload("res://scripts/world/stump_wood.gd")
+const BOG=preload("res://scripts/world/bog_land.gd")
 const GUARD_MARGIN=1.0
 const LEADS={"jade":105.,"bog":65.}
 const NEAR_BODY=GUARD_MARGIN
 const NEAR_CAMERA=5.
 static func inside_owner(box:AABB,at:Vector3,margin:=0.)->bool:
  return at.is_finite() and box.grow(margin).has_point(at)
-static func approach(who:String,box:AABB,at:Vector3,velocity:=Vector3.ZERO,camera:=false)->bool:
+static func approach(who:String,box:AABB,at:Vector3,velocity:=Vector3.ZERO,camera:=false,prefetch_only:=false)->bool:
  if not at.is_finite() or HOME.inside(at) or at.y<box.position.y-12. or at.y>box.end.y+20.:return false
  var rect:=Rect2(Vector2(box.position.x,box.position.z),Vector2(box.size.x,box.size.z))
  var q:=Vector2(at.x,at.z);var close:=Vector2(clampf(q.x,rect.position.x,rect.end.x),clampf(q.y,rect.position.y,rect.end.y));var toward:=close-q
@@ -23,7 +24,24 @@ static func approach(who:String,box:AABB,at:Vector3,velocity:=Vector3.ZERO,camer
  # Keep direct overlap/sweep and elevated travel guards untouched.
  if who=="jade" and WOOD.BOX.has_point(q) and q.x<=WOOD.TRACK[-1].x and at.y<=WOOD.FLOOR+5.0 and WOOD._to_line(q,WOOD.TRACK).x<=5.0:return false
  var v:=Vector2(velocity.x,velocity.z)
- return dist<=float(LEADS.get(who,0.)) and v.length()>.15 and v.normalized().dot(toward.normalized())>.15
+ var interested:=dist<=float(LEADS.get(who,0.)) and v.length()>.15 and v.normalized().dot(toward.normalized())>.15
+ if not interested:return false
+ # Bog has authored routes to Jade. Heading east briefly from its hidden
+ # entrance is useful for reading assets, not enough to build the next town.
+ # A nearer cross-country approach and all actual arrival guards stay live.
+ if who=="jade" and not prefetch_only and BOG.BOX.has_point(q) and at.y<=BOG.FLOOR+6.0 and dist>18.0:
+  return _toward_route(q,v,BOG.LANE) or _toward_route(q,v,BOG.EAST)
+ return true
+
+# These authored routes list the Jade end first. Project onto the nearest
+# segment and require genuine movement toward that end, not a generic AABB.
+static func _toward_route(q:Vector2,v:Vector2,line:Array)->bool:
+ var distance:=INF;var heading:=Vector2.ZERO
+ for i in range(line.size()-1):
+  var a:Vector2=line[i];var b:Vector2=line[i+1]
+  var d:=q.distance_to(Geometry2D.get_closest_point_to_segment(q,a,b))
+  if d<distance:distance=d;heading=(a-b).normalized()
+ return distance<=4.5 and v.normalized().dot(heading)>.65
 static func controlled(host:Node,actor:CharacterBody3D)->bool:
  if not is_instance_valid(host) or not is_instance_valid(actor) or not host._actor_verified(actor):return false
  var main=host.get_parent()

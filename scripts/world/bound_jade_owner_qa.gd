@@ -38,6 +38,7 @@ var _pilot_wall_path:=""
 var _pilot_wall_requested:=false
 var _pilot_houses_path:=""
 var _pilot_houses_requested:=false
+var _pilot_prefetch_attempted:=false
 
 static func choose_review(ctx:RefCounted)->Dictionary:
  return _review_choice(ctx,true)
@@ -232,16 +233,23 @@ func _schedule():
  if state!=State.REQUESTED or _scheduled:return
  _scheduled=true
  _request_start=Time.get_ticks_msec();_request_memory=OS.get_static_memory_usage()
- if not _pilot_wall_path.is_empty():
-  _pilot_wall_requested=ResourceLoader.load_threaded_request(_pilot_wall_path,"PackedScene",false,ResourceLoader.CACHE_MODE_IGNORE)==OK
- if not _pilot_houses_path.is_empty():
-  _pilot_houses_requested=ResourceLoader.load_threaded_request(_pilot_houses_path,"Resource",false,ResourceLoader.CACHE_MODE_IGNORE)==OK
+ _start_native_asset_prefetch()
  _plan_task=load("res://scripts/world/cold_region_plan_qa.gd").new()
  var started:bool=false
  if _review_context!=null:started=_plan_task.start_review("jade",LAND,_review_context)
  elif _certified_permit!=null:started=_plan_task.start_certified("jade",LAND,_certified_permit)
  else:started=_plan_task.start("jade",LAND)
  if not started:_plan_task=null;_mount.call_deferred()
+
+# Reads complete on the engine loader without attaching any nodes. This stage
+# can start from Bog's entrance while the current world remains live.
+func _start_native_asset_prefetch()->void:
+ if _pilot_prefetch_attempted or (_pilot_wall_path.is_empty() and _pilot_houses_path.is_empty()):return
+ _pilot_prefetch_attempted=true
+ if not _pilot_wall_path.is_empty() and not _pilot_wall_requested:
+  _pilot_wall_requested=ResourceLoader.load_threaded_request(_pilot_wall_path,"PackedScene",false,ResourceLoader.CACHE_MODE_IGNORE)==OK
+ if not _pilot_houses_path.is_empty() and not _pilot_houses_requested:
+  _pilot_houses_requested=ResourceLoader.load_threaded_request(_pilot_houses_path,"Resource",false,ResourceLoader.CACHE_MODE_IGNORE)==OK
 
 func _process(dt:float)->void:
  if state==State.REQUESTED:
@@ -261,7 +269,10 @@ func _process(dt:float)->void:
  if _poll>0.:return
  _poll=.10
  for p in main.players:
-  if is_instance_valid(p.pet) and not p.leaving and not p.pet.puppet and not p.pet.roster_dormant and TARGET.approach("jade",physical_box(),p.pet.global_position,TARGET.intent_velocity(p.pet)):request("player directional/near slot=%s at=%s velocity=%s"%[p.slot,p.pet.global_position,p.pet.velocity]);return
+  if is_instance_valid(p.pet) and not p.leaving and not p.pet.puppet and not p.pet.roster_dormant:
+   var intent:Vector3=TARGET.intent_velocity(p.pet)
+   if TARGET.approach("jade",physical_box(),p.pet.global_position,intent):request("player directional/near slot=%s at=%s velocity=%s"%[p.slot,p.pet.global_position,p.pet.velocity]);return
+   if not _pilot_prefetch_attempted and (not _pilot_wall_path.is_empty() or not _pilot_houses_path.is_empty()) and TARGET.approach("jade",physical_box(),p.pet.global_position,intent,false,true):_start_native_asset_prefetch()
   if is_instance_valid(p.cam) and is_instance_valid(p.cam.cam) and not is_instance_valid(far_visuals) and TARGET.approach("jade",physical_box(),p.cam.cam.global_position,Vector3.ZERO,true):request("camera no far shell at="+str(p.cam.cam.global_position));return
  if is_instance_valid(main.net) and main.net.mode!=0 and not _lan_connected(main):request("network conservative fallback")
 

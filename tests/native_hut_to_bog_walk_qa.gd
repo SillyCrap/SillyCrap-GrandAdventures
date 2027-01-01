@@ -184,6 +184,11 @@ func run():
  _check(is_instance_valid(host.cold_bog_qa) and host.cold_bog_qa.state==host.cold_bog_qa.State.COLD,"Bog is cold before actual walking")
  _check(await _walk_hidden_track(pet),"original hut-to-Bog player motion")
  _check(host.cold_bog_qa.state==host.cold_bog_qa.State.READY,"Bog naturally mounted during walking")
+ if "--qa-native-jade-soft-prefetch" in OS.get_cmdline_user_args():
+  var jade=host.cold_jade_qa
+  _check(jade.state==jade.State.COLD,"walking around Bog does not attach or activate Jade")
+  _check(jade._pilot_prefetch_attempted and jade._pilot_wall_requested and jade._pilot_houses_requested,"next region is fetched without scene attachment")
+  _check(ResourceLoader.load_threaded_get_status(jade._pilot_wall_path)==ResourceLoader.THREAD_LOAD_LOADED and ResourceLoader.load_threaded_get_status(jade._pilot_houses_path)==ResourceLoader.THREAD_LOAD_LOADED,"both native Jade resources ready in background while still in Bog")
  if "--qa-native-bog-expanded-huts" in OS.get_cmdline_user_args():
   var bog=host.cold_bog_qa.valley.bog
   var town=preload("res://scripts/world/bog_town.gd")
