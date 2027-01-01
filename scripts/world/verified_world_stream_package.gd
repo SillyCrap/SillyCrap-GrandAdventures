@@ -192,6 +192,18 @@ func profile_compatible(lite:bool,plain:bool,handheld:int)->bool:
 # proof that Windows hardware has passed the reference Linux route tests.
 func windows_preview_active()->bool:return _windows_preview and is_verified_for_stream()
 func android_preview_active()->bool:return _android_preview and is_verified_for_stream()
+# A genuine Full(0) desktop package is verified via the existing Auto
+# (-1) alternate at the title. Resolve the actual saved Full/Auto preference
+# once before construction so all ordinary readers use that exact same gate.
+# No legacy, Lite/Plain, cross-platform or unverified profile may request it.
+static func desktop_full_resolution_needed(profile:Dictionary,lite:bool,plain:bool,handheld:int,platform:String,quality:int)->bool:
+	if not platform in ["Linux","Windows"] or profile.get("os")!=platform or lite or plain or handheld!=-1 or not quality in [0,2]:return false
+	if profile.get("lite")!=false or profile.get("plain")!=false:return false
+	var authored:Variant=profile.get("handheld")
+	return (authored is int or authored is float) and authored==0
+func needs_desktop_full_resolution(quality:int)->bool:
+	return is_verified_for_stream() and desktop_full_resolution_needed(_profile,FINE.lite,FINE.plain_materials(),FINE.handheld,OS.get_name(),quality)
+
 func is_verified_for_stream()->bool:
 	return _verified and _gate!=null and _gate.ready() and profile_compatible(FINE.lite,FINE.plain_materials(),FINE.handheld)
 func verify_prepared(prepared:Resource)->bool:

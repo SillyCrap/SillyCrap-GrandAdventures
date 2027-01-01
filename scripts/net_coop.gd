@@ -450,6 +450,7 @@ func _finish_peer_admission(id:int,slot:int,pl)->void:
 	_bind_lens_victim(id,pl.pet)
 	_jinx_refresh_collision_exceptions()
 	rpc_id(id, "_welcome", slot, pl.pet.char_name)
+	if main.has_method("streamed_lan_host") and main.streamed_lan_host():main.finish_stream_remote_feedback(pl)
 	main._flash("P%d joined over the network!" % slot)
 
 
@@ -1426,13 +1427,23 @@ func _process(dt: float) -> void:
 				var row:Dictionary=_pending_stream_guests[id]
 				if row.session!=peer or not multiplayer.get_peers().has(id) or Time.get_ticks_msec()>=row.deadline:
 					main.cancel_stream_remote(id);_pending_stream_guests.erase(id);print("LAN streamed admission expired/disconnected P",row.slot);_reject_peer(id,false);continue
+				if row.get("native_arrival_pending",false):
+					var state:int=main.poll_stream_remote_arrival(id,row.slot)
+					if state==0:continue # still waiting for actual native body transform
+					if state>0:
+						var pl=main.finish_stream_remote(id,row.slot)
+						if pl!=null:
+							_pending_stream_guests.erase(id)
+							print("LAN streamed admission native checkpoint and synchronized body ready P",row.slot)
+							_finish_peer_admission(id,row.slot,pl)
+							continue
+					main.cancel_stream_remote(id);_pending_stream_guests.erase(id);_reject_peer(id,false);continue
 				if main.poll_stream_remote(id,row.slot):
 					var pl=main.admit_stream_remote(id,row.slot)
-					_pending_stream_guests.erase(id)
 					if pl!=null:
-						print("LAN streamed admission native checkpoint ready P",row.slot)
-						_finish_peer_admission(id,row.slot,pl)
-					else:_reject_peer(id,false)
+						row["native_arrival_pending"]=true
+					else:
+						main.cancel_stream_remote(id);_pending_stream_guests.erase(id);_reject_peer(id,false)
 			for g in guests.values():
 				if Time.get_ticks_msec() - int(g.last) > INPUT_STALE_MS:
 					_clear_remote_input(main.player(g.slot))

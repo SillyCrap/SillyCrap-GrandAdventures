@@ -1,7 +1,8 @@
 extends RefCounted
 ## Explicit headless-only packaged diagnostics. Physical title selection is
 ## handled separately by the guarded disposable-profile selection helper.
-## This observer never creates or changes a save. Normal runtime is untouched.
+## Only the explicitly guarded disposable selected profile may exercise normal
+## checkpoint arrivals. User saves and normal runtime are untouched.
 const GATE=preload("res://scripts/land/cache/package_cache.gd")
 const FINE=preload("res://scripts/visual/how_fine.gd")
 const CONTEXT=preload("res://scripts/land/cache/region_cache_context.gd")
@@ -84,7 +85,9 @@ func _physical(main:Node,package:RefCounted):
 				omitted[alias]=true
 		var cold_sites:Array=level.passenger_network.cold_checkpoint_sites() if is_instance_valid(level.passenger_network) else []
 		var city=level.high.get_node_or_null("Three Lantern City")
-		if is_instance_valid(city):cold_sites.append_array(city.cold_checkpoint_sites())
+		var city_sites:Dictionary=host._ordinary_city_cold_sites(city,registry)
+		exact=exact and city_sites.get("ok",false)
+		cold_sites.append_array(city_sites.get("sites",[]))
 		if is_instance_valid(level.ridge):cold_sites.append_array(level.ridge.cold_checkpoint_sites())
 		if is_instance_valid(level.farm):cold_sites.append_array(level.farm.cold_checkpoint_sites())
 		var signed_sites:Dictionary=load("res://scripts/world/spawn_region_interest.gd").certified_site_keys(registry)
@@ -107,9 +110,42 @@ func _physical(main:Node,package:RefCounted):
 	for fire in level.campfires:
 		physical_check(fire.seat_pads.size()==5,"actual five seat pads at "+String(fire.name))
 	var cave_fire=level.find_child("BeeCaveDryFloorFire",true,false)
-	physical_check(not is_instance_valid(cave_fire) if omitted_sites.has("bee_cave") else is_instance_valid(cave_fire),"actual original cave checkpoint resident or explicitly sealed cold regional site")
+	var interior_ok:=not is_instance_valid(cave_fire) if omitted_sites.has("bee_cave_interior") else _signed_fire(package,cave_fire)
+	physical_check(interior_ok and (not is_instance_valid(cave_fire) or cave_fire.get_meta("checkpoint_site","")=="bee_cave_interior"),"actual original interior cave checkpoint resident with signed pads or explicitly sealed cold interior site")
+## Verify actual authored center and all five live pads against the immutable registry.
+func _signed_fire(package:RefCounted,fire:Node)->bool:
+	if not is_instance_valid(fire) or not fire.has_method("checkpoint_position") or fire.seat_pads.size()!=5:return false
+	var center:Vector3=fire.checkpoint_position()
+	var key:=Vector3i((center*10.).round())
+	var signed_pads:Dictionary=package.registry().get("pads",{})
+	var live:Dictionary=fire.get_tree().root.get_node("Game").get("_checkpoint_site_pads")
+	var same=load("res://scripts/world/bound_named_checkpoint_qa.gd")
+	return signed_pads.has(key) and live.has(key) and same._same_pads(signed_pads[key],fire.seat_pads) and same._same_pads(live[key],fire.seat_pads)
+
+func _normal_arrival(main:Node,package:RefCounted,actor:CharacterBody3D,fire:Node)->bool:
+	if not SELECT.guarded_selected_profile() or not _signed_fire(package,fire) or main.player(1)==null or main.player(1).pet!=actor:return false
+	var tree=main.get_tree();var host=main.world_stream_host
+	var at:Vector3=fire.seat_pads[0]
+	var deadline=Time.get_ticks_msec()+30000
+	while (actor.dozing or main.in_cutscene or main.has_node("StumpMorning")) and Time.get_ticks_msec()<deadline:await tree.physics_frame
+	if actor.dozing or main.in_cutscene or main.has_node("StumpMorning"):return false
+	var g=tree.root.get_node("Game")
+	g.set_checkpoint(fire.checkpoint_position(),1)
+	if not g.checkpoint_for(1).is_equal_approx(fire.checkpoint_position()) or not g.checkpoint_spawn_for(1).is_equal_approx(at):return false
+	actor.forced={"move":Vector3.ZERO}
+	actor.respawn()
+	deadline=Time.get_ticks_msec()+30000
+	while Time.get_ticks_msec()<deadline:
+		await tree.physics_frame
+		if not actor._stream_respawn_pending and actor.is_on_floor() and actor.global_position.distance_to(at)<3.:break
+	var exclusion:Array[RID]=[actor.get_rid()]
+	var hit:Dictionary=host._native_floor_at(actor.get_world_3d().direct_space_state,at-Vector3.UP,1.,exclusion)
+	var ok:bool=not actor._stream_respawn_pending and actor.is_on_floor() and actor.global_position.distance_to(at)<3. and host._floor_owner(hit) and absf(at.y-hit.position.y-1.)<=.035 and host._registered_floor_ready(actor,at)
+	evidence.record("SHIPPED_PHYSICAL_NORMAL_ARRIVAL "+String(fire.name)+" ready="+str(ok)+" actor="+str(actor.global_position)+" expected="+str(at)+" excluded_floor="+str(hit.get("position",Vector3.INF)))
+	return ok
+
 ## Only a genuine selected, sealed regional pad can request this diagnostic
-## mount. It exercises the native owner path and does not relocate a player.
+## mount. It exercises the native owner path, followed by normal guarded checkpoint respawn.
 func _late_region(main:Node,package:RefCounted,actor:CharacterBody3D,region:String)->bool:
 	if not SELECT.guarded_selected_profile() or not package.claims_bound_split() or region not in ["jade","bog"]:return false
 	var host=main.world_stream_host
@@ -141,10 +177,23 @@ func _late_region(main:Node,package:RefCounted,actor:CharacterBody3D,region:Stri
 	var named=load("res://scripts/world/bound_named_checkpoint_qa.gd")
 	for alias in row.aliases:
 		if not live.has(alias) or not named._same_pads(live[alias],pads):return false
-	var hit=host._native_floor_at(main.level.get_world_3d().direct_space_state,at-Vector3.UP,1.,[actor.get_rid()])
 	var fire=main.level.find_child(row.get("fire",""),true,false)
-	var ok=host._owner_name(hit)==row.owners[0] and host._registered_floor_ready(actor,at) and is_instance_valid(fire) and named._same_pads(fire.seat_pads,pads) and package.verify_live_owners(main.level,host.building_owners,host.cave_owners)
-	evidence.record("SHIPPED_PHYSICAL_LATE_REGION "+region+" cold="+str(was_cold)+" ready="+str(ok)+" floor="+str(hit.get("position",Vector3.INF)))
+	# The same production pre-publication posture must still be true on a
+	# synchronized physics tick, before the player occupies the landing pad.
+	await tree.physics_frame
+	await tree.process_frame
+	var exact:bool=adapter._exact_ready() if region=="jade" else adapter._exact_ready(main)
+	var no_exclusions:Array[RID]=[]
+	var exclusions:Array[RID]=[actor.get_rid()]
+	var raw:Dictionary=host._native_floor_at(main.level.get_world_3d().direct_space_state,at-Vector3.UP,1.,no_exclusions)
+	var hit:Dictionary=host._native_floor_at(actor.get_world_3d().direct_space_state,at-Vector3.UP,1.,exclusions)
+	var original:Dictionary=adapter.original if region=="jade" else adapter.original.get(site,{})
+	var same_original:bool=original.get("center")==row.get("center") and named._same_pads(original.get("pads",PackedVector3Array()),pads) and original.get("owners")==row.get("owners")
+	var pre_arrival:bool=exact and same_original and actor.get_world_3d().space==main.level.get_world_3d().space and host._owner_name(raw)==row.owners[0] and host._owner_name(hit)==row.owners[0] and host._registered_floor_ready(actor,at) and _signed_fire(package,fire) and named._same_pads(fire.seat_pads,pads) and package.verify_live_owners(main.level,host.building_owners,host.cave_owners)
+	evidence.record("SHIPPED_PHYSICAL_LATE_REGION "+region+" cold="+str(was_cold)+" exact_production="+str(exact)+" same_original="+str(same_original)+" original_pad="+str(original.get("pads",PackedVector3Array()))+" raw_floor="+str(raw.get("position",Vector3.INF))+" excluded_floor="+str(hit.get("position",Vector3.INF))+" expected="+str(at)+" owner="+str(host._owner_name(hit))+" pre_arrival="+str(pre_arrival))
+	var arrived:=false
+	if pre_arrival:arrived=await _normal_arrival(main,package,actor,fire)
+	var ok:bool=pre_arrival and arrived
 	return ok
 
 # Native package-only late provider proof. Explicit owner requests use the
@@ -157,6 +206,11 @@ func _physical_late(main:Node,package:RefCounted):
 	if not is_instance_valid(host) or player==null or player.remote or not is_instance_valid(player.pet):
 		physical_check(false,"late diagnostic actual local P1 unavailable");return
 	var actor=player.pet;var gate=package._gate;var source=package.building_source();var tree=main.get_tree()
+	var opening_deadline=Time.get_ticks_msec()+30000
+	while (actor.dozing or main.in_cutscene or main.has_node("StumpMorning")) and Time.get_ticks_msec()<opening_deadline:await tree.physics_frame
+	var awake:bool=not actor.dozing and not main.in_cutscene and not main.has_node("StumpMorning")
+	physical_check(awake,"actual original opening wake before any late route requests")
+	if not awake:return
 	var save=load("res://scripts/save_game.gd");var graphics=load("res://scripts/game_graphics.gd")
 	var previous_handheld=FINE.handheld
 	var previous_plain=FINE.plain_materials()
@@ -238,6 +292,68 @@ static func typed_inventory_ok(inv:Variant,actual:int,verified:int,keys:Dictiona
 	for key in keys:
 		if not key is String or key.length()!=64 or not key.is_valid_hex_number(false):return false
 	return actual==int(count) and verified==actual and keys.size()==actual
+
+# Existing ordinary farm and ridge owners are genuinely proximity-driven,
+# rather than controlled by the certified regional adapter. Bring the real
+# disposable player to a signed, already-live approach checkpoint and let
+# their original process/install path hydrate the owner.
+func _ordinary_region_arrival(main:Node,package:RefCounted,owner:Node3D)->bool:
+	if not SELECT.guarded_selected_profile() or not is_instance_valid(owner):return false
+	var tree=main.get_tree();var actor=main.player(1).pet
+	if not owner.is_resident():
+		var chosen:Node
+		var best:=INF
+		var script=owner.get_script()
+		for fire in main.level.campfires:
+			if not _signed_fire(package,fire):continue
+			var at:Vector3=fire.seat_pads[0]
+			if not script.point_near(at):continue
+			var distance:float=actor.global_position.distance_squared_to(at)
+			if distance<best:chosen=fire;best=distance
+		if not is_instance_valid(chosen) or not await _normal_arrival(main,package,actor,chosen):return false
+		var deadline=Time.get_ticks_msec()+30000
+		while (not owner.is_resident() or owner._building) and Time.get_ticks_msec()<deadline:await tree.physics_frame
+	var sites:Array=["east_terraces","glacier_overlook"] if owner==main.level.farm else ["cloud_dock","medusa_shrine"]
+	var actual:Dictionary={}
+	for fire in main.level.campfires:
+		var id=fire.get_meta("checkpoint_site","")
+		if id in sites and _signed_fire(package,fire):actual[id]=true
+	var ok:bool=owner.is_resident() and not owner._building and actual.size()==sites.size()
+	evidence.record("SHIPPED_PHYSICAL_ORDINARY_REGION "+String(owner.name)+" ready="+str(ok)+" signed_sites="+str(actual.keys()))
+	return ok
+
+func _typed_region_cache_roots(main:Node,pieces:Dictionary,package:RefCounted):
+	var roots:Array=[];var admitted:Array=[]
+	_visit(main.level,roots,admitted)
+	var signed:Dictionary=package._gate._manifest.get("regions",{})
+	var expected:Array=["bog","dock","farm","jade","lantern","stump"]
+	var names:Array=signed.keys();names.sort()
+	check(names==expected,"actual sealed six Works region inventory")
+	for region in signed:
+		var piece=load(pieces[region])
+		var matches=roots.filter(func(n):return is_same(n.get_meta("land"),piece._land))
+		check(matches.size()==1 and matches[0].has_meta("region_cache_geometry") and matches[0].has_meta("region_cache_scatter"),"actual registered exact geometry/scatter "+region)
+	check(admitted.size()==signed.size(),"only the six approved live Works roots admitted")
+	# These two analytic authored regions intentionally are not sealed Works
+	# packs. Require original attached root/native body and actual signed pad
+	# at each authored route, not imaginary cache metadata.
+	for route in [["pass","WestPassTurnoutFire","west_pass"],["canyon","IceCanyonApproachFire","ice_canyon"]]:
+		var piece=load(pieces[route[0]])
+		var matches=roots.filter(func(n):return is_same(n.get_meta("land"),piece._land))
+		var fire=main.level.find_child(route[1],true,false)
+		var ready:bool=matches.size()==1 and not matches[0].has_meta("region_cache_geometry") and not matches[0].has_meta("region_cache_scatter") and _signed_fire(package,fire) and fire.get_meta("checkpoint_site","")==route[2]
+		var body=matches[0].get_node_or_null("Ground") if matches.size()==1 else null
+		ready=ready and is_instance_valid(body) and body is PhysicsBody3D and body.is_inside_tree() and PhysicsServer3D.body_get_space(body.get_rid())==main.level.get_world_3d().space and PhysicsServer3D.body_get_shape_count(body.get_rid())>0
+		var arrived:=false
+		if ready:arrived=await _normal_arrival(main,package,main.player(1).pet,fire)
+		var ray_hit:Dictionary={}
+		if arrived:
+			await main.get_tree().physics_frame
+			var at:Vector3=fire.seat_pads[0]
+			var exclusions:Array[RID]=[main.player(1).pet.get_rid()]
+			ray_hit=main.world_stream_host._native_floor_at(main.level.get_world_3d().direct_space_state,at-Vector3.UP,1.,exclusions)
+		evidence.record("SHIPPED_PHYSICAL_ORIGINAL_REGION "+route[0]+" body="+str(body)+" floor="+str(ray_hit.get("position",Vector3.INF))+" actual="+str(main.world_stream_host._owner_name(ray_hit)))
+		physical_check(ready and arrived and main.world_stream_host._floor_owner(ray_hit),"actual original non-Works route native body, signed checkpoint and normal landing "+route[0])
 
 func _region_cache_roots(level:Node,pieces:Dictionary):
 	var roots:Array=[];var admitted:Array=[]
@@ -328,7 +444,10 @@ func run(main:Node):
 		var live_resident=main.world_stream_host.building_owners.filter(func(n):return n.resident()).size()
 		physical_check(already_awake==live_resident,"decoded deferred full-key census equals actual already-native owner cohort")
 		await _physical_late(main,package)
-	if typed:_region_cache_roots(level,pieces)
+	if typed:
+		physical_check(await _ordinary_region_arrival(main,package,level.farm),"actual farm ordinary proximity hydration")
+		physical_check(await _ordinary_region_arrival(main,package,level.ridge),"actual ridge ordinary proximity hydration")
+		await _typed_region_cache_roots(main,pieces,package)
 	var roads={
 		"lantern":[Vector2(0,20),Vector2(0,30),Vector2(0,42)],
 		"jade":[Vector2(-84.4,-65),Vector2(-84.4,-70),Vector2(-84.4,-74)],

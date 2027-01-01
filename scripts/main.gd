@@ -502,6 +502,9 @@ func _ready() -> void:
 				_android_preview_notice="Android streaming test • validating native startup" if is_instance_valid(_world_stream_package) and _world_stream_package.android_preview_active() else "Android streaming preview refused • ordinary world fallback"
 				_update_startup_status()
 			if is_instance_valid(_world_stream_package):
+				var current_quality:int=int(SaveGame.get_setting("material_quality"))
+				if _world_stream_package.needs_desktop_full_resolution(current_quality):
+					GameGraphics.material_settings(current_quality)
 				world_stream_selection={"registry":_world_stream_package.registry(),"verified":true}
 				world_stream_candidate=_world_stream_package.base_config()
 				_update_startup_status()
@@ -819,6 +822,14 @@ func _mobile_mode() -> bool:
 
 ## Android's Back button (and B on many pads, which Android turns into Back): the pause menu, never "quit".
 func _notification(what: int) -> void:
+	# These two Main-owned gameplay nodes are allocated before the staged
+	# title but enter the scene only when the adventure is constructed.
+	# A title quit/refusal must release exactly the unattached instances;
+	# normal attached children remain owned by their scene tree.
+	if what == NOTIFICATION_PREDELETE:
+		for owned in [bubble_world,quest_compass]:
+			if is_instance_valid(owned) and owned.get_parent()==null:owned.free()
+		return
 	if _runtime_health!=null:
 		if what == NOTIFICATION_APPLICATION_PAUSED:_runtime_health.suspend()
 		elif what == NOTIFICATION_APPLICATION_RESUMED:_runtime_health.resume()
@@ -1074,6 +1085,8 @@ func player(slot: int) -> Player:
 
 var _stream_remote_reservation=preload("res://scripts/world/lan_stream_checkpoint_reservation.gd").new()
 var _stream_remote_admission:Dictionary={}
+var _stream_remote_waiting:Dictionary={}
+const REMOTE_ARRIVAL_SYNC=preload("res://scripts/world/lan_remote_arrival_sync.gd")
 
 func streamed_lan_host()->bool:return world_stream_decision.get("stream",false) and world_stream_decision.get("mode")=="lan_host"
 func streamed_lan_guest()->bool:return world_stream_decision.get("stream",false) and world_stream_decision.get("mode")=="lan_guest"
@@ -1082,12 +1095,83 @@ func begin_stream_remote(peer_id:int,slot:int)->bool:
 func poll_stream_remote(peer_id:int,slot:int)->bool:
 	return streamed_lan_host() and _stream_remote_reservation.ready(world_stream_host,peer_id)
 func admit_stream_remote(peer_id:int,slot:int)->Player:
-	if not poll_stream_remote(peer_id,slot):return null
-	_stream_remote_admission={"peer":peer_id,"slot":slot,"at":_stream_remote_reservation.destination(peer_id)}
+	if _stream_remote_waiting.has(peer_id) or dungeon_has_visit(slot) or not poll_stream_remote(peer_id,slot):return null
+	var receipt:Dictionary=_stream_remote_reservation.arrival_receipt(peer_id)
+	if receipt.is_empty() or receipt.slot!=slot or receipt.session!=net.peer or not receipt.at.is_finite() or receipt.owner.is_empty():return null
+	# Existing canonical heroes may already be awake companions. Preserve
+	# their original custody on an unwelcomed disconnect; don't steal a
+	# live ride, death animation or penguin carry from a companion.
+	var snapshots:Dictionary={}
+	for p:Pet in [stiffles,larry]:
+		if _owned(p):continue
+		snapshots[p]={"at":p.global_position,"velocity":p.velocity,"frozen":p.frozen,"dozing":p.dozing,"dormant":p.roster_dormant,"fainted":p.fainted,"prefix":p.prefix,"facing":p.facing,"forced":p.forced.duplicate(true),"respawn_pending":p._stream_respawn_pending}
+	var def:=Characters.of(slot)
+	var reserved:=players.map(func(other):return other.pet.char_name)
+	if reserved.has(def.name):def=Characters.next_free(def.name,reserved)
+	var canonical:Pet=stiffles if def.name=="Stiffles" else (larry if def.name=="Larry" else null)
+	if is_instance_valid(canonical) and (canonical.death_active or canonical.bubble_visit or is_instance_valid(canonical._penguin_recovery) or canonical.has_meta("jade_incline_ride") or canonical.has_meta("jade_cart_ride") or canonical.has_meta("dolphin_ride")):return null
+	_stream_remote_admission={"peer":peer_id,"slot":slot,"at":receipt.at}
 	var pl:=join(slot,300+slot)
-	_stream_remote_admission.clear();_stream_remote_reservation.release(peer_id)
+	_stream_remote_admission.clear()
+	if pl==null:return null
+	# All of join() is synchronous. Hold the newly seated actual body before
+	# any subsequent native movement while the engine publishes its transform.
+	var p:=pl.pet
+	var old_frozen:=p.frozen
+	p.frozen=true;p.velocity=Vector3.ZERO;p.forced={};p._stream_respawn_pending=false
+	p.force_update_transform();p.reset_physics_interpolation()
+	_stream_remote_waiting[peer_id]={"player":pl,"actor":p,"receipt":receipt,"old_frozen":old_frozen,"snapshot":snapshots.get(p,{}),"frame":Engine.get_physics_frames(),"ms":Time.get_ticks_msec()}
 	return pl
-func cancel_stream_remote(peer_id:int)->void:_stream_remote_reservation.release(peer_id)
+
+func poll_stream_remote_arrival(peer_id:int,slot:int)->int:
+	var w:Dictionary=_stream_remote_waiting.get(peer_id,{})
+	if w.is_empty() or not streamed_lan_host() or not is_instance_valid(world_stream_host) or not world_stream_host.admitted:return REMOTE_ARRIVAL_SYNC.INVALID
+	var r:Dictionary=w.receipt;var pl:Player=w.player;var p:Pet=w.actor
+	if r.slot!=slot or r.session!=net.peer or not net.multiplayer.get_peers().has(peer_id) or player(slot)!=pl or not pl.remote or pl.leaving or pl.pet!=p or not is_instance_valid(p) or not p.controlled or not p.frozen or w.old_frozen:return REMOTE_ARRIVAL_SYNC.INVALID
+	if Game.checkpoint_for(slot)!=r.center or not Game.checkpoint_spawn_for(slot).is_equal_approx(r.at) or not _stream_remote_reservation.destination(peer_id).is_equal_approx(r.at):return REMOTE_ARRIVAL_SYNC.INVALID
+	var result:=REMOTE_ARRIVAL_SYNC.state(p,r.at,w.frame,w.ms)
+	if result!=REMOTE_ARRIVAL_SYNC.READY:return result
+	# The same actual original native floor is rechecked after publication,
+	# before any normal authenticated guest input or welcome is enabled.
+	var space:=p.get_world_3d().direct_space_state
+	var hit:Dictionary=world_stream_host._native_floor_at(space,r.at-Vector3.UP,1.,[p.get_rid()])
+	if not world_stream_host._selected_owner_matches(hit,r.owner) or not world_stream_host._registered_floor_ready(p,r.at):return REMOTE_ARRIVAL_SYNC.INVALID
+	return REMOTE_ARRIVAL_SYNC.READY
+
+func finish_stream_remote(peer_id:int,slot:int)->Player:
+	if poll_stream_remote_arrival(peer_id,slot)!=REMOTE_ARRIVAL_SYNC.READY:return null
+	var w:Dictionary=_stream_remote_waiting[peer_id];var pl:Player=w.player
+	_stream_remote_waiting.erase(peer_id);_stream_remote_reservation.release(peer_id)
+	# Only an actual accepted synchronized remote seat becomes durable.
+	# An existing saved numbered checkpoint is deliberately left unchanged.
+	Game.seed_checkpoint_for(slot)
+	pl.pet.frozen=w.old_frozen
+	return pl
+
+func finish_stream_remote_feedback(pl:Player)->void:
+	# NetCoop calls only after the reliable authenticated welcome was issued.
+	if pl!=null and pl.remote and player(pl.slot)==pl and net.quest_remote_owner(pl.slot,pl.pet):_join_feedback(pl,pl.def)
+
+func cancel_stream_remote(peer_id:int)->void:
+	var w:Dictionary=_stream_remote_waiting.get(peer_id,{})
+	_stream_remote_waiting.erase(peer_id);_stream_remote_reservation.release(peer_id)
+	if w.is_empty():return
+	var pl:Player=w.player;var p:Pet=w.actor
+	if player(w.receipt.slot)!=pl or not pl.remote or pl.pet!=p or not is_instance_valid(p):return
+	var previous:Dictionary=w.snapshot
+	p.frozen=w.old_frozen
+	# The ordinary remote leave is immediate. Omit its one-second fainted
+	# sidekick revive tween only for this never-welcomed provisional seat,
+	# because it would otherwise overwrite the restored companion snapshot.
+	bubble_world.release(pl);pl.leaving=true;p.controlled=false;p.forced={}
+	_gone(pl,true)
+	if not previous.is_empty() and is_instance_valid(p) and not _owned(p):
+		p.global_position=previous.at;p.velocity=previous.velocity;p.facing=previous.facing;p.prefix=previous.prefix
+		p.frozen=previous.frozen;p.dozing=previous.dozing
+		p.set_roster_dormant(previous.dormant)
+		if previous.fainted and not p.fainted:p.faint()
+		p.forced=previous.forced;p._stream_respawn_pending=previous.respawn_pending
+		p.force_update_transform();p.reset_physics_interpolation()
 
 func join(slot: int, device := -1) -> Player:
 	var remote_admitted:bool=streamed_lan_host() and device==300+slot and _stream_remote_admission.get("slot")==slot and _stream_remote_admission.get("at",Vector3.INF).is_finite()
@@ -1101,7 +1185,9 @@ func join(slot: int, device := -1) -> Player:
 	# A resident returning LAN seat owns the same durable numbered checkpoint.
 	# First-time guests still join nearby; streamed admission has its own verified pad.
 	var resumes_seat := (loaded or not starting) and Game.has_seat_checkpoint(slot)
-	Game.seed_checkpoint_for(slot)
+	# A pending remote reservation without a previously durable numbered
+	# checkpoint still inherits the exact original P1 pad until welcome.
+	if not remote_admitted:Game.seed_checkpoint_for(slot)
 	pl.device = device
 	pl.remote = device == 300 + slot # reserved by NetCoop, before view/layout construction
 	if device < 100:
@@ -1146,6 +1232,14 @@ func join(slot: int, device := -1) -> Player:
 	_sidekicks()
 	_layout(players.size() == 1)
 	_listen()
+	if not remote_admitted:_join_feedback(pl,def)
+	_refresh_menu_pause()
+	_hint()
+	return pl
+
+## Original join presentation is delayed for a native reserved remote seat,
+## until both transforms agree and the actual physics floor is verified.
+func _join_feedback(pl:Player,def:Dictionary)->void:
 	if players.size() > 1:
 		if not starting and not guest and pl.pet != stiffles and pl.pet != larry:
 			preload("res://scripts/props/honey_arrival.gd").bring(pl.pet)      # (they drop in as a blob of honey)
@@ -1154,9 +1248,6 @@ func join(slot: int, device := -1) -> Player:
 		if not starting:                                           # (not for those who start together)
 			narrator.said.erase("join")
 			narrator.beat("join", pl.pet, def.name)
-	_refresh_menu_pause()
-	_hint()
-	return pl
 
 
 ## Hold Back to leave: the shotgun pumps, BANG, down they go, and their view closes.
@@ -1211,7 +1302,7 @@ func leave(pl: Player) -> void:
 	tw.tween_callback(func(): _gone(pl))
 
 
-func _gone(pl: Player) -> void:
+func _gone(pl: Player, unwelcomed_stream_cancel:=false) -> void:
 	if is_instance_valid(_ferry_fare_gate):_ferry_fare_gate.remove_seat(pl.slot)
 	if cast:
 		cast.stop(pl, true)
@@ -1234,7 +1325,7 @@ func _gone(pl: Player) -> void:
 	if players.is_empty():                                         # everyone's gone: back to the title
 		get_tree().reload_current_scene()
 		return
-	if pl.pet == stiffles or pl.pet == larry:                      # needed for the puzzles: back as a sidekick
+	if not unwelcomed_stream_cancel and (pl.pet == stiffles or pl.pet == larry): # ordinary accepted sidekick departure
 		var near: Vector3 = bubble_world.mountain_position(players[0].pet)
 		var back: Pet = pl.pet
 		var tw := create_tween()

@@ -545,6 +545,29 @@ func _certified_regional_cold_aliases(sealed:Dictionary)->Dictionary:
    groups[site]=record.aliases.duplicate()
  return {"ok":true,"groups":groups}
 
+# The fixed native city owns the original CityPlace node, which also
+# reports its ordinary lazy checkpoint when that very same node is cold.
+# Suppress only that redundant ordinary report after exact owner identity;
+# another node, conflicting record or missing certificate remains a refusal.
+static func _same_fixed_city_checkpoint_report(city:Node,manager:Node,expected:Dictionary,sites:Array)->bool:
+ if not is_instance_valid(city) or not is_instance_valid(manager) or sites!=["three_lantern_city"] or expected.is_empty():return false
+ if city.get_script()==null or city.get_script().resource_path!="res://scripts/world/city_place.gd" or manager.get_script()==null or manager.get_script().resource_path!="res://scripts/world/bound_fixed_high_owner_qa.gd":return false
+ if city.get_parent()!=manager.high or city.get_meta("source_qa_fixed_managed",false)!=true or city.is_resident() or not manager.records.has("city"):return false
+ var row:Dictionary=manager.records.city
+ return row.get("owner")==city and row.get("state")==manager.State.COLD and row.get("original",{}).get("three_lantern_city",{})==expected and "three_lantern_city" in manager.cold_ids()
+
+func _ordinary_city_cold_sites(city:Node,sealed:Dictionary)->Dictionary:
+ if not is_instance_valid(city):return {"ok":true,"sites":[]}
+ var sites:Array=city.cold_checkpoint_sites()
+ if sites.is_empty() or not is_instance_valid(verified_package) or not verified_package.claims_bound_split() or not is_instance_valid(cold_fixed_high_qa) or not cold_fixed_high_qa.records.has("city"):return {"ok":true,"sites":sites}
+ var manager=cold_fixed_high_qa
+ var binding:Dictionary=verified_package.bound_region_binding("fixed_high")
+ var named:Dictionary=verified_package.bound_region_binding("named_checkpoints")
+ if binding.is_empty() or named.is_empty() or manager._context()!=verified_package or not manager._bound_choice_ok(manager.records.city.get("far_record",{})):return {"ok":false,"sites":sites}
+ var exact:=_fixed_cold_sites(binding.record,named.record,sealed)
+ if not _same_fixed_city_checkpoint_report(city,manager,exact.get("three_lantern_city",{}),sites):return {"ok":false,"sites":sites}
+ return {"ok":true,"sites":[]}
+
 func selected_dispatch_ready()->bool:
  if selected_decision.is_empty() or not selected_decision.get("stream",false):return true
  if not selected_dependencies_ready():return false
@@ -556,7 +579,9 @@ func selected_dispatch_ready()->bool:
   var original:Dictionary=game.get("_checkpoint_site_pads")
   var cold:Array=main.level.passenger_network.cold_checkpoint_sites() if is_instance_valid(main.level.passenger_network) else []
   var city=main.level.high.get_node_or_null("Three Lantern City")
-  if is_instance_valid(city):cold.append_array(city.cold_checkpoint_sites())
+  var city_sites:=_ordinary_city_cold_sites(city,sealed)
+  if not city_sites.get("ok",false):return false
+  cold.append_array(city_sites.sites)
   if is_instance_valid(main.level.ridge):cold.append_array(main.level.ridge.cold_checkpoint_sites())
   if is_instance_valid(main.level.farm):cold.append_array(main.level.farm.cold_checkpoint_sites())
   var omitted:=[]

@@ -53,10 +53,22 @@ static func _collect_orphan_leases(tree:SceneTree)->void:
 		var callback:=_collect_orphan_leases.bind(tree)
 		if tree.process_frame.is_connected(callback):tree.process_frame.disconnect(callback)
 
+# Normal Main replacement remains non-blocking and can transfer a lease.
+# At final SceneTree root exit there can be no future frame or adopter:
+# consume exactly our outstanding engine requests before ObjectDB teardown.
+static func _finish_tree_leases()->void:
+	for path:String in _lease_owners.keys():
+		var status:=ResourceLoader.load_threaded_get_status(path)
+		if status!=ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			ResourceLoader.load_threaded_get(path)
+		_lease_owners.erase(path)
+
 static func _watch_leases(tree:SceneTree)->void:
 	if tree==null or _lease_owners.is_empty():return
 	var callback:=_collect_orphan_leases.bind(tree)
 	if not tree.process_frame.is_connected(callback):tree.process_frame.connect(callback)
+	if not tree.root.tree_exiting.is_connected(_finish_tree_leases):
+		tree.root.tree_exiting.connect(_finish_tree_leases,CONNECT_ONE_SHOT)
 
 func _close_host()->void:
 	# No blocking get on a departing Main; the persistent tree heartbeat

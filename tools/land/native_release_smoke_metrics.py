@@ -77,7 +77,7 @@ def main():
     select_paths = list(profile.glob("godot/app_userdata/*/packaged_cache_smoke_selection.log"))
     select_text = select_paths[0].read_text(errors="replace") if len(select_paths) == 1 else ""
     selected = f"SHIPPED_SMOKE_SELECTION_QUEUED seats={args.seats} " in select_text
-    native_errors = [line for line in stdout.splitlines() if re.search(r"SCRIPT ERROR|^ERROR:|Segmentation fault|RID allocations.*leaked|ObjectDB instances.*leaked|pages in use", line, re.I)]
+    native_errors = [line for line in stdout.splitlines() if re.search(r"SCRIPT ERROR|^ERROR:|Segmentation fault|RID allocations.*leaked|ObjectDB instances?.*leaked|pages in use", line, re.I)]
     result = {
         "binary": binary.name,
         "artifact_sha": artifact_sha,

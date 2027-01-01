@@ -122,6 +122,13 @@ func ready(host:Node,peer_id:int)->bool:
 func destination(peer_id:int)->Vector3:
 	return _pending[peer_id].at if _pending.has(peer_id) else Vector3.INF
 
+## Copy the exact living reservation identity for the post-join native
+## transform handoff; never accept a client-provided destination.
+func arrival_receipt(peer_id:int)->Dictionary:
+	if not _pending.has(peer_id):return {}
+	var row:Dictionary=_pending[peer_id]
+	return {"slot":row.slot,"center":row.center,"at":row.at,"owner":row.get("owner",""),"session":row.session}
+
 func pins(peer_id:int)->Dictionary:
 	return _pending[peer_id].keys.duplicate(true) if _pending.has(peer_id) else {}
 
