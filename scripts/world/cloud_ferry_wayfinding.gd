@@ -83,5 +83,9 @@ static func _label(parent: Node3D, caption: String, offset: float, font: int,
 	label.outline_size = 4
 	label.modulate = ink
 	label.double_sided = false
+	# Retain the renderer's original readable-distance cutoff, but let
+	# each camera cross a small separate enter/leave band. A bobbing
+	# island or camera should not flash the painted text around 65m.
 	label.visibility_range_end = 65.0
+	label.visibility_range_end_margin = 4.0
 	parent.add_child(label)
