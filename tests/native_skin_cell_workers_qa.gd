@@ -46,7 +46,7 @@ func run():
 	FINE=load("res://scripts/visual/how_fine.gd");FINE.lite=true;FINE.handheld=1
 	check(SKIN.cell_worker_budget(0,64,false)==0 and SKIN.cell_worker_budget(8,1,false)==1,"zero/single-core original safe fallback")
 	check(SKIN.cell_worker_budget(100,8,true)==2 and SKIN.cell_worker_budget(100,64,true)==2,"handheld memory bounded to two native scratch jobs")
-	check(SKIN.cell_worker_budget(100,64,false)==12 and SKIN.cell_worker_budget(5,64,false)==5 and SKIN.cell_worker_budget(100,4,false)==2,"desktop scales with existing work and CPU reservation")
+	check(SKIN.cell_worker_budget(100,64,false)==24 and SKIN.cell_worker_budget(100,32,false)==24 and SKIN.cell_worker_budget(100,16,false)==12 and SKIN.cell_worker_budget(5,64,false)==5 and SKIN.cell_worker_budget(100,4,false)==2,"desktop scales with existing work and CPU reservation")
 	var lower=load("res://scripts/world/lower_slopes.gd")
 	var planner=load("res://tools/land/region_bake_cache.gd").new()
 	var lower_hash=FileAccess.get_sha256(lower.FILE)

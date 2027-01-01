@@ -26,7 +26,11 @@ static func cell_worker_budget(cells:int,logical:int,constrained:bool)->int:
 	# at most two simultaneous cell scratch buffers on handheld profiles,
 	# and bounded waves even on large desktop CPUs.
 	var cpu:int=load("res://scripts/land/dress.gd").critical_worker_budget(cells,logical)
-	return mini(cpu,2 if constrained else 12)
+	# A 64-logical-core Threadripper A/B on identical lower-mountain cells
+	# found 24 workers faster than 12, 32 or 56. Keep the old cap on
+	# ordinary desktops and the handheld memory guard unchanged.
+	var limit:=2 if constrained else (24 if logical>=32 else 12)
+	return mini(cpu,limit)
 
 static func _cover_batch(land,all:Dictionary,where:Array,workers:int)->Array:
 	var made:Array=[];made.resize(where.size())
