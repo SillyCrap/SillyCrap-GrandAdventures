@@ -98,7 +98,7 @@ static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}
 		var b:=_make_house(h,ground,stream_options);parent.add_child(b);made[h[0]]=b
 	var streets := Node3D.new(); streets.name = "Streets"; parent.add_child(streets); made.Streets = streets
 	PAVING.square(streets, PackedVector2Array(SQUARE), ground, {"name": "LanternSquare", "seed": 4, "stones": "slabs", "size": 0.85, "rings": [2.4, 5.4], "ring": Vector2(4, 2), "place": CLEARED, "missing": 0.03})
-	PAVING.street(streets, CANAL_STREET, 6.6, ground, {"name": "CanalStreet", "seed": 2, "size": 0.72, "place": CLEARED, "missing": 0.03})
+	_canal_street(streets, ground)
 	var arch := MAKER.own("lantern bridge", {"style": "temple", "seed": 3, "place": CLEARED}, _arch, 130.0); arch.name = "LanternBridge"; arch.position = Vector3(0, 0.02, 18.2); streets.add_child(arch); made.LanternBridge = arch
 	for i in LITTLE.size():
 		var a: Vector2 = LITTLE[i][0]; var b: Vector2 = LITTLE[i][1]; var p := Vector3(a.x, ground.call(a.x, a.y), a.y); var q := Vector3(b.x, ground.call(b.x, b.y), b.y)
@@ -106,6 +106,26 @@ static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}
 	load("res://scripts/world/lantern_tavern.gd").build(parent, ground, made)
 	load("res://scripts/world/lantern_yard.gd").build(parent, ground, made)
 	return made
+
+
+## The final paving patch is seen almost edge-on along the full street.
+## Its plain top-only LOD dropped the visible stone edges at the 44m swap.
+## Only that end patch (and the terminal canal rail) retain the already
+## authored near silhouette on desktop. Same distance/owner/collision and
+## original far shadow policy; no additional mesh generation or mobile cost.
+static func _keep_end_silhouette(owner:Node3D) -> void:
+	if preload("res://scripts/visual/how_fine.gd").lite:return
+	var near := owner.get_node_or_null("Near") as MeshInstance3D
+	var far := owner.get_node_or_null("Far") as MeshInstance3D
+	if not is_instance_valid(near) or not is_instance_valid(far) or near.mesh == null or far.mesh == null:return
+	far.mesh = near.mesh
+
+
+static func _canal_street(parent:Node3D,ground:Callable) -> Node3D:
+	var street := PAVING.street(parent, CANAL_STREET, 6.6, ground, {"name": "CanalStreet", "seed": 2, "size": 0.72, "place": CLEARED, "missing": 0.03})
+	if street.get_child_count() > 0:
+		_keep_end_silhouette(street.get_child(street.get_child_count()-1) as Node3D)
+	return street
 
 
 ## The bridge from the square into Canal Street: a humpbacked one of cut stone, with a wall along each side that's been leaned on for three hundred years.

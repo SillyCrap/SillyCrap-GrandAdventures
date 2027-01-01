@@ -48,7 +48,7 @@ static func build(parent: Node3D, ground: Callable, made: Dictionary) -> void:
 		var n := MAKER.own("lantern lantern", {"style": "temple", "seed": 1 + j % 3, "place": PLACE}, load("res://scripts/world/bog_banks.gd")._pagoda, 90.0); n.name = "StoneLantern%d" % j; n.position = on.call(LANTERNS[j], -0.05); n.rotation = Vector3(0.015 * sin(j * 2.3), j * 1.1, 0.015 * cos(j * 1.7)); all.add_child(n)
 	for h in THINGS.size():
 		var t: Array = THINGS[h]; var n := MAKER.piece(t[0] if t[1] != "pull_cart" else "street", t[1], t[4] if t.size() > 4 else Vector3(1.4, 1.4, 1.2), {"style": "shop", "seed": h % 6 + 1, "place": PLACE, "trade": "general"}, 60.0); n.name = "%s%d" % [str(t[1]).to_pascal_case(), h]; n.position = on.call(t[2]); n.rotation.y = deg_to_rad(t[3]); all.add_child(n)
-	for q in RAILS: MAKER.fence(all, PackedVector3Array([on.call(q[0], -0.06), on.call(q[1], -0.06)]), "rails", "", 0.95, {"style": "workshop", "place": PLACE, "seed": 6})
+	_canal_rails(all,on)
 	_court(all, on); _lookout(all, on)
 	var row: Array[Node3D] = []; for k in ["LanternInn", "NoodleHouse", "BoozeShop", "DumplingShop", "MilkBar", "MusicShop", "HatShop", "WeedShop", "GloveShop", "CanalHouse", "LanternMaker", "WestGate"]: if made.has(k): row.append(made[k])
 	JOINS.join(all, row, {"seed": 5, "bridges": 0.0, "strings": 1.0, "reach": 21.0, "what": ["lanterns", "lanterns", "lanterns", "flags"]})
@@ -66,6 +66,18 @@ static func _court(all: Node3D, on: Callable) -> void:
 	MAKER.fence(all, PackedVector3Array([on.call(Vector2(15.1, -16.2)), on.call(Vector2(15.1, -22.6))]), "tiled_wall", "moon_gate", 1.5, o)
 	MAKER.fence(all, PackedVector3Array([on.call(Vector2(15.1, -22.8)), on.call(Vector2(15.3, -27.2))]), "tiled_wall", "", 1.2, o)
 	MAKER.fence(all, PackedVector3Array([on.call(Vector2(15.3, -15.9)), on.call(Vector2(22.6, -15.5))]), "tiled_wall", "", 1.0, o)
+
+
+static func _canal_rails(all:Node3D,on:Callable) -> void:
+	for i in RAILS.size():
+		var q:Array = RAILS[i]
+		var before := all.get_child_count()
+		MAKER.fence(all, PackedVector3Array([on.call(q[0],-0.06),on.call(q[1],-0.06)]),"rails","",0.95,{"style":"workshop","place":PLACE,"seed":6})
+		# At the lookout end only, avoid the authored far mesh's abrupt
+		# disappearance of cap/rail detail. All earlier segments keep LOD.
+		if i == RAILS.size()-1:
+			for j in range(before,all.get_child_count()):
+				load("res://scripts/world/lantern_town.gd")._keep_end_silhouette(all.get_child(j))
 
 
 ## The edge of the town: a stone balustrade to lean on, and nothing after that but air.
