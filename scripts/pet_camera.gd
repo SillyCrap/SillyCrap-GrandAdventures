@@ -427,6 +427,9 @@ func _local_view(blend: float, bog: float, cliff := 0.0, gloomy := 0.0, mine := 
 
 ## Point at another pet (solo play, switching).
 func follow(t: Pet) -> void:
+	# A former companion can still be camera-faded when the player switches.
+	if not t.death_active and not t.fainted:
+		t.fade(0.0)
 	if is_instance_valid(_screen_impact): _screen_impact.bind_target(t)
 	if is_instance_valid(target) and target.camera_rebase.is_connected(snap):target.camera_rebase.disconnect(snap)
 	target = t
@@ -866,11 +869,25 @@ func _see_past() -> void:
 		return
 	var eye := cam.global_position
 	for p in get_tree().get_nodes_in_group("pet"):
-		if p == target or not is_instance_valid(p) or not p.has_method("fade") or p.controlled:
-			continue                                                     # (only the one nobody's playing: solo)
-		var d: float = eye.distance_to(p.global_position + Vector3.UP * 0.5)
-		var ahead: bool = (p.global_position - eye).dot(-cam.global_basis.z) > 0.0
-		p.fade(clampf((3.2 - d) / 1.6, 0.0, 0.75) if ahead else 0.0)
+		if not is_instance_valid(p) or not p.has_method("fade"):
+			continue
+		# A companion can acquire control during a switch while still faded.
+		# Restore its opaque source surfaces before following it. Do not
+		# interfere with the separate leaving/death animation.
+		if p == target or p.controlled:
+			if not p.death_active and not p.fainted:
+				p.fade(0.0)
+			continue
+		if p.death_active or p.fainted:
+			continue
+		var center: Vector3 = p.global_position + Vector3.UP * 0.5
+		var d: float = eye.distance_to(center)
+		# Only a companion actually in the camera's path toward the
+		# controlled actor should become transparent, not one off to a side.
+		var toward: Vector3 = target.global_position + Vector3.UP * 0.5 - eye
+		var along: float = (center - eye).dot(toward.normalized())
+		var in_lane: bool = along > 0.0 and along < toward.length() and center.distance_to(eye + toward.normalized() * along) < 0.75
+		p.fade(clampf((3.2 - d) / 1.6, 0.0, 0.75) if in_lane else 0.0)
 
 
 func _apply() -> void:
