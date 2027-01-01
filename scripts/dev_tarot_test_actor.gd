@@ -58,7 +58,7 @@ func setup(owner: Node, player_slot: int, card: int, pet: Pet) -> bool:
 	add_child(model)
 	anim=_find_anim(model)
 	if anim==null: return false
-	MOTION.install(model,anim,card_id)
+	_install_motion(card_id)
 	var bounds:=_bounds(model,Transform3D.IDENTITY)
 	if bounds.size.y<.25 or not bounds.position.is_finite() or not bounds.size.is_finite():return false
 	model.position.y-=bounds.position.y
@@ -70,6 +70,10 @@ func setup(owner: Node, player_slot: int, card: int, pet: Pet) -> bool:
 	hit_popup=Label3D.new();hit_popup.position=Vector3(0,bounds.size.y*.82,0);hit_popup.font_size=64;hit_popup.outline_size=14;hit_popup.billboard=BaseMaterial3D.BILLBOARD_ENABLED;hit_popup.modulate=Color("#ffd975");hit_popup.hide();add_child(hit_popup)
 	flash_material=StandardMaterial3D.new();flash_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;flash_material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;flash_material.albedo_color=Color(1.,.68,.23,.25);flash_material.emission_enabled=true;flash_material.emission=Color(1.,.43,.14);flash_material.no_depth_test=false
 	_play("Idle"); _label(); return true
+
+func _install_motion(card:int) -> void:
+	MOTION.install(model,anim,card)
+	preload("res://scripts/visual/tarot_impact.gd").attach(self,card,BATTLE.ATTACKS[card],MOTION_CUES)
 
 func _bounds(node: Node, parent: Transform3D) -> AABB:
 	var current:=parent

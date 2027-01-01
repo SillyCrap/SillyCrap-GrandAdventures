@@ -11,7 +11,7 @@ func setup_replica()->bool:
  if model==null:return false
  add_child(model);anim=_find_anim(model)
  if anim==null:return false
- MOTION.install(model,anim,1)
+ _install_motion(1)
  var bounds:=_bounds(model,Transform3D.IDENTITY)
  if bounds.size.y<.25 or not bounds.size.is_finite():return false
  model.position.y-=bounds.position.y
@@ -25,6 +25,12 @@ func setup_replica()->bool:
 
 func _ready()->void:set_physics_process(false)
 func _physics_process(_dt:float)->void:pass
+func _process(delta:float)->void:
+ if hit_time<=0.:return
+ hit_time=maxf(0.,hit_time-delta)
+ hit_popup.modulate.a=hit_time/.27
+ if hit_time<=0.:hit_popup.hide()
+
 func accept_player_ram(_source:Node3D,_direction:Vector3,_force:float,_epoch:int)->bool:return false
 func get_hit(_direction:Vector3,_force:float,_source:Node)->void:pass
 func _finite(v)->bool:return (v is int or v is float) and is_finite(float(v))
@@ -56,7 +62,8 @@ func apply_row(row:Array,revision:int)->bool:
  if defeated:
   label.text="MOLDFANG DEFEATED"
   if clip=="Duel/Ascension":_begin_ascent()
- hit_popup.text=row[16];hit_popup.modulate.a=clampf(float(row[17])/.27,0.,1.);hit_popup.visible=not row[16].is_empty() and row[17]>0.
+ hit_time=clampf(float(row[17]),0.,.27) if not row[16].is_empty() else 0.
+ hit_popup.text=row[16];hit_popup.modulate.a=hit_time/.27;hit_popup.visible=hit_time>0.
  if row[11]>0.:
   if not is_instance_valid(rift):_rift()
   var t:=1.-clampf(float(row[11])/1.25,0.,1.)

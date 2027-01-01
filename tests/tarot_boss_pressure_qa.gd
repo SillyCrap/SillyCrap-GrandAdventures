@@ -87,6 +87,61 @@ func hazards() -> void:
 	var first:=b.step(.01,obs)
 	check(first.size()==1 and first[0].kind=="rally" and first[0].stage==2,"crossing both thresholds plays only one rally")
 
+# Joint positions alone missed the hem behind Moldfang's legs and the
+# outer half of the Wasp's membrane. Sample the actual imported skin, using
+# the nearest vertex to each known extremity as well as a distributed set.
+func skin_floor(actor:Node3D, sk:Skeleton3D, anim:AnimationPlayer, card:int) -> void:
+	var mesh:MeshInstance3D=actor.find_children("*","MeshInstance3D",true,false)[0]
+	var skin:=mesh.skin
+	var arrays:=mesh.mesh.surface_get_arrays(0)
+	var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	var bones:PackedInt32Array=arrays[Mesh.ARRAY_BONES]
+	var weights:PackedFloat32Array=arrays[Mesh.ARRAY_WEIGHTS]
+	var stride:=int(bones.size()/vertices.size())
+	var probes:=PackedInt32Array()
+	for i in range(0,vertices.size(),601):probes.append(i)
+	var targets:Array[Vector3]=[]
+	match card:
+		1:targets=[Vector3(.037,.039,-.459),Vector3(.358,.019,-.19),Vector3(.11,.711,.907)]
+		2:targets=[Vector3(.05,0.,.51),Vector3(-.581,.466,-.733)]
+		3:targets=[Vector3(.815,1.888,-.337),Vector3(.659,.949,-.181),Vector3(.005,.148,.033),Vector3(.817,1.273,.139)]
+	for point in targets:
+		var near:=-1
+		var d:=INF
+		for i in vertices.size():
+			var sq:=vertices[i].distance_squared_to(point)
+			if sq<d:
+				near=i
+				d=sq
+		check(d<.001,"source landmark "+str(point))
+		probes.append(near)
+	var ids:=PackedInt32Array()
+	var matrices:Array[Transform3D]=[]
+	for k in skin.get_bind_count():
+		var key:=skin.get_bind_name(k)
+		ids.append(sk.find_bone(key) if key!=&"" else skin.get_bind_bone(k))
+		matrices.append(Transform3D.IDENTITY)
+	var minimum:=INF
+	var pivot:=sk.find_bone("CoiledBody" if card==2 else "Pelvis")
+	# Include halfway samples between the 40 Hz ragdoll keys.
+	anim.play("Duel/Ascension")
+	for frame in 121:
+		anim.seek(frame/80.,true)
+		sk.force_update_all_bone_transforms()
+		for k in ids.size():
+			matrices[k]=sk.get_bone_global_pose(ids[k])*skin.get_bind_pose(k)
+		for v in probes:
+			var y:=0.
+			for j in range(v*stride,(v+1)*stride):
+				if weights[j]>0.:y+=(matrices[bones[j]]*vertices[v]).y*weights[j]
+			minimum=minf(minimum,y)
+	check(minimum>=-.006,"costume and wing floor "+str(minimum))
+	anim.seek(2.36,true)
+	sk.force_update_all_bone_transforms()
+	var centre:=sk.get_bone_global_pose(pivot).origin.slide(Vector3.UP)
+	check(centre.length()<.10,"body centred in the opening "+str(centre))
+	print("Card ",card," skin Y ",minimum," across ",probes.size()," probes, lift offset ",centre.length())
+
 func rig(card:int) -> void:
 	var actor:Node3D=load(Catalog.source_for(card).path).instantiate()
 	root.add_child(actor)
@@ -111,6 +166,7 @@ func rig(card:int) -> void:
 					worst=maxf(worst,sk.get_bone_global_pose(i).origin.distance_to(sk.get_bone_global_rest(i).origin))
 			feet.append(worst)
 			check(worst<.004,"planted ankles "+key)
+	skin_floor(actor,sk,anim,card)
 	var head:=sk.find_bone("Head")
 	var base:=sk.get_bone_global_rest(head).origin.y
 	var lowest:=100.
@@ -139,15 +195,27 @@ func rig(card:int) -> void:
 			last[j]=q
 		if frame==40:slump=sk.get_bone_global_pose(head).origin.y
 		if frame<55:swing=maxf(swing,rest.angle_to(sk.get_bone_pose_rotation(detail)))
-		if frame==70:check(actor.visible and effect.visible,"boss remains present in shaft")
+		if frame==70:
+			check(actor.visible and effect.visible,"boss remains present in shaft")
+			check(effect.petals.instance_count==24 and effect.petals.mesh.get_surface_count()==1,"single shared lotus mesh")
+			check(effect.crest.position.y>2.8 and effect.crest.position.y<3.6,"card starts at the halo")
+		if frame==86:
+			check(effect.air.visible and effect.refraction.get_shader_parameter("pressure")<-.30,"inward suction")
+			check(effect.robes[0].emission.g>effect.robes[0].emission.r*3.,"jade silhouette")
 		if frame==94:
 			height=sk.get_bone_global_pose(head).origin.y
 			check(not effect.robes.is_empty() and effect.robes[0].albedo_color.a<.4,"local material dissolve")
-		if frame==103:check(not actor.visible and effect.visible and t>=Reward.DROP,"cloud hands off to the card")
+		if frame==103:
+			check(not actor.visible and effect.visible and t<Reward.DROP,"departure gets its own beat")
+			check(effect.air.visible and effect.refraction.get_shader_parameter("pressure")>.85,"outward air pulse")
+		if frame==115:
+			check(t>=Reward.DROP and effect.refraction.get_shader_parameter("front")>.65,"card follows the wave")
+		if frame==124:
+			check(effect.refraction.get_shader_parameter("pressure")<.1,"refraction has settled")
 	check(slump<base-.30 and height>base+2.65,"head buckles then rises")
 	check(lowest>=-.005 and fastest<deg_to_rad(29.),"floor and joint velocity")
 	check(swing>.09,"rig-specific secondary motion")
-	check(not actor.visible and not effect.visible and not effect.is_processing(),"effect cleanly rests")
+	check(not actor.visible and not effect.visible and not effect.is_processing() and not effect.air.visible,"effect cleanly rests")
 	print("Card ",card," head Y ",base," -> ",slump," -> ",height,", min Y ",lowest,", max step degrees ",rad_to_deg(fastest),", ankle error ",feet)
 	effect.free()
 	actor.free()

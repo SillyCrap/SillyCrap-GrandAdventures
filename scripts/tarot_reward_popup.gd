@@ -10,10 +10,14 @@ var card_title := ""
 var face: Texture2D
 var back: Texture2D
 var elapsed := 0.0
+var crown:Node3D
+var replica:Node3D
+var opening_uv:=Vector2.INF
+var mist:GradientTexture2D
 
 ## Main.Player.view is the *logical* seat rectangle, not the shared world
 ## viewport. Remote seats' popups belong on their own device, not the host.
-static func show_for(main: Node, slot: int, card: int) -> bool:
+static func show_for(main: Node, slot: int, card: int, locator:Node3D=null) -> bool:
 	if not is_instance_valid(main) or slot < 1 or not main.has_method("player"):return false
 	var pl = main.player(slot)
 	if pl == null or pl.remote or pl.leaving or not is_instance_valid(pl.view):return false
@@ -32,6 +36,13 @@ static func show_for(main: Node, slot: int, card: int) -> bool:
 	var panel = load("res://scripts/tarot_reward_popup.gd").new()
 	panel.name = NODE_NAME
 	panel.card_id = card
+	panel.crown = locator
+	# The private award can arrive before the replica's final pose. Keep
+	# only that encounter, never a later fight or another player's view.
+	if card==2 and locator==null and main.get("guest")==true:
+		var net=main.get("net")
+		if is_instance_valid(net) and net.has_method("tarot_replica"):
+			panel.replica=net.tarot_replica()
 	panel.card_title = def.title
 	panel.face = face_tex
 	panel.back = back_tex
@@ -45,8 +56,11 @@ static func show_for(main: Node, slot: int, card: int) -> bool:
 
 func _ready() -> void:
 	resized.connect(queue_redraw)
+	mist=_cloud_texture()
 
 func _process(delta: float) -> void:
+	if elapsed<DROP and elapsed+delta>=DROP-.62:
+		_project_opening()
 	elapsed += delta
 	if elapsed >= LIFE:
 		queue_free()
@@ -72,7 +86,7 @@ func _halo(center: Vector2, r: float, strength: float) -> void:
 			Color(1.0,.73,.30,.21*strength*flicker))
 		_gradient_wedge(center,a,.018,r*.21,r*.92,Color(1.0,.92,.61,.32*strength*flicker))
 	draw_arc(center,r*.68,0.0,TAU,80,Color(.99,.74,.38,.42*strength),1.2,true)
-	draw_arc(center,r*.63,0.0,TAU,80,Color(.99,.80,.48,.19*strength),1.0,true)
+	draw_arc(center,r*.63,0.0,TAU,80,Color(.27,1.,.64,.45*strength),1.0,true)
 	for i in range(12):
 		var a := TAU*float(i)/12.0-elapsed*.135
 		var p := center + Vector2.from_angle(a)*r*(.77+.07*sin(i*5.3))
@@ -128,6 +142,44 @@ func _caption(label: String, x: float, y: float, font_size: int, max_width: floa
 	draw_string_outline(font,p,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,4,Color(.09,.035,.025,color.a*.96))
 	draw_string(font,p,label,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,color)
 
+# Follow the crown with this seat's camera until it gives up the card.
+# The viewport may be rendered at a different resolution than the HUD.
+# Freeze a normalized point on release so turning the camera, freeing the
+# boss, or resizing a split screen cannot pull the card back into the sky.
+func _project_opening() -> void:
+	if not is_instance_valid(crown) and is_instance_valid(replica):
+		var ascent=replica.get_node_or_null("TarotAscension")
+		if ascent!=null:crown=ascent.crest
+	if not is_instance_valid(crown) or not crown.is_inside_tree():return
+	var vp:=get_parent().get("viewport") as SubViewport
+	if not is_instance_valid(vp) or not vp.is_inside_tree():return
+	var camera:=vp.get_camera_3d()
+	var extent:=Vector2(vp.size)
+	if not is_instance_valid(camera) or extent.x<=1. or extent.y<=1.:return
+	if camera.is_position_behind(crown.global_position):return
+	var uv:=camera.unproject_position(crown.global_position)/extent
+	if not uv.is_finite() or uv.x<0. or uv.x>1. or uv.y>.5:return
+	# When the halo goes above the frame the rays still meet its bearing.
+	opening_uv=uv.clamp(Vector2(.10,-.10),Vector2(.90,.26))
+
+func _origin() -> Vector2:
+	if opening_uv!=Vector2.INF:return size*opening_uv
+	return Vector2(size.x*.5,-.17*minf(size.x,size.y))
+
+func _cloud_texture() -> GradientTexture2D:
+	var g:=Gradient.new()
+	g.offsets=PackedFloat32Array([0.,.40,.68,.86,1.])
+	g.colors=PackedColorArray([Color(1.,1.,1.,.82),Color(1.,1.,1.,.68),
+		Color(1.,1.,1.,.40),Color(1.,1.,1.,.10),Color(1.,1.,1.,0.)])
+	var tex:=GradientTexture2D.new()
+	tex.gradient=g
+	tex.width=128
+	tex.height=128
+	tex.fill=GradientTexture2D.FILL_RADIAL
+	tex.fill_from=Vector2(.5,.5)
+	tex.fill_to=Vector2(1.,.5)
+	return tex
+
 # Begin in the break between two clouds, then slow to a readable hover.
 # Use the live seat rect at every frame, even during split-screen changes.
 func _card_center(t:float) -> Vector2:
@@ -135,15 +187,17 @@ func _card_center(t:float) -> Vector2:
 	var descent:=smoothstep(0.,1.95,t)
 	var drift:=sin(TAU*descent)*(1.-descent)*span*.076
 	var float_y:=.009*span*sin((t-1.95)*2.35)*smoothstep(1.70,2.25,t)
-	return Vector2(size.x*.5+drift,lerpf(-.17*span,size.y*.5-.042*span,descent)+float_y)
+	var hover:=Vector2(size.x*.5,size.y*.5-.042*span)
+	return _origin().lerp(hover,descent)+Vector2(drift,float_y)
 
 func _opening(t:float, span:float, alpha:float) -> void:
-	var top:=Vector2(size.x*.5,-.065*span)
+	var top:=_origin()
+	if opening_uv==Vector2.INF:top.y=-.065*span
 	var gap:=smoothstep(-.40,.66,t)
 	# Narrow shafts stretch downward from the opening, in seat coordinates.
 	for i in range(-5,6):
-		var a:=PI*.5+i*.12+.023*sin(1.9*t+.71*i)
-		_gradient_wedge(top,a,.055,.028*span,size.y*.92,Color(1.,.81,.45,.13*alpha))
+		var a:=top.angle_to_point(size*.5)+i*.12+.023*sin(1.9*t+.71*i)
+		_gradient_wedge(top,a,.055,.028*span,size.y*.92,Color(.12,1.,.58,.17*alpha))
 		_gradient_wedge(top,a+.009,.017,.028*span,size.y*.79,Color(1.,.95,.78,.23*alpha))
 	_halo(top,.49*span,alpha)
 	for side:float in [-1.,1.]:
@@ -151,13 +205,14 @@ func _opening(t:float, span:float, alpha:float) -> void:
 			var x:=.05+.112*i+.16*gap
 			var center:=top+Vector2(side*x,.044+.028*sin(i*1.7+t*.85+side))*span
 			var radius:=span*(.10+.041*sin(i*2.3+side))
-			for j in range(7,0,-1):
-				var fade:=float(j)/7.
-				draw_circle(center,radius*(.52+.76*fade),Color(1.,.91,.73,.105*alpha),true,-1.,true)
+			var r:=Vector2(radius*1.61,radius*1.08)
+			draw_texture_rect(mist,Rect2(center-r,r*2.),false,Color(.08,.72,.44,.80*alpha))
+			center.y-=radius*.36
+			draw_texture_rect(mist,Rect2(center-r,r*2.),false,Color(.89,1.,.89,alpha))
 	for i in 18:
 		var u:=fposmod(t*.4+.618*i,1.)
 		var x:=sin(i*13.8+u*1.7)*span*(.18+.24*u)
-		var point:=top+Vector2(x,u*size.y*.81)
+		var point:=top.lerp(Vector2(size.x*.5,size.y*.81),u)+Vector2(x,0.)
 		var h:=maxf(1.,span*.006)*sin(PI*u)
 		draw_line(point-Vector2(0,h),point+Vector2(0,h),Color(1.,.97,.70,alpha*.75),1.4,true)
 
@@ -177,6 +232,22 @@ func _draw() -> void:
 	if t>=1.90:angle+=sin((t-1.90)*2.4)*.055*(1.-smoothstep(3.15,4.1,t))
 	var tilt:=(-.15+.15*settle)+sin(t*2.5)*.014
 	var mid:=_card_center(t)
+	# A pair of sparks spirals out of the opening and catches the
+	# edges at the end of the turn. Keep the lettering clear on the hold.
+	if t<1.95:
+		for side:float in [-1.,1.]:
+			var prev:=mid
+			for j in 13:
+				var u:=maxf(0.,t-.028*j)
+				var progress:=smoothstep(0.,1.95,u)
+				var x:=sin(progress*TAU*1.5+.3)*.23
+				var tip:=_card_center(u)+Vector2(side*x,-.09)*min_dim
+				var shine:=opacity*sin(PI*progress)*(1.-j/13.)
+				if j==0:
+					draw_circle(tip,min_dim*.007,Color(1.,.98,.81,shine),true,-1.,true)
+				else:
+					draw_line(prev,tip,Color(.24,1.,.63,.94*shine),maxf(1.,min_dim*.004),true)
+				prev=tip
 	var r:=min_dim*.425
 	_halo(mid,r,opacity)
 	var h:=min_dim*.59*(.49+.51*smoothstep(.0,1.94,t))

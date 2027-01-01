@@ -206,7 +206,8 @@ func boss_victory(boss:Node)->void:
 	if reward:
 		# Give the genuine reveal room before Marty's directions. A remote
 		# owner receives the same popup through the private inventory update.
-		if owner.remote or reward.show_for(_main(),seat,2):
+		var crown:Node3D=boss.ascent.crest if is_instance_valid(boss.ascent) else null
+		if owner.remote or reward.show_for(_main(),seat,2,crown):
 			var winner:int=owner.pet.get_instance_id()
 			await get_tree().create_timer(reward.LIFE).timeout
 			var host:=_main()
