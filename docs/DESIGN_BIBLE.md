@@ -98,6 +98,10 @@ The owner requested a fun frost look, then slight regional variation. Four disti
 ### Owner clarification — Dec 23 evening
 The armadillo-like character is the Jade Valley mayor. Verified his actual owner illustration `1798046763446.png`: **Mayor Chuanshan — The Grumpy Mayor**, a pangolin-like figure with overlapping jade-flecked scales, black/gold official hat and tassels, fur-trimmed robes, jade staff/jewelry, papers, abacus, keys and locks. The original illustration is confirmed, and since Dec 26 so is his model: `assets/models/folk/mayor_chuanshan.glb`. The old generic ram stand-in is gone; don't bring him or his made-up name back. Owner additionally said to import the new assets and label everything. Use clear stable distinct asset and gameplay IDs and human-readable source/model/mesh/material/texture/rig/bone/clip/role labels; preserve original masters and provenance; distinguish normal Medusa from Tarot #2, capture beasts from Tarot boss seals, and Pom-Eye from Commander Pom-Kai. Mark unrigged/untested source honestly, not animation-ready. Native tests before integration; no release.
 
+### Combat and friendly fire · Jan 1, 2027
+
+Jeff wants competitive, character-specific moves and defense, precise movement and adjustable cameras. Partners should be able to step into a shared fight and respond to openings. PvP is intentional, including accidentally hitting a friend during an assist. A nearby player alone must not redirect anyone’s camera. Keep a clean retreat and preserve each encounter’s existing reward ownership.
+
 ### Owner correction — Dec 23, 20:54 CST: deterministic enemy encounter lifecycle
 
 After the mansion guides and first floating Tarot pickup are in, replace the old proposed occasional/random snow ambush timing. Owner: “Not on random there maybe when you enter a place have enemies come up out of the snow. Then once they are cleared it stays cleared for 2 more town travels and then they'll reappear.... Something like that.” Also: “Easy defeat at the moment. Just ram them.”
