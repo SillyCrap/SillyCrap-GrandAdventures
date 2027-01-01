@@ -117,8 +117,13 @@ static func write_fresh_identity(main:Node3D,source_commit:String,routes:Array)-
   var audited:Dictionary=split_author.audit_owner(owner)
   if native.is_empty() or audited.is_empty() or rt.get_script().resource_path!="res://scripts/land/bound_baked_runtime.gd" or rt._bound._record!=audited.record or rt._bound.cell_count()!=native.cells:return _fail("actual bound native "+owner+" source/plan identity")
   var header=rt._bound.header_bake()
-  for field in ["w","d","step","from","h","lies","maps","order","notes"]:
+  for field in ["w","d","step","from","h","lies","maps","order"]:
    if header.get(field)!=raw_bake.get(field):return _fail("actual compact "+owner+" header differs "+field)
+  # The authentic high entrance notes include an independently serialized
+  # ArrayMesh. ObjectID equality is not geometry equality; the existing
+  # native canonical digest verifies complete original arrays/LODs/bounds.
+  var notes_digest:=PREP._hash(raw_bake.notes)
+  if not SPLIT.hash_ok(notes_digest) or PREP._hash(header.notes)!=notes_digest:return _fail("actual compact "+owner+" native notes/mesh content differs")
   if i==1 and header.get_meta(PREP.META,{})!=raw_bake.get_meta(PREP.META,{}):return _fail("actual high prepared generation differs")
   var rows:Array=draft.get_meta("survey").rows;var desc:Array=rt._bound.mesh_descriptors()
   if desc.size()!=rows.size():return _fail("native mesh owner count differs")

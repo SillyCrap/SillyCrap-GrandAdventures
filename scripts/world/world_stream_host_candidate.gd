@@ -492,6 +492,22 @@ func _selected_owner_matches(hit:Dictionary,expected:String)->bool:
 # Each newly deferred original region's sealed site rows contribute only
 # their actual cold exact aliases. A shared alias or unexpected live group
 # fails closed rather than silently lowering the original registry census.
+# The exact fixed-owner manager may include original supplemental named
+# checkpoints that stand on its certified independent native floor. Use
+# the identical closed cross-binding as its selected physical owner
+# construction, so compiled initial dispatch never guesses an omission.
+static func _fixed_cold_sites(record:Dictionary,named:Dictionary,sealed:Dictionary)->Dictionary:
+ var source=load("res://scripts/world/bound_fixed_land_qa.gd")
+ var named_source=load("res://scripts/world/bound_named_checkpoint_qa.gd")
+ if not source.certified_record_ok(record) or not named_source.certified_record_ok(named):return {}
+ var out:Dictionary={}
+ for region in record.regions:
+  var rows:Dictionary=source._complete_bound_sites(region,record.regions[region].sites,named.named,sealed)
+  if rows.is_empty():return {}
+  for site in rows:
+   if out.has(site):return {}
+   out[site]=rows[site]
+ return out
 func _certified_regional_cold_aliases(sealed:Dictionary)->Dictionary:
  var groups:Dictionary={}
  var sources=[["named_checkpoints",cold_named_checkpoint_qa],["bog",cold_bog_qa],["jade",cold_jade_qa],["fixed_high",cold_fixed_high_qa],["mine",cold_mine_qa]]
@@ -505,7 +521,10 @@ func _certified_regional_cold_aliases(sealed:Dictionary)->Dictionary:
    "named_checkpoints":sites=record.named
    "bog","jade":sites=record.checkpoints
    "fixed_high":
-    for name in record.regions:sites.merge(record.regions[name].sites)
+    var named_binding:Dictionary=verified_package.bound_region_binding("named_checkpoints")
+    if named_binding.is_empty():return {}
+    sites=_fixed_cold_sites(record,named_binding.record,sealed)
+    if sites.is_empty():return {}
    "highlake":sites=record.sites
    "mine":sites=record.original.duplicate(true);sites.merge(record.gold.sites)
   for site in row[1].cold_ids():
