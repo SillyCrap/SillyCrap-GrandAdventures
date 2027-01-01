@@ -26,6 +26,17 @@ static func player_inside(city: Node3D, feet: Vector3) -> bool:
 
 ## Is [player] in the city, having come in by the gate? (Asked every frame: it also notes who has just come in, and who's gone.)
 static func came_in(city: Node3D, player: Node3D) -> bool:
+	# Actual city test provider keeps all ordinary cameras out until the
+	# campaign seal opens, even if a non-visiting pet reaches its bounds.
+	var provider:=city
+	while is_instance_valid(provider) and not provider.has_meta("bee_lantis_test_lease"):
+		provider=provider.get_parent() as Node3D
+	if is_instance_valid(provider):
+		var id:int=provider.get_meta("bee_lantis_test_lease")
+		var lease=instance_from_id(id) if is_instance_id_valid(id) else null
+		if not is_instance_valid(lease) or not lease.owns(player):
+			if is_instance_valid(player) and player.has_meta(CAME_IN):player.remove_meta(CAME_IN)
+			return false
 	if not is_instance_valid(player) or not player.is_inside_tree() or not player_inside(city,player.global_position):
 		if is_instance_valid(player) and player.has_meta(CAME_IN): player.remove_meta(CAME_IN)
 		return false

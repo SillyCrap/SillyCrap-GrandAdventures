@@ -2135,6 +2135,12 @@ func _return_to_checkpoint() -> void:
 	var pet: Pet = seat.pet
 	var wonder=pet.call("_wonderland_test_visit")
 	if is_instance_valid(wonder):close();wonder.return_now();return
+	var bee=pet.call("_beelantis_test_visit")
+	if is_instance_valid(bee):
+		var blocked:String=bee.return_now()
+		if blocked.is_empty():close()
+		else:toast.text=blocked
+		return
 	close()
 	pet.respawn()
 
@@ -2198,7 +2204,7 @@ func _dev_cheats_page() -> Control:
 	# Named actions work directly with touch, keyboard and controller; the
 	# text field is optional, so a platform without a keyboard is not blocked.
 	_button("ROSTERALL — Unlock Roster",col,func(): _dev_apply(DEV_CHEATS.ROSTER_CODE)).name = "RosterCode"
-	_button("BEELANTIS — Open Test Gate",col,func(): _dev_apply(DEV_CHEATS.GATE_CODE)).name = "GateCode"
+	_button("BEELANTIS — Visit Bee-lantis / Return",col,func(): _dev_apply(DEV_CHEATS.GATE_CODE)).name = "GateCode"
 	_button("TAROTALL — Preview / Hide Deck",col,func(): _dev_apply(DEV_CHEATS.TAROT_CODE)).name = "TarotPreviewCode"
 	_button("TAROTTEST — Tarot Boss Testing",col,func(): _dev_apply(DEV_CHEATS.TAROT_TEST_CODE)).name = "TarotTestCode"
 	_button("BEASTTEST — Dimension Beast Testing",col,func(): _dev_apply(DEV_CHEATS.BEAST_TEST_CODE)).name = "BeastTestCode"
@@ -2228,7 +2234,7 @@ func _dev_cheats_page() -> Control:
 
 func _dev_apply(code: String) -> void:
 	dev_status.text = DEV_CHEATS.run_code(main,by_slot,code)
-	if code.strip_edges().to_upper()==DEV_CHEATS.WONDERLAND_VISIT_CODE and dev_status.text.is_empty():close();return
+	if code.strip_edges().to_upper() in [DEV_CHEATS.WONDERLAND_VISIT_CODE,DEV_CHEATS.GATE_CODE] and dev_status.text.is_empty():close();return
 	_refresh_wonderland_keys()
 	_dev_refresh()
 
@@ -2247,7 +2253,7 @@ func _dev_refresh() -> void:
 	if is_instance_valid(dev_disable_all):dev_disable_all.visible=DEV_CHEATS.can_opt_in(main,by_slot)
 	var session = main.get_node_or_null(DEV_CHEATS.SESSION_NAME)
 	var visiting: bool = session != null and session.is_visiting(by_slot)
-	dev_visit.visible = session != null and is_instance_valid(session.overlook) and not visiting
+	dev_visit.visible = false # BEELANTIS itself now requests the actual visit
 	dev_return.visible = visiting
 
 

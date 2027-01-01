@@ -14,8 +14,6 @@ const WONDERLAND_VISIT_CODE := "WONDERLAND"
 const NIU_SITE_SCRIPT := "res://scripts/dev_niu_hu_site_preview.gd"
 const NIU_ID := "niu_hu_crushing_chasm"
 const ARENA := preload("res://scripts/dev_encounter_arena.gd")
-const ORIGIN := Vector3(1300, 470, -1300)
-const OVERLOOK_PATH := "res://scenes/grand_bee_latis_overlook.tscn"
 const SESSION_NAME := "DevelopmentSession"
 const MENU_OPT_IN := &"dev_cheats_opted_in"
 
@@ -27,8 +25,7 @@ var beast_test_seats := {}
 var wonderland_key_seats := {}
 var wonderland_visit:Node
 var practice_visits := {}
-var overlook: Node3D
-var visits := {}
+var bee_visit:Node
 var niu_gate:Node3D
 
 
@@ -115,25 +112,25 @@ static func run_code(owner, slot: int, raw: String) -> String:
 	if code in [TAROT_TEST_CODE,BEAST_TEST_CODE]:
 		var mode: String="tarot" if code==TAROT_TEST_CODE else "beast"
 		return session._toggle_test(slot,mode)
-	return session.open_gate()
+	return session.open_gate(slot)
 
 
-func open_gate() -> String:
-	if not is_instance_valid(overlook):
-		overlook = (load(OVERLOOK_PATH) as PackedScene).instantiate() as Node3D
-		overlook.set("dev_gate_apron", true)
-		overlook.position = ORIGIN
-		add_child(overlook)
-		overlook.call("open_development_gate")
-	return "Gate open in the test overlook. Use Visit Test Gate to inspect it."
+func open_gate(slot:int) -> String:
+	if is_visiting(slot):return return_to_adventure(slot)
+	if is_instance_valid(bee_visit) and bee_visit.active():return "Another local seat is testing Bee-lantis."
+	if practice_active(main,slot) or is_instance_valid(niu_gate) or (is_instance_valid(wonderland_visit) and wonderland_visit.active()):
+		return "Return from the other test first."
+	if not is_instance_valid(bee_visit):
+		bee_visit=load("res://scripts/story/beelantis_test_visit.gd").new()
+		bee_visit.name="BeeLantisTestVisit";add_child(bee_visit)
+	return bee_visit.begin(main,self,slot)
 
 
 func has_visitors() -> bool:
-	_prune_visits()
 	_prune_practice()
 	_prune_niu_gate()
 	_prune_wonderland_keys()
-	return not visits.is_empty() or not practice_visits.is_empty() or is_instance_valid(niu_gate) or not wonderland_key_seats.is_empty() or (is_instance_valid(wonderland_visit) and wonderland_visit.active()) or (is_inside_tree() and not get_tree().get_nodes_in_group("wonderland_test_door_lease").is_empty())
+	return (is_instance_valid(bee_visit) and bee_visit.active()) or not practice_visits.is_empty() or is_instance_valid(niu_gate) or not wonderland_key_seats.is_empty() or (is_instance_valid(wonderland_visit) and wonderland_visit.active()) or (is_inside_tree() and not get_tree().get_nodes_in_group("wonderland_test_door_lease").is_empty())
 
 
 func _visit_wonderland(slot:int)->String:
@@ -149,44 +146,16 @@ func _visit_wonderland(slot:int)->String:
 
 
 func is_visiting(slot: int) -> bool:
-	_prune_visits()
-	return visits.has(slot)
+	return is_instance_valid(bee_visit) and bee_visit.active() and bee_visit.slot==slot
 
 
 func go_to_gate(slot: int) -> String:
-	if not available(main, slot) or not is_instance_valid(overlook):
-		return "Enter BEELANTIS in an offline developer session first."
-	var seat = main.player(slot)
-	var pet: Pet = seat.pet
-	if not pet.can_return_to_checkpoint():
-		return "Wait until you're on foot to visit the gate."
-	if is_visiting(slot) or practice_active(main,slot) or is_instance_valid(niu_gate):
-		return "This seat is already at the test gate."
-	visits[slot] = [seat, pet.global_position, pet.facing]
-	var pad := Vector3(float(slot - 3) * 1.12, .24, 3.85)
-	_move(seat, ORIGIN + pad, Vector3.FORWARD)
-	return ""
+	return open_gate(slot)
 
 
 func return_to_adventure(slot: int) -> String:
-	if not available(main, slot) or not is_visiting(slot):
-		return "This seat is not visiting the test gate."
-	var seat = main.player(slot)
-	var pet: Pet = seat.pet
-	if not pet.can_return_to_checkpoint():
-		return "Wait until you're on foot to return."
-	var record: Array = visits[slot]
-	visits.erase(slot)
-	_move(seat, record[1], record[2])
-	return ""
-
-
-func _prune_visits() -> void:
-	for slot: int in visits.keys():
-		var seat = main.player(slot)
-		if seat == null or seat != visits[slot][0] or seat.leaving or not is_instance_valid(seat.pet) \
-				or seat.pet.global_position.distance_squared_to(ORIGIN) > 80.0 * 80.0:
-			visits.erase(slot)
+	if not available(main,slot) or not is_visiting(slot):return "This seat is not visiting Bee-lantis."
+	return bee_visit.return_now()
 
 
 ## Explicit local-seat test access. TAROTALL is art-only; test modes do not
@@ -368,7 +337,9 @@ func _process(_dt: float) -> void:
 static func disable_all(owner, slot: int) -> String:
 	if not can_opt_in(owner,slot):return "Only local Player 1 can disable all cheats."
 	var session=owner.get_node_or_null(SESSION_NAME)
-	if session!=null:session._disable_all()
+	if session!=null:
+		var blocked:String=session._disable_all()
+		if not blocked.is_empty():return blocked
 	if owner.has_meta(MENU_OPT_IN):owner.remove_meta(MENU_OPT_IN)
 	# Every open local inventory refreshes immediately, not after a seat
 	# moves a card or closes and reopens the menu.
@@ -379,19 +350,18 @@ static func disable_all(owner, slot: int) -> String:
 			if is_instance_valid(menu) and menu.has_method("_refresh_wonderland_keys"):menu._refresh_wonderland_keys()
 	return "All cheats disabled. Earned items and adventure progress kept."
 
-func _disable_all() -> void:
+func _disable_all() -> String:
+	if is_instance_valid(bee_visit) and bee_visit.active():
+		var blocked:String=bee_visit.return_now()
+		if not blocked.is_empty():return blocked
 	if is_instance_valid(wonderland_visit):wonderland_visit.return_now()
 	_clear_niu_gate()
 	for slot in practice_visits.keys():_return_practice(int(slot))
-	_prune_visits()
-	for slot in visits.keys():
-		var record: Array=visits[slot];var seat=main.player(int(slot))
-		if seat!=null and seat==record[0] and is_instance_valid(seat.pet):_move(seat,record[1],record[2])
-	visits.clear(); tarot_preview_seats.clear(); tarot_test_seats.clear(); beast_test_seats.clear(); wonderland_key_seats.clear(); force_roster=false
-	if is_instance_valid(overlook):overlook.queue_free();overlook=null
+	tarot_preview_seats.clear(); tarot_test_seats.clear(); beast_test_seats.clear(); wonderland_key_seats.clear(); force_roster=false
+	return ""
 
 
-func _move(seat, at: Vector3, facing: Vector3) -> void:
+func _move(seat, at: Vector3, facing: Vector3, ensure_lowland:=true) -> void:
 	var pet: Pet = seat.pet
 	pet.velocity = Vector3.ZERO
 	pet._unassisted_drop_start = INF
@@ -400,7 +370,7 @@ func _move(seat, at: Vector3, facing: Vector3) -> void:
 	pet.glide = 0.0
 	pet.snow_ram_kind=""; pet.charging=0.0;pet.butt=0.0
 	if pet.scooting:pet._scoot(false)
-	if is_instance_valid(main) and is_instance_valid(main.level):main.level.ensure_home_lowland_arrival(at)
+	if ensure_lowland and is_instance_valid(main) and is_instance_valid(main.level):main.level.ensure_home_lowland_arrival(at)
 	pet.global_position = at
 	pet.facing = facing
 	seat.cam.follow(pet)

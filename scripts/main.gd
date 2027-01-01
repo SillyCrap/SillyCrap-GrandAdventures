@@ -1452,6 +1452,7 @@ func _solo_swap_positions(old:Pet,next:Pet)->Dictionary:
 
 ## Explicit local picks may match; auto-joins still use distinct defaults.
 func play_as(pl: Player, n: String) -> bool:
+	if pl!=null and is_instance_valid(pl.pet) and pl.pet.has_meta("dev_beelantis_visit"):return false
 	if pl!=null and is_instance_valid(pl.pet) and is_instance_valid(pl.pet._wonderland_test_visit()):return false
 	if pl!=null and is_instance_valid(pl.pet) and (pl.pet.has_meta("niu_mirror_review") or pl.pet.has_meta("fengxi_mirror_review") or pl.pet.has_meta("xianhe_mirror_review")):return false
 	var def := Characters.named(n)

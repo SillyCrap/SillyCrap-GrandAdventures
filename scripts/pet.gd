@@ -1777,7 +1777,7 @@ func _physics_process(dt: float) -> void:
 		if not dungeon_campaign.interior_motion_allowed(self,velocity*dt):return
 	elif is_instance_valid(STREAM_HOST.active) and not STREAM_HOST.motion(self,velocity*dt,col.shape.size.x*.5,body_h):return
 	move_and_slide()
-	var room_fall:=is_instance_valid(wonder_preview)
+	var room_fall:=is_instance_valid(wonder_preview) or is_instance_valid(_beelantis_test_visit())
 	if not room_fall and is_instance_valid(dungeon_campaign):
 		var before_hazard:=global_position
 		room_fall=dungeon_campaign.owns_fall_check(self)
@@ -2140,8 +2140,17 @@ func _wonderland_test_visit() -> Node:
 	return visit if is_instance_valid(visit) and visit.has_method("owns") and visit.owns(self) else null
 
 
+## Only a currently authorized actual-city testing lease can suppress
+## campaign lethal falls; normal Queen/city traversal is untouched.
+func _beelantis_test_visit() -> Node:
+	var id:Variant=get_meta("dev_beelantis_visit",0)
+	if not id is int or id<=0 or not is_instance_id_valid(id):return null
+	var visit=instance_from_id(id)
+	return visit if is_instance_valid(visit) and visit.has_method("owns") and visit.owns(self) and not visit.pending else null
+
+
 func _tracks_fall() -> bool:
-	return not is_instance_valid(_wonderland_test_visit()) and controlled and can_return_to_checkpoint() and not _on_ride_surface(self)
+	return not is_instance_valid(_wonderland_test_visit()) and not is_instance_valid(_beelantis_test_visit()) and controlled and can_return_to_checkpoint() and not _on_ride_surface(self)
 
 
 func _fatal_drop_at(height: float) -> bool:

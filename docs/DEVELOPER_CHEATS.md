@@ -25,17 +25,18 @@ aren't case-sensitive.
   quit. All current roster entries are already available in **Pause →
   Character**; no campaign unlock was added or removed. When a story
   unlock is added, pass its availability to the shared `can_select` guard.
-- **BEELANTIS** opens the actual gate mesh and collider in the isolated
-  Grand Bee-lantis test overlook. Choose **Visit Test Gate** to take only
-  the seat whose menu is open. Walk through onto the short, railed test
-  platform. Choose **Return to Adventure** from the same seat's cheat
-  menu to go back. The city skyline is still scenery; the normal
-  Bee Cave outlet and walkable city aren't wired through this code.
+- **BEELANTIS** requests a temporary visit to the **actual authored Bee-lantis**
+  city through its existing RoyalAscent provider. It prepares the native
+  arrival floor after the menu closes, takes only the owning local seat,
+  and never opens the normal campaign seal or awards campaign items.
+  Choose the same code again or **Return to Adventure** to return to the
+  verified original position. Saves and LAN remain blocked during preparation
+  and the visit. The older scenic overlook is no longer the destination.
 
 - **TAROTALL** toggles a local, read-only preview of the available Tarot art
   on the owning player's top-row Tarot carousel in Inventory. It awards no keys and saves
   no collection progress.
 
 The test doesn't award the bear ending, reveal an atlas pin, or update
-campfires. Saves and LAN are blocked while any seat is visiting the test
-overlook. The normal save and campaign remain unchanged from using codes.
+campfires. Saves and LAN are blocked while any seat is preparing or visiting the test
+city. The normal save and campaign remain unchanged from using codes.

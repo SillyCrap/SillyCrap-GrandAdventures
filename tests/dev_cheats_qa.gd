@@ -129,19 +129,15 @@ func run() -> void:
 		if not expect(DEV.can_select(scene,5,c.name,false),"unlocked %s" % c.name): return
 	if not expect(not DEV.can_select(scene,5,"Not A Character",true),"invalid roster entry rejected"): return
 	scene.net.mode = 1
-	if not expect(not DEV.can_select(scene,5,"Walter",false) and DEV.run_code(scene,5,DEV.GATE_CODE).contains("offline") and dev.overlook == null,"LAN never gets override"): return
+	if not expect(not DEV.can_select(scene,5,"Walter",false) and DEV.run_code(scene,5,DEV.GATE_CODE).contains("offline") and not is_instance_valid(dev.bee_visit),"LAN never gets override"): return
 	scene.net.mode = 0
-	menu.pages.dev_cheats.find_child("GateCode",true,false).pressed.emit()
-	if not expect(dev.overlook != null and menu.dev_visit.visible,"gate unlocked from button"): return
-	var gate := dev.overlook.get_node("ClosedBeeLatisGate") as StaticBody3D
-	var mesh := dev.overlook.get_node("CarvedGateScreen") as MeshInstance3D
-	if not expect(gate.collision_layer == 0 and not mesh.visible,"actual gate collider and screen open"): return
-	# A plain instantiation remains closed, even if the developer method is called.
+	# A plain retired scenic study remains closed, even if its old
+	# development-only method is called without an apron.
 	var stock := load("res://scenes/grand_bee_latis_overlook.tscn").instantiate() as Node3D
-	stock.position = DEV.ORIGIN + Vector3(100,0,0)
+	stock.position = Vector3(1400,470,-1300)
 	scene.add_child(stock)
 	stock.call("open_development_gate")
-	if not expect(stock.get_node("ClosedBeeLatisGate").collision_layer == 1 and stock.get_node_or_null("DevApronFloor") == null,"stock gate remains sealed and has no QA apron"): return
+	if not expect(stock.get_node("ClosedBeeLatisGate").collision_layer == 1 and stock.get_node_or_null("DevApronFloor") == null,"stock scenic gate remains sealed and has no QA apron"): return
 	stock.queue_free()
 	var other = scene.player(4)
 	var other_at: Vector3 = other.pet.global_position
@@ -149,24 +145,33 @@ func run() -> void:
 	var pin = scene.player(5)
 	var pet = pin.pet
 	var old: Vector3 = pet.global_position
-	menu.dev_visit.pressed.emit()
+	var gate:Node3D=scene.level.find_child("GrandBeeLatisGate",true,false)
+	if not expect(is_instance_valid(gate) and gate.get_node("RoyalSeal").collision_layer==1,"actual campaign gate remains closed before test"):return
+	menu.pages.dev_cheats.find_child("GateCode",true,false).pressed.emit()
 	if not expect(scene.menu_for(5) == null and scene.menu_for(4) != null,"only owning split menu closes"): return
 	scene.menu_for(4).close()
-	if not expect(dev.is_visiting(5) and not dev.is_visiting(4) and other.pet.global_position == other_at,"only owning seat visits"): return
+	if not expect(dev.is_visiting(5) and not dev.is_visiting(4) and other.pet.global_position.distance_to(other_at)<.15,"only owning seat visits"): return
 	if not expect(not save_api.save(scene,SAVE) and not FileAccess.file_exists(SAVE),"test visit cannot save"): return
 	if not expect(not scene.net.host() and not scene.net.join("localhost"),"test visit cannot start LAN"): return
-	await ticks(20)
-	pet.forced = {"move": Vector3.FORWARD}
-	for _i in 440:
-		if pet.global_position.z < DEV.ORIGIN.z - 3.35: break
+	await ticks(120)
+	if not expect(is_instance_valid(gate.road) and gate.get_node("RoyalSeal").collision_layer==1,"actual original city prepared with campaign seal still closed"):return
+	var city:Node3D=gate.road.get_node("GrandBeeLatis")
+	var VIEW=load("res://scripts/bee_latis_view_access.gd")
+	if not expect(VIEW.player_inside(city,pet.global_position) and pet.is_on_floor(),"original actual city arrival grounded"):return
+	var target:=city.to_global(Vector3(.55,-.70,-9.))
+	for _i in 240:
+		var delta:Vector3=target-pet.global_position;delta.y=0.
+		if delta.length()<.3:break
+		pet.forced={"move":delta.normalized()*.65}
 		await ticks(1)
-	pet.forced = {}
-	if not expect(pet.global_position.z < DEV.ORIGIN.z - 3.35 and pet.global_position.y > DEV.ORIGIN.y - .1,"native player walked through gate onto apron, at %s" % pet.global_position): return
+	pet.forced={"move":Vector3.ZERO}
+	if not expect(pet.is_on_floor() and pet.global_position.distance_to(target)<.6,"native player walked along original city bridge"):return
 	scene.open_menu(5)
 	menu = scene.menu_for(5)
 	await open_codes(menu)
 	menu.dev_return.pressed.emit()
-	if not expect(not dev.has_visitors() and pet.global_position.is_equal_approx(old),"return restores the owning seat's location"): return
+	await ticks(22)
+	if not expect(not dev.has_visitors() and pet.global_position.distance_to(old)<.2 and not is_instance_valid(gate.road),"return restores the owning seat's location"): return
 	if not expect(scene.story.beaten == ending,"no ending flag changes"): return
 	for slot in range(1,6):
 		if not expect(game.checkpoint_for(slot) == checkpoints[slot],"checkpoint changed for seat %s" % slot): return
@@ -174,5 +179,5 @@ func run() -> void:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
 	if not expect(data is Dictionary and not data.has("force_roster") and not data.has("visits") and data.bear_ending_completed == ending,"override omitted from ordinary save"): return
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE))
-	print("DEV CHEATS PASS: opt-in code entry, ALL %d picks, LAN restriction, fifth-seat isolated round trip through actual gate, and unchanged save" % roster.ALL.size())
+	print("DEV CHEATS PASS: opt-in code entry, ALL %d picks, LAN restriction, fifth-seat original city round trip with campaign gate sealed, and unchanged save" % roster.ALL.size())
 	quit()
