@@ -69,6 +69,7 @@ var shake_t := 0.0
 var arm: SpringArm3D
 var cam: Camera3D
 var ahead := Vector3.ZERO
+const WEATHER_PARTICLES=preload("res://scripts/visual/weather_particles.gd")
 const LANTERN_AIR = preload("res://scripts/props/lantern_air.gd")
 const BEE_VIEW := preload("res://scripts/bee_latis_view_access.gd")
 const SCREEN_IMPACT := preload("res://scripts/screen_impact.gd")
@@ -89,7 +90,7 @@ var _ride_safe_eye := Vector3.INF
 var frame_offset := Vector2.ZERO        # leaning the view off-centre (player 5's bubble covers the middle)
 
 
-func setup(t: Pet, player_prefix: String) -> PetCamera:
+func setup(t: Pet, player_prefix: String, gpu_weather:=false) -> PetCamera:
 	target = t
 	_combat_focus.reset(t)
 	if not t.camera_rebase.is_connected(snap):t.camera_rebase.connect(snap)
@@ -111,7 +112,7 @@ func setup(t: Pet, player_prefix: String) -> PetCamera:
 	_eye_probe.radius = EYE_ROOM
 	_eye_query.shape = _eye_probe
 	set_view(int(SaveGame.get_setting("camera")))
-	_snowfall()
+	_snowfall(gpu_weather)
 	# The CanvasLayer belongs to this camera SubViewport only.
 	var lens := CanvasLayer.new()
 	lens.layer = 12
@@ -142,13 +143,13 @@ func set_view(i: int) -> void:
 
 ## Snow falling round this player wherever they go: big soft flakes close by, a fine haze further out,
 ## and every so often a gust that sends it all sideways.
-var flakes: CPUParticles3D
-var haze: CPUParticles3D
+var flakes
+var haze
 var gust_t := 0.0
 
 
 var wind_fx: WindFx
-var glints: CPUParticles3D
+var glints
 var lantern_air: MultiMeshInstance3D
 static var _snow_textures: Dictionary = {}
 var weather_snow_alpha := 0.85
@@ -166,7 +167,7 @@ var _cliff_blend := 0.0
 var _gloom_blend := 0.0
 
 
-func _snowfall() -> void:
+func _snowfall(gpu_weather:=false) -> void:
 	var layer := LANTERN_AIR.private_layer(prefix)
 	cam.cull_mask = (cam.cull_mask & ~LANTERN_AIR.PRIVATE_MASK) | layer
 	cam.set_cull_mask_value(BEE_VIEW.LAYER, false)
@@ -181,7 +182,7 @@ func _snowfall() -> void:
 	lantern_air = LANTERN_AIR.new().build(layer)
 	add_child(lantern_air)
 	# the wind you can see: powder streaming along the ground, billows in the gusts, tumbling clumps
-	wind_fx = WindFx.new().setup(target, layer)
+	wind_fx = WindFx.new().setup(target, layer, gpu_weather)
 	add_child(wind_fx)
 	# sparkles: tiny ice crystals hanging in the air, drifting slowly on the wind and twinkling as they turn
 	glints = _flakes(112, Vector3(10, 3.5, 10), 0.045, 0.15)
@@ -204,6 +205,9 @@ func _snowfall() -> void:
 	gm.vertex_color_use_as_albedo = true
 	for p in [flakes, haze, glints]:
 		p.layers = layer
+	flakes=WEATHER_PARTICLES.promote(flakes,gpu_weather)
+	haze=WEATHER_PARTICLES.promote(haze,gpu_weather)
+	glints=WEATHER_PARTICLES.promote(glints,gpu_weather)
 
 
 func _flakes(n: int, box: Vector3, size: float, fall: float) -> CPUParticles3D:
@@ -310,10 +314,10 @@ func _gusts(dt: float) -> void:
 	_indoors = lerpf(_indoors, 1.0 if wind.indoors(cam.global_position) else 0.0, 1.0 - exp(-dt * 6.0))
 	var air := (1.0 - _indoors) * (0.0 if target.bubble_visit else 1.0 - smoothstep(0.02, 0.64, _cave_blend)) * (1.0 - maxf(_gloom_blend * 0.97, maxf(_bog_blend * 0.94, local_melt * 0.91)))
 	if target.has_meta("dungeon_visual_lease") or is_instance_valid(target._wonderland_test_visit()):air=0.0
-	for particle: CPUParticles3D in [flakes, haze, glints]:
+	for particle in [flakes, haze, glints]:
 		var layer_alpha := (weather_glint_color.a if particle == glints else weather_snow_alpha) * air
 		particle.emitting = layer_alpha > 0.025
-		var material := particle.mesh.surface_get_material(0) as StandardMaterial3D
+		var material := WEATHER_PARTICLES.mesh(particle).surface_get_material(0) as StandardMaterial3D
 		if particle == glints:
 			var color := weather_glint_color
 			color.a *= air
@@ -321,9 +325,9 @@ func _gusts(dt: float) -> void:
 		else:
 			material.albedo_color.a = weather_snow_alpha * air
 	var w: Vector3 = wind.at(target.global_position)
-	flakes.gravity = w * 0.35 + Vector3(0, -0.4, 0)                    # flakes ride the wind
-	haze.gravity = w * 0.45 + Vector3(0, -0.3, 0)
-	glints.gravity = w * 0.12 + Vector3(0, -0.02, 0)                  # sparkles drift, slowly
+	WEATHER_PARTICLES.gravity(flakes,w * 0.35 + Vector3(0, -0.4, 0))                    # flakes ride the wind
+	WEATHER_PARTICLES.gravity(haze,w * 0.45 + Vector3(0, -0.3, 0))
+	WEATHER_PARTICLES.gravity(glints,w * 0.12 + Vector3(0, -0.02, 0))                  # sparkles drift, slowly
 	if lantern_air:
 		lantern_air.tick(dt, cam.global_position, target.global_position, weather_snow_alpha * air, w)
 

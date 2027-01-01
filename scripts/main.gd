@@ -2057,7 +2057,7 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.view.setup(pl.vp, not _mobile_mode())
 	GameGraphics.viewport_settings(pl.vp, SaveGame.get_setting("render_scale"),
 			SaveGame.get_setting("shadow_quality"), false, SaveGame.get_setting("anti_aliasing"))
-	pl.cam = PetCamera.new().setup(pl.pet, "p%d_" % pl.slot)
+	pl.cam = PetCamera.new().setup(pl.pet, "p%d_" % pl.slot,not _mobile_mode() and preload("res://scripts/visual/weather_particles.gd").supported())
 	if _mobile_mode():
 		MOBILE_BUDGET.trim_camera(pl.cam)
 	var own_view: int = int(SaveGame.get_setting("camera_p%d" % pl.slot))

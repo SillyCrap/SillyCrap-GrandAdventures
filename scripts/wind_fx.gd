@@ -11,11 +11,12 @@ class_name WindFx
 ## (The snow surface itself streams with moving streaks in the ground shader, and roofs smoke snow off
 ## their ridges: see ridge().)
 
+const WEATHER_PARTICLES=preload("res://scripts/visual/weather_particles.gd")
 const MAX_CLUMPS := 10
 var target: Node3D
-var spindrift: CPUParticles3D
-var billows: CPUParticles3D
-var air_lines: CPUParticles3D
+var spindrift
+var billows
+var air_lines
 var lines := 0.0                   # how many wind lines show, 0..1 (more in a gust)
 var clumps: Array = []              # {node, vel, r, life}
 var rolled := 0                     # clumps that have rolled (tests)
@@ -28,7 +29,7 @@ static var _line_tex: Texture2D
 static var _snow_mat: StandardMaterial3D
 
 
-func setup(follow: Node3D, camera_layer := 1) -> WindFx:
+func setup(follow: Node3D, camera_layer := 1, gpu_weather:=false) -> WindFx:
 	target = follow
 	top_level = true                                   # world-aligned, whatever the camera's doing
 	name = "WindFx"
@@ -42,6 +43,9 @@ func setup(follow: Node3D, camera_layer := 1) -> WindFx:
 	# sheets on the same layer, especially when all five stand together.
 	for emitter: CPUParticles3D in [spindrift, billows, air_lines]:
 		emitter.layers = camera_layer
+	spindrift=WEATHER_PARTICLES.promote(spindrift,gpu_weather)
+	billows=WEATHER_PARTICLES.promote(billows,gpu_weather)
+	air_lines=WEATHER_PARTICLES.promote(air_lines,gpu_weather)
 	return self
 
 
@@ -208,24 +212,18 @@ func _process(dt: float) -> void:
 	# the emitters sit a little upwind so what they blow covers the player's patch
 	global_position = feet - dir * speed * 0.5
 	spindrift.position = Vector3(0, 0.1, 0)
-	spindrift.direction = Vector3(dir.x, 0.03, dir.z)
-	spindrift.initial_velocity_min = speed * 0.9
-	spindrift.initial_velocity_max = speed * 1.5 + 1.0
+	WEATHER_PARTICLES.velocity(spindrift,Vector3(dir.x, 0.03, dir.z),speed * 0.9,speed * 1.5 + 1.0)
 	var calm := clampf((speed - 1.0) / 6.0, 0.0, 1.0)
-	(spindrift.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = (0.18 + calm * 0.35 + gust * 0.4) * air * exposure
+	(WEATHER_PARTICLES.mesh(spindrift).surface_get_material(0) as StandardMaterial3D).albedo_color.a = (0.18 + calm * 0.35 + gust * 0.4) * air * exposure
 	spindrift.speed_scale = 0.8 + gust * 0.6
 	billows.position = Vector3(0, 0.45, 0)
-	billows.direction = Vector3(dir.x, 0.08, dir.z)
-	billows.initial_velocity_min = speed * 0.6
-	billows.initial_velocity_max = speed * 1.0
-	(billows.mesh.material as StandardMaterial3D).albedo_color.a = clampf(pow(gust, 1.4) * 0.55, 0.0, 0.55) * air
+	WEATHER_PARTICLES.velocity(billows,Vector3(dir.x, 0.08, dir.z),speed * 0.6,speed * 1.0)
+	((WEATHER_PARTICLES.mesh(billows) as PrimitiveMesh).material as StandardMaterial3D).albedo_color.a = clampf(pow(gust, 1.4) * 0.55, 0.0, 0.55) * air
 	air_lines.position = Vector3(0, 2.2, 0)
-	air_lines.direction = Vector3(dir.x, 0.02, dir.z)
-	air_lines.initial_velocity_min = speed * 2.2 + 6.0
-	air_lines.initial_velocity_max = speed * 3.0 + 9.0
+	WEATHER_PARTICLES.velocity(air_lines,Vector3(dir.x, 0.02, dir.z),speed * 2.2 + 6.0,speed * 3.0 + 9.0)
 	lines = clampf(0.15 + calm * 0.25 + gust * 0.9, 0.0, 1.0) * exposure
 	air_lines.emitting = air > 0.025 and lines * air > 0.09
-	(air_lines.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color.a = lines * 0.85 * air
+	(WEATHER_PARTICLES.mesh(air_lines).surface_get_material(0) as StandardMaterial3D).albedo_color.a = lines * 0.85 * air
 	air_lines.speed_scale = 0.7 + gust * 0.6
 	_clumps(dt, feet, w, gust)
 
