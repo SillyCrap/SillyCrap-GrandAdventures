@@ -3,6 +3,14 @@ extends RefCounted
 ## jump settings. Only the exact model owns its strikes and evasions.
 ## Each entry is [clip, seconds, cooldown]. Air travel and held/context
 ## specials stay with their original controllers.
+const DEFENSE := preload("res://scripts/combat/defense.gd")
+var defense := DEFENSE.new()
+var answering := false
+var assisting := false
+var partner_opening:WeakRef
+var footwork := false
+var _mark: WeakRef
+var _scan_at := -1.
 const CONTEXT := preload("res://scripts/combat/strike_context.gd")
 # Extra deliberate combat-only chord, built from each hero’s actual rig.
 const HERO_ATTACK := {
@@ -92,12 +100,41 @@ func install(who: String, player: AnimationPlayer) -> void:
 	if player and EVADE.has(who) and who != "super_slug":
 		var moves := load("res://animations/moves/%s.res" % who) as AnimationLibrary
 		if moves:
+			if who=="cheeks":moves=_cheeks_tracks(player,moves)
 			player.add_animation_library(&"moves",moves)
 	if player and HERO_ATTACK.has(who):
 		var hero_lib:=load("res://animations/combat/%s.res"%who) as AnimationLibrary
 		if hero_lib:player.add_animation_library(&"combat",hero_lib)
 
+## Some imports of the separate air horn have no CheeksShout morph.
+## Filter only the missing channel on a private copy, never the shared clip.
+static func _cheeks_tracks(player:AnimationPlayer,library:AnimationLibrary)->AnimationLibrary:
+	var base:=player.get_node_or_null(player.root_node)
+	if base==null:return library
+	var result:=library
+	for key in library.get_animation_list():
+		var clip:=library.get_animation(key)
+		for i in range(clip.get_track_count()-1,-1,-1):
+			if clip.track_get_type(i)!=Animation.TYPE_BLEND_SHAPE:continue
+			var path:=clip.track_get_path(i)
+			if path.get_concatenated_subnames()!=&"CheeksShout":continue
+			var mesh:=base.get_node_or_null(NodePath(path.get_concatenated_names())) as MeshInstance3D
+			if mesh!=null and mesh.find_blend_shape_by_name(&"CheeksShout")>=0:continue
+			if result==library:result=library.duplicate() as AnimationLibrary
+			if clip==library.get_animation(key):
+				clip=clip.duplicate() as Animation
+				result.remove_animation(key)
+				result.add_animation(key,clip)
+			clip.remove_track(i)
+	return result
+
 func clear(reset := false, preserve_buffer := false) -> void:
+	defense.clear(reset)
+	answering = false
+	assisting = false
+	footwork = false
+	_mark = null
+	_scan_at = -1.
 	clip = ""
 	sweep_live = false
 	evading = false
@@ -107,6 +144,7 @@ func clear(reset := false, preserve_buffer := false) -> void:
 		buffered=""
 		buffered_until=-1.
 	if reset:
+		partner_opening = null
 		next_attack = -1.0
 		next_dodge = -1.0
 
@@ -142,13 +180,17 @@ func attack(p, unmounted := false) -> void:
 	p._snow_ram_begin("roster")
 	p._fx("whoosh",-12.0, .82 if p.who == "ram" else 1.18)
 
-func _hero_allowed(p,grounded:bool)->bool:
+func _special_free(p)->bool:
 	if p.who=="casey" and ((is_instance_valid(p._casey_bottle) and not p._casey_bottle.trick.is_empty()) or (is_instance_valid(p._casey_overdrive) and (p._casey_overdrive.drive>0. or p._casey_overdrive.blend>.01))):return false
 	if p.who=="cheeks" and (is_finite(p._cheeks_honk_fire) or p.power_t < maxf(float(p.get_meta("cheeks_honk_pose_until",-1.0)),float(p.get_meta("drill_pose_until",-1.0)))):return false
 	if p.who=="cat_frantic" and p.power_t<p._chef_slap_until:return false
 	if p.who=="carl" and is_instance_valid(p._carl_jump) and p._carl_jump.phase!=0:return false
 	if p.who=="alf" and is_instance_valid(p.guitar_visual) and (p.guitar_visual.play_weight>.0001 or p.guitar_visual.patched):return false
-	return grounded and HERO_ATTACK.has(p.who) and allowed(p) and p.power.is_empty() and p.power_t>=next_attack and p._larry_pose.is_empty() and not p.checkpoint_strike and p._casey_arc<0. and p.guitar_time<=0. and not (p.face_pose and p.face_pose.action in ["chew","spicy"] and p.face_pose.action_age<p.face_pose.action_length) and p.anim and p.anim.has_animation("combat/"+HERO_ATTACK[p.who][0]) and CONTEXT.admitted(p)
+	if p.who=="super_slug" and (p.model.swig>0. or p.power_t<p._snow_slug_ram_until):return false
+	return p.power.is_empty() and p._larry_pose.is_empty() and not p.checkpoint_strike and p._casey_arc<0. and p.guitar_time<=0. and not (p.face_pose and p.face_pose.action in ["chew","spicy"] and p.face_pose.action_age<p.face_pose.action_length)
+
+func _hero_allowed(p,grounded:bool)->bool:
+	return grounded and HERO_ATTACK.has(p.who) and allowed(p) and _special_free(p) and p.power_t>=next_attack and p.anim and p.anim.has_animation("combat/"+HERO_ATTACK[p.who][0]) and CONTEXT.can_request(p)
 
 func _hero_start(p)->void:
 	var data:Array=HERO_ATTACK[p.who]
@@ -159,11 +201,114 @@ func _hero_start(p)->void:
 
 func _buffer(p,kind:String)->void:
 	# One fresh edge, no hold-repeat or input-driven damage shortcut.
-	if buffered!="" or not CONTEXT.admitted(p):return
+	if buffered!="" or not CONTEXT.can_request(p):return
 	var ready:float=p._slug_ready if kind=="slug_check" else (next_dodge if kind=="dodge" else next_attack)
 	if ready-p.power_t>BUFFER_TIME:return
 	buffered=kind
 	buffered_until=p.power_t+BUFFER_TIME
+
+func defend(p, actor:Node3D) -> int:
+	if not allowed(p) or p.puppet or not p.power.is_empty() or not p.is_on_floor():return DEFENSE.Result.MISS
+	var t := -1.
+	if evading and not clip.is_empty():
+		t = phase()
+	elif p.who=="larry" and p._larry_pose.begins_with("larry_dodge") and p.anim and p.anim.has_animation(p._larry_pose):
+		t = 1.-(p._larry_until-p.power_t)/maxf(.01,p.anim.get_animation(p._larry_pose).length)
+	elif not clip.is_empty() or not _special_free(p):return DEFENSE.Result.MISS
+	var outcome := defense.receive(p.who,p.power_t,actor,p.global_position,t)
+	if outcome==DEFENSE.Result.PARRY:
+		p._fx("punch",-10.,1.36,.25)
+	elif outcome==DEFENSE.Result.BLOCK:
+		p._fx("punch",-13.,.76,.18)
+	elif outcome==DEFENSE.Result.SLIP:
+		p._fx("whoosh",-16.,1.32)
+	return outcome
+
+## Hold guard for smaller steps and a facing independent of travel.
+## No ongoing immunity. Releasing, retreating or jumping always gives it up.
+func _track(p,inp:Dictionary,grounded:bool,dt:float) -> void:
+	footwork = false
+	if not inp.get("guard_held",false) or not grounded or inp.jump or inp.interact or not clip.is_empty() or not allowed(p) or not _special_free(p):
+		_mark = null
+		_scan_at = -1.
+		return
+	var now:float = p.power_t
+	var foe := _mark.get_ref() as Node3D if _mark != null else null
+	if now>=_scan_at:
+		_scan_at = now+.16
+		if not is_instance_valid(foe) or not CONTEXT._near(p,foe,8.) or not foe.has_method("combat_camera_threat") or not foe.combat_camera_threat(p,false) or not CONTEXT.clear_aim(p,foe):
+			foe = CONTEXT.nearest(p) if CONTEXT.admitted(p) else null
+			var rival:Node3D = p.combat_aggressor()
+			if foe==null and is_instance_valid(rival) and CONTEXT.sparring(p,rival,7.5):foe=rival
+			_mark = weakref(foe) if is_instance_valid(foe) else null
+	if not is_instance_valid(foe):return
+	var aim:Vector3 = (foe.global_position-p.global_position).slide(Vector3.UP).normalized()
+	if aim.is_zero_approx() or inp.move.dot(aim)<-.38:return
+	footwork = true
+	if inp.get("combat_guard",false) and not defense.braced(now):
+		p.facing = aim
+	elif not defense.braced(now):
+		var yaw := rotate_toward(atan2(p.facing.x,p.facing.z),atan2(aim.x,aim.z),dt*9.)
+		p.facing = Vector3(sin(yaw),0.,cos(yaw))
+
+func partner_target(p) -> Node3D:
+	if partner_opening==null:return null
+	var enemy := partner_opening.get_ref() as Node3D
+	if not is_instance_valid(enemy) or not enemy.assist_open(p):
+		partner_opening=null
+		return null
+	return enemy if CONTEXT._near(p,enemy,3.8) else null
+
+func _reply(p,inp:Dictionary,foe:Node3D,grounded:bool,partner:bool)->bool:
+	if foe==null or not CONTEXT.reply_target(p,foe):return false
+	var aim:Vector3 = (foe.global_position-p.global_position).slide(Vector3.UP).normalized()
+	if aim.is_zero_approx():return false
+	if p.who=="super_slug" and p.power_t>=p._slug_ready:
+		p.facing = aim
+		defense.clear()
+		inp.action=true
+	elif _hero_allowed(p,grounded):
+		p.facing = -aim if HERO_ATTACK[p.who][4] else aim
+		_hero_start(p)
+		answering = true
+		assisting = partner
+		inp.action=false
+	else:return false
+	inp.signature=false
+	inp.action_held=false
+	return true
+
+func _defense_step(p,inp:Dictionary,grounded:bool,request:bool)->bool:
+	var tap := bool(inp.get("combat_guard",false))
+	if not tap and not request and defense.started < 0.:return false
+	var now:float = p.power_t
+	if not grounded or inp.jump or inp.interact or not clip.is_empty() or not buffered.is_empty() or not allowed(p) or not _special_free(p):
+		defense.clear()
+		return false
+	var steer:Vector3 = inp.move
+	if tap and not request and not inp.action and not inp.action_held and not inp.get("signature",false) and now>=next_attack and now>=next_dodge and now>=defense.ready_at and CONTEXT.can_request(p):
+		if p.who=="super_slug" and now<p._slug_ready:return false
+		var facing:Vector3 = p.facing if footwork or steer.length_squared()<=.04 else steer
+		if defense.begin(p.who,now,facing):
+			p.facing = defense.direction
+			p.fidget = ""
+			p.idle_t = 0.
+			p._fx("whoosh",-19.,.84)
+	if request and partner_opening!=null and not defense.braced(now) and not defense.can_reply(now) and now>=next_attack:
+		if _reply(p,inp,partner_target(p),grounded,true):return true
+	if defense.started < 0.:return false
+	if request and defense.can_reply(now):
+		if _reply(p,inp,defense.opponent.get_ref() as Node3D,grounded,false):return true
+	if defense.braced(now):
+		if steer.dot(defense.direction)<-.25:
+			defense.clear()
+			return false
+		inp.signature=false
+		inp.action=false
+		inp.action_held=false
+		return true
+	if not defense.can_reply(now) and defense.weight(now)<=0.:defense.clear()
+	return false
 
 ## Called before velocity integration. A stationary special always owns
 ## its button, even on cooldown. Never spend the same edge twice.
@@ -177,8 +322,10 @@ func steer(p, inp: Dictionary, grounded: bool, dt: float) -> void:
 	# stays available (including authenticated LAN input).
 	var direct:=bool(inp.get("combat_strike",false))
 	var chord := HERO_ATTACK.has(who) and (direct or ((pressed or bool(inp.get("signature_held",false))) and strike))
+	_track(p,inp,grounded,dt)
+	if _defense_step(p,inp,grounded,chord or (who=="super_slug" and direct)):return
 	var slug_chain:bool=who=="super_slug" and evading and (direct or strike) and p.power.is_empty() and (direct or phase()>=BUFFER_PHASE or pressed or bool(inp.get("signature_held",false)))
-	if who=="super_slug" and direct and clip.is_empty() and buffered.is_empty() and grounded and allowed(p) and p.power.is_empty() and p.model.swig<=0. and p.power_t>=maxf(next_dodge,p._slug_ready) and p.power_t>=p._snow_slug_ram_until and not inp.jump and not inp.interact and not inp.action and CONTEXT.admitted(p):
+	if who=="super_slug" and direct and clip.is_empty() and buffered.is_empty() and grounded and allowed(p) and p.power.is_empty() and p.model.swig<=0. and p.power_t>=maxf(next_dodge,p._slug_ready) and p.power_t>=p._snow_slug_ram_until and not inp.jump and not inp.interact and not inp.action and CONTEXT.can_request(p):
 		# Native shell-bank into the existing buffered body-check, using
 		# the same lateral choice, duration, cooldown and contact authority.
 		var lateral:float=inp.move.dot(Vector3(p.facing.z,0,-p.facing.x))
@@ -194,12 +341,13 @@ func steer(p, inp: Dictionary, grounded: bool, dt: float) -> void:
 	# Context and original specials retain priority. Explicit two-button
 	# combat chord only starts a native grounded hero strike.
 	if clip.is_empty() and chord and not inp.jump and not inp.interact and _hero_allowed(p,grounded):
+		if footwork and HERO_ATTACK[who][4]:p.facing = -p.facing
 		_hero_start(p)
 		inp.signature=false;inp.action=false;inp.action_held=false
 		return
 	# Larry's separately authored native sidestep may queue the chord
 	# without his ordinary action aborting that existing animation.
-	if clip.is_empty() and chord and who=="larry" and p._larry_pose.begins_with("larry_dodge") and not inp.jump and not inp.interact and grounded and allowed(p) and p.power.is_empty() and CONTEXT.admitted(p):
+	if clip.is_empty() and chord and who=="larry" and p._larry_pose.begins_with("larry_dodge") and not inp.jump and not inp.interact and grounded and allowed(p) and p.power.is_empty() and CONTEXT.can_request(p):
 		_buffer(p,"hero")
 		if buffered=="hero":
 			inp.signature=false;inp.action=false;inp.action_held=false
@@ -209,7 +357,7 @@ func steer(p, inp: Dictionary, grounded: bool, dt: float) -> void:
 	if who in STILL_SPECIAL and not moving and not chord:
 		pressed = false
 	if pressed and EVADE.has(who):inp.signature=false # preserve original moving-RB ownership even when blocked
-	if buffered!="" and (p.power_t>buffered_until or not CONTEXT.admitted(p)):
+	if buffered!="" and (p.power_t>buffered_until or not CONTEXT.can_request(p)):
 		buffered="";buffered_until=-1.
 	if clip.is_empty() and not pressed and buffered.is_empty():
 		return
@@ -422,8 +570,8 @@ func contact(p) -> void:
 			continue
 		var pet: bool = obj.is_in_group("pet") and obj.has_method("can_return_to_checkpoint")
 		if pet:
-			# The chef's dedicated local co-op slap owns player contact exclusively.
-			if p.who == "cat_frantic" or not obj.controlled or obj.menu_input_blocked \
+			# Chef’s ordinary slap owns its own contact. The dedicated paw can also spar.
+			if (p.who == "cat_frantic" and not hero_strike) or not obj.controlled or obj.menu_input_blocked \
 					or not obj.can_return_to_checkpoint() or obj._on_ride_surface(obj) or (obj.rig and obj.rig.ragdolling):
 				continue
 		elif not (obj.has_method("get_hit") or obj.has_method("accept_player_ram") or obj.has_method("smash")):
@@ -437,6 +585,7 @@ func contact(p) -> void:
 			continue
 		contacts[hit.rid] = true
 		if pet:
+			if not CONTEXT.sparring(p,obj) or obj.defend_player_contact(p):continue
 			obj.squish()
 			if obj.has_method("note_combat_aggressor"):obj.note_combat_aggressor(p)
 			var lift := 3.5 if p.who == "belton" else 1.45

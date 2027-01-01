@@ -54,6 +54,11 @@ func _layout() -> void:
 		"pause": [Vector2(sz.x - r * 0.9, r * 0.9), r * 0.6, "II"],
 	}
 	var host = main.player(1) if main else null
+	if host and is_instance_valid(host.view):
+		var prompt=host.view.get_node_or_null("ContextInteraction")
+		if is_instance_valid(prompt) and prompt.has_method("fight_touch") and prompt.fight_touch():
+			buttons["combat_guard"]=[br+Vector2(-r*.40,-r*4.55),r*.78,"Guard"]
+			buttons["combat_strike"]=[br+Vector2(-r*4.45,-r*2.55),r*.80,"Strike"]
 	# Only appear when this seat actually has an equipped crafted charge,
 	# no extra screen clutter for ordinary berries or wild powers.
 	var equipped: String=""
@@ -182,7 +187,7 @@ func _notification(what: int) -> void:
 
 
 func _release_all() -> void:
-	for a in ["left", "right", "up", "down", "jump", "action", "signature", "jui", "interact", "swap", "look_left", "look_right", "look_up", "look_down"]:
+	for a in ["left", "right", "up", "down", "jump", "action", "signature", "combat_guard", "combat_strike", "jui", "interact", "swap", "look_left", "look_right", "look_up", "look_down"]:
 		if InputMap.has_action(PREFIX + a):
 			Input.action_release(PREFIX + a)
 	held.clear(); stick_id = -1
@@ -200,7 +205,7 @@ func _draw_controls() -> void:
 		var on := held.values().has(a)
 		root.draw_circle(b[0], b[1], Color(1, 1, 1, 0.32 if on else 0.16))
 		root.draw_arc(b[0], b[1], 0, TAU, 40, Color(1, 1, 1, 0.55), 3.0)
-		var fs := int(b[1] * (.59 if b[2] == "Dodge" else .8))
+		var fs := int(b[1] * (.52 if b[2] in ["Guard","Strike"] else .59 if b[2] == "Dodge" else .8))
 		var tw := font.get_string_size(b[2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 		root.draw_string(font, b[0] + Vector2(-tw.x * 0.5, fs * 0.35), b[2], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.85))
 	if stick_id >= 0:

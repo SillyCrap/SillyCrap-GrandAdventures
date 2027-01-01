@@ -800,6 +800,14 @@ func accept_enemy_strike(actor: Node3D, target: Node3D, direction: Vector3, forc
 	if clock < float(group.hit_after.get(slot,0.0)): return false
 	var left := int(group.health.get(slot,3))
 	if left <= 0: return false
+	if target.has_method("defend_enemy_contact") and target.defend_enemy_contact(actor):
+		group.hit_after[slot] = clock + .12
+		# Share the opportunity with existing participants only. Never move
+		# a player into the zone or debit health for an assist prompt.
+		for partner in group.occupants.values():
+			if partner!=target and is_instance_valid(partner) and partner.has_method("assist_cue") and actor.assist_open(partner):
+				partner.moves.partner_opening=weakref(actor)
+		return true
 	left -= 1
 	group.health[slot] = left
 	if target.has_method("set_injury_health"):target.set_injury_health(left,_injury_source(id))

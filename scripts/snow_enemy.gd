@@ -1139,6 +1139,34 @@ func _set_stomp_visual(active:bool) -> void:
   _stomp_marker.no_depth_test=false
   _stomp_marker.position.y=(crown_collision.shape as CapsuleShape3D).height+.32
 
+## One validated front parry buys time for a real follow-up. It cannot
+## mint a stomp, hit, quest receipt or damage. Keep the contact target valid
+## until the calling roll/staff sample finishes.
+var _parried_by:WeakRef
+var _assist_until := -1.
+
+func assist_open(p:Node3D)->bool:
+ if network_replica or _parried_by==null or clock>=_assist_until or life<=0:return false
+ var partner := _parried_by.get_ref() as Node3D
+ return is_instance_valid(partner) and partner!=p and combat_camera_threat(partner,false) and combat_camera_threat(p,false)
+
+func parried(source:Node3D) -> void:
+ if network_replica or life<=0:return
+ _parried_by=weakref(source)
+ _assist_until=clock+.54
+ stagger_until=maxf(stagger_until,clock+.83)
+ cooldown_until=maxf(cooldown_until,stagger_until+.12)
+ ready_at=maxf(ready_at,stagger_until+.20)
+ _answer_until=-1.
+ windup_until=0.
+ staff_started=-10.
+ staff_hit_checked=true
+ punch_checked=true
+ if not commander:_eye_cancel_attack()
+ velocity.x=0.
+ velocity.z=0.
+ _play("hit")
+
 func take_stomp() -> bool:
  if network_replica or life<=0 or emerge_left>0. or burrow_left>0. or is_stomp_stunned():return false
  stomp_until=clock+STOMP_SECONDS
@@ -1477,6 +1505,7 @@ func _resolve_contact(source:Node3D,direction:Vector3,blocked:bool)->bool:
   # The existing actual Pet contact path already plays the impact audio.
   # Do not double it or add an unrelated power-contest sound.
   return true
+ _assist_until=-1.
  hits_taken+=1
  _interrupt_contest()
  _cancel_evasion()

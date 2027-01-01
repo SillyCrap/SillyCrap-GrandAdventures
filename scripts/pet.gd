@@ -760,6 +760,9 @@ func _ready() -> void:
 		elif who == "larry":
 			preload("res://scripts/visual/larry_expression.gd").attach(sk, self)
 		_water_shake_motion=preload("res://scripts/visual/water_shake_motion.gd").attach(sk,self,who,anim)
+		var guard_pose := preload("res://scripts/visual/fighter_pose.gd").new()
+		if guard_pose.bind(sk,self,who):sk.add_child(guard_pose)
+		else:guard_pose.free()
 	var voice_path := "res://assets/sounds/%s_tap.wav" % who
 	var tap: AudioStream = SPECIES_VOICE.choose(species_bank,"talk",true) if not species_bank.is_empty() else (load(voice_path) if ResourceLoader.exists(voice_path) else _folk_take())
 	speech = Speech.new().setup(body_h, tap, voice_pitch)
@@ -937,18 +940,20 @@ func _fx(name_: String, db := 0.0, pitch := 1.0, bass := 0.0) -> void:
 
 func _read_input() -> Dictionary:
 	if dozing or pancake:
+		for edge in ["combat_guard","combat_strike","guard_held"]:forced.erase(edge)
 		return {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false, "interact": false}
 	# Physical/forced remote input must respect the same per-seat modal
 	# ownership as local actions; never let a confirm edge become an attack.
 	if menu_input_blocked:
-		for edge in ["jump","action","interact","signature","combat_strike"]:forced.erase(edge)
+		for edge in ["jump","action","interact","signature","combat_strike","combat_guard","guard_held"]:forced.erase(edge)
 		return {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false, "interact": false,"signature":false,"signature_held":false,"sprint":false}
 	if not forced.is_empty():
 		var f := forced.duplicate()
-		forced.erase("jump"); forced.erase("action"); forced.erase("interact"); forced.erase("signature"); forced.erase("combat_strike")      # presses are one-shot; move and hold stay
+		forced.erase("jump"); forced.erase("action"); forced.erase("interact"); forced.erase("signature"); forced.erase("combat_strike"); forced.erase("combat_guard")      # presses are one-shot; move and hold stay
 		return {"move": f.get("move", Vector3.ZERO), "jump": f.get("jump", false), "hold": f.get("hold", f.get("jump", false)),
 			"action": f.get("action", false), "action_held": f.get("action_held", f.get("action", false)),
 			"interact": f.get("interact", false), "signature": f.get("signature", false), "signature_held": f.get("signature_held",f.get("signature",false)),
+			"combat_guard":f.get("combat_guard",false),"guard_held":f.get("guard_held",false),
 			"sprint": f.get("sprint",false), "combat_strike":f.get("combat_strike",false)}
 	if not controlled:
 		return _follow()
@@ -964,6 +969,8 @@ func _read_input() -> Dictionary:
 		"jump": Input.is_action_just_pressed(prefix + "jump"),
 		"hold": Input.is_action_pressed(prefix + "jump"),
 		"action": Input.is_action_just_pressed(prefix + "action"),
+		"combat_guard":Input.is_action_just_pressed(prefix+"combat_guard"),
+		"guard_held":Input.is_action_pressed(prefix+"combat_guard"),
 		"combat_strike":Input.is_action_just_pressed(prefix+"combat_strike"),
 		"signature": Input.is_action_just_pressed(prefix + "signature"),
 		"signature_held": Input.is_action_pressed(prefix + "signature"),
@@ -1421,8 +1428,59 @@ func begin_larry_jab() -> bool:
 	return true
 
 
+# A remote pose is presentation only. It never starts an authoritative move.
+var _guest_brace := Vector2.ZERO
+var _guest_reply := false
+var _guest_assist := false
+var _guest_pose_expires := 0
+
+func show_fight_pose(row:Variant) -> void:
+	_guest_pose_expires = 0
+	if not puppet or not row is Array or row.size()!=3 or not row[0] is Vector2 or not row[0].is_finite() or not row[1] is bool or not row[2] is bool:return
+	_guest_brace = row[0].clamp(Vector2(0.,-1.),Vector2(1.25,1.))
+	_guest_reply = row[1]
+	_guest_assist = row[2]
+	_guest_pose_expires = Time.get_ticks_msec()+210
+
+func assist_cue() -> bool:
+	return (_guest_assist and Time.get_ticks_msec()<_guest_pose_expires) if puppet else moves.partner_target(self)!=null
+
+func reply_cue() -> bool:
+	return (_guest_reply and Time.get_ticks_msec()<_guest_pose_expires) if puppet else moves.defense.can_reply(power_t)
+
+func fighter_pose() -> Vector2:
+	if death_active or fainted or (rig and rig.ragdolling) or not power.is_empty():return Vector2.ZERO
+	if puppet:return _guest_brace if Time.get_ticks_msec()<_guest_pose_expires else Vector2.ZERO
+	if not controlled or menu_input_blocked or frozen:return Vector2.ZERO
+	var slip := 0.
+	if moves.evading:slip = moves.side*sin(PI*moves.phase())
+	elif _larry_pose.begins_with("larry_dodge") and anim and anim.has_animation(_larry_pose):
+		var t := (_larry_until-power_t)/maxf(.01,anim.get_animation(_larry_pose).length)
+		slip = _dodge_side*sin(PI*clampf(t,0.,1.))
+	return Vector2(moves.defense.weight(power_t),slip)
+
+## Called after the original player sweep/slide, never from proximity.
+## A parry interrupts the attacker's follow-through. No enemy HP changes.
+func defend_player_contact(source:Pet) -> bool:
+	if not moves.CONTEXT.sparring(self,source):return false
+	var result := moves.defend(self,source)
+	if result == moves.DEFENSE.Result.MISS:return false
+	if result == moves.DEFENSE.Result.PARRY:
+		source.shoved_t = maxf(source.shoved_t,.27)
+		source.velocity.x = -source.facing.x*2.2
+		source.velocity.z = -source.facing.z*2.2
+		source.squash = .22
+	return true
+
+## Only validated enemy contact can spend a guard or dodge window.
+func defend_enemy_contact(actor:Node3D) -> bool:
+	var result := moves.defend(self,actor)
+	if result == moves.DEFENSE.Result.PARRY and actor.has_method("parried"):
+		actor.parried(self)
+	return result != moves.DEFENSE.Result.MISS
+
 ## Drive a sidestep through normal acceleration, terrain speed and wall
-## collision. There is no displacement track, teleport or damage immunity.
+## collision. No displacement track or teleport.
 func _larry_step(inp: Dictionary, mv: Vector3, on_floor: bool) -> float:
 	if power_t >= _larry_until:
 		_larry_pose = ""
@@ -1491,6 +1549,7 @@ func _physics_process(dt: float) -> void:
 			_casey_bottle.overdrive = _casey_overdrive.bottle_trail
 	if is_instance_valid(_casey_dust) and (not can_return_to_checkpoint() or (rig and rig.ragdolling)):
 		_stop_casey_dust()
+	if moves.defense.started >= 0. and (not moves.allowed(self) or frozen or death_active or puppet):moves.defense.clear()
 	if not moves.clip.is_empty() and (not can_return_to_checkpoint() or (rig and rig.ragdolling)):
 		moves.clear()
 	if is_instance_valid(_glide_trail) and (glide <= 0 or frozen or fainted or roster_dormant or (rig and rig.ragdolling)):
@@ -1559,7 +1618,7 @@ func _physics_process(dt: float) -> void:
 		return
 	var inp := _read_input()
 	# Active personal footwork drill observes real host input; never consumes it.
-	if has_meta("perimeter_drill_token") and (inp.get("action",false) or inp.get("action_held",false) or inp.get("signature",false) or inp.get("jump",false) or inp.get("combat_strike",false)):
+	if has_meta("perimeter_drill_token") and (inp.get("action",false) or inp.get("action_held",false) or inp.get("signature",false) or inp.get("jump",false) or inp.get("combat_strike",false) or inp.get("combat_guard",false)):
 		set_meta("perimeter_drill_violation",true)
 	var spicy := get_node_or_null("SpicyJui")
 	if spicy:inp=spicy.steer(inp)
@@ -1648,7 +1707,14 @@ func _physics_process(dt: float) -> void:
 	moves.steer(self,inp,on_floor,dt)
 	var dodge := _larry_step(inp, mv, on_floor) if who == "larry" else 0.0
 	var sidestepping := _larry_pose.begins_with("larry_dodge")
-	if sidestepping:
+	if moves.defense.braced(power_t):
+		target *= .22
+		accel = 76.0
+	elif moves.footwork and not sidestepping and moves.clip.is_empty():
+		# Keep analog magnitude. A full tilt now gives a deliberate circle step.
+		target *= .55
+		accel = 72.0
+	elif sidestepping:
 		target = Vector3(facing.z, 0.0, -facing.x) * dodge
 		accel = 90.0
 	elif not moves.clip.is_empty():
@@ -1672,7 +1738,7 @@ func _physics_process(dt: float) -> void:
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(target.x, target.z), accel * dt)
 	velocity.x = flat.x
 	velocity.z = flat.y
-	if mv.length() > 0.25 and butt <= 0.0 and glide <= 0.0 and not winding and charging <= 0.0 and not scooting and sliding <= 0.0 and not sidestepping and moves.clip.is_empty() and _casey_arc < 0.0:
+	if mv.length() > 0.25 and butt <= 0.0 and glide <= 0.0 and not winding and charging <= 0.0 and not scooting and sliding <= 0.0 and not sidestepping and not moves.footwork and not moves.defense.braced(power_t) and moves.clip.is_empty() and _casey_arc < 0.0:
 		facing = mv.normalized()
 
 	# Walter gets one brief, steerable flutter per launch, never a permanent flight mode.
@@ -1861,6 +1927,13 @@ func _physics_process(dt: float) -> void:
 			_charge_hit(o, flat_before.length(), c.get_position(), c.get_normal())
 		elif o is Smashable and (power == "giant" or flat_before.length() > 8.0):
 			o.smash(true)                                       # a giant (or anyone going flat out) goes straight through
+		elif who=="super_slug" and o is Pet and snow_ram_kind=="slug_check" and power_t<_snow_slug_ram_until and c.get_normal().dot(facing)<-.3:
+			if moves.CONTEXT.sparring(self,o):
+				_snow_slug_ram_until=power_t
+				if not o.defend_player_contact(self):
+					o.squish()
+					o.note_combat_aggressor(self)
+					o.velocity+=facing*4.2+Vector3.UP*1.8
 		elif scooting and o is Pet and c.get_normal().dot(facing) < -0.3:
 			(o as Pet).knocked(facing * 0.7,false,self)         # bowled over by a scooting llama
 		elif o != null and o.has_method("shake") and flat_before.length() > 5.0 and head_on:
@@ -2257,6 +2330,7 @@ func _cheeks_honk_burst(main) -> void:
 		best = other
 		reach = distance
 	if best:
+		if best.defend_player_contact(self):return
 		# A small hop and shuffle, not a ragdoll or a sustained loss of input.
 		best.velocity += _cheeks_honk_heading * 3.8 + Vector3.UP * 1.6
 		best.squish()
@@ -2294,9 +2368,10 @@ func _chef_slap() -> bool:
 	var to := hit.global_position-global_position
 	to.y = 0.0
 	var side := facing.cross(Vector3.UP).normalized()
-	hit.squish()
-	hit.note_combat_aggressor(self)
-	hit.velocity += (side*.83+to.normalized()*.56)*3.3 + Vector3.UP*1.3
+	if not hit.defend_player_contact(self):
+		hit.squish()
+		hit.note_combat_aggressor(self)
+		hit.velocity += (side*.83+to.normalized()*.56)*3.3 + Vector3.UP*1.3
 	_chef_slap_ready = power_t+1.65
 	_chef_slap_until = power_t+.43
 	_fx("punch",-10.0,1.4,.4)
@@ -2453,6 +2528,7 @@ func _casey_strike(at: Vector3) -> void:
 			dir = _casey_bottle.strike_heading
 		_casey_contacts[o.get_instance_id()] = true
 		if o is Pet:
+			if o.defend_player_contact(self):continue
 			o.squish()
 			o.note_combat_aggressor(self)
 			o.velocity += (dir*.7+_casey_bottle.strike_heading.cross(Vector3.UP)*.55)*3.7+Vector3.UP*1.4
@@ -2482,7 +2558,7 @@ func _moves(inp: Dictionary, on_floor: bool, dt: float) -> void:
 			var gate:=get_tree().get_first_node_in_group("mansion_entry_controller")
 			var niu:=get_tree().get_first_node_in_group("niu_native_battle_body_check")
 			var fengxi:=get_tree().get_first_node_in_group("fengxi_native_battle_body_check")
-			var deliberate_check:bool=(is_instance_valid(director) and director.can_body_check(self)) or (is_instance_valid(gate) and gate.can_body_check(self)) or (is_instance_valid(niu) and niu.can_body_check(self)) or (is_instance_valid(fengxi) and fengxi.can_body_check(self))
+			var deliberate_check:bool=(inp.action and moves.CONTEXT.sparring(self)) or (is_instance_valid(director) and director.can_body_check(self)) or (is_instance_valid(gate) and gate.can_body_check(self)) or (is_instance_valid(niu) and niu.can_body_check(self)) or (is_instance_valid(fengxi) and fengxi.can_body_check(self))
 			if OS.is_debug_build() and has_meta("xianhe_mirror_review"):
 				var live_crane:=get_tree().get_first_node_in_group("xianhe_native_incoming_review_body_check")
 				if is_instance_valid(live_crane) and live_crane.get_script()!=null and live_crane.get_script().resource_path=="res://scripts/story/xianhe_native_live_flight_actor.gd":
@@ -2882,7 +2958,13 @@ func knocked(dir: Vector3, big := false, source: Pet = null) -> void:
 	if death_active:return
 	if frozen and (has_meta("dolphin_ride") or has_meta("ferry_fare_denial")) and not fainted:
 		return
-	if is_instance_valid(source):note_combat_aggressor(source)
+	if is_instance_valid(source):
+		if not big and defend_player_contact(source):
+			source.charging = 0.
+			source.butt = 0.
+			if source.scooting:source._scoot(false)
+			return
+		note_combat_aggressor(source)
 	if rig:
 		if big:
 			hard_screen_impact.emit(dir * 8.0 + Vector3.UP * 4.5)
@@ -3473,9 +3555,9 @@ func _animate(dt: float) -> void:
 		var free_pose: bool = _can_cheeks_assist() and moves.clip.is_empty() and squish_t<=0.0 and not (face_pose and face_pose.action=="spicy")
 		_cheeks_air.step(dt, on_ground and velocity.y < 0.8, flat_speed > 2.4, free_pose)
 	_guitar_tick(on_ground,flat_speed,dt)
-	var acting := (llama and on_ground and not _larry_pose.is_empty() and power_t < _larry_until) or not moves.clip.is_empty()
+	var acting := moves.defense.braced(power_t) or (llama and on_ground and not _larry_pose.is_empty() and power_t < _larry_until) or not moves.clip.is_empty()
 	_tick_water_shake(dt,flat_speed,on_ground,acting)
-	var normal_gait := hero and not acting and on_ground and not frozen and not fainted and not celebrating \
+	var normal_gait := hero and not moves.footwork and not acting and on_ground and not frozen and not fainted and not celebrating \
 		and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding and charging <= 0.0 \
 		and not scooting and not (rig and rig.ragdolling)
 	var walter_gait := who == "walter"
@@ -3494,7 +3576,7 @@ func _animate(dt: float) -> void:
 	# A flying pet can point the muzzle across its path without redirecting thrust.
 	if not on_ground and face_pose and face_pose.action=="spicy" and face_pose.heat_clock<face_pose.spit_at+.08:
 		yaw=face_pose.aim_yaw
-	var turn_rate := 12.0
+	var turn_rate := 24.0 if moves.answering or moves.defense.braced(power_t) else 12.0
 	if normal_gait:
 		# During a reversal, let the visible chest follow the travel arc until
 		# the feet cross underneath it. Never change the direction of input.

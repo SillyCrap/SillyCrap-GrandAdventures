@@ -13,6 +13,7 @@ var combat_context:Script
 var _combat_poll_frame:=-100
 var _combat_actor_id:=0
 var _combat_active:=false
+var _spar_touch:=false
 var move_guide:Script
 
 func setup(main_,seat_):
@@ -46,7 +47,7 @@ func _place()->void:
 	panel.position=Vector2(maxf(4.,(size.x-panel.size.x)*.5),maxf(4.,size.y-panel.size.y-maxf(46.,size.y*(.28 if seat.slot==5 else .105))))
 
 func _allowed()->bool:
-	return is_instance_valid(main) and main.is_playing() and not main.in_cutscene and not get_tree().paused and seat!=null and not seat.remote and not seat.leaving and main.player(seat.slot)==seat and main.menu_for(seat.slot)==null and is_instance_valid(seat.pet) and seat.pet.controlled and seat.pet.visible and seat.pet.can_return_to_checkpoint() and not seat.pet.menu_input_blocked and not seat.pet.dozing and not (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(seat.slot))
+	return is_instance_valid(main) and main.is_playing() and not main.in_cutscene and not get_tree().paused and seat!=null and not seat.remote and not seat.leaving and main.player(seat.slot)==seat and main.menu_for(seat.slot)==null and is_instance_valid(seat.pet) and seat.pet.visible and ((main.guest and seat.pet.puppet and not seat.pet.frozen and not seat.pet.death_active and not seat.pet.fainted) or (seat.pet.controlled and seat.pet.can_return_to_checkpoint())) and not seat.pet.menu_input_blocked and not seat.pet.dozing and not (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(seat.slot))
 
 func _touch_active()->bool:
 	return seat!=null and seat.slot==1 and is_instance_valid(main) and is_instance_valid(main.get("touch")) and main.touch.active and main.touch.shown
@@ -68,6 +69,7 @@ static func binding_label(slot:int,device:int,action:String,touch_enabled:=false
 				JOY_BUTTON_X:return "Square" if ps else "Y" if nin else "X"
 				JOY_BUTTON_Y:return "Triangle" if ps else "X" if nin else "Y"
 				JOY_BUTTON_LEFT_SHOULDER:return "L1" if ps else "LB"
+				JOY_BUTTON_RIGHT_STICK:return "R3"
 				JOY_BUTTON_RIGHT_SHOULDER:return "R1" if ps else "RB"
 				_:return event.as_text().get_slice("(",0).strip_edges()
 		elif event is InputEventJoypadMotion and device>=0 and (event.device==device or event.device==-1) and event.axis_value>0. and event.axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]:
@@ -104,11 +106,23 @@ func _combat_available()->bool:
 	var frame:=Engine.get_physics_frames()
 	if id!=_combat_actor_id or frame-_combat_poll_frame>=6:
 		_combat_actor_id=id;_combat_poll_frame=frame
-		_combat_active=combat_context!=null and combat_context.admitted(actor)
+		_combat_active=combat_context!=null and (combat_context.guest_hint(actor) if main.guest else combat_context.admitted(actor))
+		_spar_touch=false
+		if _touch_active() and not _combat_active:
+			if not main.guest:_spar_touch=combat_context.sparring(actor)
+			else:
+				for peer in main.all_pets():
+					if peer!=actor and is_instance_valid(peer) and peer.puppet and peer.visible and peer.global_position.distance_to(actor.global_position)<4.5:
+						_spar_touch=true
+						break
 	return _combat_active
+
+func fight_touch() -> bool:
+	return (_combat_active or _spar_touch) and _allowed()
 
 func _combat_button(action:String)->String:
 	if _touch_active():
+		if action=="combat_guard":return "Guard"
 		if action=="combat_strike":return "Strike" # the context panel is the real touch target
 		if main.touch.buttons.has(action):return str(main.touch.buttons[action][2])
 		return ""
@@ -119,7 +133,8 @@ func _combat_hint()->Dictionary:
 	if not _combat_available():return {}
 	var p=seat.pet
 	var strike:=_combat_button("combat_strike")
-	var dodge:=_combat_button("signature")
+	var dodge:="Move" if _touch_active() else _combat_button("signature")
+	var guard:=_combat_button("combat_guard")
 	if strike.is_empty() or dodge.is_empty():return {"verb":"Active fight","action":"","label":"COMBAT"}
 	var move:String=""
 	if p.who=="super_slug":
@@ -131,9 +146,19 @@ func _combat_hint()->Dictionary:
 	# Show the independently mapped button while mode is active. The
 	# native action gates still decide whether it can start or buffer.
 	# Holding the displayed strike cannot repeat an attack.
-	var ready:bool=p.moves.allowed(p) and p.is_on_floor() and p.power.is_empty()
+	var ready:bool=(main.guest or (p.moves.allowed(p) and p.is_on_floor())) and p.power.is_empty()
 	var label:="Tap Strike" if _touch_active() else strike
-	var verb:="%s · %s"%[label,move] if ready else "%s · Recover for %s"%[label,move]
+	var verb:="%s · %s"%[label,move]
+	if not ready:verb="%s · Recover for %s"%[label,move]
+	elif p.reply_cue():verb="PARRY!   %s · Counter"%label
+	elif p.assist_cue():verb="OPEN!   %s · Assist"%label
+	elif p.moves.assisting:verb="Assist · "+move
+	elif p.moves.answering:verb="Counter · "+move
+	elif p.moves.defense.braced(p.power_t):verb="Guard · "+("Blocked" if p.moves.defense.caught>=0. else "Brace")
+	elif p.moves.footwork:verb="%s · %s   /   Circle"%[label,move]
+	elif not _touch_active() and size.x>=600.:verb+="   /   %s Guard   /   Move + %s Dodge"%[guard,dodge]
+	elif _touch_active():verb+="   /   Hold Guard to circle"
+	else:verb+="   /   %s Guard"%guard
 	return {"verb":verb,"action":"combat_strike" if ready and _touch_active() else "","label":"COMBAT"}
 
 func _combat_blocks(offer:Dictionary)->bool:
@@ -143,8 +168,8 @@ func _combat_blocks(offer:Dictionary)->bool:
 
 func _process(_dt:float)->void:
 	if not _allowed():
-		current={};panel.hide();_combat_actor_id=0;_combat_active=false;return
-	var offer:=OFFERS.choose(seat.pet)
+		current={};panel.hide();_combat_actor_id=0;_combat_active=false;_spar_touch=false;return
+	var offer:Dictionary={} if main.guest else OFFERS.choose(seat.pet)
 	# Ordinary offers remain suppressed by real combat, but the combat
 	# mode itself is visible automatically. Preserve explicit sparring exit.
 	if offer.get("verb","")!="Leave sparring bout":
@@ -155,10 +180,13 @@ func _process(_dt:float)->void:
 	var action:=str(offer.action)
 	var joy_name:=Input.get_joy_name(seat.device) if seat.device>=0 else ""
 	var label:String=offer.get("label",binding_label(seat.slot,seat.device,action,_touch_active(),joy_name))
-	if _touch_active() and not action.is_empty() and main.touch.buttons.has(action):
+	if _touch_active() and action!="combat_strike" and not action.is_empty() and main.touch.buttons.has(action):
 		label=str(main.touch.buttons[action][2])+" · Tap"
 	if label.is_empty():current={};panel.hide();return
 	if current.get("verb","")!=offer.verb or current.get("action","")!=action or chip.text!=label:
+		var flash:bool=offer.verb.begins_with("PARRY!") or offer.verb.begins_with("OPEN!")
+		chip.add_theme_color_override("font_color",Color("#74ffe3") if flash else Color("#ffdc90"))
+		description.add_theme_color_override("font_color",Color("#98ffee") if flash else Color("#fff3d7"))
 		chip.text=label;description.text=offer.verb
 		current={"verb":offer.verb,"action":action}
 		_place();_place.call_deferred()
@@ -172,6 +200,7 @@ func touch_action_at(pos:Vector2)->String:
 		# Same physical InputMap action as LT / Z; no fabricated chord,
 		# target, damage, or context entry. Verify live authority on tap.
 		var p=seat.pet
+		if main.guest:return "combat_strike" if combat_context.guest_hint(p) and p.power.is_empty() else ""
 		return "combat_strike" if combat_context.admitted(p) and p.moves.allowed(p) and p.is_on_floor() and p.power.is_empty() else ""
 	var offered:=OFFERS.choose(seat.pet)
 	if offered.is_empty() or _combat_blocks(offered) or offered.get("action","")!=current.get("action","") or offered.get("verb","")!=current.get("verb",""):return ""

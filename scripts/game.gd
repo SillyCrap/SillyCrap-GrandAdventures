@@ -11,7 +11,7 @@ const CHECKPOINT_PADS := [Vector3(1.50,0.50,.45), Vector3(-1.50,0.50,.45),
 	Vector3(-1.50,0.50,1.98), Vector3(0.0,0.50,1.98), Vector3(1.50,0.50,1.98)]
 const CHECKPOINT_DEFAULT := Vector3(2,1,0)
 
-const ACTIONS := ["left", "right", "up", "down", "jump", "action", "signature", "interact", "sprint", "swap", "start", "leave", "look_left", "look_right", "look_up", "look_down", "jui", "combat_strike"]
+const ACTIONS := ["left", "right", "up", "down", "jump", "action", "signature", "interact", "sprint", "swap", "start", "leave", "look_left", "look_right", "look_up", "look_down", "jui", "combat_strike", "combat_guard"]
 
 var two_player := true
 # Numbered player wallets; legacy totals remain for campaign counters only.
@@ -410,6 +410,36 @@ func _parse_checkpoint(value: Variant) -> Vector3:
 			return Vector3.INF
 	return Vector3(float(value[0]),float(value[1]),float(value[2]))
 
+const FIGHT_PREFS := preload("res://scripts/combat/preferences.gd")
+
+func _fight_keys(slot:int) -> void:
+	var prefix := "p%d_combat_"%slot
+	var swap_keys := FIGHT_PREFS.read(slot,"keys")==1
+	_key(prefix+("guard" if swap_keys else "strike"),KEY_Z if slot==1 else KEY_BACKSLASH)
+	_key(prefix+("strike" if swap_keys else "guard"),KEY_X if slot==1 else KEY_APOSTROPHE)
+
+func _fight_pad(slot:int,device:int) -> void:
+	var prefix := "p%d_combat_"%slot
+	var swap_pad := FIGHT_PREFS.read(slot,"pad")==1
+	_axis(prefix+("guard" if swap_pad else "strike"),device,JOY_AXIS_TRIGGER_LEFT,1.)
+	_btn(prefix+("strike" if swap_pad else "guard"),device,JOY_BUTTON_RIGHT_STICK)
+
+func swap_fight_controls(slot:int,kind:String) -> void:
+	if slot<1 or slot>5 or kind not in ["pad","keys"] or (kind=="keys" and slot>2):return
+	var device := -1
+	for name_ in ["strike","guard"]:
+		var action := "p%d_combat_%s"%[slot,name_]
+		Input.action_release(action)
+		for event in InputMap.action_get_events(action):
+			if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+				device = event.device
+				if kind=="pad":InputMap.action_erase_event(action,event)
+			elif event is InputEventKey and kind=="keys":
+				InputMap.action_erase_event(action,event)
+	FIGHT_PREFS.cycle(slot,kind)
+	if kind=="keys":_fight_keys(slot)
+	elif device>=0:_fight_pad(slot,device)
+
 func setup_input() -> void:
 	for p in range(1, 6):
 		for a in ACTIONS:
@@ -420,7 +450,8 @@ func setup_input() -> void:
 	_key("p1_jump", KEY_SPACE); _key("p1_action", KEY_F); _key("p1_action", KEY_E)
 	_key("p1_swap", KEY_TAB); _key("p1_start", KEY_ENTER)
 	_key("p1_signature", KEY_C); _key("p2_signature", KEY_KP_7)
-	_key("p1_combat_strike", KEY_Z); _key("p2_combat_strike", KEY_BACKSLASH) # dedicated contextual combat move
+	_fight_keys(1)
+	_fight_keys(2)
 	_key("p1_jui", KEY_H); _key("p2_jui", KEY_KP_9)
 	_key("p1_interact", KEY_G)                                       # talk, buy, pay (not the same as a head-butt)
 	_key("p1_sprint", KEY_SHIFT); _key("p2_sprint", KEY_KP_3); _key("p2_sprint", KEY_SEMICOLON)   # hold to run
@@ -470,7 +501,7 @@ func bind_pad(slot: int, device: int, preserve_keyboard := false) -> void:
 	_btn(p + "jump", device, JOY_BUTTON_A)
 	_btn(p + "action", device, JOY_BUTTON_X)                          # X: your move (head-butt, charge, glide, scoot)
 	_btn(p + "signature", device, JOY_BUTTON_RIGHT_SHOULDER)           # RB: character signature
-	_axis(p + "combat_strike", device, JOY_AXIS_TRIGGER_LEFT, 1.0)     # LT: dedicated strike in admitted combat only
+	_fight_pad(slot,device)
 	_btn(p + "jui", device, JOY_BUTTON_LEFT_SHOULDER)                 # LB: equipped converted Jui Jui
 	_btn(p + "interact", device, JOY_BUTTON_B)                       # B: talk, buy, pay
 	_axis(p + "sprint", device, JOY_AXIS_TRIGGER_RIGHT, 1.0)          # hold RT (or click the left stick) to run

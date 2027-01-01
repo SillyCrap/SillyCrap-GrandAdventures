@@ -24,7 +24,7 @@ const UI_FEEDBACK := preload("res://scripts/ui_feedback.gd")
 # Protocol 15 introduced resident dungeon scope rows. A Hall-only peer
 # would reject a newly advertised Knives surface/offer despite the same
 # codec schema, so do not silently admit mixed allowlist builds.
-const PROTO := 23 # Per-seat combat camera interest, incoming PvP and held combat chord
+const PROTO := 24 # Dedicated strike/guard edges, precision hold and defensive presentation
 const PROTOCOL_AUTH_TIMEOUT := 5.0
 var _protocol_verified:Dictionary={}
 const MAX_GUESTS := 4
@@ -66,6 +66,8 @@ var jumps := 0                      # client: presses so far
 var actions := 0
 var interactions := 0
 var signatures := 0
+var strikes := 0
+var guards := 0
 const JUI_CONVERSION := preload("res://scripts/jui_conversion_runtime.gd")
 const JUI_STATE := preload("res://scripts/jui_conversion_state.gd")
 var guest_jui:Array=[]
@@ -459,7 +461,7 @@ func _finish_peer_admission(id:int,slot:int,pl)->void:
 	pl.view.visible = false
 	main._layout(false)
 	pl.pet.forced = _neutral_input()
-	guests[id] = {"slot": slot, "jumps": 0, "actions": 0, "interactions": 0, "signatures": 0, "last": Time.get_ticks_msec(), "blocked":true, "snow_known":{}}
+	guests[id] = {"slot": slot, "jumps": 0, "actions": 0, "interactions": 0, "signatures": 0, "strikes":0, "guards":0, "last": Time.get_ticks_msec(), "blocked":true, "snow_known":{}}
 	_bind_lens_victim(id,pl.pet)
 	_jinx_refresh_collision_exceptions()
 	rpc_id(id, "_welcome", slot, pl.pet.char_name)
@@ -556,7 +558,7 @@ func _on_peer_gone(id: int) -> void:
 
 ## (on the host) A guest's controls: the stick and camera, and how many presses so far.
 @rpc("any_peer", "unreliable_ordered")
-func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_actions: int, sprint: bool, n_interactions: int, n_signatures: int, blocked: bool, spicy_ray:Vector3=Vector3.ZERO, signature_held:=false) -> void:
+func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_actions: int, sprint: bool, n_interactions: int, n_signatures: int, blocked: bool, spicy_ray:Vector3=Vector3.ZERO, signature_held:=false, n_strikes:=0, n_guards:=0, guard_held:=false) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if mode != Mode.HOST or not guests.has(id):
 		return
@@ -574,7 +576,10 @@ func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_a
 	# Consume cumulative edges monotonically; do not replay a dropped action
 	# on reopening a menu or overwrite one not yet consumed by physics.
 	var fresh := {"jump": n_jumps > g.jumps, "action": n_actions > g.actions,
-		"interact": n_interactions > g.interactions, "signature": n_signatures > g.signatures}
+		"interact": n_interactions > g.interactions, "signature": n_signatures > g.signatures,
+		"combat_strike":n_strikes > int(g.get("strikes",0)), "combat_guard":n_guards > int(g.get("guards",0))}
+	g.strikes = maxi(n_strikes,int(g.get("strikes",0)))
+	g.guards = maxi(n_guards,int(g.get("guards",0)))
 	g.jumps = maxi(n_jumps, g.jumps)
 	g.actions = maxi(n_actions, g.actions)
 	g.interactions = maxi(n_interactions, g.interactions)
@@ -582,7 +587,7 @@ func _input_from(mx: float, mz: float, hold: bool, held: bool, n_jumps: int, n_a
 	if blocked or (main.has_method("dungeon_has_visit") and main.dungeon_has_visit(g.slot) and not dungeon_combat_peer_ready(g.slot,pl.pet)) or pl.pet.has_meta("opening_lan_hold") or pl.pet.has_meta("mansion_entry_cinematic") or pl.pet.has_meta(&"two_spoons_custody") or (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(g.slot)):
 		_clear_remote_input(pl)
 		return
-	var f := {"move": Vector3(mx, 0, mz).limit_length(1.0), "hold": hold, "action_held": held, "signature_held":signature_held,"sprint": sprint}
+	var f := {"move": Vector3(mx, 0, mz).limit_length(1.0), "hold": hold, "action_held": held, "signature_held":signature_held,"guard_held":guard_held,"sprint": sprint}
 	for edge in fresh:
 		if fresh[edge] or pl.pet.forced.get(edge,false):
 			f[edge] = true
@@ -692,6 +697,7 @@ func _send_snapshot() -> void:
 	var actual_pets:Dictionary={}
 	var motion_rows: Dictionary = {}
 	var water_rows: Dictionary = {}
+	var fight_rows: Dictionary = {}
 	# Preserve the streamed presenter's exact row layout and cutscene owner.
 	var resident_motion: bool = DUNGEON_WIRE.resident(main) and main.get("in_cutscene") != true
 	for p in main.all_pets():
@@ -704,6 +710,10 @@ func _send_snapshot() -> void:
 			if not motion.is_empty():motion_rows[p.char_name] = motion
 			var water: Array = p.network_water_visual_row()
 			if not water.is_empty():water_rows[p.char_name] = water
+			if p.has_method("fighter_pose"):
+				var brace:Vector2 = p.fighter_pose()
+				var assist:bool = p.assist_cue()
+				if not brace.is_zero_approx() or p.reply_cue() or assist:fight_rows[p.char_name]=[brace,p.reply_cue(),assist]
 		powers[p.char_name]=p.power
 		injury_events[p.char_name]=p.network_injury_event() if p.has_method("network_injury_event") else [0,0,0.0]
 		if p.has_method("death_pose_packet"):
@@ -781,6 +791,10 @@ func _send_snapshot() -> void:
 			if not hidden_private.has(row[0]) and peer_motion and row[4] and row[15] is Array and row[15].is_empty() and water_rows.has(row[0]):
 				row.resize(17)
 				row.append(water_rows[row[0]])
+			if not hidden_private.has(row[0]) and peer_motion and row[4] and row[15] is Array and row[15].is_empty() and fight_rows.has(row[0]):
+				if row.size()<17:row.append([])
+				if row.size()<18:row.append([])
+				row.append(fight_rows[row[0]])
 		rpc_id(id,"_snapshot", rows, [], main.weather.kind if main.weather else "snow", g.gold_for(slot) if g else 0, carts)
 		if peer_motion:
 			var spicy_rows:Array=[]
@@ -964,6 +978,8 @@ func join(address: String) -> bool:
 	actions=0
 	interactions=0
 	signatures=0
+	strikes=0
+	guards=0
 	_last_pressed.clear()
 	input_t=0.0
 	snapshots=0
@@ -1122,6 +1138,7 @@ func _snapshot(pets: Array, _folk_unused: Array, weather: String, gold: int, car
 			p.apply_network_loop_motion(motion, scope, motion_rebase)
 			var water: Variant = e[17] if DUNGEON_WIRE.resident(main) and main.get("in_cutscene") != true and e.size()>17 else []
 			p.apply_network_water_visual(water,scope,motion_rebase)
+			p.show_fight_pose(e[18] if DUNGEON_WIRE.resident(main) and main.get("in_cutscene") != true and e.size()>18 and scope is Array and scope.is_empty() else [])
 		p.set_meta(&"cosmetic_remote_id",guest_worn.get(p.who,""))
 		if e.size()>10 and e[10] is Array:
 			_receive_lens_event(p,e[10])
@@ -1296,7 +1313,7 @@ func _send_input() -> void:
 		return
 	var blocked: bool = pl.pet.menu_input_blocked or main.get("in_cutscene") == true
 	if blocked:
-		rpc_id(1, "_input_from", 0.0, 0.0, false, false, jumps, actions, false, interactions, signatures, true,Vector3.ZERO)
+		rpc_id(1, "_input_from", 0.0, 0.0, false, false, jumps, actions, false, interactions, signatures, true,Vector3.ZERO,false,strikes,guards,false)
 		return
 	var v := Input.get_vector("p1_left", "p1_right", "p1_up", "p1_down")
 	if main.touch and main.touch.has_method("stick"):
@@ -1308,14 +1325,14 @@ func _send_input() -> void:
 	var right := Vector3(cos(yaw), 0, -sin(yaw))
 	var sprinting := Input.is_action_pressed("p1_sprint") or TouchControls.active
 	var m := (right * v.x - fwd * v.y) * (1.0 if sprinting else Pet.WALK)
-	rpc_id(1, "_input_from", m.x, m.z, Input.is_action_pressed("p1_jump"), Input.is_action_pressed("p1_action"), jumps, actions, sprinting, interactions, signatures, false,_spicy_guest_ray(pl),Input.is_action_pressed("p1_signature"))
+	rpc_id(1, "_input_from", m.x, m.z, Input.is_action_pressed("p1_jump"), Input.is_action_pressed("p1_action"), jumps, actions, sprinting, interactions, signatures, false,_spicy_guest_ray(pl),Input.is_action_pressed("p1_signature"),strikes,guards,Input.is_action_pressed("p1_combat_guard"))
 
 
 ## Seat-private consent response; only the host's current pending
 ## opaque ferry nonce for this sender's authoritative Pet can transition.
 func reply_ferry_fare(offer_id:String,accept:bool)->void:
 	if is_guest() and not offer_id.is_empty() and offer_id.length()<=256:
-		rpc_id(1,"_ferry_reply",offer_id,accept,[jumps,actions,interactions,signatures])
+		rpc_id(1,"_ferry_reply",offer_id,accept,[jumps,actions,interactions,signatures,strikes,guards])
 
 @rpc("any_peer","reliable")
 func _ferry_reply(offer_id:String,accept:bool,edge_ack:Array)->void:
@@ -1323,16 +1340,16 @@ func _ferry_reply(offer_id:String,accept:bool,edge_ack:Array)->void:
 	if mode!=Mode.HOST or not guests.has(sender) or offer_id.is_empty() or offer_id.length()>256:return
 	var pl=main.player(guests[sender].slot)
 	if pl==null or not pl.remote or pl.leaving or not is_instance_valid(pl.pet):return
-	if edge_ack.size()!=4:return
+	if edge_ack.size()!=6:return
 	for n in edge_ack:
 		if not n is int or n<0 or n>2147483647:return
 	if main.has_method("ferry_remote_reply") and main.ferry_remote_reply(pl.pet,offer_id,accept):
 		# Reliable reply also acknowledges every earlier guest gameplay edge.
 		# A delayed pre-modal input datagram cannot replay after the release gate.
 		var g:Dictionary=guests[sender]
-		for i in 4:
-			var key:String=["jumps","actions","interactions","signatures"][i]
-			g[key]=maxi(int(g[key]),int(edge_ack[i]))
+		for i in 6:
+			var key:String=["jumps","actions","interactions","signatures","strikes","guards"][i]
+			g[key]=maxi(int(g.get(key,0)),int(edge_ack[i]))
 		_clear_remote_input(pl)
 
 
@@ -1411,7 +1428,7 @@ func _sample_edges() -> void:
 	if not pl:
 		return
 	var blocked: bool = pl.pet.menu_input_blocked or main.get("in_cutscene")==true
-	for edge: String in ["jump","action","interact","signature","jui"]:
+	for edge: String in ["jump","action","interact","signature","jui","combat_strike","combat_guard"]:
 		var action := "p1_"+edge
 		var held := Input.is_action_pressed(action)
 		var fresh: bool = (held and not _last_pressed.get(edge,false)) or Input.is_action_just_pressed(action)
@@ -1423,6 +1440,8 @@ func _sample_edges() -> void:
 			"action": actions += 1
 			"interact": interactions += 1
 			"signature": signatures += 1
+			"combat_strike": strikes += 1
+			"combat_guard": guards += 1
 			"jui": request_jui("","use")
 
 

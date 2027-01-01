@@ -2440,9 +2440,16 @@ func _refresh_fight_controls() -> void:
 	var view := FIGHT_PREFS.read(slot,"view")
 	_fight_buttons.view.text = "P%d   Combat camera   ·   %s" % [slot,FIGHT_PREFS.VIEWS[view]]
 
+	_fight_buttons.pad.text = "Pad   ·   "+("LT Guard   /   R3 Strike" if FIGHT_PREFS.read(slot,"pad") else "LT Strike   /   R3 Guard")
+	_fight_buttons.key_button.visible = slot <= 2
+	var keys := ["Z","X"] if slot==1 else ["Backslash","Quote"]
+	if FIGHT_PREFS.read(slot,"keys"):keys.reverse()
+	_fight_buttons.key_button.text = "Keys   ·   %s Strike   /   %s Guard" % keys
+
 func _cycle_fight(key:String) -> void:
 	var slot := clampi(by_slot,1,5)
-	FIGHT_PREFS.cycle(slot,key)
+	if key=="view":FIGHT_PREFS.cycle(slot,key)
+	else:Game.swap_fight_controls(slot,key)
 	_refresh_fight_controls()
 
 func _settings_gameplay_page() -> Control:
@@ -2458,6 +2465,9 @@ func _settings_gameplay_page() -> Control:
 	cname.text = PetCamera.VIEWS[int(cs.value)][0]
 	cs.value_changed.connect(_camera_pick.bind(cname))
 	_fight_buttons.view = _button("Combat camera",col,_cycle_fight.bind("view"))
+	_fight_buttons.pad = _button("Pad controls",col,_cycle_fight.bind("pad"))
+	_fight_buttons.key_button = _button("Keyboard controls",col,_cycle_fight.bind("keys"))
+	for b in _fight_buttons.values():b.add_theme_font_size_override("font_size",20)
 	_refresh_fight_controls()
 	var adjust_hint := ADVENTURE.note("↑ / ↓ Choose setting   •   ← / → Adjust   •   Tap or drag on touch", 18, Color("#BFE9F8"))
 	adjust_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

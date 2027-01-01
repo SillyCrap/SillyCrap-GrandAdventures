@@ -352,6 +352,10 @@ func accept_enemy_strike(actor:Node3D,target:Node3D,direction:Vector3,force:floa
  if push.length()<.1 or (delta.slide(Vector3.UP).length()>.1 and push.dot(delta.slide(Vector3.UP).normalized())<.35):return false
  var hp:=int(health.get(slot,3))
  if hp<=0:return false
+ if target.has_method("defend_enemy_contact") and target.defend_enemy_contact(actor):
+  attack_owner.erase(slot)
+  hit_after[slot]=clock+.12
+  return true
  hp-=1;health[slot]=hp;hit_after[slot]=clock+HIT_COOLDOWN;attack_owner.erase(slot);push_until[slot]=clock+PUSH_TAG_SECONDS
  if target.has_method("set_injury_health"):target.set_injury_health(hp,_injury_source())
  if hp==0:
