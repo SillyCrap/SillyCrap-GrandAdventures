@@ -21,6 +21,10 @@ const WILLOWS := [[Vector2(-168.5, -65.0), 1.0], [Vector2(-178.8, -65.6), 1.1], 
 const THICKETS := [[Vector2(-201.2, -53.0), 3.0, 14], [Vector2(-203.5, -78.0), 3.0, 12], [Vector2(-154.4, -78.6), 1.5, 8], [Vector2(-186.5, -44.0), 3.0, 13], [Vector2(-158.0, -128.5), 3.0, 12], [Vector2(-204.0, -122.0), 3.0, 11]]      # bamboo: where, how far, how many
 const MOUTH_Y := -30.16                           # how high the cave's doorstep is
 const FIRE := Vector3(-154.3, -31.5, -92.4)       # the checkpoint, on a level bit between the dry way and the lake
+# Deterministic original scatter roots inside two finished frog buildings.
+# Keep the authored surrounding willows and thickets unchanged. Existing
+# floor masking excludes these exact roots, not the rest of the forest.
+const INDOOR_TREE_ROOTS := [[Vector2(-179.0572, -48.08858), 0.02], [Vector2(-181.7933, -47.71949), 0.02], [Vector2(-164.181, -47.88824), 0.02]]
 const STATION := Rect2(-167.5, -46, 17.5, 13)     # the two spoons stand here
 
 static var _land
@@ -32,7 +36,7 @@ static func order() -> Dictionary:
 		"climate": true, "place": {"mud": 0.30, "wet": 0.40, "green": 1.0, "water": 0.3},
 		"scatter": {"pine": {"per": 0.004}, "flowers": {"per": 0.6}, "bamboo": {"per": 0.09, "size": [0.8, 1.45]}, "blossom": {"per": 0.004}, "reeds": {"per": 1.5}, "leafy": {"per": 0.004}, "leaning pine": {"per": 0.03}, "bank stone": {"per": 0.05}, "cobbles": {"per": 0.35}, "fern": {"per": 0.5}},
 		"put": {"willow": WILLOWS.map(func(w): return {"at": w[0], "size": w[1], "turn": w[0].x * 1.7}), "bamboo": _thickets()},
-		"floors": [[PAGODA, 4.4], [TEAHOUSE + Vector2(-0.6, -0.8), 3.6], [Vector2(-167.2, -109.2), 3.0], [Vector2(-176.2, -83.4), 2.2], [Vector2(-187.5, -132.0), 5.0], [Vector2(-181.0, -132.8), 5.0], [Vector2(-175.0, -132.8), 4.2]] + load("res://scripts/world/bog_banks.gd").bare(),
+		"floors": [[PAGODA, 4.4], [TEAHOUSE + Vector2(-0.6, -0.8), 3.6], [Vector2(-167.2, -109.2), 3.0], [Vector2(-176.2, -83.4), 2.2], [Vector2(-187.5, -132.0), 5.0], [Vector2(-181.0, -132.8), 5.0], [Vector2(-175.0, -132.8), 4.2]] + load("res://scripts/world/bog_banks.gd").bare() + INDOOR_TREE_ROOTS,
 		"with": [
 			{"add": "lake", "kind": "honey", "shore": SHORE, "islands": ISLES, "level": HONEY, "deep": DEEP, "shelf": 5.0, "ragged": 1.3},
 			{"add": "flat", "at": STATION.get_center(), "size": STATION.size, "level": FLOOR, "trodden": 0.4},

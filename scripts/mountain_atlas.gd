@@ -13,7 +13,9 @@ const HONEY := Color("#ffd36a")
 const JADE := Color("#78e4ce")
 const PAPER := Color("#f7e6c3")
 const FILTERS := ["All landmarks","Settlements","Shops & services","Checkpoints","Dolphin docks"]
-const SHOPS := ["two_spoons","granny_ram","gomez_stop","casey_tavern","brassworks"]
+## The only non-ledger shop here is the real 2 Spoons counter service.
+## Other storefront landmarks keep their pins and pictures, not a fake till.
+const SHOPS := ["two_spoons"]
 static var _survey:Texture2D
 var survey:Texture2D
 var entries:Array=[]
@@ -123,6 +125,17 @@ func refresh(level,snapshot:Dictionary,player_at:Vector3,slot:int)->void:
 	# chart the hidden home, underground rooms or another player's marker.
 	if has_position:_regions.append([at,35.])
 	if level:
+		# Actual retailer observations belong to the existing sign adapter;
+		# never infer cashiers from decorative shops or logical SKU aliases.
+		var owner=level.get_parent()
+		var folk=owner.get("folk") if is_instance_valid(owner) and "folk" in owner else null
+		var signs=folk.get("cosmetic_signs") if is_instance_valid(folk) else null
+		if is_instance_valid(signs):
+			for row:Dictionary in signs.chart_rows(snapshot.get("visited",{})):
+				var p:Vector3=row.at
+				var v:=Vector2(p.x,p.z)
+				if p.is_finite() and p.y>=-100. and BOUNDS.has_point(v) and not _private(v):
+					features.append({"id":row.id,"title":row.title,"kind":"shop","category":"shop","pos":v})
 		for fire in level.campfires:
 			if not is_instance_valid(fire):continue
 			var p:Vector3=fire.checkpoint_position()
@@ -268,7 +281,7 @@ func _draw()->void:
 		draw_rect(Rect2(Vector2(2,2),size-Vector2(4,4)),HONEY,false,2.)
 
 func _color(e:Dictionary)->Color:
-	return HONEY if e.category=="checkpoint" else (Color("#75b9ff") if e.category=="dock" else Color("#e6ac65"))
+	return HONEY if e.category=="checkpoint" else (Color("#75b9ff") if e.category=="dock" else (JADE if e.category=="shop" else Color("#e6ac65")))
 
 func _draw_pin(p:Vector2,color:Color,selected:bool)->void:
 	var head:=p-Vector2(0.,7.)

@@ -13,8 +13,11 @@ const SIGN:="res://assets/models/cosmetics/garage_sale_sign.glb"
 # Stable surveyed sites, one per seller even when more catalogue items share it.
 const REGION_VENDORS:={"high_lake_shop":"Wrong-Way Ren","three_lantern_city_shop":RETAIL.CITY_ACTIVE,"lantern_pass_shop":"Auntie Ginger","spires_shop":"Juniper","boot_camp_shop":"Cheeks","terrace_shop":"Granny Ram","wind_bell_shop":"Copper Nose"}
 const SITE_IDS:=["lantern_party_balloon","walter_cloud_helmet","ralph_squeak_boots","bog_honey_exchange","high_lake_shop","three_lantern_city_shop","lantern_pass_shop","spires_shop","boot_camp_shop","terrace_shop","wind_bell_shop"]
-const ENTER:=23.
-const LEAVE:=28.
+# Boards are authored small props. Lease them early enough to be present
+# before a player reaches the counter; only nearby local viewers incur cost.
+const ENTER:=35.
+const LEAVE:=40.
+const CHART_REGIONS:={"lantern_party_balloon":["lantern_town"],"walter_cloud_helmet":["cloud_dock"],"ralph_squeak_boots":["jade_valley"],"bog_honey_exchange":["honey_bog"],"high_lake_shop":["high_lake_bridge","great_wall_lakeshore","great_wall_play_shore"],"three_lantern_city_shop":["three_lantern_city"],"lantern_pass_shop":["lantern_pass"],"spires_shop":["frost_spires"],"boot_camp_shop":["chick_camp"],"terrace_shop":["granny_ram","ice_canyon"],"wind_bell_shop":["wind_bell"]}
 const POLL:=.20
 const POSTER_WIDTH:=.335
 const ARRIVE:=.88
@@ -26,6 +29,8 @@ const SHOP_GAGS:=["res://assets/sfx/voices/shop_oh_not_again.wav","res://assets/
 var _passage:Dictionary={}
 var _gag_next:Dictionary={}
 var live:Dictionary={}
+var merchant_markers:Dictionary={}
+var _charted:Dictionary={}
 var elapsed:=POLL
 var _guest_mode:=false
 
@@ -137,6 +142,77 @@ func _viewer_near(at:Vector3,radius:float)->bool:
    var cam:Camera3D=seat.vp.get_camera_3d()
    if is_instance_valid(cam) and cam.global_position.distance_to(at)<=radius:return true
  return false
+
+# The stock identity and fixed storefront are independent of walking NPCs.
+# A dormant, decorative or replaced actor is never a merchant marker.
+func _merchant(id:String):
+ var seller:String=site_vendor(id)
+ var vendor=BOG.find_active_actor(main) if BOG.SIGN_IDS.has(id) else folk.by_name.get(seller)
+ if not is_instance_valid(vendor) or not vendor.is_inside_tree() or vendor.get("char_name")!=seller or vendor.get_meta("retail_scenic",false):return null
+ if vendor.get("hidden_for_player")==true or not vendor.is_visible_in_tree():return null
+ if RETAIL.active_seller(seller)!=seller:return null
+ # Cheeks' only egg counter is his own sell station, not his armed patrol.
+ if id=="boot_camp_shop" and vendor.global_position.distance_to(load("res://scripts/chick_camp_landform.gd").SELL)>3.2:return null
+ return vendor
+
+func _status_text(id:String,state:Dictionary)->String:
+ if bool(state.get(id,false)):return "SHOP • CLOSED"
+ # Guests see authenticated closure facts, not their local shadow ledger.
+ if main.guest:return "SHOP"
+ var ledger=folk.shop_stock
+ var found:=false
+ for key in ledger._catalog:
+  var sku:Dictionary=ledger._catalog[key]
+  if RETAIL.active_seller(sku.shop)!=site_vendor(id):continue
+  found=true
+  if int(ledger.status(key).get("quantity",0))>0:return "SHOP"
+ return "SHOP • SOLD OUT" if found else "SHOP"
+
+func _drop_merchant_marker(id:String)->void:
+ var marker=merchant_markers.get(id)
+ if is_instance_valid(marker):marker.hide();marker.queue_free()
+ merchant_markers.erase(id)
+
+func _sync_merchant_marker(id:String,vendor,state:Dictionary)->void:
+ if not is_instance_valid(vendor) or not _viewer_near(vendor.global_position,LEAVE if merchant_markers.has(id) else ENTER) or not vendor.has_method("has_visual") or not vendor.has_visual():
+  _drop_merchant_marker(id);return
+ var marker:Label3D=merchant_markers.get(id)
+ if is_instance_valid(marker) and marker.get_parent()!=vendor:
+  _drop_merchant_marker(id);marker=null
+ if not is_instance_valid(marker):
+  marker=Label3D.new();marker.name="ActiveMerchantMarker"
+  marker.font_size=44;marker.pixel_size=.0011;marker.fixed_size=true
+  marker.outline_size=10;marker.outline_modulate=Color("#30241b")
+  # Camera-specific visual culling avoids a huge fixed-size icon in a
+  # distant split-screen seat when another seat is beside this shop.
+  marker.visibility_range_end=LEAVE;marker.visibility_range_end_margin=0.
+  marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;marker.no_depth_test=false
+  marker.position=Vector3(0,maxf(.65,float(vendor.height))+.72,0)
+  marker.set_meta("cosmetic_shop",site_vendor(id))
+  vendor.add_child(marker);merchant_markers[id]=marker
+ var title:=_status_text(id,state)
+ if marker.text!=title:
+  marker.text=title
+  marker.modulate=Color("#ffd36a") if title=="SHOP" else Color("#ecaa8a")
+ # Dialogue and reactions retain priority over the marker.
+ var speech=vendor.get("speech")
+ marker.visible=main.get("in_cutscene")!=true and (not is_instance_valid(speech) or (not speech.speaking() and not (is_instance_valid(speech.reaction) and speech.reaction.visible)))
+
+# No shop discovery or save mutation: use only actual observed counters and
+# the existing chart's discovery gates. Cached local receipts survive a
+# regional unload while the original chart still knows that region.
+func chart_rows(visited:Dictionary)->Array:
+ var rows:Array=[]
+ for id in SITE_IDS:
+  if not CHART_REGIONS[id].any(func(region):return visited.has(region)):continue
+  # A discovered region may be charted from its already registered real
+  # seller even before the player has walked into the 35m marker radius.
+  if not _charted.has(id):
+   var vendor=_merchant(id)
+   if not is_instance_valid(vendor):continue
+   _charted[id]=vendor.home
+  rows.append({"id":"shop:"+id,"title":site_vendor(id)+" • Shop","at":_charted[id]})
+ return rows
 
 func _state()->Dictionary:
  if main.guest:
@@ -250,6 +326,8 @@ func _release(id:String)->void:
 
 func clear()->void:
  for id in live.keys():_release(id)
+ for id in merchant_markers.keys():_drop_merchant_marker(id)
+ _charted.clear()
  _passage.clear()
 
 ## This is a viewer-local occasional passing gag, not an NPC order,
@@ -293,9 +371,15 @@ func poll()->void:
  if _guest_mode!=bool(main.guest):clear();_guest_mode=bool(main.guest)
  var state:=_state()
  for id in SITE_IDS:
+  var merchant=_merchant(id)
+  _sync_merchant_marker(id,merchant,state)
+  # Preserve existing physical sign/paper leases at actual owner sites,
+  # even while an authentic merchant's visual is being streamed.
   var vendor=folk.by_name.get(site_vendor(id))
   var at:=location(id,vendor)
-  var present:bool=BOG.owner_ready(main,site_vendor(id)) if BOG.SIGN_IDS.has(id) else is_instance_valid(vendor) and vendor.is_inside_tree()
+  var present:bool=BOG.owner_ready(main,site_vendor(id)) if BOG.SIGN_IDS.has(id) else is_instance_valid(vendor) and vendor.is_inside_tree() and not vendor.get_meta("retail_scenic",false)
+  if is_instance_valid(merchant) and _viewer_near(merchant.global_position,ENTER):
+   _charted[id]=merchant.home
   var needed:bool=present and _viewer_near(at.origin,LEAVE if live.has(id) else ENTER)
   if not needed:_release(id);_passage.erase(id);continue
   if not live.has(id):
