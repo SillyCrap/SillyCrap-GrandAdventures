@@ -17,9 +17,25 @@ var _actor_leases:Array=[]
 var _actor_survey:=0.0
 var _actor_near:=false
 
+# Exact stable assets needed by this existing station. The runtime keeps
+# ordinary install/texture-LOD authenticity checks; speculative fetch is not
+# permission to instantiate a different scene or request distant NPCs.
+static func prefetch_paths(level:Node3D)->Array[String]:
+	var path:=ASSET+"station_shell_rebuilt.gltf"
+	if not ResourceLoader.exists(path):path=ASSET+"station_pumps_rebuilt.gltf"
+	if not ResourceLoader.exists(path):path=ASSET+"station.glb"
+	var manager:=level.get_node_or_null("PhotoVistaResidency")
+	if path==TEXTURE_LOD.FULL_SCENE and is_instance_valid(manager) and manager.has_method("register_material_set") and ResourceLoader.exists(TEXTURE_LOD.FAR_SCENE,"PackedScene"):
+		path=TEXTURE_LOD.FAR_SCENE
+	return [path,ASSET+"2_spoons_poster.jpg",ASSET+"thief_cat_wanted.jpg",ASSET+"karlson_photo.jpg",ASSET+"pump_panel_1_relief_n.png",ASSET+"pump_panel_2_relief_n.png",ASSET+"pump_cast_brass_n.png","res://assets/models/kit/honey_wagon.glb"]
+
+static func _station_profile(label:String,start:int)->void:
+	if "--hitch-profile" in OS.get_cmdline_user_args():print("STATION PERF ",label," ms=",Time.get_ticks_msec()-start)
+
 static func install(level: Node3D, ground: Node) -> Node3D:
 	if level.has_node("TwoSpoonsIceCream"):
 		return level.get_node("TwoSpoonsIceCream")
+	var stage:=Time.get_ticks_msec()
 	var asset_path := ASSET+"station_shell_rebuilt.gltf"
 	if not ResourceLoader.exists(asset_path):
 		asset_path = ASSET+"station_pumps_rebuilt.gltf"
@@ -27,10 +43,12 @@ static func install(level: Node3D, ground: Node) -> Node3D:
 		asset_path = ASSET+"station.glb"
 	var manager:=level.get_node_or_null("PhotoVistaResidency")
 	var stream_textures:=asset_path==TEXTURE_LOD.FULL_SCENE and TEXTURE_LOD.available(manager)
+	_station_profile("source choice and texture identity",stage);stage=Time.get_ticks_msec()
 	var scene := load(TEXTURE_LOD.FAR_SCENE if stream_textures else asset_path) as PackedScene
 	if scene==null and stream_textures:
 		stream_textures=false;scene=load(asset_path) as PackedScene
 	var poster := load(ASSET+"2_spoons_poster.jpg") as Texture2D
+	_station_profile("scene and poster load",stage)
 	if scene == null or poster == null:
 		return null
 	var station = load("res://scripts/two_spoons_station.gd").new()
@@ -54,6 +72,7 @@ func _build_shop(scene:PackedScene,far_textures:=false)->Node3D:
 	return shop
 
 func _assemble(scene: PackedScene, poster: Texture2D, stream_textures:=false,manager:Node=null) -> void:
+	var stage:=Time.get_ticks_msec()
 	var shop:=_build_shop(scene,stream_textures)
 	if stream_textures and not TEXTURE_LOD.enroll(shop,manager,global_position):
 		# Entire visual fallback occurs before original independent
@@ -61,11 +80,13 @@ func _assemble(scene: PackedScene, poster: Texture2D, stream_textures:=false,man
 		# no permanent low texture if any exact channel is unrecognized.
 		var original:=load(TEXTURE_LOD.FULL_SCENE) as PackedScene
 		if original!=null:shop.free();_build_shop(original)
+	_station_profile("shop and material setup",stage);stage=Time.get_ticks_msec()
 	# The supplied shop includes a stone footing. A level box here would
 	# sit above the actual Bog floor and cut across the open storefront.
 	_solid(Vector3(0,.94,-.40),Vector3(5.03,2.15,2.82),"ShopWalls")
 	_solid(Vector3(0,.32,1.74),Vector3(1.67,1.05,.59),"PumpFront")
 	_install_spur()
+	_station_profile("shop solids and approach",stage);stage=Time.get_ticks_msec()
 	_billboard(poster)
 	_notice()
 	# Measured on the supplied scaled rear facade: the solid plaster
@@ -77,8 +98,10 @@ func _assemble(scene: PackedScene, poster: Texture2D, stream_textures:=false,man
 	)
 	if thief_notice != null:
 		thief_notice.scale = Vector3.ONE * .42
+	_station_profile("all original posters",stage);stage=Time.get_ticks_msec()
 	_wagon_and_attendant()
 	_counter()
+	_station_profile("wagon and original service counter",stage)
 
 func _box(parent: Node3D, at: Vector3, size: Vector3, color: Color, label := "") -> MeshInstance3D:
 	var mesh := BoxMesh.new()

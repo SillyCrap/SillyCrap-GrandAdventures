@@ -33,6 +33,7 @@ func _run() -> void:
 		check(notice.get_meta("source_art") == NOTICE.SOURCE and mat.albedo_texture == NOTICE._art_texture(), "shared source-art texture cache")
 		check(mat.albedo_texture.get_width() == 1728 and mat.albedo_texture.get_height() == 2304, "source resolution unchanged")
 		check(mat.albedo_texture.get_image().has_mipmaps(), "world-space texture preserves mipmaps")
+		check(mat.albedo_texture is CompressedTexture2D and mat.albedo_texture.resource_path==NOTICE.SOURCE,"reuses exact native lossless imported texture without runtime GPU readback")
 		var arrays := m.surface_get_arrays(0)
 		var vs: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]

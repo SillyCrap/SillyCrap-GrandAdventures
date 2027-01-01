@@ -7,20 +7,10 @@ const GRID_Y := 32
 static var _art_cache: Texture2D
 
 static func _art_texture() -> Texture2D:
-	if _art_cache != null:
-		return _art_cache
-	var source := load(SOURCE) as Texture2D
-	if source == null:
-		return null
-	var img := source.get_image()
-	if img == null:
-		return null
-	if img.is_compressed():
-		if img.decompress() != OK:
-			return null
-	if not img.has_mipmaps():
-		img.generate_mipmaps()
-	_art_cache = ImageTexture.create_from_image(img)
+	# Full-resolution, lossless mipmaps are authored by Godot's original
+	# texture importer. Do not download GPU pixels, regenerate the mip chain,
+	# and upload duplicate ImageTexture data during regional streaming.
+	if _art_cache==null:_art_cache=load(SOURCE) as Texture2D
 	return _art_cache
 
 static func mount(parent: Node3D, at: Vector3, yaw: float, width: float = 0.70, seed_: float = 0.0, add_board: bool = true) -> Node3D:

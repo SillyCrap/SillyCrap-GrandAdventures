@@ -238,4 +238,14 @@ func run():
   if is_instance_valid(chair):
    var bodies=chair.find_children("*","StaticBody3D",true,false)
    _check(bodies.size()==1 and bodies[0].get_child_count()==2 and chair.seat().is_finite(),"original chair seat and fixed supports "+id)
+ var station=main.level.get_node_or_null("TwoSpoonsIceCream")
+ _check(is_instance_valid(station) and station.has_node("SuppliedHoneyGasStation") and station.has_node("PatrolWagon"),"original station and wagon mounted")
+ _check(host.cold_bog_qa._station_prefetch_count>=3 and host.cold_bog_qa._station_pending.is_empty(),"station assets acquired before original mount without unresolved request")
+ if is_instance_valid(station):
+  var wanted=station.find_children("OriginalHanddrawnArtCrumpledPaper","MeshInstance3D",true,false)
+  var exact:bool=wanted.size()==2
+  for paper in wanted:
+   var art:Texture2D=paper.material_override.albedo_texture
+   exact=exact and art is CompressedTexture2D and art.resource_path==preload("res://scripts/thief_cat_wanted_notice.gd").SOURCE and art.get_width()==1728 and art.get_height()==2304 and art.get_image().has_mipmaps()
+  _check(exact,"both original wanted signs reuse the exact full-resolution native mipmapped art")
  await _finish(failures==0)

@@ -35,6 +35,10 @@ var _review_context:RefCounted
 var _pilot_bog_path:=""
 var _pilot_bog_requested:=false
 var _review_record:Dictionary={}
+var _station_paths:Array[String]=[]
+var _station_pending:=""
+var _station_refs:Array[Resource]=[]
+var _station_prefetch_count:=0
 
 # Explicit native review and actual signed package remain distinct objects.
 # This shared guard validates the concrete context identity/environment; a
@@ -452,8 +456,30 @@ func _poll_timed_far(dt:float)->void:
   if loader.begin(context,"bog",record):_far_prefetch=loader
   return
 
+# One native request at a time, only while the actual Bog owner is mounting.
+# Keep finished resources alive until the original station consumes them;
+# do not compete with visible NPCs by creating a second parallel job queue.
+func _poll_station_prefetch()->void:
+ if not _station_pending.is_empty():
+  var status:=ResourceLoader.load_threaded_get_status(_station_pending)
+  if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS:return
+  if status in [ResourceLoader.THREAD_LOAD_LOADED,ResourceLoader.THREAD_LOAD_FAILED]:
+   var r:Resource=ResourceLoader.load_threaded_get(_station_pending)
+   if r!=null:_station_refs.append(r);_station_prefetch_count+=1
+  _station_pending=""
+ if _station_paths.is_empty():return
+ var path:String=_station_paths.pop_front()
+ if not ResourceLoader.exists(path):return
+ if ResourceLoader.has_cached(path):
+  var cached:=ResourceLoader.load(path)
+  if cached!=null:_station_refs.append(cached);_station_prefetch_count+=1
+  return
+ if ResourceLoader.load_threaded_get_status(path)!=ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:return
+ if ResourceLoader.load_threaded_request(path,"",false,ResourceLoader.CACHE_MODE_REUSE)==OK:_station_pending=path
+
 func _process(dt:float)->void:
  _poll_timed_far(dt)
+ if state==State.MOUNTING:_poll_station_prefetch()
  if state==State.REQUESTED and _plan_task==null and not _scheduled:
   if not _other_busy():_schedule()
   return
@@ -494,6 +520,7 @@ func _mount()->void:
   if not stream_options.get("runtime_admission",false) or not stream_options.get("bog_admission",false) or not stream_options.get("verified_proxy_provider") is Callable or not stream_options.verified_proxy_provider.is_valid() or not stream_options.get("verified_full_provider") is Callable or not stream_options.verified_full_provider.is_valid():state=State.FAILED;return
  var bog:=HoneyBog.new()
  var native_scenes:Dictionary=await _pilot_bog(actual)
+ if is_instance_valid(level):_station_paths=load("res://scripts/two_spoons_station.gd").prefetch_paths(level);_poll_station_prefetch()
  if not is_instance_valid(level) or not is_instance_valid(valley):bog.free();return
  var phase:=Time.get_ticks_msec()
  var land_worst:int=await bog._land_phase_paced(get_tree(),native_scenes.get("__native_land",{}))
@@ -531,7 +558,16 @@ func _mount()->void:
  valley.bog=bog
  await get_tree().process_frame
  phase=Time.get_ticks_msec()
+ # Never block on a pending native request. Retain the original fallback.
+ _station_paths.clear()
+ while not _station_pending.is_empty():
+  _poll_station_prefetch()
+  if not _station_pending.is_empty():await get_tree().process_frame
+ if not is_instance_valid(level) or not is_instance_valid(valley):return
+ print("COLD BOG native station resources retained=",_station_prefetch_count)
+ phase=Time.get_ticks_msec()
  var station:Node3D=load("res://scripts/two_spoons_station.gd").install(level,level.terrain)
+ _station_refs.clear()
  if not is_instance_valid(station):state=State.FAILED;printerr("COLD BOG original station refused");return
  load("res://scripts/world_budget.gd").tidy(station,main._mobile_mode());_phase("original station",phase)
  await get_tree().process_frame
@@ -591,6 +627,10 @@ func _phase(name_:String,start:int):
  print("COLD BOG main original phase ",name_," ms=",elapsed)
 
 func _exit_tree()->void:
+ _station_paths.clear();_station_refs.clear()
+ if not _station_pending.is_empty():
+  if ResourceLoader.load_threaded_get_status(_station_pending)!=ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:ResourceLoader.load_threaded_get(_station_pending)
+  _station_pending=""
  if _far_prefetch!=null:_far_prefetch.discard();_far_prefetch=null
  if _pilot_bog_requested:
   ResourceLoader.load_threaded_get(_pilot_bog_path);_pilot_bog_requested=false
