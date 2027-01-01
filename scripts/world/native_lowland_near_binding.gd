@@ -39,6 +39,9 @@ static func author_shape_ok(region:String,file:String,payload:Resource,record:Di
   var banks=load("res://scripts/world/bog_banks.gd")
   expected.append_array(banks.native_ids())
   scenes=payload.get_meta("qa_bog_scenes",{})
+  var rocker:Variant=payload.get_meta("qa_bog_rocking_visual",null)
+  if rocker!=null:
+   if not rocker is PackedScene or rocker.get_state().get_node_count()<3 or String(rocker.get_state().get_node_name(0))!="Yard_ph_rocking_chair":return false
   var native_land:Variant=payload.get_meta("qa_bog_land",{})
   if not native_land is Dictionary:return false
   if not native_land.is_empty():

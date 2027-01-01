@@ -15,6 +15,7 @@ var sitter: Node3D
 var swing := 0.0                                   # radians; more than nothing is back
 var speed := 0.0
 var _chair: Node3D
+var native_visual:PackedScene
 var _look := 0.0
 var _near := []
 var _on := {}
@@ -26,8 +27,20 @@ static func put(parent: Node3D, at: Transform3D) -> Node3D:
 	var me = new(); me.name = "RockingChair"; me.transform = at; parent.add_child(me); return me
 
 
+# Author the exact original building-piece visual once. The selected Bog
+# native package supplies this scene; all ordinary callers retain the old path.
+static func make_visual()->Node3D:
+	return MAKER.piece("yard", "ph_rocking_chair", Vector3(1.05,1.25,1.1), {"style":"frog","place":"marsh"},45.0)
+
 func _ready() -> void:
-	_chair = MAKER.piece("yard", "ph_rocking_chair", Vector3(1.05, 1.25, 1.1), {"style": "frog", "place": "marsh"}, 45.0); add_child(_chair)
+	if native_visual!=null:
+		var prepared:Node3D=native_visual.instantiate()
+		if prepared!=null and prepared.name==&"Yard_ph_rocking_chair" and prepared.get_node_or_null("Near") is MeshInstance3D and prepared.get_node_or_null("Far") is MeshInstance3D:
+			_chair=prepared;set_meta("native_rocking_visual",true)
+			preload("res://scripts/buildings/stir.gd").register_native_scene(_chair)
+		elif is_instance_valid(prepared):prepared.free()
+	if _chair==null:_chair=make_visual()
+	add_child(_chair)
 	for b in _chair.find_children("*", "StaticBody3D", true, false): b.queue_free()                  # (it moves; what you bump into doesn't)
 	var body := StaticBody3D.new(); add_child(body)
 	for b in [[Vector3(0.62, 0.44, 0.60), Vector3(0, 0.22, 0.04)], [Vector3(0.58, 0.72, 0.10), Vector3(0, 0.76, -0.32)]]:

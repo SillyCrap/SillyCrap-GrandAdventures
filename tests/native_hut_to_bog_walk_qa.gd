@@ -231,4 +231,11 @@ func run():
    for plume in node.find_children("*","Node3D",true,false):
     if plume.get_script()==preload("res://scripts/props/smoke_plume.gd") and plume.kind=="nostril" and is_instance_valid(plume._eye) and is_instance_valid(plume._draw):nostrils+=1
    _check(nostrils==2,"original live nostril emitters "+h[0])
+ var bog_live=host.cold_bog_qa.valley.bog
+ for id in ["WillowBankHutRocker","LonelyHutRocker"]:
+  var chair=bog_live.made.get(id)
+  _check(is_instance_valid(chair) and chair.has_meta("native_rocking_visual") and is_instance_valid(chair._chair),"original live native chair "+id)
+  if is_instance_valid(chair):
+   var bodies=chair.find_children("*","StaticBody3D",true,false)
+   _check(bodies.size()==1 and bodies[0].get_child_count()==2 and chair.seat().is_finite(),"original chair seat and fixed supports "+id)
  await _finish(failures==0)

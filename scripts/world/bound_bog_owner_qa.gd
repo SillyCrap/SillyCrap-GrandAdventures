@@ -379,6 +379,9 @@ func _pilot_bog(actual)->Dictionary:
  var native_land:Variant=bundle.get_meta("qa_bog_land",{})
  if native_land is Dictionary and not native_land.is_empty():
   scenes=scenes.duplicate();scenes["__native_land"]=native_land
+ var rocker:Variant=bundle.get_meta("qa_bog_rocking_visual",null)
+ if rocker is PackedScene:
+  scenes=scenes.duplicate();scenes["__native_rocking_visual"]=rocker
  return scenes
 
 func _lan_connected(main:Node)->bool:
@@ -520,6 +523,10 @@ func _mount()->void:
  if not is_instance_valid(level) or not is_instance_valid(valley):bog.free();return
  phase=Time.get_ticks_msec()
  load("res://scripts/world_budget.gd").tidy(bog,main._mobile_mode());_phase("native world budget",phase)
+ var rocker_visual:Variant=native_scenes.get("__native_rocking_visual")
+ if rocker_visual is PackedScene:
+  for n in bog.get_children():
+   if n.get_script()==preload("res://scripts/props/rocking_chair.gd"):n.native_visual=rocker_visual
  if not await _publish_bog_paced(bog):return
  valley.bog=bog
  await get_tree().process_frame

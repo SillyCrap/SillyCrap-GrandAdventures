@@ -144,7 +144,13 @@ func run():
   for row in replaced:
    row[0].remove_child(row[2]);row[2].free();row[1].name=row[4];row[0].add_child(row[1]);row[0].move_child(row[1],row[3])
  if packs.is_empty():quit(3);return
+ var rocker_script=preload("res://scripts/props/rocking_chair.gd")
+ var original_rocker:Node3D=rocker_script.make_visual()
+ for child in original_rocker.get_children():owner_tree(child,original_rocker)
+ var rocker_scene:=PackedScene.new()
+ if rocker_scene.pack(original_rocker)!=OK:quit(3);return
  var resource:=Resource.new()
+ resource.set_meta("qa_bog_rocking_visual",rocker_scene)
  resource.set_meta("qa_bog_scenes",packs)
  resource.set_meta("qa_bog_land",land_bank)
  resource.set_meta("qa_wall_profile",load("res://scripts/world/native_bound_owner_review.gd").profile())
@@ -159,6 +165,25 @@ func run():
  if ResourceLoader.load_threaded_get_status(path)!=ResourceLoader.THREAD_LOAD_LOADED:quit(4);return
  var loaded:Resource=ResourceLoader.load_threaded_get(path);var entries:Dictionary=loaded.get_meta("qa_bog_scenes",{})
  check(entries.keys()==packs.keys(),"exact packed identifiers")
+ var packed_rocker:PackedScene=loaded.get_meta("qa_bog_rocking_visual")
+ var native_rocker:Node3D=packed_rocker.instantiate()
+ compare(original_rocker,native_rocker,"original rocking chair visual")
+ original_rocker.free();native_rocker.free()
+ var vanilla:=Node3D.new();root.add_child(vanilla)
+ var original_live=rocker_script.put(vanilla,Transform3D.IDENTITY)
+ var loaded_live=rocker_script.new();loaded_live.native_visual=packed_rocker;vanilla.add_child(loaded_live)
+ await process_frame
+ check(loaded_live.has_meta("native_rocking_visual"),"live chair consumed native visual")
+ compare(original_live._chair,loaded_live._chair,"live native chair visual after original static-body cleanup")
+ for chair in [original_live,loaded_live]:chair.swing=.17;chair.speed=.2
+ check(original_live.seat().is_equal_approx(loaded_live.seat()) and original_live.lean()==loaded_live.lean(),"original chair seat and rocking transform")
+ var a_bodies=original_live.find_children("*","StaticBody3D",true,false);var b_bodies=loaded_live.find_children("*","StaticBody3D",true,false)
+ check(a_bodies.size()==1 and b_bodies.size()==1,"original two-shape fixed chair collision")
+ if a_bodies.size()==1 and b_bodies.size()==1:
+  var a_shapes=a_bodies[0].get_children();var b_shapes=b_bodies[0].get_children()
+  check(a_shapes.size()==2 and b_shapes.size()==2,"two identical original seat/back boxes")
+  for i in mini(a_shapes.size(),b_shapes.size()):check(a_shapes[i].position==b_shapes[i].position and verifier._stored_equal(a_shapes[i].shape,b_shapes[i].shape),"original chair collision box")
+ vanilla.queue_free();await process_frame
  var loaded_land:Variant=loaded.get_meta("qa_bog_land",{})
  check(loaded_land is Dictionary and verifier._stored_equal(land_bank,loaded_land),"bulk original terrain/collision-source and scatter resources unchanged")
  print("BOG BUNDLE ready_ms=",(Time.get_ticks_usec()-t)/1000.," max_background_frame_ms=",long," bytes=",FileAccess.open(path,FileAccess.READ).get_length())
