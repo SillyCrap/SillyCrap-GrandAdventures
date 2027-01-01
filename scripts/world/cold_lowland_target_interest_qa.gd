@@ -6,6 +6,7 @@ extends RefCounted
 const HOME=preload("res://scripts/world/home_lowland_interest.gd")
 const WOOD=preload("res://scripts/world/stump_wood.gd")
 const BOG=preload("res://scripts/world/bog_land.gd")
+const DEADLINES=preload("res://scripts/world/native_lowland_travel_deadlines.gd")
 const GUARD_MARGIN=1.0
 const LEADS={"jade":105.,"bog":65.}
 const NEAR_BODY=GUARD_MARGIN
@@ -30,18 +31,23 @@ static func approach(who:String,box:AABB,at:Vector3,velocity:=Vector3.ZERO,camer
  # entrance is useful for reading assets, not enough to build the next town.
  # A nearer cross-country approach and all actual arrival guards stay live.
  if who=="jade" and not prefetch_only and BOG.BOX.has_point(q) and at.y<=BOG.FLOOR+6.0 and dist>18.0:
-  return _toward_route(q,v,BOG.LANE) or _toward_route(q,v,BOG.EAST)
+  return DEADLINES.owner_due("jade",minf(DEADLINES.path_eta(q,v,BOG.LANE,false,4.5),DEADLINES.path_eta(q,v,BOG.EAST,false,4.5)))
  return true
 
-# These authored routes list the Jade end first. Project onto the nearest
-# segment and require genuine movement toward that end, not a generic AABB.
-static func _toward_route(q:Vector2,v:Vector2,line:Array)->bool:
- var distance:=INF;var heading:=Vector2.ZERO
- for i in range(line.size()-1):
-  var a:Vector2=line[i];var b:Vector2=line[i+1]
-  var d:=q.distance_to(Geometry2D.get_closest_point_to_segment(q,a,b))
-  if d<distance:distance=d;heading=(a-b).normalized()
- return distance<=4.5 and v.normalized().dot(heading)>.65
+# The far silhouettes have an earlier deadline than physical activation.
+# The first crack bend is deliberately more conservative than the last exit.
+static func reveal_due(who:String,at:Vector3,velocity:Vector3)->bool:
+ if not at.is_finite() or at.y>WOOD.FLOOR+5.0:return false
+ var q:=Vector2(at.x,at.z);var v:=Vector2(velocity.x,velocity.z)
+ if not WOOD.BOX.has_point(q):return false
+ var reveal_route:Array=WOOD.TRACK.slice(0,WOOD.CRACK+1)
+ var eta:=DEADLINES.path_eta(q,v,reveal_route,true)
+ if DEADLINES.visibility_due(who,eta):return true
+ # A save or a very fast player already inside the crack still needs the
+ # visual shell immediately, independent of its physical owner's schedule.
+ var track:=WOOD._to_line(q,WOOD.TRACK)
+ return track.x<=5.0 and track.y>=float(WOOD.CRACK)/(WOOD.TRACK.size()-1) and is_finite(DEADLINES.path_eta(q,v,WOOD.TRACK,true))
+
 static func controlled(host:Node,actor:CharacterBody3D)->bool:
  if not is_instance_valid(host) or not is_instance_valid(actor) or not host._actor_verified(actor):return false
  var main=host.get_parent()

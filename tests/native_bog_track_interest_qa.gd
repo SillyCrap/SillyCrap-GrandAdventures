@@ -23,6 +23,13 @@ func run():
  test(TARGET.approach("jade",jade,Vector3(-164,-31.9,-80.),Vector3.RIGHT*5),"near cross-country approach remains eligible")
  test(TARGET.approach("jade",jade,Vector3(-149,-30,-50),Vector3.ZERO),"direct physical proximity preserved")
  test(TARGET.inside_owner(jade,Vector3(-119,-30,-80),1.),"direct physical destination preserved")
+ var deadlines=load("res://scripts/world/native_lowland_travel_deadlines.gd")
+ test(is_equal_approx(deadlines.seconds_to_arrival(73.5,Vector2.ZERO),4.9),"measured 15m/s burst gives 4.9s conservative crossing deadline")
+ test(is_equal_approx(deadlines.seconds_to_arrival(73.5,Vector2(20,0)),3.675),"faster launch or transport tightens deadline")
+ test(not TARGET.reveal_due("bog",Vector3(-272,-28,-13),Vector3.ZERO),"idle never starts visual prefetch")
+ test(TARGET.reveal_due("bog",Vector3(-265,-28,-13),Vector3.RIGHT*6.5),"Bog far shell starts before first crack bend")
+ test(TARGET.reveal_due("jade",Vector3(-258,-27,-13),Vector3(5.,0.,-4.)),"Jade far shell starts before first crack bend")
+ test(not TARGET.reveal_due("jade",Vector3(-258,-27,-13),Vector3.LEFT*6.5),"returning home does not request far shell")
  print("ROUTE INTEREST RESULT ",checks-fails,"/",checks)
  await process_frame
  quit(0 if fails==0 else 1)

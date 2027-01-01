@@ -69,6 +69,7 @@ func _walk_hidden_track(p:CharacterBody3D)->bool:
  way.append_array([Vector2(-193.5,-38.5),Vector2(-195.4,-45),Vector2(-195.2,-53),Vector2(-191.5,-61.5)])
  var next:=0;var stuck:=0;var best:=INF;var low:=INF
  var jade_cold_on_enclosed_track:=true
+ var far_ready_before_crack:=true;var saw_visibility_gate:=false
  var start:=Time.get_ticks_msec()
  _last_frame=0;frame_samples.clear();process_frame.connect(_sample_frame)
  print("HOME BOG WALK START ",p.global_position," authored stops=",way.size())
@@ -78,6 +79,12 @@ func _walk_hidden_track(p:CharacterBody3D)->bool:
   if here.x<=wood.TRACK[-1].x and wood._to_line(here,wood.TRACK).x<=5.0 and p.global_position.y<=wood.FLOOR+5.0:
    var jade=main.world_stream_host.cold_jade_qa
    jade_cold_on_enclosed_track=jade_cold_on_enclosed_track and is_instance_valid(jade) and jade.state==jade.State.COLD
+   if "--qa-native-far-prefetch" in OS.get_cmdline_user_args() and wood._to_line(here,wood.TRACK).y>=float(wood.CRACK-1)/(wood.TRACK.size()-1):
+    saw_visibility_gate=true
+    for owner in [main.world_stream_host.cold_bog_qa,jade]:
+     if owner.state==owner.State.READY:continue
+     var shell:Node3D=owner.far_visuals
+     far_ready_before_crack=far_ready_before_crack and is_instance_valid(shell) and shell.get_meta("physical_authority",true)==false and shell.find_children("*","CollisionObject3D",true,false).is_empty()
   var to:Vector2=way[next]
   var d:=here.distance_to(to);low=minf(low,p.global_position.y)
   if d<1.6:
@@ -98,6 +105,7 @@ func _walk_hidden_track(p:CharacterBody3D)->bool:
  if n>0:print("HOME BOG WALK METRICS frames=",n," p50_ms=",frame_samples[n/2]," p95_ms=",frame_samples[mini(n-1,int(n*.95))]," p99_ms=",frame_samples[mini(n-1,int(n*.99))]," max_ms=",frame_samples[-1]," over_50=",frame_samples.filter(func(x):return x>50.).size()," over_100=",frame_samples.filter(func(x):return x>100.).size()," over_1000=",frame_samples.filter(func(x):return x>1000.).size())
  print("HOME BOG WALK END stops=",next,"/",way.size()," at=",p.global_position," minimum_y=",low)
  _check(jade_cold_on_enclosed_track,"enclosed original StumpWood track does not activate unrelated Jade")
+ if "--qa-native-far-prefetch" in OS.get_cmdline_user_args():_check(saw_visibility_gate and far_ready_before_crack,"authentic visual-only shells or exact physical owners ready before first crack bend")
  return next>=way.size() and low>-36.
 
 func run():

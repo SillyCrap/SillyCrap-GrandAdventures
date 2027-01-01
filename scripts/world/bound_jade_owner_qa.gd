@@ -21,6 +21,9 @@ var valley:Node3D
 var original:Dictionary={}
 var native_host:Node
 var far_visuals:Node3D
+var _far_prefetch:RefCounted
+var _far_prefetch_attempted:=false
+var _far_poll:=0.0
 var _poll:=0.
 var _attempts:=0
 var _scheduled:=false
@@ -251,7 +254,32 @@ func _start_native_asset_prefetch()->void:
  if not _pilot_houses_path.is_empty() and not _pilot_houses_requested:
   _pilot_houses_requested=ResourceLoader.load_threaded_request(_pilot_houses_path,"Resource",false,ResourceLoader.CACHE_MODE_IGNORE)==OK
 
+func _poll_timed_far(dt:float)->void:
+ if _far_prefetch!=null:
+  var n:Node3D=_far_prefetch.poll()
+  if n!=null:
+   if state==State.READY or is_instance_valid(far_visuals):n.free()
+   else:far_visuals=n;add_child(far_visuals)
+  if _far_prefetch.finished:_far_prefetch=null
+ if state==State.READY or is_instance_valid(far_visuals) or _far_prefetch_attempted:return
+ if _review_context==null and _certified_permit==null:return
+ _far_poll-=dt
+ if _far_poll>0.0:return
+ _far_poll=.10
+ var main=get_tree().root.get_node_or_null("Main")
+ if not is_instance_valid(main) or not main.is_playing():return
+ for p in main.players:
+  if not is_instance_valid(p.pet) or p.leaving or p.pet.puppet or p.pet.roster_dormant:continue
+  if not TARGET.reveal_due("jade",p.pet.global_position,TARGET.intent_velocity(p.pet)):continue
+  _far_prefetch_attempted=true
+  var loader=load("res://scripts/world/native_lowland_far_prefetch.gd").new()
+  var context:RefCounted=_review_context if _review_context!=null else _certified_permit
+  var record:Dictionary=_review_record if _review_context!=null else _certified_record
+  if loader.begin(context,"jade",record):_far_prefetch=loader
+  return
+
 func _process(dt:float)->void:
+ _poll_timed_far(dt)
  if state==State.REQUESTED:
   if _assembly!=null:_assembly.poll()
   if _plan_task!=null:
@@ -431,6 +459,7 @@ func _phase(name_:String,start:int):
  print("COLD JADE main original phase ",name_," ms=",elapsed)
 
 func _exit_tree()->void:
+ if _far_prefetch!=null:_far_prefetch.discard();_far_prefetch=null
  if _assembly!=null:_assembly.close();_assembly=null
  if _pilot_wall_requested:
   ResourceLoader.load_threaded_get(_pilot_wall_path);_pilot_wall_requested=false
