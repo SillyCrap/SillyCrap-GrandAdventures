@@ -65,7 +65,7 @@ static func house_order(h:Array, ground:Callable)->Dictionary:
 	return {"order":o,"at":at,"turn":turn,"y":y,"plan":p}
 
 
-static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}, defer_detail:=false, pending:Array=[]) -> Dictionary:
+static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}, defer_detail:=false, pending:Array=[], native_scenes:Dictionary={}) -> Dictionary:
 	var made := {}; var lines := {}; var gaps := {}
 	for name in WALKS: lines[name] = _line(name, ground); gaps[name] = WALKS[name][1].get("open", []).duplicate()
 	var joins := []                                                              # where something comes up against a walk, there's no rope
@@ -75,13 +75,22 @@ static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}
 	for j in joins:
 		var on: Array = _along(lines[j[0]], j[0], j[1]); gaps[j[0]].append([on[0] - j[2], on[0] + j[2], on[1]])
 	for name in WALKS:
-		var o: Dictionary = {"bed": ground, "seed": hash(name) % 1000, "place": PLACE}; o.merge(WALKS[name][1], true); o["open"] = gaps[name]; var w := BOARDWALK.lay(parent, lines[name], o); w.name = name; made[name] = w
+		var o: Dictionary = {"bed": ground, "seed": hash(name) % 1000, "place": PLACE}; o.merge(WALKS[name][1], true); o["open"] = gaps[name]
+		var w:Node3D=null
+		var packed:PackedScene=native_scenes.get(name)
+		if packed!=null:
+			w=packed.instantiate() as Node3D
+			if w!=null and (w.name!=name or not w.position.is_equal_approx(lines[name][0]) or not w.basis.is_equal_approx(Basis.IDENTITY)):
+				w.free();w=null
+			if w!=null:w.set_meta("qa_native_bog_scene",true);preload("res://scripts/buildings/stir.gd").register_native_scene(w);parent.add_child(w)
+		if w==null:w=BOARDWALK.lay(parent,lines[name],o)
+		w.name=name;made[name]=w
 	for h in HOUSES:
-		if defer_detail: pending.append(_house.bind(parent,ground,stream_options,made,h))
-		else: _house(parent,ground,stream_options,made,h)
+		if defer_detail: pending.append(_house.bind(parent,ground,stream_options,made,h,native_scenes.get(h[0])))
+		else: _house(parent,ground,stream_options,made,h,native_scenes.get(h[0]))
 	for h in HUTS:
-		if defer_detail: pending.append(_hut.bind(parent,ground,made,h))
-		else: _hut(parent,ground,made,h)
+		if defer_detail: pending.append(_hut.bind(parent,ground,made,h,native_scenes.get(h[0])))
+		else: _hut(parent,ground,made,h,native_scenes.get(h[0]))
 	for d in DOCKS:
 		var o: Dictionary = d[4].duplicate(true); var at: Vector2 = d[1]; o["place"] = PLACE; o["seed"] = hash(d[0]) % 90; o["up"] = snappedf((DECK if d[3] != "" else ground.call(at.x, at.y) + 0.06) - LAND.HONEY, 0.01)
 		if d[3] != "": at = _edge(lines[d[3]], d[3], at)
@@ -91,14 +100,21 @@ static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}
 	return made
 
 
-static func _house(parent:Node3D,ground:Callable,stream_options:Dictionary,made:Dictionary,h:Array)->void:
+static func _house(parent:Node3D,ground:Callable,stream_options:Dictionary,made:Dictionary,h:Array,prebuilt:PackedScene=null)->void:
 	var placement:=house_order(h,ground);var o:Dictionary=placement.order;var at:Vector2=placement.at;var turn:float=placement.turn;var y:float=placement.y;var p:Dictionary=placement.plan
 	var candidate:bool=h[0] in STREAM_HOUSES
 	var author:bool=candidate and "--building-stream-proxy-write" in OS.get_cmdline_user_args() and "--building-stream-proxy-write-bog" in OS.get_cmdline_user_args()
 	var enabled:bool=candidate and stream_options.get("runtime_admission",false) and stream_options.get("bog_admission",false)
 	var stream=load("res://scripts/world/building_stream_owner.gd") if author or enabled else null
 	var b:Node3D
-	if enabled:b=stream.create(o,true,stream_options.get("verified_proxy_provider",Callable()),stream_options.get("verified_full_provider",Callable()))
+	if prebuilt!=null and not candidate:
+		b=prebuilt.instantiate() as Node3D
+		var expected:=MAKER.roll(o);expected["slopes_from"]=0
+		if b!=null and (b.name!=h[0] or not b.position.is_equal_approx(Vector3(at.x,y,at.y)) or not b.basis.is_equal_approx(Basis(Vector3.UP,turn)) or b.get_meta("order",{})!=expected):
+			b.free();b=null
+		if b!=null:b.set_meta("qa_native_bog_scene",true);preload("res://scripts/buildings/stir.gd").register_native_scene(b)
+	if b!=null:pass
+	elif enabled:b=stream.create(o,true,stream_options.get("verified_proxy_provider",Callable()),stream_options.get("verified_full_provider",Callable()))
 	else:
 		b=MAKER.make(o,FAR_HOUSES.for_house("bog",h[0]))
 		if author:
@@ -110,12 +126,38 @@ static func _house(parent:Node3D,ground:Callable,stream_options:Dictionary,made:
 	if h[0] in OVER: var l := FROG.lounge(p.bay * 0.62, hash(h[0]) % 90, false, PLACE); l.name = h[0] + "Lounge"; l.position = Vector3(at.x, y + p.base, at.y); l.rotation.y = turn; parent.add_child(l); made[l.name] = l
 
 
-static func _hut(parent:Node3D,ground:Callable,made:Dictionary,h:Array)->void:
+static func _hut(parent:Node3D,ground:Callable,made:Dictionary,h:Array,prebuilt:PackedScene=null)->void:
 	var o: Dictionary = h[4].duplicate(true); o["style"] = "frog"; o["place"] = PLACE; var at: Vector2 = h[1]; var turn := deg_to_rad(h[2]); var size: float = o.get("size", 4.5); var y: float; var span := _span(Rect2(-size, -size, size * 2.0, size * 2.0 + 2.0), at, turn, ground)
 	if h[3] != "": y = DECK - FROG.FLOOR + 0.02; o["joined"] = true; o["legs"] = snappedf(y - span.x + 0.5, 0.1)
 	else: y = lerpf(span.x, span.y, 0.8); o["legs"] = snappedf(maxf(0.0, y - span.x + 0.2), 0.1); y = maxf(y, ground.call(at.x + _way(h[2]).x * (size + 3.0), at.y + _way(h[2]).y * (size + 3.0)) - 0.05); if o.legs >= 0.7: o.legs = 0.69
-	var b: Node3D = MAKER.make(o); b.name = h[0]; b.position = Vector3(at.x, y, at.y); b.rotation.y = turn; parent.add_child(b); made[h[0]] = b
+	var b:Node3D=null
+	if prebuilt!=null:
+		b=prebuilt.instantiate() as Node3D
+		if b!=null and (b.name!=h[0] or not b.position.is_equal_approx(Vector3(at.x,y,at.y)) or not b.basis.is_equal_approx(Basis(Vector3.UP,turn)) or not b.has_meta("frog") or not _restore_native_hut_smoke(b)):
+			b.free();b=null
+		if b!=null:b.set_meta("qa_native_bog_scene",true);preload("res://scripts/buildings/stir.gd").register_native_scene(b)
+	if b==null:b=MAKER.make(o)
+	b.name = h[0]; b.position = Vector3(at.x, y, at.y); b.rotation.y = turn; parent.add_child(b); made[h[0]] = b
 	if o.get("rocker", false): var foot: Vector3 = b.transform * (b.get_meta("sockets").rocker as Vector3); made[h[0] + "Rocker"] = ROCKER.put(parent, Transform3D(Basis(Vector3.UP, turn + 0.6), foot))
+
+
+## Only source-reviewed native scenes use these author-created placeholders.
+## Keep the original smoke factory live so its simulation state is never serialized.
+static func _restore_native_hut_smoke(hut:Node3D)->bool:
+	var markers:Array[Node3D]=[]
+	var nostrils:=0
+	for n in hut.find_children("*","Node3D",true,false):
+		if not n.has_meta("qa_native_frog_smoke"):continue
+		var preset:Variant=n.get_meta("qa_native_frog_smoke")
+		if n.get_script()!=null or n.get_class()!="Node3D" or n.get_child_count()!=0 or not preset in ["nostril","honey bowl"]:return false
+		if preset=="nostril":nostrils+=1
+		markers.append(n)
+	if nostrils!=2 or markers.size()<2 or markers.size()>4:return false
+	for marker in markers:
+		var p:=marker.get_parent();var index:=marker.get_index();var old_name:=marker.name
+		var plume:=preload("res://scripts/props/smoke_plume.gd").new().build(marker.position,marker.get_meta("qa_native_frog_smoke"))
+		plume.transform=marker.transform;p.remove_child(marker);marker.free();plume.name=old_name;p.add_child(plume);p.move_child(plume,index)
+	return true
 
 
 static func _line(name: String, ground: Callable) -> Array:

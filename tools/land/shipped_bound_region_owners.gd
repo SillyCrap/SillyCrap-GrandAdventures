@@ -25,6 +25,7 @@ static func add_to_manifest(manifest:Dictionary,stage:String,copy_exact:Callable
   if not a is Dictionary or a.size()!=9 or not a.has_all(["schema","source_commit","engine_hash","profile","native_report_sha","native_owner_verified","record_sha256","artifact_paths","artifact_sha256"]):return {}
   if a.schema!=1 or a.source_commit!=c.source_commit or a.engine_hash!=c.engine_hash or a.profile!=c.profile or a.native_report_sha!=c.native_report_sha or a.native_owner_verified!=true:return {}
   if not a.artifact_paths is PackedStringArray or a.artifact_paths!=paths or not a.artifact_sha256 is Dictionary or a.artifact_sha256.size()!=paths.size() or not a.artifact_sha256.has_all(Array(paths)):return {}
+  var region_record:Dictionary={}
   for path in paths:
    if path.is_empty() or path.begins_with("/") or path.contains("..") or path.contains("\\") or path.contains(":"):return {}
    var rel:String="region_owners/"+String(owner)+"/"+path
@@ -37,6 +38,11 @@ static func add_to_manifest(manifest:Dictionary,stage:String,copy_exact:Callable
     if r==null or r.get_script()!=null or (r.get_meta_list().size()!=1 or not r.has_meta("native_owner_record")) or not ResourceLoader.get_dependencies(source).is_empty():return {}
     var row:Variant=r.get_meta("native_owner_record")
     if not row is Dictionary or not BAKE.pure(row) or not module.certified_record_ok(row):return {}
+    region_record=row
+   elif path in ["near_wall.scn","near_houses.res","near_town.res"]:
+    var payload:Resource=ResourceLoader.load(source,"",ResourceLoader.CACHE_MODE_IGNORE)
+    var near=load("res://scripts/world/native_lowland_near_binding.gd")
+    if not near.author_shape_ok(owner,path,payload,region_record,c.profile):return {}
    elif path.ends_with(".scn"):
     if not ResourceLoader.exists(source,"PackedScene"):return {}
    expected[rel]={"info":native.duplicate(true),"source":source}

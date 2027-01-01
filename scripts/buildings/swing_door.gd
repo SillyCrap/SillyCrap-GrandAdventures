@@ -14,9 +14,9 @@ const FLOORS := 5.4                      # and this fast, you're on your back
 const THICK := 0.09
 
 const STIR := preload("res://scripts/buildings/stir.gd")
-var size := Vector2(0.9, 2.1)            # handle to hinge, and how tall
-var rest := 0.0                          # where it hangs when nobody's about
-var angle := 0.0
+@export_storage var size := Vector2(0.9, 2.1)            # handle to hinge, and how tall
+@export_storage var rest := 0.0                          # where it hangs when nobody's about
+@export_storage var angle := 0.0
 var speed := 0.0
 var bangs := 0
 var smacks := 0
@@ -33,7 +33,7 @@ static func hang(parent: Node3D, mesh: Mesh, hinge: Transform3D, size_: Vector2,
 	var m := MeshInstance3D.new(); m.name = "Leaf"; m.mesh = mesh; m.visibility_range_end = seen_to; m.visibility_range_end_margin = 4.0; m.rotation.y = rest_; d.add_child(m)
 	var a := Area3D.new(); var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(size_.x + 1.6, size_.y, size_.x * 2.0 + 1.6); c.shape = b; c.position = Vector3(size_.x * 0.5, size_.y * 0.5, 0)
 	a.collision_layer = 0; a.collision_mask = 1 | 2; a.monitorable = false; a.add_child(c); d.add_child(a)
-	a.body_entered.connect(d._came); a.body_exited.connect(d._went)
+	a.body_entered.connect(d._came,CONNECT_PERSIST); a.body_exited.connect(d._went,CONNECT_PERSIST)
 	parent.add_child(d)
 	return d
 

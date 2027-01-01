@@ -95,12 +95,30 @@ static func build(parent: Node3D, ground: Callable, stream_options:Dictionary={}
 	load("res://scripts/world/jade_yard.gd").build(parent, ground, made,defer_detail); return made
 
 
-static func _wall(parent:Node3D,ground:Callable,made:Dictionary)->void:
+## A native preloaded PackedScene is supplied only by a validated owner.
+## On absence, retain the exact original authored construction.
+static func _wall(parent:Node3D,ground:Callable,made:Dictionary,prebuilt:PackedScene=null)->void:
+	if prebuilt!=null:
+		var baked:=prebuilt.instantiate() as Node3D
+		if baked!=null and baked.name=="CityWall":
+			preload("res://scripts/buildings/stir.gd").register_native_scene(baked);parent.add_child(baked);made.Walls=baked;return
+		if baked!=null:baked.free()
 	var corners := []; for p in LAND.WALL: corners.append(Vector3(p.x, LAND.TOWN, p.y))
 	made.Walls = RAMPART.put(parent, corners, {"high": 5.4, "bed": ground, "gates": GATES, "tops": [LOOKOUT], "place": PLACE, "seed": 2, "stairs": [{"at": Vector2(-101.0, -72.0), "way": 1}, {"at": Vector2(-139.4, -116.0), "way": 1}, {"at": Vector2(-100.3, -117.6), "way": -1}]}); made.Walls.name = "CityWall"
 
-static func _house(parent:Node3D,ground:Callable,stream_options:Dictionary,made:Dictionary,h:Array)->void:
+static func _house(parent:Node3D,ground:Callable,stream_options:Dictionary,made:Dictionary,h:Array,prebuilt:PackedScene=null)->void:
 	var placement:=house_order(h,ground);var o:Dictionary=placement.order;var at:Vector2=placement.at;var turn:float=placement.turn;var y:float=placement.y
+	# Source pilot receives only a verified original fully resident house.
+	# Never replace a streaming proxy, authoring operation or ordinary fallback.
+	if prebuilt!=null and not h[0] in STREAM_HOUSES:
+		var baked:=prebuilt.instantiate() as Node3D
+		# The original native generator annotates its completed single-part
+		# plan with the first roof-slope index. All eight tested houses start
+		# at zero. Compare the full final metadata, not the earlier recipe.
+		var expected:=MAKER.roll(o);expected["slopes_from"]=0
+		if baked!=null and baked.name==h[0] and baked.position.is_equal_approx(Vector3(at.x,y,at.y)) and baked.basis.is_equal_approx(Basis(Vector3.UP,turn)) and baked.get_meta("order",{})==expected:
+			baked.set_meta("qa_native_house_scene",true);preload("res://scripts/buildings/stir.gd").register_native_scene(baked);parent.add_child(baked);made[h[0]]=baked;return
+		if baked!=null:baked.free()
 	var candidate:bool=h[0] in STREAM_HOUSES
 	var author:bool=candidate and "--building-stream-proxy-write" in OS.get_cmdline_user_args() and "--building-stream-proxy-write-jade" in OS.get_cmdline_user_args()
 	var enabled:bool=candidate and stream_options.get("runtime_admission",false) and stream_options.get("jade_admission",false)

@@ -18,6 +18,40 @@ var _still := true
 var _next_slide := 40.0
 
 
+# Native scenes bypass BuildingMaker's original cached material creation.
+# Register the same existing building shader when an actual scene enters.
+# Fresh subresources are separate; shared ones survive until their last owner.
+static var _packed_materials:Dictionary={}
+
+static func register_native_scene(owner:Node3D)->void:
+	if owner.is_inside_tree():_register_native_materials(owner)
+	else:owner.tree_entered.connect(_register_native_materials.bind(owner),CONNECT_ONE_SHOT)
+
+static func _register_native_materials(owner:Node3D)->void:
+	var found:Array[ShaderMaterial]=[]
+	for mesh:MeshInstance3D in owner.find_children("*","MeshInstance3D",true,false):
+		if mesh.mesh==null:continue
+		for i in mesh.mesh.get_surface_count():
+			var m:=mesh.get_active_material(i) as ShaderMaterial
+			if m!=null and m.shader!=null and m.shader.resource_path=="res://shaders/building.gdshader" and not found.has(m):found.append(m)
+	for m in found:
+		if _packed_materials.has(m):_packed_materials[m].count+=1
+		else:
+			var added:=not materials.has(m)
+			_packed_materials[m]={"count":1,"added":added}
+			if added:materials.append(m)
+	if not found.is_empty():owner.tree_exiting.connect(_release_native_materials.bind(found),CONNECT_ONE_SHOT)
+
+static func _release_native_materials(found:Array[ShaderMaterial])->void:
+	for m in found:
+		if not _packed_materials.has(m):continue
+		var row:Dictionary=_packed_materials[m]
+		row.count-=1
+		if row.count==0:
+			if row.added:materials.erase(m)
+			_packed_materials.erase(m)
+
+
 static func wake(tree: SceneTree) -> void:
 	if not is_instance_valid(_me):
 		_me = new(); _me.name = "Stir"; tree.root.add_child.call_deferred(_me)
