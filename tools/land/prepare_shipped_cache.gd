@@ -44,6 +44,34 @@ func _add_import(path:String,out:Dictionary)->bool:
 	var info=_info(path)
 	if info.is_empty():return false
 	out[path]=info;return true
+# Godot 4.8 writes BPTC for high-quality desktop VRAM textures and
+# ASTC for their mobile counterparts. Keep the exact selected imported
+# bytes, never substitute the other platform or a fabricated extension.
+static func _selected_import(cfg:ConfigFile,mobile:bool)->String:
+	var choices:Array[String]=[]
+	var has_common:=cfg.has_section_key("remap","path")
+	for key in cfg.get_section_keys("remap"):
+		if not key.begins_with("path."):continue
+		if key not in ["path.s3tc","path.bptc","path.etc2","path.astc"]:return ""
+		if has_common:return ""
+		if key in (["path.etc2","path.astc"] if mobile else ["path.s3tc","path.bptc"]):choices.append(key)
+	if has_common:choices.append("path")
+	if choices.size()!=1:return ""
+	var key:=choices[0]
+	var path:Variant=cfg.get_value("remap",key,null)
+	if not path is String or path.is_empty() or not path.begins_with("res://.godot/imported/") or path.contains(".."):return ""
+	var dest:Variant=cfg.get_value("deps","dest_files",[])
+	if not (dest is Array or dest is PackedStringArray) or not path in dest:return ""
+	if key=="path":
+		for format in ["s3tc","bptc","etc2","astc"]:
+			if path.ends_with("."+format+".ctex"):return ""
+	else:
+		var metadata:Variant=cfg.get_value("remap","metadata",{})
+		var family:="etc2_astc" if mobile else "s3tc_bptc"
+		if not metadata is Dictionary or metadata.get("vram_texture")!=true or not metadata.get("imported_formats") is Array or not family in metadata.imported_formats:return ""
+		if not path.ends_with("."+key.get_slice(".",1)+".ctex"):return ""
+	return path
+
 func _imports(bake,mobile:=false)->Dictionary:
 	var paths:Array[String]=[]
 	for p in bake.FILES:paths.append(p)
@@ -60,10 +88,7 @@ func _imports(bake,mobile:=false)->Dictionary:
 		done[side]=true
 		var cfg=ConfigFile.new()
 		if cfg.load(side)!=OK:push_error("invalid import metadata "+side);return {}
-		var imported:String=cfg.get_value("remap","path.s3tc",cfg.get_value("remap","path",""))
-		if mobile:
-			imported=cfg.get_value("remap","path.etc2",cfg.get_value("remap","path.astc",cfg.get_value("remap","path","")))
-			if imported.contains(".s3tc.") or imported.contains(".bptc."):push_error("Android desktop texture payload refused "+side);return {}
+		var imported:String=_selected_import(cfg,mobile)
 		if imported.is_empty() or not _add_import(imported,out):push_error("selected platform import unavailable "+side);return {}
 		var source:String=cfg.get_value("deps","source_file","")
 		if source.is_empty() or not ResourceLoader.exists(source):push_error("imported source unavailable "+side);return {}
