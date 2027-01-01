@@ -372,10 +372,13 @@ func _pilot_bog(actual)->Dictionary:
  var town=HoneyBog.TOWN
  var expected:Array=town.WALKS.keys()+town.HOUSES.filter(func(h):return not h[0] in town.STREAM_HOUSES).map(func(h):return h[0])+town.HUTS.map(func(h):return h[0])
  var banks=preload("res://scripts/world/bog_banks.gd")
- for i in banks.ROOTS.size():expected.append("Roots%d" % i)
+ expected.append_array(banks.native_ids())
  if scenes.keys()!=expected:return {}
  for id in scenes:
   if id in town.STREAM_HOUSES or not scenes[id] is PackedScene:return {}
+ var native_land:Variant=bundle.get_meta("qa_bog_land",{})
+ if native_land is Dictionary and not native_land.is_empty():
+  scenes=scenes.duplicate();scenes["__native_land"]=native_land
  return scenes
 
 func _lan_connected(main:Node)->bool:
@@ -404,8 +407,7 @@ func _schedule():
  if _scheduled or state!=State.REQUESTED:return
  _scheduled=true
  _request_start=Time.get_ticks_msec();_request_memory=OS.get_static_memory_usage()
- if not _pilot_bog_path.is_empty():
-  _pilot_bog_requested=ResourceLoader.load_threaded_request(_pilot_bog_path,"Resource",false,ResourceLoader.CACHE_MODE_IGNORE)==OK
+ _request_near_pilot()
  _plan_task=load("res://scripts/world/cold_region_plan_qa.gd").new()
  var started:bool=false
  if _review_context!=null:started=_plan_task.start_review("bog",HoneyBog.LAND,_review_context)
@@ -413,12 +415,22 @@ func _schedule():
  else:started=_plan_task.start("bog",HoneyBog.LAND)
  if not started:_plan_task=null;_mount.call_deferred()
 
+# Read/decode is not physical activation. As soon as the distant visual
+# shell is prepared, use the native background loader to fetch the bulk
+# scenery pack. The ordinary controlled approach still owns construction.
+func _request_near_pilot()->void:
+ if _pilot_bog_requested or _pilot_bog_path.is_empty():return
+ _pilot_bog_requested=ResourceLoader.load_threaded_request(_pilot_bog_path,"Resource",false,ResourceLoader.CACHE_MODE_IGNORE)==OK
+ if _pilot_bog_requested:print("COLD BOG background native near pack requested state=",state)
+
 func _poll_timed_far(dt:float)->void:
  if _far_prefetch!=null:
   var n:Node3D=_far_prefetch.poll()
   if n!=null:
    if state==State.READY or is_instance_valid(far_visuals):n.free()
-   else:far_visuals=n;add_child(far_visuals)
+   else:
+    far_visuals=n;add_child(far_visuals)
+    if state==State.COLD:_request_near_pilot()
   if _far_prefetch.finished:_far_prefetch=null
  if state==State.READY or is_instance_valid(far_visuals) or _far_prefetch_attempted:return
  if _review_context==null and _certified_permit==null:return
@@ -478,11 +490,11 @@ func _mount()->void:
   stream_options=_certified_permit.base_config().get("building_options",{})
   if not stream_options.get("runtime_admission",false) or not stream_options.get("bog_admission",false) or not stream_options.get("verified_proxy_provider") is Callable or not stream_options.verified_proxy_provider.is_valid() or not stream_options.get("verified_full_provider") is Callable or not stream_options.verified_full_provider.is_valid():state=State.FAILED;return
  var bog:=HoneyBog.new()
- var phase:=Time.get_ticks_msec()
- bog._land_phase();_phase("native land",phase)
- await get_tree().process_frame
- if not is_instance_valid(level) or not is_instance_valid(valley):bog.free();return
  var native_scenes:Dictionary=await _pilot_bog(actual)
+ if not is_instance_valid(level) or not is_instance_valid(valley):bog.free();return
+ var phase:=Time.get_ticks_msec()
+ bog._land_phase(native_scenes.get("__native_land",{}));_phase("native land [bulk cached]" if bog.land.has_meta("region_cache_geometry") else "native land",phase)
+ await get_tree().process_frame
  if not is_instance_valid(level) or not is_instance_valid(valley):bog.free();return
  phase=Time.get_ticks_msec()
  bog._town_phase(stream_options,true,native_scenes);_phase("original core town [native scene]" if not native_scenes.is_empty() else "original core town",phase)
@@ -503,7 +515,8 @@ func _mount()->void:
  if not is_instance_valid(level) or not is_instance_valid(valley):bog.free();return
  phase=Time.get_ticks_msec()
  load("res://scripts/world_budget.gd").tidy(bog,main._mobile_mode());_phase("native world budget",phase)
- valley.bog=bog;valley.add_child(bog)
+ if not await _publish_bog_paced(bog):return
+ valley.bog=bog
  await get_tree().process_frame
  phase=Time.get_ticks_msec()
  var station:Node3D=load("res://scripts/two_spoons_station.gd").install(level,level.terrain)
@@ -527,11 +540,38 @@ func _mount()->void:
     if is_instance_valid(frog) and frog.has_meta("source_qa_cold_bog_actor"):
      frog.remove_meta("source_qa_cold_bog_actor");frog.set_played(false)
    if is_instance_valid(main.exploration_map):main.exploration_map._register_new_public_sites(level)
+   bog.show()
    if is_instance_valid(far_visuals):far_visuals.hide();far_visuals.queue_free();far_visuals=null
    state=State.READY
    print("COLD BOG actual original owner READY ms=",Time.get_ticks_msec()-start," static_delta=",OS.get_static_memory_usage()-before," max_main_stage_ms=",_phase_max," native checkpoints=",IDS)
    return
  state=State.FAILED;printerr("COLD BOG refused real original pad/alias/owner mismatch")
+
+## Original detached construction still owns every node and its ordering.
+## Register small batches in the active scene while the already-admitted far
+## shell remains visible. The existing full physical owner gate stays closed.
+func _publish_bog_paced(bog:Node3D)->bool:
+ var children:Array=bog.get_children();var rows:Array=[]
+ for child in children:
+  bog.remove_child(child);rows.append([bog,child])
+  # These are plain grouping roots; keep their original children and order,
+  # but do not register all terrain surfaces and all banks in one frame.
+  if child.name in ["BogLand","Banks"]:
+   for descendant in child.get_children():child.remove_child(descendant);rows.append([child,descendant])
+ bog.hide();valley.add_child(bog)
+ var worst:=0;var batch_start:=Time.get_ticks_usec();var count:=0
+ for row in rows:
+  if not is_instance_valid(bog) or not is_instance_valid(valley) or not is_instance_valid(level) or not is_instance_valid(row[0]):
+   for detached in rows:
+    if is_instance_valid(detached[1]) and detached[1].get_parent()==null:detached[1].free()
+   return false
+  var begin:=Time.get_ticks_msec();row[0].add_child(row[1]);worst=maxi(worst,Time.get_ticks_msec()-begin);count+=1
+  if count>=3 or Time.get_ticks_usec()-batch_start>=1800:
+   await get_tree().process_frame
+   batch_start=Time.get_ticks_usec();count=0
+ _phase_max=maxi(_phase_max,worst)
+ print("COLD BOG paced native scene registration children=",rows.size()," max_child_ms=",worst)
+ return is_instance_valid(bog) and is_instance_valid(valley)
 
 func _phase(name_:String,start:int):
  var elapsed:=Time.get_ticks_msec()-start;_phase_max=maxi(_phase_max,elapsed)

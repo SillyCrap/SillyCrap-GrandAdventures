@@ -33,27 +33,45 @@ static func bare() -> Array:
 	return out
 
 
+static func native_ids()->Array:
+	var ids:Array=[]
+	for i in LANTERNS.size():ids.append("%sLantern%d" % [LANTERNS[i][0].capitalize(),i])
+	for i in STEPS.size():ids.append("Steps%d" % i)
+	for i in FLAGS.size():ids.append("Flags%d" % i)
+	for i in ROOTS.size():ids.append("Roots%d" % i)
+	return ids
+
+static func _native_bank(parent:Node3D,scene:PackedScene,id:String,at:Vector3,rotation_:Vector3=Vector3.ZERO)->Node3D:
+	if scene==null:return null
+	var n:Node3D=scene.instantiate()
+	if n==null:return null
+	if n.name!=id or not n.position.is_equal_approx(at) or not n.basis.is_equal_approx(Basis.from_euler(rotation_)):n.free();return null
+	n.set_meta("qa_native_bog_bank",true)
+	if id.begins_with("Roots"):n.set_meta("qa_native_bog_root",true)
+	preload("res://scripts/buildings/stir.gd").register_native_scene(n);parent.add_child(n)
+	return n
+
 static func build(parent: Node3D, ground: Callable, native_scenes:Dictionary={}) -> Dictionary:
 	var made := {"lanterns": [], "steps": [], "roots": [], "drips": []}; var all := Node3D.new(); all.name = "Banks"; parent.add_child(all)
 	for i in LANTERNS.size():
 		var l: Array = LANTERNS[i]; var at := Vector3(l[1].x, ground.call(l[1].x, l[1].y), l[1].y)
-		var n := MAKER.own("bog lantern " + l[0], _order(i % 3), _frog if l[0] == "frog" else _pagoda, 90.0); n.name = "%sLantern%d" % [l[0].capitalize(), i]; n.position = at - Vector3.UP * 0.05; n.rotation = Vector3(0.03 * sin(i * 2.3), deg_to_rad(l[2]), 0.04 * sin(i * 3.7)); all.add_child(n); made.lanterns.append(n)
-	for i in STEPS.size(): made.steps.append(_stones(all, "Steps%d" % i, STEPS[i], ground, i, true))
+		var id:="%sLantern%d" % [l[0].capitalize(),i]
+		var rot:=Vector3(0.03*sin(i*2.3),deg_to_rad(l[2]),0.04*sin(i*3.7))
+		var n:=_native_bank(all,native_scenes.get(id),id,at-Vector3.UP*.05,rot)
+		if n==null:
+			n=MAKER.own("bog lantern " + l[0], _order(i % 3), _frog if l[0] == "frog" else _pagoda, 90.0); n.name=id; n.position=at-Vector3.UP*.05; n.rotation=rot; all.add_child(n)
+		made.lanterns.append(n)
+	for i in STEPS.size(): made.steps.append(_stones(all, "Steps%d" % i, STEPS[i], ground, i, true,native_scenes.get("Steps%d" % i)))
 	for i in FLAGS.size():
 		var a: Vector2 = FLAGS[i][0]; var b: Vector2 = FLAGS[i][1]; var line := []; var n := roundi(a.distance_to(b) / 0.82); var side := (b - a).normalized().orthogonal()
 		for k in n + 1: for e in [-1.0, 1.0]: line.append(a.lerp(b, float(k) / n) + side * e * (0.42 + 0.10 * sin(k * 5.1 + e)) + (b - a).normalized() * e * 0.17)
-		_stones(all, "Flags%d" % i, line, ground, i + 9, false)
+		_stones(all, "Flags%d" % i, line, ground, i + 9, false,native_scenes.get("Flags%d" % i))
 	for i in ROOTS.size():
 		var id:="Roots%d" % i
-		var scene:PackedScene=native_scenes.get(id)
-		var n:Node3D=scene.instantiate() if scene!=null else null
 		var q:Vector2=ROOTS[i][0]
 		var at:=Vector3(q.x,ground.call(q.x,q.y),q.y)
-		if n!=null and (n.name!=id or not n.position.is_equal_approx(at)):
-			n.free();n=null
+		var n:=_native_bank(all,native_scenes.get(id),id,at)
 		if n==null:n=_roots(all,i,ground)
-		else:
-			n.set_meta("qa_native_bog_root",true);preload("res://scripts/buildings/stir.gd").register_native_scene(n);all.add_child(n)
 		made.roots.append(n)
 	for d in DRIPS: made.drips.append(_drips(all, d))
 	return made
@@ -71,9 +89,12 @@ static func _order(seed_: int) -> Dictionary: return {"style": "frog", "seed": s
 
 # ---------------------------------------------------------------- stones
 
-static func _stones(parent: Node3D, name_: String, spots: Array, ground: Callable, seed_: int, in_honey: bool) -> Node3D:
+static func _stones(parent: Node3D, name_: String, spots: Array, ground: Callable, seed_: int, in_honey: bool,scene:PackedScene=null) -> Node3D:
 	var mid := Vector2.ZERO; for q in spots: mid += q / spots.size()
-	var base := Vector3(mid.x, LAND.HONEY, mid.y); var list := []
+	var base := Vector3(mid.x, LAND.HONEY, mid.y)
+	var cached:=_native_bank(parent,scene,name_,base)
+	if cached!=null:return cached
+	var list := []
 	for q in spots: list.append([q - mid, (maxf(LAND.HONEY + 0.20, ground.call(q.x, q.y) + 0.05) if in_honey else ground.call(q.x, q.y) + 0.035) - LAND.HONEY, minf(ground.call(q.x, q.y) - LAND.HONEY, 0.0) - 0.25])
 	var n := MAKER.own("bog %s" % name_, _order(seed_), func(s, r, _look, _p): for q in list: _slab(s, r, q, 0.60 if in_honey else 0.44), 90.0); n.name = name_; n.position = base; parent.add_child(n); return n
 

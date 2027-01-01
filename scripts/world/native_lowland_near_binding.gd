@@ -37,8 +37,16 @@ static func author_shape_ok(region:String,file:String,payload:Resource,record:Di
   var town=load("res://scripts/world/bog_town.gd")
   expected=town.WALKS.keys()+town.HOUSES.filter(func(h):return not h[0] in town.STREAM_HOUSES).map(func(h):return h[0])+town.HUTS.map(func(h):return h[0])
   var banks=load("res://scripts/world/bog_banks.gd")
-  for i in banks.ROOTS.size():expected.append("Roots%d" % i)
+  expected.append_array(banks.native_ids())
   scenes=payload.get_meta("qa_bog_scenes",{})
+  var native_land:Variant=payload.get_meta("qa_bog_land",{})
+  if not native_land is Dictionary:return false
+  if not native_land.is_empty():
+   var header:Variant=native_land.get("header");var pairs:Variant=native_land.get("cells")
+   if not header is Dictionary or not pairs is Array or pairs.is_empty():return false
+   if header.get("w")!=grid.w or header.get("d")!=grid.d or header.get("from")!=grid.from or header.get("step")!=grid.step or header.get("h")!=grid.h:return false
+   for pair in pairs:
+    if not pair is Array or pair.size()!=2 or not pair[0] is ArrayMesh or not pair[1] is ArrayMesh:return false
  else:return false
  if not scenes is Dictionary or scenes.keys()!=expected:return false
  for id in scenes:

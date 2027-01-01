@@ -44,9 +44,49 @@ func build(level,stream_options:Dictionary={},defer_detail:=false) -> HoneyBog:
 
 # Same order and original constructors for all ordinary builds. Explicit
 # source-only regional QA may budget these detached owner steps over frames.
-func _land_phase()->void:
+func _land_phase(native_cache:Dictionary={})->void:
 	name = "HoneyBog"
-	land = LAND.land().build(); land.name = "BogLand"; add_child(land); no_shade(land)
+	var plan=LAND.land()
+	land=_native_land(plan,native_cache) if not native_cache.is_empty() else null
+	if land==null:land=plan.build()
+	land.name = "BogLand"; add_child(land); no_shade(land)
+
+
+# Only the exact typed Bog artifact can supply this payload. Reuse the same
+# original Works publication methods; no world-wide cache policy or lower
+# terrain source identity changes. The live plan still owns water and roads.
+func _native_land(plan,payload:Dictionary)->Node3D:
+	if not is_same(LAND._land,plan) or plan.has_meta("meshes") and not plan.get_meta("meshes").is_empty():return null
+	var header:Variant=payload.get("header");var rows:Variant=payload.get("cells")
+	if not header is Dictionary or not rows is Array or rows.is_empty() or not header.get("notes") is Dictionary:return null
+	var context:Variant=header.notes.get("context",{})
+	if not context is Dictionary or not context.get("source") is Dictionary:return null
+	var shared=load("res://scripts/land/cache/region_cache_context.gd").new()
+	var exact:Dictionary=shared.context(plan,"bog",context.source)
+	if exact.is_empty() or not shared._header_matches(plan,exact,header):return null
+	var pairs:Array[Array]=[]
+	for pair in rows:
+		if not pair is Array or pair.size()!=2 or not pair[0] is ArrayMesh or not pair[1] is ArrayMesh:return null
+		pairs.append(pair)
+	var data:Dictionary=shared._assemble(exact,header,pairs)
+	var proof=load("res://scripts/land/region_cache_runtime.gd").new()
+	var output:=Node3D.new();output.name="Land"
+	if not proof.cover(plan,output,data):output.free();return null
+	output.set_meta("region_cache_geometry",true)
+	load("res://scripts/land/features/water.gd").surface(plan,output)
+	for bridge in plan.bridges:load("res://scripts/land/bridge.gd").build(plan,bridge,output)
+	if plan.order.get("dress",true):
+		var sown:Dictionary=proof.scatter(plan,data)
+		if not sown.is_empty():output.set_meta("region_cache_scatter",true)
+		load("res://scripts/land/dress.gd").dress(plan,output,sown)
+		load("res://scripts/land/wayside.gd").build(plan,output)
+		load("res://scripts/land/mist.gd").build(plan,output,plan.order.get("mist",0.0))
+	for how in plan._after:how.call(output)
+	output.set_meta("land",plan)
+	if not plan.caves.is_empty() or plan.order.has("roof"):
+		var weather=load("res://scripts/weather.gd")
+		output.tree_entered.connect(func():weather.caves.append(output));output.tree_exiting.connect(func():weather.caves.erase(output))
+	return output
 
 func _town_phase(stream_options:Dictionary,defer_detail:bool,native_scenes:Dictionary={})->void:
 	made = TOWN.build(self, LAND.ground_y,stream_options,defer_detail,_home_pending,native_scenes); made.merge(preload("res://scripts/world/bog_banks.gd").build(self, LAND.ground_y,native_scenes))

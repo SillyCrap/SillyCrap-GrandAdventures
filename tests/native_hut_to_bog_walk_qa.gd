@@ -57,9 +57,18 @@ func _finish(ok:bool):
 
 var frame_samples:Array[float]=[]
 var _last_frame:=0
+var _last_pipelines:=PackedInt32Array()
 func _sample_frame()->void:
  var now:=Time.get_ticks_usec()
- if _last_frame>0:frame_samples.append((now-_last_frame)/1000.)
+ var pipelines:=PackedInt32Array([int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH)),int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)),int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)),int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION))])
+ if _last_frame>0:
+  var interval:float=(now-_last_frame)/1000.
+  frame_samples.append(interval)
+  if interval>=200. and _last_pipelines.size()==4:
+   var delta:=PackedInt32Array()
+   for j in 4:delta.append(pipelines[j]-_last_pipelines[j])
+   print("NATIVE PIPELINE HITCH interval_ms=",interval," mesh/surface/draw/specialization delta=",delta," total=",pipelines," at=",main.player(1).pet.global_position)
+ _last_pipelines=pipelines
  _last_frame=now
 func _walk_hidden_track(p:CharacterBody3D)->bool:
  var wood=load("res://scripts/world/stump_wood.gd")
@@ -70,7 +79,7 @@ func _walk_hidden_track(p:CharacterBody3D)->bool:
  var next:=0;var stuck:=0;var best:=INF;var low:=INF
  var jade_cold_on_enclosed_track:=true
  var far_ready_before_crack:=true;var saw_visibility_gate:=false
- var start:=Time.get_ticks_msec()
+ var start:=Time.get_ticks_msec();var jumps:=0
  _last_frame=0;frame_samples.clear();process_frame.connect(_sample_frame)
  print("HOME BOG WALK START ",p.global_position," authored stops=",way.size())
  for i in 60*90:
@@ -95,6 +104,9 @@ func _walk_hidden_track(p:CharacterBody3D)->bool:
   var go:Vector2=(to-here).normalized()
   var turn:=stuck%120
   if turn>50:go=go.rotated((2.0 if (stuck/120)%2==0 else -2.0)*(1.0 if turn<85 else .4))
+  if turn==45 or turn==90:
+   print("ROUTE JUMP at=",p.global_position," goal=",to," stuck=",stuck)
+   if p.global_position.x>=-254. and p.global_position.x<=-245. and p.global_position.z>=-27. and p.global_position.z<=-16.:jumps+=1
   p.forced={"move":Vector3(go.x,0,go.y),"jump":turn==45 or turn==90}
   await physics_frame
   if p.death_active or p.fainted or stuck>480:
@@ -104,6 +116,7 @@ func _walk_hidden_track(p:CharacterBody3D)->bool:
  frame_samples.sort();var n:=frame_samples.size()
  if n>0:print("HOME BOG WALK METRICS frames=",n," p50_ms=",frame_samples[n/2]," p95_ms=",frame_samples[mini(n-1,int(n*.95))]," p99_ms=",frame_samples[mini(n-1,int(n*.99))]," max_ms=",frame_samples[-1]," over_50=",frame_samples.filter(func(x):return x>50.).size()," over_100=",frame_samples.filter(func(x):return x>100.).size()," over_1000=",frame_samples.filter(func(x):return x>1000.).size())
  print("HOME BOG WALK END stops=",next,"/",way.size()," at=",p.global_position," minimum_y=",low)
+ _check(jumps==0,"original Stump bridge crossing needs no jumps")
  _check(jade_cold_on_enclosed_track,"enclosed original StumpWood track does not activate unrelated Jade")
  if "--qa-native-far-prefetch" in OS.get_cmdline_user_args():_check(saw_visibility_gate and far_ready_before_crack,"authentic visual-only shells or exact physical owners ready before first crack bend")
  return next>=way.size() and low>-36.
@@ -192,7 +205,14 @@ func run():
  _check(is_instance_valid(host.cold_bog_qa) and host.cold_bog_qa.state==host.cold_bog_qa.State.COLD,"Bog is cold before actual walking")
  _check(await _walk_hidden_track(pet),"original hut-to-Bog player motion")
  _check(host.cold_bog_qa.state==host.cold_bog_qa.State.READY,"Bog naturally mounted during walking")
+ _check(host.cold_bog_qa.valley.bog.land.has_meta("region_cache_geometry"),"actual Bog land uses verified bulk native geometry")
+ _check(host.cold_bog_qa.valley.bog.land.has_meta("region_cache_scatter"),"actual Bog land uses verified bulk native scatter")
  _check(is_instance_valid(host.cold_mine_qa) and host.cold_mine_qa.state==host.cold_mine_qa.State.COLD,"walking to Bog never constructs mine rails")
+ var banks=preload("res://scripts/world/bog_banks.gd")
+ var bank_root=host.cold_bog_qa.valley.bog.get_node("Banks")
+ for id in banks.native_ids():
+  var piece=bank_root.get_node_or_null(id)
+  _check(is_instance_valid(piece) and piece.get_meta("qa_native_bog_bank",false),"actual original static bank native scene "+id)
  for n in host.cold_bog_qa.valley.bog.made.roots:
   _check(is_instance_valid(n) and n.get_meta("qa_native_bog_root",false),"actual original bank root is native scene")
  if "--qa-native-jade-soft-prefetch" in OS.get_cmdline_user_args():

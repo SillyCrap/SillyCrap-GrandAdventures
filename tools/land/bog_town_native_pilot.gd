@@ -95,6 +95,15 @@ func run():
  land.old=func(x:float,z:float)->float:return lower.ground_y(x,z)
  var plan=land.land()
  if plan==null:quit(2);return
+ var author=load("res://tools/land/region_bake_cache.gd").new()
+ var source_info:Dictionary=author.source_context(FileAccess.get_sha256(lower.FILE),"bog")
+ var cert:Dictionary=author.context(plan,"bog",source_info)
+ var native_land:Dictionary=author.generate_payload(plan)
+ if cert.is_empty() or native_land.is_empty() or not author._canonical_equal(cert,author.context(plan,"bog",source_info)):quit(2);return
+ var land_header:Dictionary={"w":plan.g.w,"d":plan.g.d,"from":plan.g.from,"step":plan.g.step,"h":plan.g.h,"lies":native_land.lies,"maps":native_land.maps,"strewn":native_land.rows,"notes":{"live_works_plan_required":true,"context":cert,"mesh_variants":native_land.variants}}
+ var land_bank:Dictionary={"header":land_header,"cells":native_land.cells}
+ if not author._header_matches(plan,cert,land_header):quit(2);return
+ print("BOG BULK LAND authored cells=",native_land.cells.size()," exact variants=",native_land.variants.size())
  var town=load("res://scripts/world/bog_town.gd")
  var container=Node3D.new()
  var before_build:=Time.get_ticks_usec()
@@ -105,9 +114,10 @@ func run():
   if not h[0] in town.STREAM_HOUSES:targets.append(h[0])
  for h in town.HUTS:targets.append(h[0])
  var banks=load("res://scripts/world/bog_banks.gd")
- for i in banks.ROOTS.size():
-  var id:="Roots%d" % i
-  made[id]=banks._roots(container,i,land.ground_y);targets.append(id)
+ banks.build(container,land.ground_y)
+ var bank_root:=container.get_node("Banks")
+ for id in banks.native_ids():
+  made[id]=bank_root.get_node_or_null(id);targets.append(id)
  var packs:Dictionary={}
  for id in targets:
   var house:Node3D=made.get(id)
@@ -136,6 +146,7 @@ func run():
  if packs.is_empty():quit(3);return
  var resource:=Resource.new()
  resource.set_meta("qa_bog_scenes",packs)
+ resource.set_meta("qa_bog_land",land_bank)
  resource.set_meta("qa_wall_profile",load("res://scripts/world/native_bound_owner_review.gd").profile())
  resource.set_meta("qa_wall_height",load("res://scripts/buildings/assembly_bake.gd")._digest([plan.g.w,plan.g.d,plan.g.from,plan.g.step,plan.g.h]))
  var path:="user://bog_native_town_pilot-mobile.res" if mobile else "user://bog_native_town_pilot.res"
@@ -148,6 +159,8 @@ func run():
  if ResourceLoader.load_threaded_get_status(path)!=ResourceLoader.THREAD_LOAD_LOADED:quit(4);return
  var loaded:Resource=ResourceLoader.load_threaded_get(path);var entries:Dictionary=loaded.get_meta("qa_bog_scenes",{})
  check(entries.keys()==packs.keys(),"exact packed identifiers")
+ var loaded_land:Variant=loaded.get_meta("qa_bog_land",{})
+ check(loaded_land is Dictionary and verifier._stored_equal(land_bank,loaded_land),"bulk original terrain/collision-source and scatter resources unchanged")
  print("BOG BUNDLE ready_ms=",(Time.get_ticks_usec()-t)/1000.," max_background_frame_ms=",long," bytes=",FileAccess.open(path,FileAccess.READ).get_length())
  for id in entries:
   var before:=Time.get_ticks_usec()
