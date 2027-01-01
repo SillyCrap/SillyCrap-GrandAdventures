@@ -4,6 +4,7 @@ extends RefCounted
 ## unrelated full original physical owners. Every real player/camera is
 ## considered, never arbitrary ambient NPC motion.
 const HOME=preload("res://scripts/world/home_lowland_interest.gd")
+const WOOD=preload("res://scripts/world/stump_wood.gd")
 const GUARD_MARGIN=1.0
 const LEADS={"jade":105.,"bog":65.}
 const NEAR_BODY=GUARD_MARGIN
@@ -17,6 +18,10 @@ static func approach(who:String,box:AABB,at:Vector3,velocity:=Vector3.ZERO,camer
  var dist:=toward.length()
  if dist<=(NEAR_CAMERA if camera else NEAR_BODY):return true
  if camera:return false
+ # The actual authored StumpWood track has exactly one ground exit, into Bog.
+ # A facing vector toward Jade's AABB is not a valid route through its cliffs.
+ # Keep direct overlap/sweep and elevated travel guards untouched.
+ if who=="jade" and WOOD.BOX.has_point(q) and q.x<=WOOD.TRACK[-1].x and at.y<=WOOD.FLOOR+5.0 and WOOD._to_line(q,WOOD.TRACK).x<=5.0:return false
  var v:=Vector2(velocity.x,velocity.z)
  return dist<=float(LEADS.get(who,0.)) and v.length()>.15 and v.normalized().dot(toward.normalized())>.15
 static func controlled(host:Node,actor:CharacterBody3D)->bool:

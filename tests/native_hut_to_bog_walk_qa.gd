@@ -68,12 +68,16 @@ func _walk_hidden_track(p:CharacterBody3D)->bool:
  way.append_array(wood.TRACK)
  way.append_array([Vector2(-193.5,-38.5),Vector2(-195.4,-45),Vector2(-195.2,-53),Vector2(-191.5,-61.5)])
  var next:=0;var stuck:=0;var best:=INF;var low:=INF
+ var jade_cold_on_enclosed_track:=true
  var start:=Time.get_ticks_msec()
  _last_frame=0;frame_samples.clear();process_frame.connect(_sample_frame)
  print("HOME BOG WALK START ",p.global_position," authored stops=",way.size())
  for i in 60*90:
   if next>=way.size():break
   var here:=Vector2(p.global_position.x,p.global_position.z)
+  if here.x<=wood.TRACK[-1].x and wood._to_line(here,wood.TRACK).x<=5.0 and p.global_position.y<=wood.FLOOR+5.0:
+   var jade=main.world_stream_host.cold_jade_qa
+   jade_cold_on_enclosed_track=jade_cold_on_enclosed_track and is_instance_valid(jade) and jade.state==jade.State.COLD
   var to:Vector2=way[next]
   var d:=here.distance_to(to);low=minf(low,p.global_position.y)
   if d<1.6:
@@ -93,6 +97,7 @@ func _walk_hidden_track(p:CharacterBody3D)->bool:
  frame_samples.sort();var n:=frame_samples.size()
  if n>0:print("HOME BOG WALK METRICS frames=",n," p50_ms=",frame_samples[n/2]," p95_ms=",frame_samples[mini(n-1,int(n*.95))]," p99_ms=",frame_samples[mini(n-1,int(n*.99))]," max_ms=",frame_samples[-1]," over_50=",frame_samples.filter(func(x):return x>50.).size()," over_100=",frame_samples.filter(func(x):return x>100.).size()," over_1000=",frame_samples.filter(func(x):return x>1000.).size())
  print("HOME BOG WALK END stops=",next,"/",way.size()," at=",p.global_position," minimum_y=",low)
+ _check(jade_cold_on_enclosed_track,"enclosed original StumpWood track does not activate unrelated Jade")
  return next>=way.size() and low>-36.
 
 func run():
@@ -179,4 +184,15 @@ func run():
  _check(is_instance_valid(host.cold_bog_qa) and host.cold_bog_qa.state==host.cold_bog_qa.State.COLD,"Bog is cold before actual walking")
  _check(await _walk_hidden_track(pet),"original hut-to-Bog player motion")
  _check(host.cold_bog_qa.state==host.cold_bog_qa.State.READY,"Bog naturally mounted during walking")
+ if "--qa-native-bog-expanded-huts" in OS.get_cmdline_user_args():
+  var bog=host.cold_bog_qa.valley.bog
+  var town=preload("res://scripts/world/bog_town.gd")
+  for h in town.HUTS:
+   var node:Node3D=bog.made.get(h[0])
+   _check(is_instance_valid(node) and node.has_meta("qa_native_bog_scene"),"actual native frog hut "+h[0])
+   if not is_instance_valid(node):continue
+   var nostrils:=0
+   for plume in node.find_children("*","Node3D",true,false):
+    if plume.get_script()==preload("res://scripts/props/smoke_plume.gd") and plume.kind=="nostril" and is_instance_valid(plume._eye) and is_instance_valid(plume._draw):nostrils+=1
+   _check(nostrils==2,"original live nostril emitters "+h[0])
  await _finish(failures==0)
