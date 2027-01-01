@@ -36,6 +36,8 @@ static func author_shape_ok(region:String,file:String,payload:Resource,record:Di
  elif region=="bog" and file=="near_town.res":
   var town=load("res://scripts/world/bog_town.gd")
   expected=town.WALKS.keys()+town.HOUSES.filter(func(h):return not h[0] in town.STREAM_HOUSES).map(func(h):return h[0])+town.HUTS.map(func(h):return h[0])
+  var banks=load("res://scripts/world/bog_banks.gd")
+  for i in banks.ROOTS.size():expected.append("Roots%d" % i)
   scenes=payload.get_meta("qa_bog_scenes",{})
  else:return false
  if not scenes is Dictionary or scenes.keys()!=expected:return false

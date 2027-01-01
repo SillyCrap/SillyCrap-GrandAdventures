@@ -5,6 +5,8 @@ extends Node3D
 ## Only the chosen genuine initial owner locality may delay this group.
 const FLAG="--qa-cold-native-mine"
 const HOME=preload("res://scripts/world/home_lowland_interest.gd")
+const WOOD=preload("res://scripts/world/stump_wood.gd")
+const BOG=preload("res://scripts/world/bog_land.gd")
 const NAMED=preload("res://scripts/world/bound_named_checkpoint_qa.gd")
 const TARGET=preload("res://scripts/world/cold_lowland_target_interest_qa.gd")
 const SITES=preload("res://scripts/upper_route_checkpoints.gd")
@@ -349,7 +351,14 @@ func _process(dt:float):
   reveal_ready(seat.pet,at)
   if is_instance_valid(seat.cam) and is_instance_valid(seat.cam.cam) and not HOME.inside(seat.cam.cam.global_position,true) and _distance(seat.cam.cam.global_position,FAR_BOX)<=FAR_LEAD:_request_far()
   var way:=_nearest(at)-at
-  if way.length()<=6. or (way.length()<=LEAD and v.length()>.15 and v.normalized().dot(way.normalized())>.15):request("actual assigned controlled approaching native rail owner");return
+  if way.length()<=6. or (not _screened_lowland_walk(at) and way.length()<=LEAD and v.length()>.15 and v.normalized().dot(way.normalized())>.15):request("actual assigned controlled approaching native rail owner");return
+static func _screened_lowland_walk(at:Vector3)->bool:
+ # The home-to-Bog trail has no native mine entrance at this elevation.
+ # Coarse mine cells under/above the path do not justify constructing rails.
+ # Keep direct, transport, actual body sweep and immediate proximity guards.
+ if not at.is_finite() or at.y<BOG.FLOOR-11. or at.y>WOOD.FLOOR+6.:return false
+ var q:=Vector2(at.x,at.z)
+ return (WOOD.BOX.has_point(q) and WOOD._to_line(q,WOOD.TRACK).x<=5.) or BOG.BOX.has_point(q)
 func request(reason:String):
  if state!=State.COLD or (_typed_context() and not runtime_allowed()):return
  state=State.REQUESTED;_request_start=Time.get_ticks_msec();_memory=OS.get_static_memory_usage();print("MINE COLD actual original owner request ",reason);_mount.call_deferred()

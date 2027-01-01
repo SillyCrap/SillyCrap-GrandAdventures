@@ -371,9 +371,11 @@ func _pilot_bog(actual)->Dictionary:
  if not scenes is Dictionary or scenes.is_empty():return {}
  var town=HoneyBog.TOWN
  var expected:Array=town.WALKS.keys()+town.HOUSES.filter(func(h):return not h[0] in town.STREAM_HOUSES).map(func(h):return h[0])+town.HUTS.map(func(h):return h[0])
+ var banks=preload("res://scripts/world/bog_banks.gd")
+ for i in banks.ROOTS.size():expected.append("Roots%d" % i)
  if scenes.keys()!=expected:return {}
  for id in scenes:
-  if id in town.STREAM_HOUSES or (not town.WALKS.has(id) and not town.HOUSES.any(func(h):return h[0]==id) and not town.HUTS.any(func(h):return h[0]==id)) or not scenes[id] is PackedScene:return {}
+  if id in town.STREAM_HOUSES or not scenes[id] is PackedScene:return {}
  return scenes
 
 func _lan_connected(main:Node)->bool:

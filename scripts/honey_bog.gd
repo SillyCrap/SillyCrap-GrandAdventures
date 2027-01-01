@@ -49,7 +49,7 @@ func _land_phase()->void:
 	land = LAND.land().build(); land.name = "BogLand"; add_child(land); no_shade(land)
 
 func _town_phase(stream_options:Dictionary,defer_detail:bool,native_scenes:Dictionary={})->void:
-	made = TOWN.build(self, LAND.ground_y,stream_options,defer_detail,_home_pending,native_scenes); made.merge(preload("res://scripts/world/bog_banks.gd").build(self, LAND.ground_y))
+	made = TOWN.build(self, LAND.ground_y,stream_options,defer_detail,_home_pending,native_scenes); made.merge(preload("res://scripts/world/bog_banks.gd").build(self, LAND.ground_y,native_scenes))
 
 func _cave_phase(defer_detail:bool)->void:
 	cave = preload("res://scripts/world/bog_cave.gd").build(defer_detail); add_child(cave)

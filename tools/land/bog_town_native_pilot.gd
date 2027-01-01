@@ -104,6 +104,10 @@ func run():
  for h in town.HOUSES:
   if not h[0] in town.STREAM_HOUSES:targets.append(h[0])
  for h in town.HUTS:targets.append(h[0])
+ var banks=load("res://scripts/world/bog_banks.gd")
+ for i in banks.ROOTS.size():
+  var id:="Roots%d" % i
+  made[id]=banks._roots(container,i,land.ground_y);targets.append(id)
  var packs:Dictionary={}
  for id in targets:
   var house:Node3D=made.get(id)

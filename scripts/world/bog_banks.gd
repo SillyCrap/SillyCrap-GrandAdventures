@@ -33,7 +33,7 @@ static func bare() -> Array:
 	return out
 
 
-static func build(parent: Node3D, ground: Callable) -> Dictionary:
+static func build(parent: Node3D, ground: Callable, native_scenes:Dictionary={}) -> Dictionary:
 	var made := {"lanterns": [], "steps": [], "roots": [], "drips": []}; var all := Node3D.new(); all.name = "Banks"; parent.add_child(all)
 	for i in LANTERNS.size():
 		var l: Array = LANTERNS[i]; var at := Vector3(l[1].x, ground.call(l[1].x, l[1].y), l[1].y)
@@ -43,7 +43,18 @@ static func build(parent: Node3D, ground: Callable) -> Dictionary:
 		var a: Vector2 = FLAGS[i][0]; var b: Vector2 = FLAGS[i][1]; var line := []; var n := roundi(a.distance_to(b) / 0.82); var side := (b - a).normalized().orthogonal()
 		for k in n + 1: for e in [-1.0, 1.0]: line.append(a.lerp(b, float(k) / n) + side * e * (0.42 + 0.10 * sin(k * 5.1 + e)) + (b - a).normalized() * e * 0.17)
 		_stones(all, "Flags%d" % i, line, ground, i + 9, false)
-	for i in ROOTS.size(): made.roots.append(_roots(all, i, ground))
+	for i in ROOTS.size():
+		var id:="Roots%d" % i
+		var scene:PackedScene=native_scenes.get(id)
+		var n:Node3D=scene.instantiate() if scene!=null else null
+		var q:Vector2=ROOTS[i][0]
+		var at:=Vector3(q.x,ground.call(q.x,q.y),q.y)
+		if n!=null and (n.name!=id or not n.position.is_equal_approx(at)):
+			n.free();n=null
+		if n==null:n=_roots(all,i,ground)
+		else:
+			n.set_meta("qa_native_bog_root",true);preload("res://scripts/buildings/stir.gd").register_native_scene(n);all.add_child(n)
+		made.roots.append(n)
 	for d in DRIPS: made.drips.append(_drips(all, d))
 	return made
 
