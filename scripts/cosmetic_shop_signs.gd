@@ -10,6 +10,19 @@ const RETAIL:=preload("res://scripts/shop_site_registry.gd")
 const BOG:=preload("res://scripts/bog_retail_sites.gd")
 const ART:=preload("res://scripts/thief_cat_wanted_notice.gd")
 const SIGN:="res://assets/models/cosmetics/garage_sale_sign.glb"
+const MERCHANT_BADGE:="res://assets/ui/merchant_star_badge.webp"
+const MERCHANT_BADGE_SOLD_OUT:="res://assets/ui/merchant_star_badge_sold_out.webp"
+# Fixed projected angular size: about 45–50 pixels at 720p and 22–25
+# pixels in a 360p view, independent of the source artwork's dimensions.
+const BADGE_SPAN:=.078
+# The physical boards remain visible farther along the street; the
+# animated overhead shop badge is only leased in this nearer interest zone.
+const BADGE_ENTER:=18.
+const BADGE_LEAVE:=22.
+const BADGE_POP_UP_SECONDS:=.18
+const BADGE_POP_SETTLE_SECONDS:=.15
+static var _badge_texture:Texture2D
+static var _sold_out_texture:Texture2D
 # Stable surveyed sites, one per seller even when more catalogue items share it.
 const REGION_VENDORS:={"high_lake_shop":"Wrong-Way Ren","three_lantern_city_shop":RETAIL.CITY_ACTIVE,"lantern_pass_shop":"Auntie Ginger","spires_shop":"Juniper","boot_camp_shop":"Cheeks","terrace_shop":"Granny Ram","wind_bell_shop":"Copper Nose"}
 const SITE_IDS:=["lantern_party_balloon","walter_cloud_helmet","ralph_squeak_boots","bog_honey_exchange","high_lake_shop","three_lantern_city_shop","lantern_pass_shop","spires_shop","boot_camp_shop","terrace_shop","wind_bell_shop"]
@@ -155,46 +168,78 @@ func _merchant(id:String):
  if id=="boot_camp_shop" and vendor.global_position.distance_to(load("res://scripts/chick_camp_landform.gd").SELL)>3.2:return null
  return vendor
 
-func _status_text(id:String,state:Dictionary)->String:
- if bool(state.get(id,false)):return "SHOP • CLOSED"
+func _merchant_status(id:String,state:Dictionary)->String:
+ if bool(state.get(id,false)):return "closed"
  # Guests see authenticated closure facts, not their local shadow ledger.
- if main.guest:return "SHOP"
+ if main.guest:return "open"
  var ledger=folk.shop_stock
  var found:=false
  for key in ledger._catalog:
   var sku:Dictionary=ledger._catalog[key]
   if RETAIL.active_seller(sku.shop)!=site_vendor(id):continue
   found=true
-  if int(ledger.status(key).get("quantity",0))>0:return "SHOP"
- return "SHOP • SOLD OUT" if found else "SHOP"
+  if int(ledger.status(key).get("quantity",0))>0:return "open"
+ return "sold_out" if found else "open"
 
 func _drop_merchant_marker(id:String)->void:
  var marker=merchant_markers.get(id)
  if is_instance_valid(marker):marker.hide();marker.queue_free()
  merchant_markers.erase(id)
 
+static func badge_texture(unavailable:=false)->Texture2D:
+ var cached:=_sold_out_texture if unavailable else _badge_texture
+ if cached!=null:return cached
+ var path:=MERCHANT_BADGE_SOLD_OUT if unavailable else MERCHANT_BADGE
+ if ResourceLoader.exists(path,"Texture2D"):
+  cached=load(path) as Texture2D
+ elif FileAccess.file_exists(path):
+  # Native source-only QA may use the exact image before importing.
+  # No generated substitute is included in the game.
+  var im:=Image.load_from_file(path)
+  if im!=null and not im.is_empty():cached=ImageTexture.create_from_image(im)
+ if unavailable:_sold_out_texture=cached
+ else:_badge_texture=cached
+ return cached
+
 func _sync_merchant_marker(id:String,vendor,state:Dictionary)->void:
- if not is_instance_valid(vendor) or not _viewer_near(vendor.global_position,LEAVE if merchant_markers.has(id) else ENTER) or not vendor.has_method("has_visual") or not vendor.has_visual():
+ if not is_instance_valid(vendor) or not _viewer_near(vendor.global_position,BADGE_LEAVE if merchant_markers.has(id) else BADGE_ENTER) or not vendor.has_method("has_visual") or not vendor.has_visual():
   _drop_merchant_marker(id);return
- var marker:Label3D=merchant_markers.get(id)
+ var marker:Sprite3D=merchant_markers.get(id)
  if is_instance_valid(marker) and marker.get_parent()!=vendor:
   _drop_merchant_marker(id);marker=null
  if not is_instance_valid(marker):
-  marker=Label3D.new();marker.name="ActiveMerchantMarker"
-  marker.font_size=44;marker.pixel_size=.0011;marker.fixed_size=true
-  marker.outline_size=10;marker.outline_modulate=Color("#30241b")
-  # Camera-specific visual culling avoids a huge fixed-size icon in a
-  # distant split-screen seat when another seat is beside this shop.
-  marker.visibility_range_end=LEAVE;marker.visibility_range_end_margin=0.
+  var art:=badge_texture()
+  if art==null:return
+  marker=Sprite3D.new();marker.name="ActiveMerchantMarker"
+  marker.texture=art;marker.centered=true
+  var target_pixel_size:=BADGE_SPAN/float(maxi(art.get_width(),art.get_height()))
+  marker.pixel_size=target_pixel_size*.08
+  marker.fixed_size=true;marker.shaded=false;marker.transparent=true
+  marker.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED;marker.no_depth_test=false
+  # Camera-specific visual culling avoids a fixed-size badge in another
+  # distant split-screen seat when one local seat is beside this shop.
+  marker.visibility_range_end=BADGE_LEAVE;marker.visibility_range_end_margin=0.
   marker.position=Vector3(0,maxf(.65,float(vendor.height))+.72,0)
   marker.set_meta("cosmetic_shop",site_vendor(id))
   vendor.add_child(marker);merchant_markers[id]=marker
- var title:=_status_text(id,state)
- if marker.text!=title:
-  marker.text=title
-  marker.modulate=Color("#ffd36a") if title=="SHOP" else Color("#ecaa8a")
- # Dialogue and reactions retain priority over the marker.
+  # A single node-bound tween per lease, so freeing the marker also
+  # cancels the pop. Animating pixel_size works with fixed-size billboards;
+  # status updates and hiding for dialogue never restart the tween.
+  var pop:=marker.create_tween()
+  pop.tween_property(marker,"pixel_size",target_pixel_size*1.14,BADGE_POP_UP_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+  pop.tween_property(marker,"pixel_size",target_pixel_size,BADGE_POP_SETTLE_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+ var status:=_merchant_status(id,state)
+ if marker.get_meta("merchant_status","")!=status:
+  marker.set_meta("merchant_status",status)
+  # Both art variants share the same anchor and projected diameter. The
+  # actual stock state selects the art without making a second sprite.
+  var art:=badge_texture(status!="open")
+  # Certified badge textures are the same dimensions. Reject a mismatched
+  # future asset rather than change the size or interrupt the current pop.
+  if art!=null and art.get_size()==marker.texture.get_size():marker.texture=art
+  marker.modulate=Color(.85,.78,.83,.90) if status=="closed" else Color.WHITE
+ # Dialogue and reactions retain priority over the badge.
  var speech=vendor.get("speech")
  marker.visible=main.get("in_cutscene")!=true and (not is_instance_valid(speech) or (not speech.speaking() and not (is_instance_valid(speech.reaction) and speech.reaction.visible)))
 
