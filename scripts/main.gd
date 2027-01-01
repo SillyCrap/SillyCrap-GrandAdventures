@@ -1134,7 +1134,8 @@ func poll_stream_remote_arrival(peer_id:int,slot:int)->int:
 	# The same actual original native floor is rechecked after publication,
 	# before any normal authenticated guest input or welcome is enabled.
 	var space:=p.get_world_3d().direct_space_state
-	var hit:Dictionary=world_stream_host._native_floor_at(space,r.at-Vector3.UP,1.,[p.get_rid()])
+	var exclusions:Array[RID]=[p.get_rid()]
+	var hit:Dictionary=world_stream_host._native_floor_at(space,r.at-Vector3.UP,1.,exclusions)
 	if not world_stream_host._selected_owner_matches(hit,r.owner) or not world_stream_host._registered_floor_ready(p,r.at):return REMOTE_ARRIVAL_SYNC.INVALID
 	return REMOTE_ARRIVAL_SYNC.READY
 
