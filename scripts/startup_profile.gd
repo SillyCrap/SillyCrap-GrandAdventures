@@ -6,9 +6,9 @@ var operation:=""
 var first:=0
 var last:=0
 
-static func begin(name_:String):
+static func begin(name_:String,enable_for_entry:=false):
 	var p=load("res://scripts/startup_profile.gd").new()
-	p.active="--startup-profile" in OS.get_cmdline_user_args()
+	p.active=enable_for_entry or "--startup-profile" in OS.get_cmdline_user_args()
 	p.operation=name_
 	if p.active:
 		p.first=Time.get_ticks_usec();p.last=p.first

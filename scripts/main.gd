@@ -139,6 +139,9 @@ const WORLD_BUDGET := preload("res://scripts/world_budget.gd")
 var budget: RefCounted
 var far_rest = preload("res://scripts/far_rest.gd").new()
 var npc_visual_stream = preload("res://scripts/visual_stream.gd").new()
+const FRAME_PROFILE = preload("res://scripts/world_frame_profile.gd")
+const ENTRY_PROFILE = preload("res://scripts/startup_profile.gd")
+var _frame_profile = FRAME_PROFILE.new() if FRAME_PROFILE.enabled() else null
 var force_mobile_budget := false   # native QA can exercise shipping Android behavior
 var force_touch := false           # (tests: show the touch controls without a touchscreen)
 var loaded := false
@@ -568,9 +571,11 @@ func _ready() -> void:
 	if is_instance_valid(boot_cover) and boot_cover.film_active():
 		await boot_cover.show_phase(1, "Mountain built • preparing the adventure…")
 		await boot_cover.film_over()
+	var handover = ENTRY_PROFILE.begin("handover",_frame_profile != null)
 	if staged: _startup_gate.registration_start()
 	MOBILE_STARTUP_GUARD.mark("Registering mountain scene")
 	add_child(level)
+	handover.mark("register level")
 	if not world_stream_candidate.is_empty() and not level.get_meta("actual_stream_configured",false):
 		# Immutable preflight rejected before any partial provider was constructed.
 		world_stream_candidate={}
@@ -609,8 +614,10 @@ func _ready() -> void:
 			h.free()
 			_physical_stream_refused("actual owner census: "+reason)
 			return
+	handover.mark("stream setup and certification including waits")
 	if staged: _watch_photo_view(get_viewport())
 	AFTER_BUILD.run()
+	handover.mark("after-build callbacks")
 	if not staged and is_instance_valid(boot_cover):
 		await boot_cover.show_phase(1, "Preparing the players…")
 	if level.shrine and level.shrine.courtyard != Vector3.ZERO:
@@ -624,6 +631,7 @@ func _ready() -> void:
 	larry.friend = stiffles
 	if boot_cover:
 		_set_frozen(true)
+	handover.mark("hero creation including cover wait")
 	level.campfires[0].light_up()
 	Game.set_checkpoint(level.campfires[0].checkpoint_position())
 	var excluded_harbor_sites:Array=level.passenger_network.cold_checkpoint_sites() if is_instance_valid(level.passenger_network) else []
@@ -652,6 +660,7 @@ func _ready() -> void:
 		# Pause both the cinematic and its own viewport/music while covered.
 		_title_front.hide()
 		await boot_cover.show_phase(2, "Setting up towns and trails…")
+	handover.mark("checkpoints screens and UI including cover wait")
 	narrator = Narrator.new().setup(self, hud)                      # the big storybook voice
 	narrator.process_mode = Node.PROCESS_MODE_ALWAYS                 # (he talks over the pause menu too)
 	add_child(narrator)
@@ -662,6 +671,7 @@ func _ready() -> void:
 	MOBILE_STARTUP_GUARD.mark("Creating town residents")
 	folk = Folk.new().setup(self)                                    # everybody else on the mountain
 	add_child(folk)
+	handover.mark("day and residents")
 	add_child(preload("res://scripts/story/marty_disturbance_runtime.gd").new().setup(self))
 	quests = Quests.new().setup(self)                                # odd jobs for gold (scripts/quests.gd)
 	add_child(quests)
@@ -671,11 +681,13 @@ func _ready() -> void:
 	add_child(quest_compass.setup(self))
 	story.map_changed.connect(func(n): if map_label: map_label.text = "Map  %d / %d" % [n, Story.PIECES])
 	MOBILE_STARTUP_GUARD.mark("Decorating roads and settlements")
+	handover.mark("quests and story")
 	dressing = Dressing.new().build(self)                           # the kit packs' furniture, round the mountain
 	add_child(dressing)
 	dressing.lay()
 	if budget:
 		WORLD_BUDGET.tidy(dressing, _mobile_mode())
+	handover.mark("dressing")
 	weather = Weather.new().setup(self)                             # Medusa changes it, for gold
 	add_child(weather)
 	if level.get("gloom") and level.gloom.ferry:
@@ -716,6 +728,7 @@ func _ready() -> void:
 	honey_label.text = "Honey  0 / %d" % Game.honey_total
 	Game.gold_changed.connect(func(_c): _update_wallet_labels())
 	gold_label.text = "Gold  0"
+	handover.mark("transport and pickups")
 	if not staged: SaveGame.load_settings()
 	# Deferred texture/refraction registries are safe only after worker join.
 	if staged: SaveGame.defer_world_graphics(false)
@@ -723,7 +736,9 @@ func _ready() -> void:
 	add_to_group(GameGraphics.HOST_GROUP)
 	apply_graphics_settings()
 	narrator.speak = narrator.speak and SaveGame.get_setting("narrator")
+	handover.mark("graphics settings")
 	preload("res://scripts/visual/far_lamps.gd").tidy(self)          # (lamps far off don't take the place of the ones round you)
+	handover.mark("lamp distances")
 	if not staged:
 		pause = PauseMenu.new().setup(self)
 		add_child(pause)
@@ -766,9 +781,12 @@ func _ready() -> void:
 	if not staged: Input.joy_connection_changed.connect(_title_device_changed)
 	_title_refresh()
 	_set_frozen(true)
+	handover.mark("cast directors and title")
 	far_rest.gather(level)
+	handover.mark("rest gather")
 	far_rest.tick(self,0.0,true)
 	npc_visual_stream.tick(self,0.0,true)
+	handover.mark("initial rest and stream")
 	if staged:
 		# Give deferred physics and checkpoint surveys their actual frames,
 		# while retaining the same already-built mountain.
@@ -781,6 +799,7 @@ func _ready() -> void:
 				if drawn: Game.set_meta(STARTUP_PROGRESS.WARMED,true)
 			boot_cover.queue_free()
 		_inherited_startup_cover = null
+		handover.mark("physics frames and shader warmup")
 		_startup_gate.mark_ready()
 		_update_startup_status()
 		set_process(true)
@@ -812,6 +831,7 @@ func _restore_root_3d() -> void:
 
 
 func _exit_tree() -> void:
+	if _frame_profile != null: _frame_profile.close()
 	_stream_remote_restoring.clear()
 	_runtime_health.finish()
 	_restore_root_3d()
@@ -901,6 +921,7 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 	if startup_world_pending():
 		push_warning("Direct start deferred until the prepared world is registered.")
 		return
+	var views_profile = ENTRY_PROFILE.begin("player start",_frame_profile != null)
 	if extra is bool:
 		extra = 1 if extra else 0
 	if state != State.PLAYING:
@@ -926,6 +947,7 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 	_restore_root_3d()
 	_set_frozen(false)
 	_record_mobile_entry_stage("Creating player views")
+	views_profile.mark("prepare world and root viewport")
 	join(1, device)
 	for i in range(1, mini(lobby.size(), Characters.MAX_PLAYERS)):
 		if int(lobby[i]) != TITLE_VACANT:
@@ -952,15 +974,19 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 					p.reset_physics_interpolation()
 	starting = false
 	_record_mobile_entry_stage("Player views created")
+	views_profile.mark("join players and position cameras")
 	far_rest.tick(self,0.0,true)
+	views_profile.mark("first active rest survey")
 	# Mount secluded rooms only in the full resident local campaign. A
 	# streamed or guest/host game must have real room replication first.
 	if not guest and not is_instance_valid(get_node_or_null("DungeonSurfaceOwner")) and preload("res://scripts/dungeons/dungeon_surface_owner.gd").deployment_allowed(self):
 		preload("res://scripts/dungeons/dungeon_surface_owner.gd").install(self)
+	views_profile.mark("room setup")
 	# On mobile, do not overlap background NPC asset decoding with allocation
 	# of the first gameplay render targets. Actor bodies and all gameplay
 	# authority are already resident; only optional streamed visuals wait.
 	if _startup_visual_stream_ready():npc_visual_stream.tick(self,0.0,true)
+	views_profile.mark("first visual requests")
 	if _mobile_mode():
 		_mobile_title_weather()
 	if MOBILE_STARTUP_GUARD.enabled():
@@ -1812,6 +1838,7 @@ func _show_local_notice(pl: Player, message: String) -> void:
 
 
 func _process(dt: float) -> void:
+	if _frame_profile != null: _frame_profile.begin(self,npc_visual_stream)
 	if not _stream_remote_restoring.is_empty():_poll_stream_companion_restores()
 	if MOBILE_RUNTIME_HEALTH.supported():
 		# Startup failures retain their existing, more specific breadcrumb.
@@ -1863,13 +1890,17 @@ func _process(dt: float) -> void:
 					get_tree().reload_current_scene()
 	_speed_lines(dt)
 	_blob(dt)
+	if _frame_profile != null: _frame_profile.before_stream()
 	if _startup_visual_stream_ready():npc_visual_stream.tick(self,dt)
+	if _frame_profile != null: _frame_profile.before_rest()
 	far_rest.tick(self,dt)
+	if _frame_profile != null: _frame_profile.after_rest()
 	if _mobile_mode():
 		_mobile_title_weather()
 	if snow and snow.visible:
 		var c: Node3D = players[0].cam if not players.is_empty() else title_cam
 		snow.global_position = c.global_position + Vector3(0, 12, 0)
+	if _frame_profile != null: _frame_profile.finish(npc_visual_stream)
 
 
 func _input(e: InputEvent) -> void:
@@ -2893,6 +2924,7 @@ func _finish_title_adventure(request: Dictionary) -> void:
 			MOBILE_STARTUP_GUARD.mark("Saved checkpoint survey incomplete; complete-world retry")
 			get_tree().reload_current_scene.call_deferred()
 			return
+	var arrival = ENTRY_PROFILE.begin("arrival",_frame_profile != null)
 	var fresh := bool(request.get("fresh",false))
 	var devices: Array = request.get("devices",[])
 	if devices.is_empty():
@@ -2927,6 +2959,7 @@ func _finish_title_adventure(request: Dictionary) -> void:
 			return
 	if not fresh:MOBILE_STARTUP_GUARD.mark("Restoring adventure save")
 	loaded = false if fresh else SaveGame.load_into(self)
+	arrival.mark("checkpoint checks and save restore")
 	if not fresh and not loaded:
 		if hosting:
 			net.stop()
@@ -2960,6 +2993,7 @@ func _finish_title_adventure(request: Dictionary) -> void:
 	if state != State.TITLE:
 		if hosting:get_tree().multiplayer_poll = previous_poll
 		return
+	arrival.mark("title release and synchronization waits")
 	MOBILE_STARTUP_GUARD.mark("Preparing opening cast" if fresh else "Preparing saved cast")
 	var opening_status: Dictionary = preload("res://scripts/opening_story_start.gd").prepare(self,fresh)
 	print("Opening chapter: ",opening_status.get("reason","unavailable"))
@@ -2967,7 +3001,9 @@ func _finish_title_adventure(request: Dictionary) -> void:
 		MOBILE_STARTUP_GUARD.mark("Placing heroes in opening home")
 		STUMP_MORNING.seed_home(self)
 	if not fresh:MOBILE_STARTUP_GUARD.mark("Placing saved players")
+	arrival.mark("opening cast and placement")
 	start(0,int(devices[0]),devices)
+	arrival.mark("player start")
 	SPAWN_REGION_INTEREST.retry_notice=""
 	if _windows_preview_distribution:
 		if is_instance_valid(_startup_status):_startup_status.hide()
