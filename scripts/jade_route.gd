@@ -29,13 +29,19 @@ static func hint(pet: Pet, hub: Node3D) -> String:
 		if at.y>=135.0 and at.y<=166.0:
 			var p:=Vector2(at.x,at.z)
 			var fork: Vector3=HighMountain.MINE_SPUR[0]
-			var mouth: Vector3=hub.mine.MOUTH
+			# Immutable original entrance landmark remains available while
+			# the actual native Mine/line hub is still cold or mounting.
+			var mouth: Vector3=JadeMine.MOUTH
 			if p.distance_to(Vector2(mouth.x,mouth.z))<12.0 and absf(at.y-mouth.y)<5.0:
 				return "Jadeite Mine  •  Enter the timber tunnel and board the Exchange cart"
 			if p.distance_to(Vector2(fork.x,fork.y))<15.0:
 				return "Jadeite Mine  •  Take the jade-signed spur before Frostbite"
 			if HighMountain.mine_spur_at(p).x<5.1:
 				return "Jadeite Mine  •  Follow the worn path and green-tipped signs"
+		return ""
+	# Deep transport hints require the original live connected owner;
+	# never read a partially constructed cold hub or a missing ash exit.
+	if not is_instance_valid(hub) or not is_instance_valid(hub.mine) or hub.shuttles.size()<=2 or hub.routes.size()<=2 or hub.routes[2].is_empty() or not is_instance_valid(hub.shuttles[2]) or not is_instance_valid(hub.ash):
 		return ""
 	var cart = hub.shuttles[2]
 	var bay: Vector3 = hub.routes[2][0]

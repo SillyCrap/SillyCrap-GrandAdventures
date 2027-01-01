@@ -36,9 +36,14 @@ func _respawn(fire:Node3D,slot:int)->bool:
  pet.forced={"move":Vector3.ZERO};pet.respawn()
  return await _wait(func():return pet.is_on_floor() and pet.global_position.distance_to(at)<2.,600)
 
-func _walk(p:CharacterBody3D,dest:Vector3)->bool:
+func _walk(p:CharacterBody3D,dest:Vector3,accept_fares:=false)->bool:
  var best:=INF;var stalled:=0;var around:=0;var prior:Vector3=p.global_position
  for frame in 500:
+  if accept_fares:
+   # Genuine UI fare offer can block reaching the saddle. Preserve the
+   # earlier native transport fixture's explicit fare input on approach.
+   for boat in main.level.passenger_network.ferries:
+    if not boat.fare_offer_id(p).is_empty():boat.accept_fare(p)
   var delta:Vector3=(dest-p.global_position).slide(Vector3.UP)
   if delta.length()<.50 and absf(p.global_position.y-dest.y)<1.15:p.forced={"move":Vector3.ZERO};return true
   for j in p.get_slide_collision_count():
@@ -141,9 +146,15 @@ func _cart()->bool:
  cheats.queue_free()
  return ok
 
+func run_transport(world:Node3D)->Dictionary:
+ if OS.has_feature("template") or not is_instance_valid(world):return {}
+ main=world;host=main.world_stream_host;tree=main.get_tree()
+ if not is_instance_valid(host) or host.verified_package!=null or not host.admitted or host.review_context==null or not host.review_context.review_allowed() or main.players.size()<2:return {}
+ var ok:=await _ferry()
+ return {"ok":ok,"routes":["actual_bear_cloud_two_rider_departure_staged"] if ok else []}
 func _ferry()->bool:
  var g=tree.root.get_node("Game");var network=main.level.passenger_network
- if not is_instance_valid(network) or network.ferries.size()<2:return false
+ if not is_instance_valid(network) or network.ferries.size()<2:print("NATIVE FERRY no actual network");return false
  var boat=network.ferries[0];network.ferries[1].set_physics_process(false)
  boat.set_physics_process(false);boat.at_stop=3;boat.flying=-1.;boat.cooldown=1000.;boat.position=boat.dock_saddle(3);boat.rotation=Vector3(0,network.yaws[3],0)
  var axis:Vector3=-Basis(Vector3.UP,network.yaws[3]).x;var rows:Array=[];var pets:Array=[]
@@ -152,7 +163,8 @@ func _ferry()->bool:
   rows.append(network._stream_destination(3,i+1,boat.dock_landing(3)+axis*(.78 if i==0 else -.78)+Vector3.UP*.6))
  var destination=load("res://scripts/world/physical_destination_scope.gd")
  var space=main.level.get_world_3d().direct_space_state
- if not await _wait(func():return destination.check_all(rows,space).allowed,180):return false
+ if not await _wait(func():return destination.check_all(rows,space).allowed,180):print("NATIVE FERRY genuine departure pad refused ",destination.check_all(rows,space));return false
+ print("NATIVE FERRY actual original native departure pads ready")
  # Explicit verified departure staging for this transport fixture only.
  # Original actors physically board and the genuine ferry carries both.
  for i in 2:
@@ -160,14 +172,18 @@ func _ferry()->bool:
  boat.set_physics_process(true)
  for i in 30:await tree.physics_frame
  for i in 2:
-  if not await _walk(pets[i],boat.dock_saddle(3)+axis*(.65 if i==0 else -.65)):return false
+  if not await _walk(pets[i],boat.dock_saddle(3)+axis*(.65 if i==0 else -.65),true):print("NATIVE FERRY actual board approach blocked seat ",i+1," at ",pets[i].global_position," target ",boat.dock_saddle(3)," offer ",boat.fare_offer_id(pets[i])," guard ",network._stream_guard.last);return false
+  print("NATIVE FERRY actual rider approach complete seat ",i+1)
  for rider in pets:
   if not boat.fare_offer_id(rider).is_empty():boat.accept_fare(rider)
  boat.cooldown=.05
- if not await _wait(func():return boat.flying>=0.,240):return false
- if boat.riders.size()!=2 or not pets.all(func(p):return p.frozen) or network._stream_guard.leases.is_empty():return false
- if not await _wait(func():return boat.at_stop==0 and boat.flying<0. and not pets[0].has_meta("dolphin_ride") and not pets[1].has_meta("dolphin_ride"),8000):return false
+ if not await _wait(func():return boat.flying>=0.,240):print("NATIVE FERRY departure refused riders ",boat.riders.size()," guard ",network._stream_guard.last);return false
+ if boat.riders.size()!=2 or not pets.all(func(p):return p.frozen) or network._stream_guard.leases.is_empty():print("NATIVE FERRY boarding custody refused riders ",boat.riders.size()," frozen ",pets.map(func(p):return p.frozen)," guard ",network._stream_guard.last);return false
+ print("NATIVE FERRY actual two-rider custody and native destination lease")
+ if not await _wait(func():return boat.at_stop==0 and boat.flying<0. and not pets[0].has_meta("dolphin_ride") and not pets[1].has_meta("dolphin_ride"),8000):print("NATIVE FERRY original arrival refused stop ",boat.at_stop," flying ",boat.flying," guard ",network._stream_guard.last);return false
  for i in 30:await tree.physics_frame
  network.ferries[1].set_physics_process(true)
  var target:Vector3=boat.dock_landing(0)
- return network._stream_guard.leases.is_empty() and pets.all(func(p):return p.is_on_floor() and p.global_position.distance_to(target)<3.2) and pets[0].global_position.distance_to(pets[1].global_position)>.5
+ var ok:bool=network._stream_guard.leases.is_empty() and pets.all(func(p):return p.is_on_floor() and p.global_position.distance_to(target)<3.2) and pets[0].global_position.distance_to(pets[1].global_position)>.5
+ print("NATIVE FERRY actual final arrival ",ok," target ",target," actual actors ",pets.map(func(p):return p.global_position)," guard ",network._stream_guard.last)
+ return ok

@@ -106,6 +106,33 @@ static func _registry_matches(sites:Dictionary,registry:Dictionary)->bool:
   for key in row.aliases:
    if registry.pads.get(key)!=row.pads or registry.owners.get(key)!=row.owners:return false
  return true
+# An original named upper-route site can stand on an independently
+# authored fixed settlement floor even though it is not the primary
+# checkpoint group recorded by the fixed-land scoped constructor. Bind
+# all such exact native sites to that delayed physical owner; the ordinary
+# SITES.install and live pad/alias/drop checks still decide READY.
+static func _complete_bound_sites(id:String,primary:Dictionary,named:Dictionary,registry:Dictionary)->Dictionary:
+ if not RECORDS.has(id) or not NAMED.certified_record_ok({"schema":1,"named":named}):return {}
+ var original:Array=RECORDS[id];var owner:String=original[9]
+ if not _sites_ok(primary,original[8],owner) or not _registry_matches(primary,registry):return {}
+ var result:Dictionary=primary.duplicate(true);var aliases:Dictionary={}
+ for row in result.values():
+  for key in row.aliases:aliases[key]=true
+ for site in named:
+  var row:Dictionary=named[site]
+  if not owner in row.owners:continue
+  # A mixed-owner pad cannot acquire this region's physical authority.
+  # Leave its complete original owner resident instead of guessing.
+  if not _sites_ok({site:row},[site],owner) or not _registry_matches({site:row},registry):return {}
+  if result.has(site):
+   var original_row:Dictionary=result[site]
+   if original_row.fire!=row.fire or original_row.center!=row.center or original_row.pads!=row.pads or original_row.owners!=row.owners or original_row.aliases.size()!=row.aliases.size() or not original_row.aliases.all(func(k):return row.aliases.has(k)):return {}
+   continue
+  if not NAMED.SITES.SITES.any(func(authored):return authored[3]==site and authored[0]==row.fire):return {}
+  if row.aliases.any(func(key):return aliases.has(key)):return {}
+  result[site]=row.duplicate(true)
+  for key in row.aliases:aliases[key]=true
+ return result
 static func _certificate_header(path:String):
  if path.is_empty() or not ResourceLoader.get_dependencies(path).is_empty():return null
  var resource=ResourceLoader.load(path,"Resource",ResourceLoader.CACHE_MODE_IGNORE_DEEP)
@@ -136,9 +163,13 @@ static func _choose_bound(ctx,native_review:bool)->Dictionary:
  if points.is_empty() or upper.is_empty():return {}
  points.append_array(upper)
  var registry:Dictionary=ctx.registry();var result:Dictionary={}
+ var named_binding:Dictionary=ctx.bound_region_binding("named_checkpoints")
+ if named_binding.is_empty() or not NAMED.certified_record_ok(named_binding.get("record",{})):return {}
+ var named:Dictionary=named_binding.record.named
  for id in RECORDS:
   var r:Dictionary=binding.record.regions[id];var original:Array=RECORDS[id];var script=load(original[0])
-  if script._land!=null or ResourceLoader.has_cached(original[2]) or FileAccess.get_sha256(original[2])!=r.raw_sha or not _registry_matches(r.sites,registry):continue
+  var sites:=_complete_bound_sites(id,r.sites,named,registry)
+  if script._land!=null or ResourceLoader.has_cached(original[2]) or FileAccess.get_sha256(original[2])!=r.raw_sha or sites.is_empty():continue
   if selection.durable_keys.any(func(key):return original[9] in registry.owners.get(key,[])):continue
   var header=_certificate_header(_artifact(binding,OWNER,id+"/header.res",ctx))
   var far:=_artifact(binding,OWNER,id+"/far.scn",ctx)
@@ -149,7 +180,7 @@ static func _choose_bound(ctx,native_review:bool)->Dictionary:
   for y in header.h:lo=minf(lo,y);hi=maxf(hi,y)
   var box:=AABB(Vector3(script.BOX.position.x,lo-20.,script.BOX.position.y),Vector3(script.BOX.size.x,hi-lo+60.,script.BOX.size.y)).grow(6.)
   if points.any(func(q):return box.has_point(q)):continue
-  var choice={"id":id,"rows":r.sites.duplicate(true),"interest":{"fresh_local":selection.mode=="offline_fresh","ordinary_continue":selection.mode=="offline_continue","points":points.duplicate()},"far":far,"defer_far":false,"record":r.duplicate(true)}
+  var choice={"id":id,"rows":sites,"interest":{"fresh_local":selection.mode=="offline_fresh","ordinary_continue":selection.mode=="offline_continue","points":points.duplicate()},"far":far,"defer_far":false,"record":r.duplicate(true)}
   if native_review:choice.native_review=true;choice.review_context=ctx
   else:choice.certified=true;choice.permit=ctx
   if full:choice.vista=skyline
@@ -164,7 +195,8 @@ static func _bound_choice_ok(choice:Dictionary,ctx)->bool:
  var id:Variant=choice.get("id")
  if not id is String or not RECORDS.has(id) or not _certified_choices.has(id) or choice!=_certified_choices[id]:return false
  var binding:Dictionary=ctx.bound_region_binding(OWNER)
- return not binding.is_empty() and binding.record.regions.get(id)==choice.record
+ var named_binding:Dictionary=ctx.bound_region_binding("named_checkpoints")
+ return not binding.is_empty() and binding.record.regions.get(id)==choice.record and not named_binding.is_empty() and _complete_bound_sites(id,choice.record.sites,named_binding.record.named,ctx.registry())==choice.rows
 static func _choice_context(choice:Dictionary):
  return choice.get("review_context") if choice.get("native_review",false)==true else choice.get("permit")
 static func _choice_ok(choice:Dictionary,ctx)->bool:
