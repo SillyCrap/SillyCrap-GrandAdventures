@@ -20,6 +20,9 @@ var _end:=0
 var _mounted:=0
 var _released:=0
 var _pending:=0
+var _worker_batches:=0
+var _last_threads:=0
+var _worker_fallbacks:=0
 var _state:=0
 var _at:=Vector3.ZERO
 var _measure_views:=false
@@ -85,6 +88,10 @@ func finish(stream)->void:
 	_mounted=stream.mounted-_mounted
 	_released=stream.released-_released
 	_pending=stream.requests.size()
+	if "worker_batches" in stream:
+		_worker_batches=stream.worker_batches
+		_last_threads=stream.worker_threads
+		_worker_fallbacks=stream.worker_fallbacks
 
 func _record(now:int,physics:int)->void:
 	if _end<_start:return
@@ -100,7 +107,8 @@ func _record(now:int,physics:int)->void:
 		"main_other_ms":(_stream_at-_start+_end-_rest_end)*.001,
 		"stream_ms":(_rest_at-_stream_at)*.001,"rest_ms":(_rest_end-_rest_at)*.001,
 		"outside_main_process_ms":(now-_end)*.001,"physics_ticks":physics-_start_physics,
-		"mounted":_mounted,"released":_released,"pending":_pending}
+		"mounted":_mounted,"released":_released,"pending":_pending,
+		"npc_batches_total":_worker_batches,"last_npc_worker_threads":_last_threads,"npc_fallbacks_total":_worker_fallbacks}
 	if _measure_views:_worst["latest_view_samples"]=_render_samples()
 
 func flush()->void:

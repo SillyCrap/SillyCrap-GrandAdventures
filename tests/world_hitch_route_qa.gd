@@ -96,7 +96,7 @@ func run():
 	print("WORLD ROUTE CPU ",JSON.stringify({"samples":times.size(),"mounted":stream.mounted,
 		"released":stream.released,"correct_residents":completed,"cut_rest_us":cuts,
 		"p95_us":times[floori(.95*times.size())],"p99_us":times[floori(.99*times.size())],
-		"max_us":times.back(),"settled_max_us":settled.back()}))
+		"pool_batches":stream.worker_batches,"last_threads":stream.worker_threads,"fallbacks":stream.worker_fallbacks,"max_us":times.back(),"settled_max_us":settled.back()}))
 	var ok:bool=not completed.has(false) and stream.mounted==GROUP_SIZE*STOPS and stream.released==GROUP_SIZE*(STOPS-1)
 	rest.wake_all()
 	host.free()
