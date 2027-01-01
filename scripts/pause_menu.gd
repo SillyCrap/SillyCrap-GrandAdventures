@@ -316,6 +316,7 @@ func close(audible:=true) -> void:
 
 
 func _leave_page() -> void:
+	if page=="chars":roster_touch_id=-1;roster_touch_dragging=false
 	if page == "graphics_neural" and pages.has("graphics_neural"):
 		var preview:Control = pages["graphics_neural"]
 		pages.erase("graphics_neural")
@@ -849,10 +850,10 @@ func _split_move(control: Control, dir: Vector2i) -> void:
 		return
 	if control==live_atlas and page=="map":
 		live_atlas.pan(Vector2(dir)); return
+	if page=="chars":
+		_roster_direction(dir)
+		return
 	if dir.x:
-		if page == "chars":
-			_char(char_i + dir.x, dir.x)
-			return
 		if page == "posters":
 			_poster(poster_i + dir.x, dir.x)
 			return
@@ -931,6 +932,9 @@ func _input(e: InputEvent) -> void:
 		if _player_rect().has_point(e.position):
 			get_viewport().set_input_as_handled()
 			return
+	if not page_flipping and page=="chars" and _roster_touch_input(e):
+		get_viewport().set_input_as_handled()
+		return
 	if not page_flipping and page=="inventory" and is_instance_valid(tarot_album) and tarot_album.handle_pointer(e):
 		get_viewport().set_input_as_handled()
 		return
@@ -1012,6 +1016,11 @@ func _menu_navigation(e: InputEvent) -> bool:
 		main.menu_start_guard[by_slot] = Engine.get_process_frames() + 1
 		close()
 		return true
+	if page=="chars":
+		for item:Array in [["left",Vector2i.LEFT],["right",Vector2i.RIGHT],["up",Vector2i.UP],["down",Vector2i.DOWN]]:
+			if e.is_action_pressed("ui_"+str(item[0])) or e.is_action_pressed("p%d_%s"%[by_slot,item[0]]):
+				_roster_direction(item[1])
+				return true
 	# Controller d-pad (and keyboard through _unhandled_input) changes
 	# the visibly selected slider/value; do not depend on Slider's
 	# platform-specific native focus adjustment behavior.
@@ -1033,13 +1042,10 @@ func _menu_navigation(e: InputEvent) -> bool:
 					if focus == graphics_buttons[key] and not focus.disabled:
 						_cycle_graphic(key, adjust)
 						return true
-	if page == "chars" or page == "posters":
+	if page == "posters":
 		var dir := int(e.is_action_pressed("ui_right")) - int(e.is_action_pressed("ui_left"))
 		if dir != 0:
-			if page == "chars":
-				_char(char_i + dir, dir)
-			else:
-				_poster(poster_i + dir, dir)
+			_poster(poster_i + dir, dir)
 			return true
 	return false
 
@@ -3325,6 +3331,12 @@ var roster_character_row: BoxContainer
 var roster_info_panel: VBoxContainer
 var roster_title: Label
 var roster_hint: Label
+var roster_scroll: ScrollContainer
+var roster_touch_id:=-1
+var roster_touch_start:=Vector2.ZERO
+var roster_touch_scroll:=0
+var roster_touch_card:=-1
+var roster_touch_dragging:=false
 var roster_layout := ""
 var roster_layout_size := Vector2.ZERO
 var roster_blurb := ""
@@ -3332,8 +3344,8 @@ var roster_moves := ""
 var roster_preview_slug: Node3D
 var fieldbook_preview_slug: Node3D
 
-## Tall handset and shorter split seats get a real responsive card strip,
-## not the desktop grid reduced to unreadable six-pixel labels.
+## Responsive, scrollable card grid: keep the preview, buttons and legible
+## cards inside even the smallest split seat; extra rows scroll inside it.
 func _fit_roster_layout(seat: Vector2) -> void:
 	if roster_preview_frame == null: return
 	var mode := "portrait" if seat.x / maxf(1.0,seat.y) < .95 and seat.y >= 500.0 else ("compact" if seat.x < 920.0 or seat.y < 570.0 else "wide")
@@ -3344,7 +3356,11 @@ func _fit_roster_layout(seat: Vector2) -> void:
 	var compact := mode=="compact"
 	roster_character_row.vertical=portrait
 	roster_preview_frame.custom_minimum_size=Vector2(212,192) if portrait else (Vector2(190,166) if compact else Vector2(280,220))
-	roster_info_panel.custom_minimum_size=Vector2(344 if portrait else (322 if compact else 435),0)
+	# Short landscape splits have width to spare but can lose text size
+	# when Larry/Carl's longer guides wrap into a tall narrow column.
+	# Keep the narrow P5/portrait column; widen only short landscape seats.
+	var compact_info:=405. if seat.x>=560. and seat.x/maxf(1.,seat.y)>=1.3 else 322.
+	roster_info_panel.custom_minimum_size=Vector2(344 if portrait else (compact_info if compact else 435),0)
 	char_info.custom_minimum_size=roster_info_panel.custom_minimum_size
 	roster_title.visible=not compact
 	roster_title.add_theme_font_size_override("font_size",33 if portrait else 40)
@@ -3354,6 +3370,12 @@ func _fit_roster_layout(seat: Vector2) -> void:
 	char_info.text=roster_blurb+("\n" if compact else "\n\n")+roster_moves
 	char_taken.add_theme_font_size_override("font_size",18)
 	roster_cards.set_window(3 if portrait else (4 if compact else 0),char_i)
+	# Fixed viewport, not the minimum height of every roster row. Reserve
+	# scrollbar width so the full final column remains reachable.
+	var card_width:=92. if portrait else (101. if compact else 112.)
+	var cols:=roster_cards.columns
+	roster_scroll.custom_minimum_size=Vector2(cols*card_width+(cols-1)*6.+20.,(214. if portrait else (116. if compact else 270.)))
+	_reveal_roster_selection.call_deferred(char_i)
 	var width := 324 if portrait else (308 if compact else 380)
 	pick_button.custom_minimum_size=Vector2(width,36 if compact else (42 if portrait else 44))
 	char_back.custom_minimum_size=Vector2(width,34 if compact else 36)
@@ -3472,18 +3494,33 @@ func _chars_page() -> Control:
 	layout.add_child(selector)
 	for side in [-1, 1]:
 		if side == 1:
+			roster_scroll=ScrollContainer.new()
+			roster_scroll.name="RosterScroll"
+			roster_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+			roster_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
+			roster_scroll.scroll_deadzone=12 # touch drag scrolls, does not click a card
+			roster_scroll.follow_focus=false # preview only follows explicit card/navigation choice
+			roster_scroll.custom_minimum_size=Vector2(722,270)
+			roster_scroll.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+			selector.add_child(roster_scroll)
 			roster_cards = ROSTER_CARDS.new()
 			roster_cards.chosen.connect(func(i: int): _char(i, 1 if i > char_i else -1))
-			selector.add_child(roster_cards)
-		var b := Button.new()
-		b.text = "‹" if side < 0 else "›"
-		b.add_theme_font_size_override("font_size", 28)
-		b.custom_minimum_size = Vector2(38, 64)
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		b.focus_mode = Control.FOCUS_NONE
-		var sd: int = side
-		b.pressed.connect(func(): _char(char_i + sd, sd))
-		selector.add_child(b)
+			roster_scroll.add_child(roster_cards)
+		var arrows:=VBoxContainer.new()
+		arrows.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+		arrows.add_theme_constant_override("separation",4)
+		selector.add_child(arrows)
+		for vertical:bool in [false,true]:
+			var b := Button.new()
+			b.text = ("↑" if side<0 else "↓") if vertical else ("‹" if side < 0 else "›")
+			b.name="RosterUp" if vertical and side<0 else ("RosterDown" if vertical else ("RosterLeft" if side<0 else "RosterRight"))
+			b.tooltip_text=("Previous row" if side<0 else "Next row") if vertical else ("Previous character" if side<0 else "Next character")
+			b.add_theme_font_size_override("font_size", 25)
+			b.custom_minimum_size = Vector2(38, 34)
+			b.focus_mode = Control.FOCUS_NONE
+			var direction:=Vector2i(0,side) if vertical else Vector2i(side,0)
+			b.pressed.connect(func(): _roster_direction(direction))
+			arrows.add_child(b)
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	layout.add_child(actions)
@@ -3498,12 +3535,86 @@ func _chars_page() -> Control:
 	char_back.custom_minimum_size = Vector2(380,36)
 	var hint := Label.new()
 	roster_hint=hint
-	hint.text = "‹ / › Browse     A Play     B Back"
+	hint.text = "← → ↑ ↓ Browse    A Play    B Back"
 	hint.add_theme_font_size_override("font_size", 18)
 	hint.add_theme_color_override("font_color", Color("#e0bb82"))
 	hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(hint)
 	return p
+
+
+## Route raw touchscreen drags into the native ScrollContainer's vertical
+## bar. Godot's emulated mouse also reaches GUI controls on Android; consume
+## only emulated mouse inside this grid, so a swipe never activates a card.
+## Ordinary desktop mouse wheel/clicks keep the native ScrollContainer path.
+func _roster_touch_point(point:Vector2)->bool:
+	if not is_instance_valid(roster_scroll) or not roster_scroll.get_global_rect().has_point(point):return false
+	# The fifth center bubble is above other split seats. Do not intercept a
+	# touch through it if it owns the physical screen point.
+	if main.local_split_menu_mode() and by_slot!=5:
+		var front=main.menu_for(5)
+		if is_instance_valid(front) and front.is_open() and front._player_rect().has_point(point):return false
+	return true
+
+
+func _roster_card_at(point:Vector2)->int:
+	if not _roster_touch_point(point):return -1
+	for i in roster_cards.cards.size():
+		if roster_cards.cards[i].get_global_rect().has_point(point):return i
+	return -1
+
+
+func _roster_touch_input(e:InputEvent)->bool:
+	if e is InputEventMouse and e.device==InputEvent.DEVICE_ID_EMULATION:
+		return roster_touch_id>=0 or _roster_touch_point(e.position)
+	if e is InputEventScreenTouch:
+		if e.pressed and roster_touch_id<0 and _roster_touch_point(e.position):
+			roster_touch_id=e.index
+			roster_touch_start=e.position
+			roster_touch_scroll=roster_scroll.scroll_vertical
+			roster_touch_card=_roster_card_at(e.position)
+			roster_touch_dragging=false
+			return true
+		if not e.pressed and e.index==roster_touch_id:
+			var chosen:=_roster_card_at(e.position)
+			var tap:=not roster_touch_dragging and chosen>=0 and chosen==roster_touch_card
+			roster_touch_id=-1;roster_touch_dragging=false
+			if tap and chosen!=char_i:_char(chosen,1 if chosen>char_i else -1)
+			return true
+	if e is InputEventScreenDrag and e.index==roster_touch_id:
+		var delta:Vector2=e.position-roster_touch_start
+		var scale_y:=maxf(.1,root_box.scale.y)
+		if delta.length()>=roster_scroll.scroll_deadzone*scale_y:roster_touch_dragging=true
+		if roster_touch_dragging:
+			roster_scroll.scroll_vertical=maxi(0,roster_touch_scroll-roundi(delta.y/scale_y))
+		return true
+	return false
+
+
+## Horizontal browse retains the familiar cyclic roster order. Vertical
+## browse stays in the real grid column; a ragged last row clamps to its
+## last card rather than skipping a playable character.
+func _roster_direction(direction:Vector2i) -> void:
+	var count:=DEV_CHEATS.roster_entries(main,by_slot).size()
+	if count==0:return
+	if direction.x!=0:
+		_char(char_i+direction.x,direction.x)
+		return
+	if direction.y==0:return
+	var cols:=maxi(1,roster_cards.columns)
+	var row:=int(char_i/cols)
+	var next_row:=clampi(row+direction.y,0,int((count-1)/cols))
+	if next_row==row:return
+	var next:=mini(next_row*cols+posmod(char_i,cols),count-1)
+	_char(next,direction.y)
+
+
+func _reveal_roster_selection(index:int)->void:
+	if not visible or page!="chars" or index!=char_i or not is_instance_valid(roster_scroll) or index<0 or index>=roster_cards.cards.size():return
+	# Wait for the real GridContainer layout before calculating its card rect.
+	await get_tree().process_frame
+	if not visible or page!="chars" or index!=char_i or not is_instance_valid(roster_scroll) or index>=roster_cards.cards.size():return
+	roster_scroll.ensure_control_visible(roster_cards.cards[index])
 
 
 ## Show character [i] in the preview (from [dir]: -1 left, 1 right, 0 none).
@@ -3520,6 +3631,7 @@ func _char(i: int, dir: int) -> void:
 	roster_moves=moves
 	char_info.text=roster_blurb+("\n" if roster_layout=="compact" else "\n\n")+roster_moves
 	_refresh_roster_status()
+	_reveal_roster_selection.call_deferred(char_i)
 	if dir != 0:
 		remembered_focus = char_back if pick_button.disabled else pick_button
 		if not main.local_split_menu_mode(): remembered_focus.grab_focus()
@@ -3574,9 +3686,11 @@ func _refresh_roster_status() -> void:
 		if not DEV_CHEATS.can_select(main,by_slot,entry.name):
 			label = "LOCKED"
 		states.append(label)
+	var resized_roster:=roster_cards.cards.size()!=roster.size()
 	roster_cards.refresh(roster,char_i,states)
+	if resized_roster:_reveal_roster_selection.call_deferred(char_i)
 	if roster_hint:
-		roster_hint.text="%d/%d   ‹ / › Browse    A Play    B Back" % [char_i+1,roster.size()]
+		roster_hint.text="%d/%d   ← → ↑ ↓ Browse    A Play    B Back" % [char_i+1,roster.size()]
 	if pick_button.disabled and remembered_focus == pick_button:
 		remembered_focus=char_back
 		if not main.local_split_menu_mode(): char_back.grab_focus()

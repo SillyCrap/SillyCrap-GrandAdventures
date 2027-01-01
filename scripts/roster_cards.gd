@@ -50,7 +50,7 @@ func refresh(roster:Array, selected:int, states:Array)->void:
   for c in get_children():remove_child(c); c.queue_free()
   cards.clear();labels.clear();ornaments.clear();arts.clear();titles.clear();names=order
   window_count=-1
-  columns=6 if roster.size()<=12 else 7
+  columns=6
   add_theme_constant_override("h_separation",6)
   add_theme_constant_override("v_separation",6)
   for i in roster.size():
@@ -122,20 +122,18 @@ func refresh(roster:Array, selected:int, states:Array)->void:
   cards[i].tooltip_text=names[i]+(" • "+state if not state.is_empty() else "")
  set_window(window_limit,selected)
 
-## Compact seats use a contiguous window around the highlighted card.
-## The actual roster indices, focus, callback ownership and unlocks are unchanged.
+## Every actual roster card remains accessible in this real grid. The
+## containing ScrollContainer clips rows, instead of making non-current
+## cards disappear in a horizontal-only sliding window.
 func set_window(limit:int,selected:int)->void:
  var count:=cards.size()
  if count==window_count and selected==window_selected and limit==window_limit:return
  window_limit=limit
  window_selected=selected
  window_count=count
- if count==0:return
- var shown:=count if limit<=0 else mini(limit,count)
- columns=6 if limit<=0 and count<=12 else (7 if limit<=0 else shown)
- var first:=clampi(selected-int(shown/2.0),0,count-shown)
+ columns=6 if limit<=0 else limit
  for i in count:
-  cards[i].visible=limit<=0 or (i>=first and i<first+shown)
+  cards[i].visible=true
   cards[i].custom_minimum_size=Vector2(112,132) if limit<=0 else Vector2(92 if limit==3 else 101,104)
   arts[i].custom_minimum_size=Vector2(94,80) if limit<=0 else Vector2(76,53)
   var size:=22 if names[i].length()<11 else 18

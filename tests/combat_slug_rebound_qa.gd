@@ -89,5 +89,24 @@ func run()->void:
 	await frames(2)
 	ck(local_slug.model.swig>0.,"original stationary RB honey milk still works")
 	local_slug.queue_free();board.players.clear();await frames(3)
+	# Same real grown Slug + actual native enemy/contact, but direct
+	# physical mapped combat button requests the original sequence.
+	var direct_slug=make_pet("super_slug");await frames(25)
+	direct_slug.forced={"move":Vector3.ZERO,"combat_strike":true}
+	await frames(2)
+	ck(not direct_slug.moves.evading and direct_slug._snow_slug_ram_until<=direct_slug.power_t,"new direct control cannot start a bank or body-check outside combat")
+	var direct_enemy:=make_enemy(direct_slug,Vector3(2.0,0.,.4).normalized(),2.04);await frames(3)
+	var direct_hp:int=direct_enemy.life
+	direct_slug.forced={"move":Vector3.RIGHT,"combat_strike":true}
+	await frames(2)
+	ck(direct_slug.moves.evading and direct_slug.moves.clip.begins_with("moves/shell_bank") and direct_slug.moves.buffered=="slug_check","single dedicated input starts genuine bank and queues native body-check")
+	direct_slug.forced={"move":Vector3.BACK}
+	var direct_saw:=false
+	for i in 60:
+		await physics_frame
+		if direct_slug._snow_slug_ram_until>direct_slug.power_t:direct_saw=true
+	ck(direct_saw and direct_slug.model.swig<=0.,"one-button sequence fires original rebound, never milk")
+	ck(direct_enemy.life==direct_hp-1,"actual one-button rebound damages actual enemy exactly once")
+	direct_enemy.queue_free();direct_slug.queue_free();board.players.clear();await frames(3)
 	print("SLUG CHAIN TOTAL ",total-failed,"/",total)
 	quit(0 if failed==0 else 1)

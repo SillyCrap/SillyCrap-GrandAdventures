@@ -135,8 +135,8 @@ func run():
 	p1.frozen=false;vendor._serve("market_bells")
 	p2.global_position=p1.global_position+Vector3(1.5,0,0)
 	p1.note_combat_aggressor(p2);ui1._process(0.)
-	check(p1.combat_aggressor()==p2 and not ui1.panel.visible and ui1.touch_action_at(pt).is_empty(),"actual authoritative combat context suppresses ordinary purchase prompt")
-	p2.global_position=Vector3(0,0,0);vendor._serve("market_bells");ui1._process(0.)
+	check(p1.combat_aggressor()==p2 and ui1.panel.visible and ui1.chip.text=="COMBAT" and ui1.touch_action_at(ui1.panel.get_global_rect().get_center())!="interact","actual authoritative combat context automatically replaces purchase cue; no accidental B action")
+	p2.global_position=Vector3(0,0,0);await frames(7);vendor._serve("market_bells");ui1._process(0.)
 	check(ui1.panel.visible,"move away from combat restores genuine interaction cue")
 	s1.view.size=Vector2(320,180);await process_frame;ui1._place();await process_frame
 	check(ui1.panel.get_global_rect().end.x<=320.1 and ui1.panel.get_global_rect().end.y<=180.1 and ui1.panel.position.x>=0. and ui1.panel.position.y>=0.,"split-screen cue wraps and remains inside small seat rect")

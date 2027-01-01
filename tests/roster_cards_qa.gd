@@ -18,7 +18,10 @@ func run()->void:
  root.add_child(game);current_scene=game
  while game.pause==null or not game.is_processing():await process_frame
  game.start(0,0)
- await process_frame
+ # The real solo swap now requires supported native ground before pickup.
+ for i in 120:
+  if game.player(1).pet.is_on_floor():break
+  await physics_frame
  game.open_menu(1)
  var m=game.menu_for(1)
  m._show("chars")
@@ -45,7 +48,7 @@ func run()->void:
  for i in 4: await process_frame
  p5._fit_to_player()
  await process_frame
- if not check(is_equal_approx(p5.fit_rect.size.x,p5.fit_rect.size.y) and p5.roster_layout=="compact" and p5.roster_cards.cards.filter(func(c):return c.visible).size()==4,"P5 actual square center bubble uses readable compact cards"):return
+ if not check(is_equal_approx(p5.fit_rect.size.x,p5.fit_rect.size.y) and p5.roster_layout=="compact" and p5.roster_cards.columns==4 and p5.roster_cards.cards.filter(func(c):return c.visible).size()==12 and p5.roster_scroll.get_v_scroll_bar().max_value>p5.roster_scroll.get_v_scroll_bar().page,"P5 actual square center bubble uses readable scrollable grid"):return
  if not check(p5.root_box.scale.x*20.>=12. and p5.fit_rect.grow(1.).encloses(p5.pick_button.get_global_rect()) and p5.fit_rect.grow(1.).encloses(p5.char_back.get_global_rect()),"P5 info and both actions fit actual center-seat rectangle"):return
  var one:int=p1.char_i
  var five:int=p5.char_i
@@ -56,7 +59,8 @@ func run()->void:
  tap(1,JOY_BUTTON_A);await process_frame
  if not check(game.player(2).pet.char_name==game.player(1).pet.char_name,"P2 duplicates P1 hero without swapping P1"):return
  Characters.set_slug(true);p5._char(12,1)
- if not check(p5.roster_cards.cards.size()==13 and p5.char_name_label.text=="Super Slug" and not p5.pick_button.disabled and p5.turntable.get_child_count()==1 and p5.roster_cards.cards[12].get_child(1).get_child(0).texture!=null,"Earned original Super Slug appears with authentic portrait and preview"):return
+ for i in 4:await process_frame
+ if not check(p5.roster_cards.cards.size()==13 and p5.char_name_label.text=="Super Slug" and not p5.pick_button.disabled and p5.turntable.get_child_count()==1 and p5.roster_cards.cards[12].get_child(1).get_child(0).texture!=null and p5.roster_scroll.get_global_rect().grow(1.).encloses(p5.roster_cards.cards[12].get_global_rect()),"Earned original Super Slug appears within scroll view with authentic portrait and preview"):return
  Characters.set_slug(false);p5._char(0,1)
  if not check(p5.roster_cards.cards.size()==12,"Conditional slug removed from roster when absent"):return
  # Host policy, without opening an actual external LAN listener.

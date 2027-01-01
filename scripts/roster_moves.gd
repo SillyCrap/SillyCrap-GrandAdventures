@@ -172,8 +172,25 @@ func steer(p, inp: Dictionary, grounded: bool, dt: float) -> void:
 	var moving := (inp.move as Vector3).length_squared() > .0225
 	var pressed := bool(inp.get("signature",false))
 	var strike := bool(inp.get("action",false))
-	var chord := HERO_ATTACK.has(who) and (pressed or bool(inp.get("signature_held",false))) and strike
-	var slug_chain:bool=who=="super_slug" and evading and strike and p.power.is_empty() and (phase()>=BUFFER_PHASE or pressed or bool(inp.get("signature_held",false)))
+	# New single native edge requests the same authored combat action.
+	# It never becomes ordinary X when context is absent. Original chord
+	# stays available (including authenticated LAN input).
+	var direct:=bool(inp.get("combat_strike",false))
+	var chord := HERO_ATTACK.has(who) and (direct or ((pressed or bool(inp.get("signature_held",false))) and strike))
+	var slug_chain:bool=who=="super_slug" and evading and (direct or strike) and p.power.is_empty() and (direct or phase()>=BUFFER_PHASE or pressed or bool(inp.get("signature_held",false)))
+	if who=="super_slug" and direct and clip.is_empty() and buffered.is_empty() and grounded and allowed(p) and p.power.is_empty() and p.model.swig<=0. and p.power_t>=maxf(next_dodge,p._slug_ready) and p.power_t>=p._snow_slug_ram_until and not inp.jump and not inp.interact and not inp.action and CONTEXT.admitted(p):
+		# Native shell-bank into the existing buffered body-check, using
+		# the same lateral choice, duration, cooldown and contact authority.
+		var lateral:float=inp.move.dot(Vector3(p.facing.z,0,-p.facing.x))
+		side=signf(lateral) if absf(lateral)>.12 else -side
+		_start(p,EVADE[who],true)
+		_buffer(p,"slug_check")
+		# The one-button sequence deliberately starts at bank time zero.
+		# Let the native 0.54s bank complete even on coarse physics ticks;
+		# only this queued rebound gets bounded completion grace.
+		if buffered=="slug_check":buffered_until=p.power_t+duration+.12
+		inp.signature=false
+		return
 	# Context and original specials retain priority. Explicit two-button
 	# combat chord only starts a native grounded hero strike.
 	if clip.is_empty() and chord and not inp.jump and not inp.interact and _hero_allowed(p,grounded):

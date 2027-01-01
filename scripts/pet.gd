@@ -941,15 +941,15 @@ func _read_input() -> Dictionary:
 	# Physical/forced remote input must respect the same per-seat modal
 	# ownership as local actions; never let a confirm edge become an attack.
 	if menu_input_blocked:
-		for edge in ["jump","action","interact","signature"]:forced.erase(edge)
+		for edge in ["jump","action","interact","signature","combat_strike"]:forced.erase(edge)
 		return {"move": Vector3.ZERO, "jump": false, "hold": false, "action": false, "action_held": false, "interact": false,"signature":false,"signature_held":false,"sprint":false}
 	if not forced.is_empty():
 		var f := forced.duplicate()
-		forced.erase("jump"); forced.erase("action"); forced.erase("interact"); forced.erase("signature")      # presses are one-shot; move and hold stay
+		forced.erase("jump"); forced.erase("action"); forced.erase("interact"); forced.erase("signature"); forced.erase("combat_strike")      # presses are one-shot; move and hold stay
 		return {"move": f.get("move", Vector3.ZERO), "jump": f.get("jump", false), "hold": f.get("hold", f.get("jump", false)),
 			"action": f.get("action", false), "action_held": f.get("action_held", f.get("action", false)),
 			"interact": f.get("interact", false), "signature": f.get("signature", false), "signature_held": f.get("signature_held",f.get("signature",false)),
-			"sprint": f.get("sprint",false)}
+			"sprint": f.get("sprint",false), "combat_strike":f.get("combat_strike",false)}
 	if not controlled:
 		return _follow()
 	var v := Input.get_vector(prefix + "left", prefix + "right", prefix + "up", prefix + "down")
@@ -964,6 +964,7 @@ func _read_input() -> Dictionary:
 		"jump": Input.is_action_just_pressed(prefix + "jump"),
 		"hold": Input.is_action_pressed(prefix + "jump"),
 		"action": Input.is_action_just_pressed(prefix + "action"),
+		"combat_strike":Input.is_action_just_pressed(prefix+"combat_strike"),
 		"signature": Input.is_action_just_pressed(prefix + "signature"),
 		"signature_held": Input.is_action_pressed(prefix + "signature"),
 		"action_held": Input.is_action_pressed(prefix + "action"),
@@ -1558,7 +1559,7 @@ func _physics_process(dt: float) -> void:
 		return
 	var inp := _read_input()
 	# Active personal footwork drill observes real host input; never consumes it.
-	if has_meta("perimeter_drill_token") and (inp.get("action",false) or inp.get("action_held",false) or inp.get("signature",false) or inp.get("jump",false)):
+	if has_meta("perimeter_drill_token") and (inp.get("action",false) or inp.get("action_held",false) or inp.get("signature",false) or inp.get("jump",false) or inp.get("combat_strike",false)):
 		set_meta("perimeter_drill_violation",true)
 	var spicy := get_node_or_null("SpicyJui")
 	if spicy:inp=spicy.steer(inp)

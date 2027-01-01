@@ -11,7 +11,7 @@ const CHECKPOINT_PADS := [Vector3(1.50,0.50,.45), Vector3(-1.50,0.50,.45),
 	Vector3(-1.50,0.50,1.98), Vector3(0.0,0.50,1.98), Vector3(1.50,0.50,1.98)]
 const CHECKPOINT_DEFAULT := Vector3(2,1,0)
 
-const ACTIONS := ["left", "right", "up", "down", "jump", "action", "signature", "interact", "sprint", "swap", "start", "leave", "look_left", "look_right", "look_up", "look_down", "jui"]
+const ACTIONS := ["left", "right", "up", "down", "jump", "action", "signature", "interact", "sprint", "swap", "start", "leave", "look_left", "look_right", "look_up", "look_down", "jui", "combat_strike"]
 
 var two_player := true
 # Numbered player wallets; legacy totals remain for campaign counters only.
@@ -420,6 +420,7 @@ func setup_input() -> void:
 	_key("p1_jump", KEY_SPACE); _key("p1_action", KEY_F); _key("p1_action", KEY_E)
 	_key("p1_swap", KEY_TAB); _key("p1_start", KEY_ENTER)
 	_key("p1_signature", KEY_C); _key("p2_signature", KEY_KP_7)
+	_key("p1_combat_strike", KEY_Z); _key("p2_combat_strike", KEY_BACKSLASH) # dedicated contextual combat move
 	_key("p1_jui", KEY_H); _key("p2_jui", KEY_KP_9)
 	_key("p1_interact", KEY_G)                                       # talk, buy, pay (not the same as a head-butt)
 	_key("p1_sprint", KEY_SHIFT); _key("p2_sprint", KEY_KP_3); _key("p2_sprint", KEY_SEMICOLON)   # hold to run
@@ -469,6 +470,7 @@ func bind_pad(slot: int, device: int, preserve_keyboard := false) -> void:
 	_btn(p + "jump", device, JOY_BUTTON_A)
 	_btn(p + "action", device, JOY_BUTTON_X)                          # X: your move (head-butt, charge, glide, scoot)
 	_btn(p + "signature", device, JOY_BUTTON_RIGHT_SHOULDER)           # RB: character signature
+	_axis(p + "combat_strike", device, JOY_AXIS_TRIGGER_LEFT, 1.0)     # LT: dedicated strike in admitted combat only
 	_btn(p + "jui", device, JOY_BUTTON_LEFT_SHOULDER)                 # LB: equipped converted Jui Jui
 	_btn(p + "interact", device, JOY_BUTTON_B)                       # B: talk, buy, pay
 	_axis(p + "sprint", device, JOY_AXIS_TRIGGER_RIGHT, 1.0)          # hold RT (or click the left stick) to run

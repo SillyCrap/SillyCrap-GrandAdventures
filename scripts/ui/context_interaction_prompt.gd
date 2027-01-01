@@ -10,10 +10,15 @@ var chip:Label
 var description:Label
 var current:Dictionary={}
 var combat_context:Script
+var _combat_poll_frame:=-100
+var _combat_actor_id:=0
+var _combat_active:=false
+var move_guide:Script
 
 func setup(main_,seat_):
 	main=main_;seat=seat_;name="ContextInteraction"
 	combat_context=load("res://scripts/combat/strike_context.gd")
+	move_guide=load("res://scripts/roster_moves.gd")
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel=PanelContainer.new();panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -65,6 +70,12 @@ static func binding_label(slot:int,device:int,action:String,touch_enabled:=false
 				JOY_BUTTON_LEFT_SHOULDER:return "L1" if ps else "LB"
 				JOY_BUTTON_RIGHT_SHOULDER:return "R1" if ps else "RB"
 				_:return event.as_text().get_slice("(",0).strip_edges()
+		elif event is InputEventJoypadMotion and device>=0 and (event.device==device or event.device==-1) and event.axis_value>0. and event.axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]:
+			var n:=joy_name.to_lower()
+			var ps:bool="playstation" in n or "dualshock" in n or "dualsense" in n or "ps4" in n or "ps5" in n
+			var nin:bool="nintendo" in n or "switch" in n or "joy-con" in n
+			if event.axis==JOY_AXIS_TRIGGER_LEFT:return "L2" if ps else "ZL" if nin else "LT"
+			return "R2" if ps else "ZR" if nin else "RT"
 		elif event is InputEventKey and keyboard.is_empty():
 			var k:Key=event.keycode if event.keycode!=0 else event.physical_keycode
 			if event.keycode==0 and DisplayServer.get_name()!="headless":
@@ -85,20 +96,65 @@ func _automatic_hint()->Dictionary:
 	if not is_instance_valid(cast) or not is_instance_valid(cast._mayor()) or not ROUTE.near(seat.pet.global_position,ROUTE.MAYOR_ANCHOR,5.,3.):return {}
 	return {"action":"","verb":"Meeting the Mayor" if cast.ready_for_scene("meet_mayor") else "Wait for the Queen to join you"}
 
+# Combat admission is automatically observed, never toggled with a chord.
+# Poll once per six physics frames to avoid scanning enemies on every render.
+func _combat_available()->bool:
+	var actor=seat.pet
+	var id:int=actor.get_instance_id()
+	var frame:=Engine.get_physics_frames()
+	if id!=_combat_actor_id or frame-_combat_poll_frame>=6:
+		_combat_actor_id=id;_combat_poll_frame=frame
+		_combat_active=combat_context!=null and combat_context.admitted(actor)
+	return _combat_active
+
+func _combat_button(action:String)->String:
+	if _touch_active():
+		if action=="combat_strike":return "Strike" # the context panel is the real touch target
+		if main.touch.buttons.has(action):return str(main.touch.buttons[action][2])
+		return ""
+	var joy_name:=Input.get_joy_name(seat.device) if seat.device>=0 else ""
+	return binding_label(seat.slot,seat.device,action,false,joy_name)
+
+func _combat_hint()->Dictionary:
+	if not _combat_available():return {}
+	var p=seat.pet
+	var strike:=_combat_button("combat_strike")
+	var dodge:=_combat_button("signature")
+	if strike.is_empty() or dodge.is_empty():return {"verb":"Active fight","action":"","label":"COMBAT"}
+	var move:String=""
+	if p.who=="super_slug":
+		move="Shell-bank rebound"
+	elif move_guide.HERO_ATTACK.has(p.who):
+		move=str(move_guide.HERO_ATTACK[p.who][0]).replace("_"," ").capitalize()
+	else:
+		return {"verb":"Active fight","action":"","label":"COMBAT"}
+	# Show the independently mapped button while mode is active. The
+	# native action gates still decide whether it can start or buffer.
+	# Holding the displayed strike cannot repeat an attack.
+	var ready:bool=p.moves.allowed(p) and p.is_on_floor() and p.power.is_empty()
+	var label:="Tap Strike" if _touch_active() else strike
+	var verb:="%s · %s"%[label,move] if ready else "%s · Recover for %s"%[label,move]
+	return {"verb":verb,"action":"combat_strike" if ready and _touch_active() else "","label":"COMBAT"}
+
 func _combat_blocks(offer:Dictionary)->bool:
 	# Use the same real combat context as the host move system, not camera
 	# aim or a nearby passive animal. Explicit sparring exit remains real.
 	return offer.get("verb","")!="Leave sparring bout" and combat_context!=null and combat_context.admitted(seat.pet)
 
 func _process(_dt:float)->void:
-	if not _allowed():current={};panel.hide();return
+	if not _allowed():
+		current={};panel.hide();_combat_actor_id=0;_combat_active=false;return
 	var offer:=OFFERS.choose(seat.pet)
-	# Explicit actual actions win over an automatic informational cue.
+	# Ordinary offers remain suppressed by real combat, but the combat
+	# mode itself is visible automatically. Preserve explicit sparring exit.
+	if offer.get("verb","")!="Leave sparring bout":
+		var combat:=_combat_hint()
+		if not combat.is_empty():offer=combat
 	if offer.is_empty():offer=_automatic_hint()
-	if offer.is_empty() or _combat_blocks(offer):current={};panel.hide();return
+	if offer.is_empty() or (not offer.has("label") and _combat_blocks(offer)):current={};panel.hide();return
 	var action:=str(offer.action)
 	var joy_name:=Input.get_joy_name(seat.device) if seat.device>=0 else ""
-	var label:=binding_label(seat.slot,seat.device,action,_touch_active(),joy_name)
+	var label:String=offer.get("label",binding_label(seat.slot,seat.device,action,_touch_active(),joy_name))
 	if _touch_active() and not action.is_empty() and main.touch.buttons.has(action):
 		label=str(main.touch.buttons[action][2])+" · Tap"
 	if label.is_empty():current={};panel.hide();return
@@ -111,7 +167,12 @@ func _process(_dt:float)->void:
 ## TouchControls owns physical touch input, exactly as for existing A/B/X/Y.
 ## The popup never creates an alternate input, direct purchase or scene claim.
 func touch_action_at(pos:Vector2)->String:
-	if not _touch_active() or not _allowed() or not panel.visible or not panel.get_global_rect().has_point(pos):return ""
+	if current.get("action","").is_empty() or not _touch_active() or not _allowed() or not panel.visible or not panel.get_global_rect().has_point(pos):return ""
+	if current.get("action","")=="combat_strike":
+		# Same physical InputMap action as LT / Z; no fabricated chord,
+		# target, damage, or context entry. Verify live authority on tap.
+		var p=seat.pet
+		return "combat_strike" if combat_context.admitted(p) and p.moves.allowed(p) and p.is_on_floor() and p.power.is_empty() else ""
 	var offered:=OFFERS.choose(seat.pet)
 	if offered.is_empty() or _combat_blocks(offered) or offered.get("action","")!=current.get("action","") or offered.get("verb","")!=current.get("verb",""):return ""
 	return str(current.get("action",""))
