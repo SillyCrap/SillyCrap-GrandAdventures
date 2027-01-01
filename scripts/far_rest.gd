@@ -30,6 +30,11 @@ var _folk := {}                      # who's resting
 var _props: Array = []               # [node, middle, distance, resting]
 var _next := 0
 var _folk_in := 0.0
+# Only optional new animation suspensions may wait. A pending actor
+# remains fully animated, and all wake / physical work runs as usual.
+const SLEEP_US := 850
+const SLEEP_BATCH := 6
+var _sleep_queue: Array = []
 var _ranged := {}                    # actual furthest visual draw range incl. mesh offsets
 var _visual=preload("res://scripts/far_animation_rest.gd").new()
 var _last_eyes:=PackedVector3Array()
@@ -125,7 +130,11 @@ func tick(main, dt: float, now := false) -> void:
 			it[3] = false; it[0].set_process(true)
 	_folk_in -= dt
 	if _folk_in > 0.0 and not now and not _eyes_changed(eyes):
+		if not _sleep_queue.is_empty():_drain_sleep(eyes,views)
 		return
+	_sleep_queue.clear()
+	var deadline := 0
+	var inspected := 0
 	_last_eyes=eyes.duplicate()
 	_folk_in = 0.4
 	_visual.prune()
@@ -175,22 +184,44 @@ func tick(main, dt: float, now := false) -> void:
 			_visual.resume(n)
 		elif _visual.sleeping(n):
 			if not _offscreen_visual.has(n) and away<=draw_end+VISUAL_WAKE_MARGIN:_visual.resume(n)
-		elif away>draw_end+VISUAL_REST_MARGIN:
-			# New outfits/effects since initial registration may have a
-			# longer actual draw range. Reinspect before suspending.
-			if not measured:
-				draw_end=_limit_view(n)
-				_ranged[n]=draw_end
-			if away<=draw_end+VISUAL_REST_MARGIN:continue
-			var visual_root=n.get("model_root") as Node3D
-			if is_instance_valid(visual_root):_visual.suspend(n,visual_root)
-		elif away>FOLK_REST and not views.is_empty():
-			var visual_root=n.get("model_root") as Node3D
-			if not is_instance_valid(visual_root):continue
-			var bounds:=_actor_bounds(n,visual_root)
-			if not _possibly_seen(bounds,views):
-				_visual.suspend(n,visual_root)
-				_offscreen_visual[n]=AABB(bounds.position-n.global_position,bounds.size)
+		elif away>draw_end+VISUAL_REST_MARGIN or (away>FOLK_REST and not views.is_empty()):
+			if not now:
+				if inspected==0:deadline=Time.get_ticks_usec()+SLEEP_US
+				elif inspected>=SLEEP_BATCH or Time.get_ticks_usec()>=deadline:
+					_sleep_queue.append(n)
+					continue
+				inspected+=1
+			_try_sleep(n,away,views,measured)
+
+
+func _drain_sleep(eyes:PackedVector3Array,views:Array)->void:
+	var deadline:=Time.get_ticks_usec()+SLEEP_US
+	for i in mini(SLEEP_BATCH,_sleep_queue.size()):
+		if i>0 and Time.get_ticks_usec()>=deadline:break
+		var n=_sleep_queue.pop_back()
+		if not is_instance_valid(n) or not n.is_inside_tree() or not _folk.has(n):continue
+		if _visual.sleeping(n) or not _can_visual_rest(n):continue
+		if n.stream_visual and (not n.has_visual() or n.get_meta("npc_visual_range_refresh",true)):continue
+		# Re-evaluate using this frame's views and rig, even within the
+		# normal movement threshold. Never apply a stale offscreen result.
+		_try_sleep(n,_away(n.global_position,eyes),views,false)
+
+
+func _try_sleep(n,away:float,views:Array,measured:bool)->void:
+	var draw_end:float=_ranged[n]
+	var visual_root=n.get("model_root") as Node3D
+	if not is_instance_valid(visual_root):return
+	if away>draw_end+VISUAL_REST_MARGIN:
+		# A new outfit can have a longer draw range.
+		if not measured:
+			draw_end=_limit_view(n)
+			_ranged[n]=draw_end
+		if away>draw_end+VISUAL_REST_MARGIN:_visual.suspend(n,visual_root)
+	elif away>FOLK_REST and not views.is_empty():
+		var bounds:=_actor_bounds(n,visual_root)
+		if not _possibly_seen(bounds,views):
+			_visual.suspend(n,visual_root)
+			_offscreen_visual[n]=AABB(bounds.position-n.global_position,bounds.size)
 
 
 ## All actual world viewports must be known. No camera inventory means
@@ -318,6 +349,7 @@ static func _away(at: Vector3, eyes: PackedVector3Array) -> float:
 
 
 func wake_all() -> void:
+	_sleep_queue.clear()
 	_offscreen_visual.clear()
 	decorative_particles.wake_all()
 	_visual.resume_all()

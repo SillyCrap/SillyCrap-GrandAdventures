@@ -73,15 +73,14 @@ func sleeping(owner:Node)->bool:return _resting.has(owner)
 func suspend(owner:Node,visual_root:Node3D)->void:
 	if _resting.has(owner) or not is_instance_valid(visual_root):return
 	var rows:Array=[]
-	for player:AnimationPlayer in visual_root.find_children("*","AnimationPlayer",true,false):
-		if player.active and _safe_player(player,visual_root):
-			rows.append([player,"active"])
-			player.active=false
-	for modifier:SkeletonModifier3D in visual_root.find_children("*","SkeletonModifier3D",true,false):
-		if modifier.active and _safe_modifier(modifier):
-			rows.append([modifier,"active"])
-			modifier.active=false
+	# One traversal covers players, modifiers and scripted process nodes.
 	for n:Node in visual_root.find_children("*","Node",true,false):
+		if n is AnimationPlayer and n.active and _safe_player(n,visual_root):
+			rows.append([n,"active"])
+			n.active=false
+		elif n is SkeletonModifier3D and n.active and _safe_modifier(n):
+			rows.append([n,"active"])
+			n.active=false
 		var script:Script=n.get_script()
 		if script!=null and VISUAL_PROCESS_SCRIPTS.has(script.resource_path) and n.is_processing():
 			rows.append([n,"process"])

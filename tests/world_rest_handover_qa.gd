@@ -105,7 +105,56 @@ func run():
 	actor.occupied = false
 	rest.tick(host,.41)
 	check(player.active and not rest._visual.sleeping(actor),"empty lease clears stale rig")
+	# A single camera cut can leave many rigs behind. Physics runs
+	# immediately. Only optional new animation suspensions can wait.
+	var crowd:=[]
+	for i in 24:
+		var other:=Actor.new()
+		other.occupied=true
+		other.position.x=600.
+		host.folk.add_child(other)
+		host.folk.all.append(other)
+		other.model_root.add_child(AnimationPlayer.new())
+		crowd.append(other)
+	rest.tick(host,.41)
+	check(rest._sleep_queue.size()>=24-REST.SLEEP_BATCH,"cap new sleep checks")
+	check(crowd.all(func(n):return not n.is_physics_processing()),"no deferred physical decisions")
+	var delayed=crowd.back()
+	delayed.extra["opening_story_target"]=true
+	crowd[22].occupied=false
+	crowd[21].set_meta("npc_visual_range_refresh",true)
+	crowd[20].position.x=eye.position.x
+	var gone=crowd[19]
+	host.folk.all.erase(gone)
+	gone.free()
+	for i in 25:rest.tick(host,.001)
+	check(rest._sleep_queue.is_empty(),"drain deferred work")
+	for i in [20,21,22,23]:
+		check(crowd[i].model_root.get_child(0).active,"recheck stale decision %d"%i)
+	check(not crowd[18].model_root.get_child(0).active,"deferred rig sleeps")
+	eye.position.x=600.
+	rest.tick(host,.001)
+	check(crowd[18].model_root.get_child(0).active and crowd[18].is_physics_processing(),"jump back wakes immediately")
+	eye.position.x=0.
+	rest.tick(host,.001)
+	check(not rest._sleep_queue.is_empty(),"queue before disable")
 	rest.wake_all()
+	check(rest._sleep_queue.is_empty() and crowd[0].model_root.get_child(0).active,"disable clears pending and wakes all")
+	# Never suppress a gameplay animation just because its rig is far.
+	var events:=Animation.new()
+	events.add_track(Animation.TYPE_METHOD)
+	var library:=AnimationLibrary.new()
+	library.add_animation("event",events)
+	var event_player=crowd[0].model_root.get_child(0)
+	event_player.add_animation_library("",library)
+	var modifier:=SkeletonModifier3D.new()
+	var skeleton:=Skeleton3D.new()
+	crowd[0].model_root.add_child(skeleton)
+	skeleton.add_child(modifier)
+	rest.tick(host,0.,true)
+	check(event_player.active and not modifier.active,"skip event player and rest cosmetic modifier")
+	rest.wake_all()
+	check(modifier.active,"resume cosmetic modifier")
 	host.free()
 	var gfx=load("res://scripts/game_graphics.gd")
 	gfx.apply_texture_detail(0)
