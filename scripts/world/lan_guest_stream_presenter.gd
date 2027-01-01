@@ -47,13 +47,13 @@ func _terrain_owner(main:Node,owner:Variant)->bool:
 ## On actual regional admission, inherit only the current already-verified
 ## host census, never accept a caller-supplied building or cave array.
 func refresh_native_owners(main:Node,host:Node,permit:RefCounted)->bool:
- if not OS.has_feature("template") or main!=_main or not is_instance_valid(host) or host!=main.world_stream_host or not host.admitted or permit==null or host.verified_package!=permit or not permit.claims_bound_split() or not permit.permits_mode("lan_guest",1):return false
- for owner in host.building_owners:
-  if not _owner(main,owner,"res://scripts/world/building_stream_owner.gd"):return false
- for cave in host.cave_owners:
-  if not _owner(main,cave,"res://scripts/world/queen_cave_stream_owner.gd"):return false
- _buildings.assign(host.building_owners);_caves.assign(host.cave_owners)
- return true
+	if not OS.has_feature("template") or main!=_main or not is_instance_valid(host) or host!=main.world_stream_host or not host.admitted or permit==null or host.verified_package!=permit or not permit.claims_bound_split() or not permit.permits_mode("lan_guest",1):return false
+	for owner in host.building_owners:
+		if not _owner(main,owner,"res://scripts/world/building_stream_owner.gd"):return false
+	for cave in host.cave_owners:
+		if not _owner(main,cave,"res://scripts/world/queen_cave_stream_owner.gd"):return false
+	_buildings.assign(host.building_owners);_caves.assign(host.cave_owners)
+	return true
 
 func _guest_pet()->CharacterBody3D:
 	if not is_instance_valid(_main) or not _main.is_inside_tree() or not _main.get("guest"):return null
