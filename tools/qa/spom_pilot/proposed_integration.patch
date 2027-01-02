@@ -304,7 +304,7 @@ index 0000000..242bd10
 +    return result
 diff --git a/scripts/visual/spom_painted_materials.gd b/scripts/visual/spom_painted_materials.gd
 new file mode 100644
-index 0000000..fbd1e92
+index 0000000..b981215
 --- /dev/null
 +++ b/scripts/visual/spom_painted_materials.gd
 @@ -0,0 +1,173 @@
@@ -427,7 +427,7 @@ index 0000000..fbd1e92
 +    if material==null or material.shader==null:
 +        return ""
 +    var texture=material.get_shader_parameter("tex")
-+    if not texture is Texture2D or not bool(material.get_shader_parameter("has_hmap")) or not bool(material.get_shader_parameter("has_normal_map")):
++    if not texture is Texture2D or material.get_shader_parameter("has_hmap") != true or material.get_shader_parameter("has_normal_map") != true:
 +        return ""
 +    var path:String=texture.resource_path
 +    if not path.begins_with("res://assets/textures/painted/"):

@@ -61,3 +61,20 @@ files were matched against exact current GitHub main blobs when this archive
 was prepared; check again before applying. Strict cache guard identities and
 all runtime source certification must be regenerated with actual native owner,
 building and region authority. Never bypass or restamp proofs.
+
+
+## Scope-specific source factory and cache check
+
+The follow-up fixed an unsafe conversion of an unset shader parameter (Nil)
+to bool: exact eligibility now requires has_hmap and has_normal_map each equal
+true. Actual Mats/Rocks source factory checks are 58/58 on headless Forward+
+and 46/46 on headless Compatibility, with no script/shader errors, including
+procedural and unset-map fallback. Neither result proves real GPU rendering.
+
+The actual source tests under fixtures/actual_source remain .gd.txt inert.
+Only copy to a disposable current-source QA checkout to run Godot. The region
+parity fixture assumes matching freshly generated candidate/baseline user
+roots and runs the original reader. It does not confer native host authority.
+Bog and Stump full/mobile achieved 20/20 per profile, 74 total cells, four
+current pack accepts and four stale old pack rejects. Source dependency hashes
+unchanged after the helper-only nil correction. See VALIDATION.json.

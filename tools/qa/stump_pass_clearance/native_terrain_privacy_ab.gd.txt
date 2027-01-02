@@ -1,0 +1,63 @@
+extends SceneTree
+var wood
+var skin
+var area:Node3D
+var land
+const LOOKS:=[Vector3(-160,-29,-110),Vector3(-190,-29.4,-40),Vector3(-199,-30,-36.5),Vector3(-190.7,-29.5,-58),Vector3(-105,-29,-60),Vector3(0,2.5,4),Vector3(-52,-9,-8),Vector3(6,11,-60),Vector3(0,15,-178),Vector3(62,33.5,-50)]
+const HOUSE_POINTS:=[Vector3(0,1.5,0),Vector3(6,2,0),Vector3(-6,2,0),Vector3(0,2,6),Vector3(0,2,-6),Vector3(0,7.5,0),Vector3(2.5,7.0,-2.0)]
+func _initialize()->void:run.call_deferred()
+func build_ground()->void:
+    area=Node3D.new();root.add_child(area);skin.cover(land,area)
+    for i in 3:await physics_frame
+func sample_visibility()->Array[bool]:
+    var space:=root.get_world_3d().direct_space_state
+    var points:Array=[]
+    for p in HOUSE_POINTS:points.append(wood.HOUSE+p)
+    points.append(wood.PRIVY+Vector3(0,2.5,0))
+    # Original yard sign point from StumpHome.out_front(-8.5,12.0).
+    var sign_at:Vector3=wood.HOUSE+Vector3(12,0,8.5)
+    sign_at.y=land.height(sign_at.x,sign_at.z)+2.
+    points.append(sign_at)
+    var result:Array[bool]=[]
+    for site:Vector3 in LOOKS:
+        for at:Vector3 in points:
+            var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(site,at))
+            result.append(not hit.is_empty() and hit.position.distance_to(at)>=3.)
+    return result
+func run()->void:
+    wood=load("res://scripts/world/stump_wood.gd");skin=load("res://scripts/land/skin.gd")
+    var low=load("res://scripts/world/lower_slopes.gd");var bog=load("res://scripts/world/bog_land.gd");var terr=load("res://scripts/terrain.gd")
+    if not low.there():quit(2);return
+    bog.old=low.ground_y
+    wood._old=func(x:float,z:float)->float:return terr.set_in(x,z).ground_y(x,z)
+    land=load("res://scripts/land/land_maker.gd").plan(wood.order());wood._cut(land);wood._bridge_landing(land)
+    var grid_before:PackedFloat32Array=land.g.h.duplicate()
+    var kept_before:PackedFloat32Array=land.g.layer("kept").duplicate()
+    var open_before:PackedByteArray=land.get_meta("open").duplicate()
+    var bridge_before:Array=[]
+    for b in land.bridges:bridge_before.append([b.from,b.to,b.wide,b.kind,b.road.line.at.duplicate(),b.road.line.y.duplicate()])
+    await build_ground()
+    var orig:=sample_visibility()
+    area.queue_free();for i in 3:await physics_frame
+    wood._pass_foot_clearance(land)
+    await build_ground()
+    var cand:=sample_visibility()
+    var opened:=0;var closed:=0
+    for i in orig.size():
+        opened+=int(orig[i] and not cand[i]);closed+=int(not orig[i] and cand[i])
+    var bridge_after:Array=[]
+    for b in land.bridges:bridge_after.append([b.from,b.to,b.wide,b.kind,b.road.line.at.duplicate(),b.road.line.y.duplicate()])
+    var bridge_same:=bridge_before==bridge_after
+    var open_same:bool=open_before==land.get_meta("open")
+    var changed:=0;var outside:=0;var bridge_landing_changed:=0
+    for i in grid_before.size():
+        if land.g.h[i]==grid_before[i] and land.g.layer("kept")[i]==kept_before[i]:continue
+        changed+=1
+        var p:Vector2=land.g.spot(i)
+        var along:float=wood._to_line(p,wood.TRACK).y*float(wood.TRACK.size()-1)
+        if along<4.0 or along>8.8:outside+=1
+        if p.distance_to(Vector2(-247.28,-22.48))<12.0:bridge_landing_changed+=1
+    print("STUMP PRIVACY terrain-only rays=",orig.size()," baseline_hidden=",orig.count(true)," candidate_hidden=",cand.count(true)," opened=",opened," newly_closed=",closed)
+    print("STUMP SCOPE changed=",changed," outside_foot_zone=",outside," bridge_landing_changes=",bridge_landing_changed," bridge_paths_same=",bridge_same," terrain_open_mask_same=",open_same)
+    area.queue_free();await process_frame
+    quit(0 if opened==0 and outside==0 and bridge_same and open_same and bridge_landing_changed==0 else 1)

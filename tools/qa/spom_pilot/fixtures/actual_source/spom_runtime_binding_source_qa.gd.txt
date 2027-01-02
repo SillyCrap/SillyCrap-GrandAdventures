@@ -1,0 +1,57 @@
+extends SceneTree
+## Actual candidate game material factories in native source, no scene/render claim.
+const H=preload("res://scripts/visual/spom_painted_materials.gd")
+const ROCKS=preload("res://scripts/land/rocks.gd")
+func _initialize()->void:call_deferred("_run")
+func _run()->void:
+ var checks={}
+ var renderer=RenderingServer.get_current_rendering_method()
+ var capable=H.capable_renderer()
+ var native_material=ROCKS.paint({"snow":.64,"green":.18},Color.WHITE)
+ var native_pom=ROCKS.paint({"snow":.64,"green":.18},Color.WHITE,false,1)
+ var native_edge=ROCKS.paint({"snow":.64,"green":.18},Color.WHITE,false,2)
+ checks["native_pom_expected"]=("stiffles_spom_quality" in native_pom.shader.code)==capable
+ checks["native_pom_no_discard"]=not "discard;" in native_pom.shader.code
+ checks["native_edge_expected"]=("discard;" in native_edge.shader.code)==capable
+ checks["native_baseline_unchanged"]=not "stiffles_spom_quality" in native_material.shader.code
+ var mats=load("res://scripts/mats.gd")
+ var variants=[]
+ for name in ["cobbles","planks","rock","snow","tiles","timber"]:
+  var m=mats.snowy(mats.painted(name),.7,.3,Color.WHITE,name=="tiles",.9,.8)
+  if m==null:print("Null original Mats texture ",name);quit(1);return
+  variants.append(m)
+  checks[name+"_eligibility"]=H.family(m)==name
+  checks[name+"_shader_expected"]=("stiffles_spom_quality" in m.shader.code)==capable
+  checks[name+"_no_discard"]=not "discard;" in m.shader.code
+  checks[name+"_normal_height"]=m.get_shader_parameter("has_hmap")==true and m.get_shader_parameter("has_normal_map")==true
+  checks[name+"_original_colour"]=m.get_shader_parameter("tex")==mats.painted(name)
+  if capable:
+   checks[name+"_ultra_depth"]=float(m.get_shader_parameter("spom_ultra_depth_m"))>float(m.get_shader_parameter("spom_depth_m"))
+   checks[name+"_duplicate_global"]=m.duplicate().shader==m.shader
+ checks["all_share_shader"]=variants.all(func(m):return m.shader==variants[0].shader)
+ var ineligible_tex=ImageTexture.create_from_image(Image.create(2,2,false,Image.FORMAT_RGB8))
+ var ineligible=mats.snowy(ineligible_tex,.9)
+ checks["procedural_ineligible"]=not "stiffles_spom_quality" in ineligible.shader.code
+ checks["procedural_family_empty"]=H.family(ineligible).is_empty()
+ var unmapped=variants[0].duplicate() as ShaderMaterial
+ unmapped.set_shader_parameter("has_hmap",null)
+ unmapped.set_shader_parameter("has_normal_map",null)
+ checks["unset_height_normal_not_eligible"]=H.family(unmapped).is_empty()
+ checks["unset_height_normal_variant_unchanged"]=H.make_variant(unmapped,2)==unmapped
+ checks["standard_variant_unchanged"]=H.make_variant(variants[0],0)==variants[0]
+ checks["compatibility_policy_zero"]=H.quality_policy(2,"gl_compatibility",false)==0
+ checks["mobile_policy_zero"]=H.quality_policy(2,"mobile",false)==0
+ mats.set_handheld_materials(true)
+ checks["light_fallback_all"]=variants.all(func(m):return m.get_shader_parameter("handheld_materials")==true)
+ mats.set_handheld_materials(false)
+ checks["full_restored_all"]=variants.all(func(m):return m.get_shader_parameter("handheld_materials")==false)
+ var policy=[]
+ for q in [0,1,2,0]:
+  var effective=H.quality_policy(q,renderer,not capable,false)
+  RenderingServer.global_shader_parameter_set(&"stiffles_spom_quality",effective)
+  policy.append(effective)
+ checks["policy_switch"]=policy==([0,1,2,0] if capable else [0,0,0,0])
+ checks["light_forces_zero"]=H.quality_policy(2,renderer,not capable,true)==0
+ var passed=checks.values().count(true)
+ print("SPOM ACTUAL SOURCE BINDING ",JSON.stringify({"checks":passed,"total":checks.size(),"renderer":renderer,"capable":capable,"display":DisplayServer.get_name(),"quality":policy,"fields":checks}))
+ quit(0 if passed==checks.size() else 1)

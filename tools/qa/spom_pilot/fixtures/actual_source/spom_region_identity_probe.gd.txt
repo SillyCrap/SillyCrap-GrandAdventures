@@ -1,0 +1,8 @@
+extends SceneTree
+const I=preload("res://scripts/land/cache/region_cache_identity.gd")
+func _initialize()->void:
+ var rows={}
+ for region in I.REGIONS:
+  rows[region]=I.dependencies(region)
+ print("SPOM REGION IDENTITY ",JSON.stringify(rows))
+ quit(0 if rows.values().all(func(r):return not r.is_empty()) else 1)

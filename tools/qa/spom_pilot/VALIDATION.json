@@ -1,16 +1,210 @@
 {
-  "scope": "author_only_no_runtime_binding",
+  "fresh_restored_headless": {
+    "global_strong": [
+      339,
+      339
+    ],
+    "native_strong": [
+      38,
+      38
+    ],
+    "painted_strong": [
+      198,
+      198
+    ]
+  },
   "godot": "4.8.stable.official.6b1d9928d",
-  "fresh_restored_headless": {"native_strong": [38,38], "painted_strong":[198,198], "global_strong":[339,339]},
-  "physical_hardware": {"strong_candidate":"not_verified", "global_pixel_reset":"not_verified"},
   "historical_gpu_evidence": "Prior native and painted fixtures only, reported by parent; not full gameplay.",
   "main_blob_match_at_archive": {
-    "scripts/mats.gd":"e9f24a0a13f0b44210993407b1459f9c40035f09",
-    "scripts/land/rocks.gd":"7a20bb26c6bb1fef02f0685a18654143a01bc572",
-    "scripts/land/dress.gd":"2c61c435cf62b3ac4b966d3706b433a7f1425969",
-    "scripts/game_graphics.gd":"2255866aae5603fb22b096c20083cc7059f17f30",
-    "scripts/save_game.gd":"9e9871ddf3af814019319ee2d4c6e5a540eeff64",
-    "project.godot":"2e72884f0f511ccb9dc389ad9c14085a82bfa2d9",
-    "scripts/dungeons/portal_pull.gd":"5f39209e64dc47d420daac6f036e84555fffc73c"
+    "project.godot": "2e72884f0f511ccb9dc389ad9c14085a82bfa2d9",
+    "scripts/dungeons/portal_pull.gd": "5f39209e64dc47d420daac6f036e84555fffc73c",
+    "scripts/game_graphics.gd": "2255866aae5603fb22b096c20083cc7059f17f30",
+    "scripts/land/dress.gd": "2c61c435cf62b3ac4b966d3706b433a7f1425969",
+    "scripts/land/rocks.gd": "7a20bb26c6bb1fef02f0685a18654143a01bc572",
+    "scripts/mats.gd": "e9f24a0a13f0b44210993407b1459f9c40035f09",
+    "scripts/save_game.gd": "9e9871ddf3af814019319ee2d4c6e5a540eeff64"
+  },
+  "native_region_dependency_identity_after_nil_fix": {
+    "bog": {
+      "count": 120,
+      "sha": "aab7de6b4b736fdc32656c6e42611242a7539c6e3ee30cd42cbc19a7e38bf66c"
+    },
+    "canyon": {
+      "count": 127,
+      "sha": "94129d0900c715a10cba6659fab2ecfde1a3b79ad2180262358a56ad8d256f5b"
+    },
+    "dock": {
+      "count": 127,
+      "sha": "c81cd125654849380129a397b2ca5e06892d8e9878d84b404cd18760bc8c8934"
+    },
+    "farm": {
+      "count": 126,
+      "sha": "b665cb788a4edb9cfa142397b2476ac6aa58efc66b345c2bf5ef6205b6d59e1b"
+    },
+    "jade": {
+      "count": 122,
+      "sha": "40ef732c0ef99e0f5a5c4e9282cc29730e5bfb4a31e64a1d84ea368f50defa06"
+    },
+    "lantern": {
+      "count": 125,
+      "sha": "90871cdce0c8c34a1f71bed6185d4fe23b25f1a7842c764f240279765bf67591"
+    },
+    "pass": {
+      "count": 128,
+      "sha": "dbe0065790f1c785f0467592ef931e0eaf38b9b161b76f98599b91510531fd0e"
+    },
+    "stump": {
+      "count": 128,
+      "sha": "a7e3f67fc6a0d02db814dc7ac04a3414796f6cbdfc07bf643200706a677627ed"
+    }
+  },
+  "physical_hardware": {
+    "global_pixel_reset": "not_verified",
+    "strong_candidate": "not_verified"
+  },
+  "scope": "author_only_no_runtime_binding",
+  "scope_note": "Source subset 134/134 current main 51ba551d region dependencies + original Lower checked. Full exact game source not reconstructed, no full host/export approval. Candidate helper only; no active gameplay.",
+  "scoped_actual_source_factory_after_nil_fix": {
+    "compatibility_headless": [
+      46,
+      46
+    ],
+    "forward_plus_headless": [
+      58,
+      58
+    ],
+    "script_error_count": 0,
+    "shader_error_count": 0,
+    "visual_gpu_verified": false
+  },
+  "scoped_native_region_parity": {
+    "bog_full": {
+      "baseline_dep": "14388b35dc8f1f0b2460f6246bee51a0e514076c706f03e9f393bff276ac05bb",
+      "candidate_dep": "aab7de6b4b736fdc32656c6e42611242a7539c6e3ee30cd42cbc19a7e38bf66c",
+      "cells": 12,
+      "checks": 20,
+      "fields": {
+        "cells": true,
+        "d": true,
+        "different_dependency_identity": true,
+        "fresh_positive": true,
+        "from": true,
+        "h": true,
+        "lies": true,
+        "live_plan_identity_rekeyed": true,
+        "maps": true,
+        "order": true,
+        "same_bridges": true,
+        "same_caves": true,
+        "same_lower_cells": true,
+        "same_profile": true,
+        "same_rivers": true,
+        "same_roads": true,
+        "step": true,
+        "strewn": true,
+        "variants": true,
+        "w": true
+      },
+      "mobile": false,
+      "region": "bog",
+      "stale_rejected": true,
+      "total": 20
+    },
+    "bog_mobile": {
+      "baseline_dep": "14388b35dc8f1f0b2460f6246bee51a0e514076c706f03e9f393bff276ac05bb",
+      "candidate_dep": "aab7de6b4b736fdc32656c6e42611242a7539c6e3ee30cd42cbc19a7e38bf66c",
+      "cells": 12,
+      "checks": 20,
+      "fields": {
+        "cells": true,
+        "d": true,
+        "different_dependency_identity": true,
+        "fresh_positive": true,
+        "from": true,
+        "h": true,
+        "lies": true,
+        "live_plan_identity_rekeyed": true,
+        "maps": true,
+        "order": true,
+        "same_bridges": true,
+        "same_caves": true,
+        "same_lower_cells": true,
+        "same_profile": true,
+        "same_rivers": true,
+        "same_roads": true,
+        "step": true,
+        "strewn": true,
+        "variants": true,
+        "w": true
+      },
+      "mobile": true,
+      "region": "bog",
+      "stale_rejected": true,
+      "total": 20
+    },
+    "stump_full": {
+      "baseline_dep": "fc009d81bb727728159d18f856cf8578e29571fabe8efeb4056be3df18ff72c4",
+      "candidate_dep": "a7e3f67fc6a0d02db814dc7ac04a3414796f6cbdfc07bf643200706a677627ed",
+      "cells": 25,
+      "checks": 20,
+      "fields": {
+        "cells": true,
+        "d": true,
+        "different_dependency_identity": true,
+        "fresh_positive": true,
+        "from": true,
+        "h": true,
+        "lies": true,
+        "live_plan_identity_rekeyed": true,
+        "maps": true,
+        "order": true,
+        "same_bridges": true,
+        "same_caves": true,
+        "same_lower_cells": true,
+        "same_profile": true,
+        "same_rivers": true,
+        "same_roads": true,
+        "step": true,
+        "strewn": true,
+        "variants": true,
+        "w": true
+      },
+      "mobile": false,
+      "region": "stump",
+      "stale_rejected": true,
+      "total": 20
+    },
+    "stump_mobile": {
+      "baseline_dep": "fc009d81bb727728159d18f856cf8578e29571fabe8efeb4056be3df18ff72c4",
+      "candidate_dep": "a7e3f67fc6a0d02db814dc7ac04a3414796f6cbdfc07bf643200706a677627ed",
+      "cells": 25,
+      "checks": 20,
+      "fields": {
+        "cells": true,
+        "d": true,
+        "different_dependency_identity": true,
+        "fresh_positive": true,
+        "from": true,
+        "h": true,
+        "lies": true,
+        "live_plan_identity_rekeyed": true,
+        "maps": true,
+        "order": true,
+        "same_bridges": true,
+        "same_caves": true,
+        "same_lower_cells": true,
+        "same_profile": true,
+        "same_rivers": true,
+        "same_roads": true,
+        "step": true,
+        "strewn": true,
+        "variants": true,
+        "w": true
+      },
+      "mobile": true,
+      "region": "stump",
+      "stale_rejected": true,
+      "total": 20
+    }
   }
 }

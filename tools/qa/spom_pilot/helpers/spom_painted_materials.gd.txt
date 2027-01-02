@@ -117,7 +117,7 @@ static func family(material: ShaderMaterial) -> String:
     if material==null or material.shader==null:
         return ""
     var texture=material.get_shader_parameter("tex")
-    if not texture is Texture2D or not bool(material.get_shader_parameter("has_hmap")) or not bool(material.get_shader_parameter("has_normal_map")):
+    if not texture is Texture2D or material.get_shader_parameter("has_hmap") != true or material.get_shader_parameter("has_normal_map") != true:
         return ""
     var path:String=texture.resource_path
     if not path.begins_with("res://assets/textures/painted/"):
