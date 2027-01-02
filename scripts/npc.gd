@@ -90,6 +90,8 @@ const STEP_UP := preload("res://scripts/step_up.gd")
 var _step_rise := 0.0
 var anim: AnimationPlayer           # the rig's cycles: idle, walk, run, act
 var _water_shake_motion: SkeletonModifier3D
+const STRIDE_MATCH := preload("res://scripts/visual/stride_match.gd")
+var _bear_stride: STRIDE_MATCH
 var cur_anim := ""
 var act_until := 0.0                     # role odds and ends
 var guitar_visual: ALF_GUITAR
@@ -291,7 +293,8 @@ func mount_visual(bundle: PackedScene) -> void:
 	preload("res://scripts/character_walk.gd").apply(anim, model_key)
 	preload("res://scripts/basic_motion.gd").apply(anim, _find_skeleton(model), model_key, "npc")
 	if model_key == "bear":
-		preload("res://scripts/visual/bear_boxing_motion.gd").apply(anim, _find_skeleton(model), model_key)
+		if preload("res://scripts/visual/bear_boxing_motion.gd").apply(anim, _find_skeleton(model), model_key):
+			_bear_stride = STRIDE_MATCH.new()
 		preload("res://scripts/visual/combat_performance.gd").attach(model,self,anim,model_key)
 	if model_key == "ralph" and role in ["ralph", "frog"]:
 		_ralph_hop = preload("res://scripts/visual/frog_dog_gait.gd").ground_ralph(anim, _find_skeleton(model), true)
@@ -425,6 +428,13 @@ func _current_reaction() -> TOWN_REACTION:
 
 
 func _play_cycle(want: String) -> void:
+	# The checkpoint Bear changes between two and four points of support.
+	# Never seek a jab, hook, stagger, landing, or escape.
+	if _bear_stride and want in STRIDE_MATCH.BEAR_GAITS and state != "flung":
+		var phase := _bear_stride.entry(_find_skeleton(model), "bear", anim, want)
+		anim.play(want, .2)
+		anim.seek(phase * anim.current_animation_length, false)
+		return
 	var reaction := _current_reaction()
 	if reaction and state != "flung" and not is_instance_valid(riding) and power.is_empty() \
 			and reaction.match_stride(anim, want):

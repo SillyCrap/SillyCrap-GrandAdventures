@@ -122,6 +122,8 @@ var emerge_depth := 1.5
 var mesh_root: Node3D
 var dimensional_fx: Node3D
 var anim: AnimationPlayer
+var _stride_match := preload("res://scripts/visual/stride_match.gd").new()
+var _stride_rig: Skeleton3D
 var puff: CPUParticles3D
 var origin := Vector3.ZERO
 var clock := 0.0
@@ -515,6 +517,8 @@ func build(owner_: Node3D, zone: String, at: Vector3, is_commander: bool, roster
  crown_collision.position.y=shape.height*.5
  add_child(crown_collision)
  mesh_root=_model_scene(commander).instantiate()
+ var skeletons:=mesh_root.find_children("*","Skeleton3D",true,false)
+ if skeletons.size()==1:_stride_rig=skeletons[0]
  mesh_root.scale=Vector3.ONE*scale_visual
  # Start below the snow and rise over the short burst with no hitbox.
  mesh_root.position.y=-emerge_depth
@@ -661,7 +665,14 @@ func _play(clip: String, cue := "") -> void:
  if not anim.is_playing() or anim.current_animation!=clip:
   if is_instance_valid(commander_lids):commander_lids.before_source_clip(clip)
   if is_instance_valid(eye_lids):eye_lids.before_source_clip(clip)
+  # Only the source picks the next step. Replica snapshots carry its
+  # elapsed time. Preserve every attack and independent eyelid clock.
+  var match_gait:=not network_replica and clip in ["walk","run"] and is_instance_valid(_stride_rig)
+  var phase:=0.
+  if match_gait:
+   phase=_stride_match.entry(_stride_rig,"general_pom_kai" if commander else "pom_eye",anim,clip)
   anim.play(clip,.025 if not commander and clip=="attack" else .10)
+  if match_gait:anim.seek(phase*anim.current_animation_length,false)
  anim.speed_scale=1.15 if clip=="run" else 1.0
 
 # These fitted crown samples came from the actual source mesh's top surface.

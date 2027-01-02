@@ -90,7 +90,21 @@ func run()->void:
 		await frames(18)
 		print("DIRECT ROSTER TRACE ",who," phase ",p.moves.phase()," hp ",enemy.life," pos ",p.global_position-initial_pos)
 		ck(p.global_position.distance_to(initial_pos)<1.5,who+" strike movement remains bounded physical locomotion")
-		await frames(42)
+		# The player can signal a new direction while a strike is locked.
+		# Keep the real hit pose until the sweep ends, then lead with the head.
+		var protected := true
+		var turns := false
+		p.forced = {"move":Vector3.RIGHT}
+		for frame in 42:
+			await physics_frame
+			if p.moves.clip != clip:
+				p.forced.clear()
+				continue
+			if p.moves.phase() <= .6:
+				protected = protected and not p._trajectory.active
+			elif absf(p._trajectory._angle.y) > .03:
+				turns = true
+		ck(protected and turns,who+" visual direction change only after strike contact")
 		ck(enemy.life==before-1,who+" real hoof contact removes exactly one authoritative native enemy hit")
 		ck(p.moves.clip.is_empty(),who+" strike recovers naturally")
 		enemy.queue_free();director.zones[EAST].active=false;director.zones[EAST].pack=[];director.zones[EAST].occupants={};director.zones[EAST].health={}

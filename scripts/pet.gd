@@ -290,6 +290,8 @@ var tilt := 0.0
 static var _stiffles_gait_library: AnimationLibrary
 var gait_rate := 1.0
 var gait_phase := 0.0
+const TRAJECTORY_RESPONSE := preload("res://scripts/visual/trajectory_response.gd")
+var _trajectory: TRAJECTORY_RESPONSE
 var _stride_match := preload("res://scripts/visual/stride_match.gd").new()
 var _ralph_hop := false
 var was_recovering := false
@@ -767,6 +769,7 @@ func _ready() -> void:
 		elif who == "larry":
 			preload("res://scripts/visual/larry_expression.gd").attach(sk, self)
 		_water_shake_motion=preload("res://scripts/visual/water_shake_motion.gd").attach(sk,self,who,anim)
+		_trajectory = TRAJECTORY_RESPONSE.attach(sk,who)
 		var guard_pose := preload("res://scripts/visual/fighter_pose.gd").new()
 		if guard_pose.bind(sk,self,who):sk.add_child(guard_pose)
 		else:guard_pose.free()
@@ -2007,6 +2010,7 @@ func _physics_process(dt: float) -> void:
 		die()
 	if not death_active:
 		_animate(dt)
+		if is_instance_valid(_trajectory):_trajectory.step(self,mv,flat_before,dt)
 		if is_instance_valid(_gomez_wall_contact):_gomez_contact_step(inp,mv,dt)
 		if is_instance_valid(_ralph_ground_contact):_ralph_contact_step(inp,dt)
 		if is_instance_valid(_belton_ground_contact):_belton_contact_step(inp,dt)

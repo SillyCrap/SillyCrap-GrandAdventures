@@ -123,7 +123,11 @@ const PATCHES := {
 		],
 	],
 }
+const BEAR_GAITS := ["bear_boxing_shuffle", "bear_gorilla_run"]
 const OTHER := {
+	"bear": ["toe_pad.L", "toe_pad.R", "glove.L", "glove.R"],
+	"pom_eye": ["toe.L", "toe.R"],
+	"general_pom_kai": ["toe_2.L", "toe_2.R"],
 	"medusa": ["spine1", "tail.mid", "tail.tip"],
 	"mayor_chuanshan": ["foot_l", "foot_r"],
 }
@@ -233,7 +237,8 @@ func _sample(sk: Skeleton3D, root: Node, clip: Animation) -> PackedVector3Array:
 # Only called when starting a new gait. Two small paths at most per actor.
 # Pose data is per mounted skeleton and per installed Animation resource.
 func entry(sk: Skeleton3D, key: String, player: AnimationPlayer, want: String) -> float:
-	if not sk or want not in ["walk", "run"] or not player.has_animation(want):
+	var allowed := want in BEAR_GAITS if key == "bear" else want in ["walk", "run"]
+	if not sk or not allowed or not player.has_animation(want):
 		return 0.
 	var clip := player.get_animation(want)
 	if clip.loop_mode != Animation.LOOP_LINEAR or clip.length <= .01:
