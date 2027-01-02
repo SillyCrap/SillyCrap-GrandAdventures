@@ -1,5 +1,7 @@
 extends SceneTree
 ## Final roster sweep through real Main / Play As, on a temporary flat test pad.
+## For the same swaps, inputs and duplicate seats on the small Main fixture:
+## godot --headless --fixed-fps 60 -s tests/playable_roster_animation_qa.gd -- --fixture
 ## Per-character tests are separate; this is not a Windows/Android or all-map run.
 func _initialize() -> void:
 	call_deferred("run")
@@ -13,17 +15,29 @@ func check(ok: bool, why: String) -> bool:
 	return ok
 
 func run() -> void:
-	var game=(load("res://scenes/main.tscn") as PackedScene).instantiate()
-	game.force_mobile_budget=true
-	root.add_child(game)
-	current_scene=game
-	for i in 500:
-		if game.pause!=null and game.is_processing():break
-		await process_frame
-	if not check(game.pause!=null,"Main did not initialize"):return
-	game.start(0,0)
-	var p1=game.player(1)
-	var p2=game.join(2,1)
+	var fixture := "--fixture" in OS.get_cmdline_user_args()
+	var game
+	var p1
+	var p2
+	if fixture:
+		game=load("res://tests/rosterall_actual_fixture_main.gd").new()
+		root.add_child(game)
+		current_scene=game
+		await step(35)
+		p1=game.player(1)
+		p2=game.player(2)
+	else:
+		game=(load("res://scenes/main.tscn") as PackedScene).instantiate()
+		game.force_mobile_budget=true
+		root.add_child(game)
+		current_scene=game
+		for i in 500:
+			if game.pause!=null and game.is_processing():break
+			await process_frame
+		if not check(game.pause!=null,"Main did not initialize"):return
+		game.start(0,0)
+		p1=game.player(1)
+		p2=game.join(2,1)
 	if not check(p1!=null and p2!=null,"two local seats did not initialize"):return
 	var floor:=StaticBody3D.new()
 	var shape:=CollisionShape3D.new()
@@ -78,5 +92,11 @@ func run() -> void:
 		if not check(highest>2.15 and hero.is_on_floor() and hero.col.transform.is_equal_approx(collider)
 				and buddy.global_position.distance_to(buddy_pos)<.10 and buddy.is_on_floor(),label+" jump/landing/collider or P2 bleed: %.2f" % highest):return
 		print("ROSTER ",label," neutral/walk/run/turn/idle/double jump OK ",highest)
-	print("ROSTER ANIMATION PASS: ",Characters.ALL.size()," playable characters / two local seats")
+	if fixture:
+		# The fixture keeps NetCoop outside the tree so it cannot listen.
+		var detached = game.net
+		game.queue_free()
+		await step(4)
+		if is_instance_valid(detached) and not detached.is_inside_tree():detached.free()
+	print("ROSTER ANIMATION PASS: ",Characters.ALL.size()," playable characters / two local seats"," (fixture)" if fixture else " (world)")
 	quit(0)

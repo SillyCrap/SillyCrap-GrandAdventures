@@ -128,3 +128,29 @@ Grown owner model super_slug.glb acf0d55cc41ff5442ba1be76128117622c1450db, 42 bo
 Actual source native109/109 exit0: static16/moving17×30/60/120 and flat10. At60 summed weighted planted surface error 51.99960→.97322m static and 27.31157→1.01415m moving; no sampled swing or tail penetration; moving receipts1332, slope .12rad, link lengths and toe axes retained, no velocity change. Flat identical 1.97197→1.97197, zero root shift, tilt or leg adjustment. Actual two independent production Pet rigs15/15 exit0: genuine input slow/fast/reversal/idle, 1060 weighted stance samples/adjustments32.12475→.76974m (~98% lower), swing unchanged0, physical body delta .00001029m and velocity0. Real milk swig releases ground solve and resumes natively; fitted flight anklets suppress competing support and removal resumes; actual held jump powered flight followed by native landing and support recovery. Fixture starts with Characters.SLUG directly, not a locked unearned roster preset. No physical device or complete network animation test claimed.
 
 All thirteen current playable characters now have at least one verified adaptive ordinary-contact or transition pass enrolled; this is not a claim of universal animation coverage or complete motion matching. Character-specific authored special moves remain authoritative; broader hands/contact, mid-action interruption, network replication, visuals and hardware testing remain subsequent validation work.
+
+## January 2, 2027
+
+**Movement and reactions.** The mixer restores tracks omitted from interrupted actions. Across 404 sampled interruptions the count of stale poses fell from 285 to zero. For the 12 starter rigs, the root mean square distance between corresponding foot samples at a walk/run change fell from 15.30 to 8.99 cm. The separate recovery test measures starting a walk or run from the visible pose. Its 2,220 samples went from 20.16 to 15.22 cm compared with always restarting the clip. These are pose differences at transitions. Measuring slip against the ground requires a separate contact test.
+
+Stride matching caches 32 candidate poses per gait. Player gestures and combat recoveries, 22 town roles including Medusa, and the distinct Bear and enemy guards have their own sampled supports. Mid-move direction and wall prediction affect the visible pose. The controller retains ownership of hit windows, facing and travel. Keep ordinary actors, Tarot forms and Dimension Beasts separate.
+
+**Timing and props.** In 240 Hz sampling across the 12 direct attacks, the mean time at or above 90% of peak displacement increased from 81 to 161 ms with the original move duration. The impact strokes fire on accepted hits. Casey retains his rope-bottle behavior. Chef Whiskers gets a honey flick. Gomez opens his mantle during Paw Cross, Switchback and the sled check. Super Slug keeps the procedural body check.
+
+**Second jumps.** In the 60 Hz flat test with a second press just after 0.22 s, Granny Ram’s apex rose from 3.33 to 4.72 m. Her 0.15 s gust launches one 0.76 s pirouette. The cane stays in the right hand and the pendulum follows the left wrist, even during zero-delta air pose samples. Gomez covered 19.82 m versus 7.24 m at the same 3.35 m apex. Hold on the second press to steer or coast, then release to drop. His paw-driven cloth uses the original coat texture and a predictive landing sweep. Its folds are cosmetic. The body handles collision. The ordinary guest animation name requests visuals only. No packet or save change.
+
+**Focused checks.** Run from the imported Godot 4.8 project. The optional fixture uses the existing two-seat Main test scene and the same roster assertions. It leaves the full-world test available without the flag.
+
+```sh
+godot --headless --fixed-fps 60 -s tests/playable_roster_animation_qa.gd -- --fixture
+godot --headless --fixed-fps 60 -s tests/strike_acting_qa.gd
+godot --headless --fixed-fps 60 -s tests/cast_recovery_qa.gd
+godot --headless --fixed-fps 60 -s tests/stride_match_qa.gd
+for rate in 30 60 120
+do
+    JUMP_HZ=$rate godot --headless --fixed-fps "$rate" -s tests/second_jump_qa.gd
+    TRAJECTORY_HZ=$rate godot --headless --fixed-fps "$rate" -s tests/trajectory_response_qa.gd
+done
+```
+
+The landing, interruption, lower terrain, grip, turn and ordinary guest checks are included in the second jump test. Full-world startup exceeded the local 165 s limit. Remaining review includes streamed remote presentation, continuous hand contacts on moving scenery, and physical hardware.
