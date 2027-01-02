@@ -1,0 +1,62 @@
+extends SceneTree
+var LOWER
+var SKIN
+var BOG
+var TERRAIN
+var missing:=0
+func _initialize()->void:
+    run.call_deferred()
+func run()->void:
+    LOWER=load("res://scripts/world/lower_slopes.gd")
+    SKIN=load("res://scripts/land/skin.gd")
+    BOG=load("res://scripts/world/bog_land.gd")
+    TERRAIN=load("res://scripts/terrain.gd")
+    var wood=load("res://scripts/world/stump_wood.gd")
+    if not LOWER.there():print("No actual lower slope provider");quit(2);return
+    BOG.old=LOWER.ground_y
+    wood._old=func(x:float,z:float)->float:
+        var piece=TERRAIN.set_in(x,z)
+        if piece==null:
+            missing+=1
+            return NAN
+        return piece.ground_y(x,z)
+    var land=wood.land()
+    var route=land.roads[0].line
+    print("NATIVE CONTACT terrain size=",land.g.w," x ",land.g.d," route nodes=",route.at.size()," missing=",missing)
+    for k in land.g.h.size():
+        var q:Vector2=land.g.spot(k)
+        if q.x>=-226 and q.x<=-206 and q.y>=-54 and q.y<=-36 and wood._to_line(q,wood.TRACK).x<4.1:
+            var r:Vector3=route.near(q)
+            print("GRID ",q," y=",land.g.h[k]," off=",r.x," grade=",route.level(r.y)," kept=",land.g.layer("kept")[k]," authdist=",wood._to_line(q,wood.TRACK).x)
+    if missing>0:quit(2);return
+    var node:=Node3D.new()
+    root.add_child(node)
+    SKIN.cover(land,node)
+    for i in 4:await physics_frame
+    var space:=root.get_world_3d().direct_space_state
+    var spots=[Vector2(-219.9694,-50.11598),Vector2(-217.9514,-48.53669),Vector2(-211.9588,-40.04119)]
+    for point:Vector2 in spots:
+        var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(point.x,10,point.y),Vector3(point.x,-60,point.y)))
+        print("CONTACT exact ",point," hit=",hit.get("position")," normal=",hit.get("normal")," kept grid=",land.g.read(land.g.layer("kept"),point.x,point.y)," grade=",route.level(route.near(point).y))
+    var count:=0
+    var steep:=0
+    var missed:=0
+    var min_normal:=1.
+    for i in range(5,8):
+        var a:Vector2=wood.TRACK[i];var b:Vector2=wood.TRACK[i+1]
+        for j in range(21):
+            var mid:=a.lerp(b,j/20.)
+            for off:float in [-.55,0.,.55]:
+                var at:=mid+(b-a).normalized().orthogonal()*off
+                var h:=space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(at.x,10.,at.y),Vector3(at.x,-60.,at.y)))
+                count+=1
+                if h.is_empty():missed+=1;continue
+                var ny:float=h.normal.y
+                min_normal=minf(min_normal,ny)
+                if ny<cos(deg_to_rad(50.)):
+                    steep+=1
+                    if steep<=12:print("STEEP ",at," point ",h.position," normal ",h.normal)
+    print("NATIVE CONTACT route samples=",count," steep=",steep," missed=",missed," min_normal=",min_normal)
+    node.queue_free()
+    await process_frame
+    quit(0 if missed==0 else 1)

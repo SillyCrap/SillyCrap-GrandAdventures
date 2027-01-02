@@ -1,0 +1,98 @@
+extends SceneTree
+var wood
+var skin
+var area:Node3D
+var land
+var heights:Dictionary={}
+func _initialize()->void:
+    run.call_deferred()
+func model_aabb(n:Node,xf:Transform3D,acc:Array,top:=false)->void:
+    var t:=xf
+    if n is Node3D and not top:t=xf*(n as Node3D).transform
+    if n is MeshInstance3D:
+        var b:AABB=t*(n as MeshInstance3D).get_aabb()
+        acc[0]=b if acc[0]==null else (acc[0] as AABB).merge(b)
+    for c in n.get_children():model_aabb(c,t,acc)
+func build_ground()->void:
+    area=Node3D.new()
+    root.add_child(area)
+    skin.cover(land,area)
+    for i in 3:await physics_frame
+func walk(who:String,back:bool)->bool:
+    var body:=CharacterBody3D.new()
+    var shape:=CollisionShape3D.new();var box:=BoxShape3D.new()
+    var h:float=heights[who]
+    var width:=.9 if who=="stiffles" else 1.1
+    box.size=Vector3(width,h*.9,width)
+    shape.shape=box;shape.position.y=h*.45;body.add_child(shape)
+    body.floor_max_angle=deg_to_rad(50);body.floor_snap_length=.6
+    body.collision_layer=2;body.collision_mask=1
+    area.add_child(body)
+    var way:Array=wood.TRACK.slice(4,9)
+    if back:way.reverse()
+    var start:Vector2=way[0]
+    var space:=root.get_world_3d().direct_space_state
+    var hit:=space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(start.x,10,start.y),Vector3(start.x,-60,start.y)))
+    if hit.is_empty():body.queue_free();await physics_frame;return false
+    body.global_position=hit.position+Vector3.UP*.25
+    for i in 25:
+        await physics_frame
+        body.velocity.y-=30./60.;body.move_and_slide()
+    var next:=1;var stuck:=0;var best:=INF
+    var worst:=1.
+    var progress:=0
+    for i in 1500:
+        if next>=way.size():break
+        var here:=Vector2(body.global_position.x,body.global_position.z);var target:Vector2=way[next]
+        var delta:=target-here;var dist:=delta.length()
+        if dist<1.6:next+=1;stuck=0;best=INF;continue
+        if dist<best-.05:best=dist;stuck=0
+        else:stuck+=1
+        var v:=delta.normalized()*(6.5 if who=="stiffles" else 7.5)
+        body.velocity.x=v.x;body.velocity.z=v.y;body.velocity.y-=30./60.
+        await physics_frame
+        body.move_and_slide()
+        for j in body.get_slide_collision_count():
+            var c:=body.get_slide_collision(j);worst=minf(worst,c.get_normal().y)
+        progress=i
+        if stuck>240 or body.global_position.y< -36.0:break
+    var ok:=next>=way.size()
+    print("BODY WALK ",who," reverse=",back," pass=",ok," stops=",next,"/",way.size()," end=",body.global_position," lowest_contact_normal=",worst," frames=",progress)
+    if not ok:
+        for j in body.get_slide_collision_count():
+            var c:=body.get_slide_collision(j);print("BLOCK contact=",c.get_position()," normal=",c.get_normal())
+    body.queue_free();await physics_frame
+    return ok
+func run()->void:
+    wood=load("res://scripts/world/stump_wood.gd")
+    skin=load("res://scripts/land/skin.gd")
+    var lower=load("res://scripts/world/lower_slopes.gd");var bog=load("res://scripts/world/bog_land.gd");var terrain=load("res://scripts/terrain.gd")
+    if not lower.there():quit(2);return
+    bog.old=lower.ground_y
+    wood._old=func(x:float,z:float)->float:return terrain.set_in(x,z).ground_y(x,z)
+    for who in ["stiffles","larry"]:
+        var model=(load("res://assets/models/"+who+".glb") as PackedScene).instantiate()
+        var acc:Array=[null];model_aabb(model,Transform3D.IDENTITY,acc,true)
+        heights[who]=(acc[0] as AABB).size.y*model.scale.x
+        model.free()
+    print("ACTUAL MODEL FITTED HEIGHTS ",heights)
+    # Exact current-main baseline land() sequence before candidate's added bank regrade.
+    land=load("res://scripts/land/land_maker.gd").plan(wood.order());wood._cut(land);wood._bridge_landing(land)
+    var baseline:PackedFloat32Array=land.g.h.duplicate()
+    var totals:Array=[]
+    for candidate in [false,true]:
+        if candidate:wood._pass_foot_clearance(land)
+        await build_ground()
+        var pass_count:=0
+        print("BODY REVIEW candidate=",candidate)
+        for who in ["stiffles","larry"]:
+            for back in [false,true]:
+                if await walk(who,back):pass_count+=1
+        totals.append(pass_count)
+        area.queue_free()
+        for i in 3:await physics_frame
+    var changed:=0
+    for i in baseline.size():
+        if baseline[i]!=land.g.h[i]:changed+=1
+    print("BODY REVIEW TOTAL baseline=",totals[0],"/4 candidate=",totals[1],"/4 grid_changes=",changed)
+    quit(0 if totals[1]==4 else 1)
