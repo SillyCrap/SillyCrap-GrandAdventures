@@ -15,15 +15,20 @@ func check(ok: bool, label: String) -> void:
 func run() -> void:
 	var game := root.get_node("Game")
 	var script = load("res://scripts/startup_progress.gd")
-	var original_film = SaveGame.get_setting("intro_film")
-	SaveGame.settings["intro_film"] = true
+	var save_script = load("res://scripts/save_game.gd")
+	var original_film = save_script.get_setting("intro_film")
+	save_script.settings["intro_film"] = true
 	for key in [script.WARMED, script.INTRO_SHOWN]:
 		if game.has_meta(key): game.remove_meta(key)
 	var cover = script.new()
 	root.add_child(cover)
 	check(cover.roll_film(), "actual owner intro starts")
+	var opening = load("res://scripts/story/video_intro.gd")
+	check(cover._film_stream_path == opening.chosen_stream(), "new selected movie starts immediately")
+	check(game.has_meta(opening.INTRO_SHOWN), "same guard prevents separate title replay")
 	var started := Time.get_ticks_msec()
 	await cover.first_film_frame()
+	check(absf(cover.film.get_stream_length() - 21.21) < 0.3 and is_equal_approx(cover.film.volume_db, -1.0), "approved movie length and sound level")
 	check(is_instance_valid(cover.film) and cover.film.stream_position >= 0.05, "real decoder clock advances before load request")
 	check(Time.get_ticks_msec() - started <= 1200, "decoder first-frame deadline is bounded")
 	check(is_instance_valid(cover._film_progress) and cover._film_progress.is_visible_in_tree(), "movie includes live loading progress")
@@ -46,6 +51,14 @@ func run() -> void:
 	check(is_instance_valid(cover.film) and last >= prior + 2.0 and frames >= 20, "real movie keeps advancing while background worker runs")
 	await cover.show_phase(5, "Ready")
 	check(is_instance_valid(cover.film) and cover.film_active() and is_equal_approx(cover._film_progress.value, 5.0), "all loading stages may finish while movie stays active")
+	# A stalled upper tier switches the existing native player to a lower
+	# real owner video; this is not a second startup or title movie.
+	var before_player = cover.film
+	var expected: String = opening.lower_stream(cover._film_stream_path)
+	if not expected.is_empty():
+		check(cover._retry_lower_film() and cover.film == before_player and cover.film.stream.resource_path == expected, "real lower-tier fallback retains the original player")
+		await cover.first_film_frame()
+		check(cover.film.stream_position >= 0.05, "lower-tier owner movie actually decodes")
 	var skip := InputEventJoypadButton.new()
 	skip.button_index = JOY_BUTTON_B
 	skip.pressed = true
@@ -54,10 +67,10 @@ func run() -> void:
 	await cover.film_over()
 	check(not cover.film_active() and not is_instance_valid(cover._film_progress), "controller skip/fade safely releases movie gate")
 	check(not cover.roll_film(), "same process does not automatically replay")
-	SaveGame.settings["intro_film"] = false
+	save_script.settings["intro_film"] = false
 	game.remove_meta(script.INTRO_SHOWN)
 	check(not cover.roll_film(), "explicit disabled-film preference is respected")
-	SaveGame.settings["intro_film"] = original_film
+	save_script.settings["intro_film"] = original_film
 	cover.queue_free()
 	await process_frame
 	print("STARTUP INTRO CLOCK ", checks - failures, "/", checks, " passed; ", frames, " decoded advancing samples")

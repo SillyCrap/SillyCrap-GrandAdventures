@@ -410,17 +410,17 @@ func _reveal_staged_title(cover: STARTUP_PROGRESS) -> void:
 	_resume_lan_host()
 
 
-## The owner-approved short trailer is separate from the loading film and
-## the live 3D title. Never replay it on a scene reload or headless smoke.
+## Fallback for a launch that bypasses the startup cover. The ordinary boot
+## plays the same owner-approved movie during loading, not twice.
 func _play_grand_intro() -> void:
 	if DisplayServer.get_name() == "headless" or "--no-film" in OS.get_cmdline_user_args() or not bool(SaveGame.get_setting("intro_film")):
 		return
-	if Game.has_meta(&"grand_intro_shown"):
-		return
 	var film = preload("res://scripts/story/video_intro.gd")
+	if Game.has_meta(film.INTRO_SHOWN):
+		return
 	if not film.available():
 		return
-	Game.set_meta(&"grand_intro_shown", true)
+	Game.set_meta(film.INTRO_SHOWN, true)
 	var player = film.new()
 	player.name = "GrandOpeningTrailer"
 	add_child(player)

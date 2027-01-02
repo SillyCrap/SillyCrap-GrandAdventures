@@ -13,6 +13,8 @@ extends CanvasLayer
 signal finished
 
 const Cues := preload("res://scripts/story/video_cues.gd")
+## Shared process-local guard for the loading cover and the title fallback.
+const INTRO_SHOWN := &"grand_intro_shown"
 const FULL := "res://assets/video/opening.ogv"
 const LIGHT := "res://assets/video/opening_720.ogv"
 const QHD := "res://assets/video/opening_1440.ogv"

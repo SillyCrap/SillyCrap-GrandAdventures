@@ -91,8 +91,9 @@ func _process(dt: float) -> void:
 			# Count responsive decoder polls, not the wall time of a blocked renderer/frame.
 			# A hitch during threaded loading is not evidence that the decoder has failed.
 			_film_stall += minf(dt, 0.10)
-		if _film_stall >= 4.0: # Failed decoders must never hold the game at a black frame.
-			_end_film()
+		if _film_stall >= OPENING.STALL_SECONDS: # Retry smaller native tier, then release startup.
+			if not _retry_lower_film():
+				_end_film()
 	var walking := absf(bar.value - _last_value) > 0.001
 	var gravity := Input.get_gravity() if OS.has_feature("android") or OS.has_feature("ios") else Vector3.ZERO
 	var tilt := _goat.pose(dt, gravity, walking)
@@ -126,14 +127,16 @@ func show_phase(completed: int, label: String) -> void:
 
 # ------------------------------------------------------------------ the opening film
 
-const FILM := "res://assets/video/intro.ogv"
-const INTRO_SHOWN := &"startup_intro_shown"
+const OPENING := preload("res://scripts/story/video_intro.gd")
+const INTRO_SHOWN := OPENING.INTRO_SHOWN
 signal film_done
 var film: VideoStreamPlayer
 var _skip: Label
 var _film_t := 0.0
 var _film_position := -1.0
 var _film_stall := 0.0
+var _film_stream_path := ""
+var _film_switching := false
 var _film_fading := false
 var _film_status: Label
 var _film_progress: ProgressBar
@@ -143,14 +146,21 @@ func film_active() -> bool:
 	return film != null or _film_fading
 
 
-## Play the opening film over the loading screen (once each time the game's started). Any button skips it.
+## Play the approved in-engine opening itself over startup, never the
+## previous loading movie. The title fallback shares this one-shot guard.
 func roll_film() -> bool:
-	if film_active() or Game.has_meta(INTRO_SHOWN) or Game.has_meta(WARMED) or not SaveGame.get_setting("intro_film") or not ResourceLoader.exists(FILM) \
+	if film_active() or Game.has_meta(INTRO_SHOWN) or Game.has_meta(WARMED) or not SaveGame.get_setting("intro_film") \
 			or "--no-film" in OS.get_cmdline_user_args():
 		return false
-	var stream := load(FILM) as VideoStream
+	var path := OPENING.chosen_stream()
+	var stream: VideoStream
+	while not path.is_empty():
+		stream = load(path) as VideoStream
+		if stream != null: break
+		path = OPENING.lower_stream(path)
 	if stream == null:
 		return false
+	_film_stream_path = path
 	Game.set_meta(INTRO_SHOWN, true)
 	_voice.stop() # Do not play the loading goat voice on top of the intro soundtrack.
 	var dark := ColorRect.new()
@@ -169,7 +179,8 @@ func roll_film() -> bool:
 	film.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	film.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	film.bus = &"Master"
-	film.finished.connect(_end_film)
+	film.volume_db = -1.0 # Preserve the approved opening trailer sound level.
+	film.finished.connect(_on_film_finished)
 	frame.add_child(film)
 	_skip = Label.new()
 	_skip.text = "Any button to skip"
@@ -210,6 +221,29 @@ func roll_film() -> bool:
 	_film_stall = 0.0
 	film.play()
 	return true
+
+
+func _retry_lower_film() -> bool:
+	if not is_instance_valid(film): return false
+	var path := OPENING.lower_stream(_film_stream_path)
+	while not path.is_empty():
+		var stream := load(path) as VideoStream
+		if stream != null:
+			_film_switching = true
+			film.stop()
+			_film_stream_path = path
+			film.stream = stream
+			_film_position = -1.0
+			_film_stall = 0.0
+			film.play()
+			_film_switching = false
+			return true
+		path = OPENING.lower_stream(path)
+	return false
+
+
+func _on_film_finished() -> void:
+	if not _film_switching: _end_film()
 
 
 # Bounded: minimized windows/slow decoders must never delay the resource request indefinitely.

@@ -27,6 +27,11 @@ func _run() -> void:
 	root.add_child(cover)
 	check(cover.roll_film(), "opening video starts before the world resource request")
 	check(cover.film != null and cover.film.is_playing(), "real OGV player active")
+	var opening = load("res://scripts/story/video_intro.gd")
+	check(cover.film.stream.resource_path == opening.chosen_stream(), "startup plays the new resolution-selected opening rather than legacy loading video")
+	check(game.has_meta(opening.INTRO_SHOWN), "title fallback uses the same one-shot guard")
+	game.reset()
+	check(game.has_meta(opening.INTRO_SHOWN), "world reset cannot replay opening at the title")
 	var player = cover.film
 	await cover.show_phase(0, "Loading the adventure…")
 	check(cover.film == player and cover._film_status.text == "Loading the adventure…", "loading caption is updated during playback")
