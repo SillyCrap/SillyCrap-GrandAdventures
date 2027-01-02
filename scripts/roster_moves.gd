@@ -105,6 +105,7 @@ var _query: PhysicsShapeQueryParameters3D
 var buffered := ""
 var buffered_until := -1.
 var _last_hero_contact := Vector3.INF
+var impact_at := -INF
 
 func install(who: String, player: AnimationPlayer) -> void:
 	if player and EVADE.has(who) and who != "super_slug":
@@ -114,7 +115,9 @@ func install(who: String, player: AnimationPlayer) -> void:
 			player.add_animation_library(&"moves",moves)
 	if player and HERO_ATTACK.has(who):
 		var hero_lib:=load("res://animations/combat/%s.res"%who) as AnimationLibrary
-		if hero_lib:player.add_animation_library(&"combat",hero_lib)
+		if hero_lib:
+			var acting := preload("res://scripts/visual/strike_acting.gd")
+			player.add_animation_library(&"combat",acting.performance(hero_lib,who,HERO_ATTACK[who][0]))
 
 ## Some imports of the separate air horn have no CheeksShout morph.
 ## Filter only the missing channel on a private copy, never the shared clip.
@@ -150,6 +153,7 @@ func clear(reset := false, preserve_buffer := false) -> void:
 	sweep_live = false
 	evading = false
 	contacts.clear()
+	impact_at = -INF
 	_last_hero_contact=Vector3.INF
 	if reset or not preserve_buffer:
 		buffered=""
@@ -630,5 +634,8 @@ func contact(p) -> void:
 			obj.get_hit(dir,force,p)
 		else:
 			p._smash_contact(obj,false,at,-dir)
+		if not is_finite(impact_at):
+			impact_at = p.power_t
+			p.show_strike_contact(at,dir,force)
 		p._fx("punch",-8.0,1.26/force,.28)
 	sweep_live = false

@@ -76,6 +76,7 @@ func run()->void:
 		ck(all_tracks and moved>=4,who+" authored tracks target real joints and settle to native neutral")
 		# A newly mapped single key never creates exploration damage.
 		key(true);await frames(2);key(false)
+		ck(not is_instance_valid(p._strike_flash),who+" no impact outside combat")
 		ck(p.moves.clip.is_empty() and not p.winding and p.butt<=0.,who+" direct input does nothing outside real admission")
 		p.queue_free();board.players.clear();await frames(6)
 		p=make_pet(who);await frames(25)
@@ -104,6 +105,7 @@ func run()->void:
 				protected = protected and not p._trajectory.active
 			elif absf(p._trajectory._angle.y) > .03:
 				turns = true
+		ck(is_instance_valid(p._strike_flash) and not p._strike_flash.visible,who+" contact accent triggered and retired")
 		ck(protected and turns,who+" visual direction change only after strike contact")
 		ck(enemy.life==before-1,who+" real hoof contact removes exactly one authoritative native enemy hit")
 		ck(p.moves.clip.is_empty(),who+" strike recovers naturally")

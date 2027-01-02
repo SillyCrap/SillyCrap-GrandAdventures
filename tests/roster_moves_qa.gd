@@ -266,7 +266,11 @@ func blocked_strike():
 	p.forced={"move":Vector3.ZERO}
 	await frames(8)
 	check(not p.moves.clip.is_empty(),"wall test attack actually launched")
-	await frames(54)
+	var flash := false
+	for i in 54:
+		await physics_frame
+		flash = flash or (is_instance_valid(p._strike_flash) and p._strike_flash.visible)
+	check(not flash,"wall stops the contact accent")
 	check(dummy.count==0 and p.position.z*sign_z<start.z*sign_z+.5,"wall shields target")
 	barrier.queue_free()
 	dummy.queue_free()

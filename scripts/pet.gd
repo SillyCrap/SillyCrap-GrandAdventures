@@ -110,6 +110,8 @@ var death_impact_surface := Vector3.ZERO
 var death_impact_seed := 0
 var death_impact_shown := false
 var death_impact_fx:Node3D
+const STRIKE_FLASH := preload("res://scripts/visual/strike_flash.gd")
+var _strike_flash: STRIKE_FLASH
 var _death_impact_grounded := false
 
 var death_active := false
@@ -773,6 +775,7 @@ func _ready() -> void:
 		var guard_pose := preload("res://scripts/visual/fighter_pose.gd").new()
 		if guard_pose.bind(sk,self,who):sk.add_child(guard_pose)
 		else:guard_pose.free()
+		preload("res://scripts/visual/strike_acting.gd").attach(sk,self,who)
 	var voice_path := "res://assets/sounds/%s_tap.wav" % who
 	var tap: AudioStream = SPECIES_VOICE.choose(species_bank,"talk",true) if not species_bank.is_empty() else (load(voice_path) if ResourceLoader.exists(voice_path) else _folk_take())
 	speech = Speech.new().setup(body_h, tap, voice_pitch)
@@ -938,6 +941,15 @@ func _puppet_step_ordinary(dt: float) -> void:
 	if not bubble_visit and moved > 0.001 and global_position.distance_to(get_meta("last_press", Vector3.INF)) > 0.35:
 		set_meta("last_press", global_position)
 		_press(global_position, body_h * 0.24, 0.3, 0.25)                   # (the snow still gets trodden here)
+
+
+## Reuse a single contact effect per seat. No per-frame emitter at rest.
+func show_strike_contact(at: Vector3, direction: Vector3, force: float) -> void:
+	if not is_inside_tree() or not is_visible_in_tree() or not at.is_finite():return
+	if not is_instance_valid(_strike_flash):
+		_strike_flash = STRIKE_FLASH.new()
+		add_child(_strike_flash)
+	_strike_flash.fire(at,direction,force,who)
 
 
 ## A sound effect from the library, here.
@@ -1945,6 +1957,7 @@ func _physics_process(dt: float) -> void:
 					o.squish()
 					o.note_combat_aggressor(self)
 					o.velocity+=facing*4.2+Vector3.UP*1.8
+					show_strike_contact(c.get_position(),facing,.9)
 		elif scooting and o is Pet and c.get_normal().dot(facing) < -0.3:
 			(o as Pet).knocked(facing * 0.7,false,self)         # bowled over by a scooting llama
 		elif o != null and o.has_method("shake") and flat_before.length() > 5.0 and head_on:
@@ -2770,6 +2783,8 @@ func _hit_folk(o: Node, speed_: float) -> void:
 		elif snow_ram_kind == "glide" and glide > 0.0: force = 1.0
 		elif snow_ram_kind == "slug_check" and who == "super_slug" and power_t < _snow_slug_ram_until: force = .9
 		if force <= 0.0 or not o.accept_player_ram(self, facing, force, snow_ram_epoch): return
+		if snow_ram_kind == "slug_check":
+			show_strike_contact(global_position+facing*.39+Vector3.UP*body_h*.55,facing,force)
 		if charging > 0.0:
 			charging = maxf(0.0, charging - 0.15); _fx("punch", 0.0, 0.9, 0.6)
 			event.emit("bonked_someone")
@@ -3748,7 +3763,10 @@ func _animate(dt: float) -> void:
 			and not scooting and not (rig and rig.ragdolling) and not _on_ride_surface(self) \
 			and not (is_instance_valid(_water_shake_motion) and _water_shake_motion.is_full())
 		var idle_flex: float = model.idle_flex(dt,idle_slug)
-		model.pose(dt,minf(1.,flat_speed/5.),maxf(sin(PI*check),idle_flex),not is_on_floor(),bank,powered)
+		# Hold the flex through the crest of the body check. The original
+		# .30 second physical ram and milk/flight ownership are unchanged.
+		var flex := smoothstep(0.,.39,check)*(1.-smoothstep(.56,1.,check))
+		model.pose(dt,minf(1.,flat_speed/5.),maxf(flex,idle_flex),not is_on_floor(),bank,powered)
 		model.idle_flex_voice(dt,idle_flex,idle_slug)
 		if not puppet: cur_anim = moves.clip if moves.evading else ""
 	if anim == null:
