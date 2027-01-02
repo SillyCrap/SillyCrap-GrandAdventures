@@ -1,5 +1,7 @@
 # Grand Adventures: running work checklist
 
+- [ ] **0.6.0 follow-up (owner Jan 2 08:04 CST)** — Release 0.5.9 with the approved native opening; do not re-render it now. For later polish, inspect SPOM in the separate procedural building shader (Stump House fireplace/floorboards are the concrete example); prove relief and performance on real opaque surfaces. Correct the sliding Carl staircase cinematic staging on a future film pass. [Opening scope and notes](OPENING_TRAILER_059.md).
+
 - [ ] **SPOM / SILHOUETTE PARALLAX OCCLUSION MAPPING (owner Jan 1 13:32–13:34 CST)** — Owner approved parallel development with ongoing hitch fixes. Scope real close non-walkable rock/cliff surfaces using [existing Godot shader implementation](https://godotshaders.com/shader/improved-spom-with-outline-detection-and-self-shadowing/); preserve normal PBR/snow, source masters, geometry/collision, test grazing angles and stability, check actual GPU timings and split-screen. Automatic suitable High/Ultra after verification, simpler fallback on low/unsupported. **In progress; no runtime or release claim.**
 - [ ] **GPU-native wardrobe texture expansion** — [18 original textures tested and on main](https://github.com/SillyCrap/SillyCrap-GrandAdventures/commit/29ffab1f2d67e06ea430c0c27b9ad205cfe0696e). RGTC/EAC normals, S3TC/ETC2 color/roughness; 83% lower texture VRAM on the RTX pilot and native render parity. Remaining wardrobe requires native deterministic import and quality validation; physical Android/Linux still outstanding.
 

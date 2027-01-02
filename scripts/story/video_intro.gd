@@ -5,7 +5,8 @@ extends CanvasLayer
 ##
 ## Drop-in files, none of which are required until the owner supplies them:
 ##   res://assets/video/opening.ogv
-##   res://assets/video/opening_720.ogv   (low / medium quality, and Android)
+##   res://assets/video/opening_720.ogv, opening_1440.ogv, opening_2160.ogv
+## Select the fitting real picture size on every platform; lower tier on a stalled decoder.
 ##   res://assets/video/opening_cues.json
 ## The existing live 3D title and opening chapter remain separate.
 
@@ -14,6 +15,9 @@ signal finished
 const Cues := preload("res://scripts/story/video_cues.gd")
 const FULL := "res://assets/video/opening.ogv"
 const LIGHT := "res://assets/video/opening_720.ogv"
+const QHD := "res://assets/video/opening_1440.ogv"
+const UHD := "res://assets/video/opening_2160.ogv"
+const TIERS := [LIGHT, FULL, QHD, UHD]
 const CUES := "res://assets/video/opening_cues.json"
 
 var _player: VideoStreamPlayer
@@ -29,27 +33,61 @@ var _stream_path := ""
 var _elapsed := 0.0
 var _last_position := -1.0
 var _stall := 0.0
+var _switching_stream := false
 const STALL_SECONDS := 4.0
 
 
-static func chosen_stream() -> String:
-	var light := _wants_light()
-	if light and ResourceLoader.exists(LIGHT):
-		return LIGHT
-	if ResourceLoader.exists(FULL):
-		return FULL
-	if ResourceLoader.exists(LIGHT):
-		return LIGHT
+## Physical client pixels, not the logical UI canvas or the platform name.
+## A 5120x1440 ultrawide has a 2560x1440 16:9 picture, not a 5120-wide movie.
+static func stream_for_size(display: Vector2i) -> String:
+	var fitted_height: int = mini(display.y, floori(display.x * 9.0 / 16.0))
+	var tier := 0 if fitted_height < 1080 else (1 if fitted_height < 1440 else (2 if fitted_height < 2160 else 3))
+	for i in range(tier, -1, -1):
+		if ResourceLoader.exists(TIERS[i]): return TIERS[i]
+	for i in range(tier + 1, TIERS.size()):
+		if ResourceLoader.exists(TIERS[i]): return TIERS[i]
 	return ""
+
+
+static func chosen_stream() -> String:
+	var size := Vector2i(1920, 1080) if DisplayServer.get_name() == "headless" else DisplayServer.window_get_size()
+	return stream_for_size(size)
 
 
 static func available() -> bool:
 	return not chosen_stream().is_empty()
 
 
-static func _wants_light() -> bool:
-	# Current main uses these real graphics settings, not quality_preset.
-	return OS.has_feature("android") or int(SaveGame.get_setting("material_quality")) == 1 or int(SaveGame.get_setting("texture_detail")) == 0
+static func lower_stream(path: String) -> String:
+	var tier := TIERS.find(path)
+	for i in range(tier - 1, -1, -1):
+		if ResourceLoader.exists(TIERS[i]): return TIERS[i]
+	return ""
+
+
+func _start_stream(path: String) -> bool:
+	if path.is_empty() or not ResourceLoader.exists(path): return false
+	var stream := load(path) as VideoStream
+	if stream == null: return false
+	_switching_stream = true
+	_player.stop()
+	_stream_path = path
+	_player.stream = stream
+	_last_position = -1.0
+	_stall = 0.0
+	_player.play()
+	_switching_stream = false
+	return true
+
+
+func _retry_lower() -> bool:
+	var path := lower_stream(_stream_path)
+	while not path.is_empty():
+		if _start_stream(path):
+			_show_cue({})
+			return true
+		path = lower_stream(path)
+	return false
 
 
 func play(stream_path := "", cues_path := "") -> void:
@@ -61,15 +99,10 @@ func play(stream_path := "", cues_path := "") -> void:
 		cue_file = CUES if FileAccess.file_exists(CUES) else Cues.sidecar_for(_stream_path)
 	_cues = Cues.load_cues(cue_file)
 	_build()
-	if _stream_path.is_empty() or not ResourceLoader.exists(_stream_path):
-		_finish(true)
-		return
-	var stream := load(_stream_path) as VideoStream
-	if stream == null:
-		_finish(true)
-		return
-	_player.stream = stream
-	_player.play()
+	if not _start_stream(_stream_path):
+		if not stream_path.is_empty() or not _retry_lower():
+			_finish(true)
+			return
 	await get_tree().process_frame
 	if _done: return
 	var tween := create_tween()
@@ -163,7 +196,9 @@ func _process(_dt: float) -> void:
 	else:
 		_stall += minf(_dt, 0.1)
 	if _stall >= STALL_SECONDS:
-		_finish(true) # Failed decoding must not trap launch.
+		# Retry the next available smaller tier, no repeated retries of the same
+		# stream. Keep skip armed, and always release launch from the lowest tier.
+		if not _retry_lower(): _finish(true)
 		return
 	if _player.is_playing():
 		_show_cue(Cues.cue_at(_cues, position))
@@ -195,7 +230,7 @@ func _notification(what: int) -> void:
 
 
 func _on_film_finished() -> void:
-	_finish(false)
+	if not _switching_stream: _finish(false)
 
 
 func _finish(immediate := false) -> void:

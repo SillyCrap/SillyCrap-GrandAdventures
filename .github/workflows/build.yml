@@ -32,7 +32,10 @@ jobs:
           set -euo pipefail
           V="${GITHUB_REF_NAME#v}"
           [[ "$V" =~ ^([0-9]+)\.([0-9]{1,2})\.([0-9]{1,2})$ ]] || { echo "Stable version expected: vMAJOR.MINOR.PATCH" >&2; exit 1; }
-          CODE=$((10#${BASH_REMATCH[1]} * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#${BASH_REMATCH[3]}))
+          # Android install codes are monotonic, independent of semver. 0.5.8.x
+          # already used 511..513; deriving 0.5.9 as 509 would downgrade devices.
+          CODE="$(sed -n 's/^version\/code=\([0-9][0-9]*\)$/\1/p' export_presets.cfg)"
+          [[ "$CODE" =~ ^[0-9]+$ ]] || { echo "One numeric Android version/code required" >&2; exit 1; }
           (( CODE > 0 && CODE <= 2100000000 )) || { echo "Invalid Android version code" >&2; exit 1; }
           # Require source metadata to match the release tag; do not hide a stale checkout.
           grep -Fxq "config/version=\"$V\"" project.godot
