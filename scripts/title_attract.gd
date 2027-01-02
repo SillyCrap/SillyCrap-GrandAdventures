@@ -3,7 +3,10 @@ extends CanvasLayer
 ## Wake input is eaten so a player cannot accidentally select New Game underneath it.
 
 const FILM := "res://assets/video/title_attract.ogv"
-const IDLE_SECONDS := 60.0
+const REEL := preload("res://scripts/story/attract_reel.gd")
+## Owner asked for attract after about 20-30 seconds of title idle.
+const IDLE_SECONDS := 25.0
+var idle_seconds := IDLE_SECONDS
 const WAKE_GUARD_SECONDS := 0.20
 const STALL_SECONDS := 3.0
 
@@ -20,6 +23,7 @@ var _stage: SubViewport
 var _stage_previous := SubViewport.UPDATE_DISABLED
 var _last_position := -1.0
 var _stalled := 0.0
+var _reel_index := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -84,48 +88,34 @@ func _process(dt: float) -> void:
 		_idle = 0.0
 		return
 	if _active:
-		var pos := _player.stream_position
-		if pos > _last_position + 0.001:
-			_last_position = pos
-			_stalled = 0.0
-		else:
-			_stalled += dt
-		if _stalled >= STALL_SECONDS:
-			_unavailable = true # do not repeatedly black out the title if decoding fails.
-			_finish() # a decoder failure must never trap the title in black.
 		return
 	if _wake_guard > 0.0:
 		return
 	_idle += dt
-	if _idle >= IDLE_SECONDS:
+	if _idle >= idle_seconds:
 		_begin()
 
 func _begin() -> void:
 	_idle = 0.0
 	if _active or not _eligible():
 		return
-	if not ResourceLoader.exists(FILM):
-		_unavailable = true
-		return
-	var stream := load(FILM) as VideoStream
-	if stream == null:
-		_unavailable = true
-		return
 	_front = get_parent().get("_title_front") as Control
-	_theme = _front.get("_theme") as AudioStreamPlayer
+	_theme = _front.get("_theme") as AudioStreamPlayer if is_instance_valid(_front) else null
 	if is_instance_valid(_theme):
 		_theme_was_paused = _theme.stream_paused
 		_theme.stream_paused = true
-	_stage = _front.get("_stage") as SubViewport
+	_stage = _front.get("_stage") as SubViewport if is_instance_valid(_front) else null
 	if is_instance_valid(_stage):
 		_stage_previous = _stage.render_target_update_mode
 		_stage.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	_player.stream = stream
-	_last_position = -1.0
-	_stalled = 0.0
 	_active = true
-	_cover.show()
-	_player.play()
+	_cover.hide()
+	var reel = REEL.new()
+	reel.name = "AttractReel"
+	add_child(reel)
+	reel.finished.connect(_finish)
+	reel.play(_reel_index)
+	_reel_index = (_reel_index + 1) % 6
 
 func _finish() -> void:
 	if not _active:
@@ -134,6 +124,9 @@ func _finish() -> void:
 	if is_instance_valid(_player):
 		_player.stop()
 		_player.stream = null
+	var reel := get_node_or_null("AttractReel")
+	if reel:
+		reel.queue_free()
 	if is_instance_valid(_cover):
 		_cover.hide()
 	if is_instance_valid(_theme):
