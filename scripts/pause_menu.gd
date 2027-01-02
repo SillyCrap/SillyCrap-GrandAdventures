@@ -708,6 +708,12 @@ func _fit_to_player() -> void:
 			# of shrinking every row as owned collections grow.
 			var inv_width_fit := r.size.x / (list.get_combined_minimum_size().x + safe_x)
 			k = minf(1.0, minf(inv_width_fit, maxf(.65, r.size.y / 720.0)))
+		if page in ["journal","track_quest"]:
+			# These pages already use a native focus-following ScrollContainer.
+			# Long quest histories/guide lists must scroll instead of shrinking
+			# every active objective to a few illegible pixels.
+			var reading_scale:=minf(1.0,minf(r.size.x/(list.get_combined_minimum_size().x+safe_x),maxf(.65,r.size.y/720.0)))
+			k=maxf(k,reading_scale)
 
 	if page == "chars":
 		var row := pages.chars.get_child(0) as Control
@@ -1956,9 +1962,13 @@ func _track_quest_page() -> Control:
 	return p
 
 func _compass(): return main.get("quest_compass") if main else null
+const GUIDE_LABELS:Dictionary={"opening":"Opening chapter","story":"The lost honey","delivery":"Honey for the monks","hat":"Old Wen's missing hat","cheeks_drill":"Cheeks’ hurdle drill","tiny_snowman":"Tiny’s snowman","carl_milk_run":"Carl’s milk run","kids_hide_seek":"Hide and seek (search area)","bean_tag_challenge":"Bean’s tag challenge (play area)","gomez_barrel":"Gomez’s barrel fire","granny_chimes":"Granny’s wind chimes","alf_band_practice":"Alf’s band practice","alf_honey_weed":"Alf’s honey weed","purrcy_berry_errand":"Purrcy’s unpaid favour","purrcy_gold_trick":"Purrcy’s little errand","walter_ground_school":"Walter’s ground school","casey_spare_jug":"Casey’s spare jug","ralph_missing_creel":"Ralph’s missing fishing trap","belton_footwork":"Belton’s footwork drill","moo_shu_patrol":"Honey Patrol","pip_rope_practice":"Pip’s rope practice","rusty_loading":"Rusty’s loading bay","wu_lunch_cover":"Wu’s lunch cover","tenzo_stillness":"Brother Tenzo’s stillness","croaker_laughing_fit":"Old Croaker’s laughing fit","ja_wu_perimeter_test":"Ja-Wu’s perimeter test","rocco":"Rocco's missing bell clapper","tarot_medusa":"Tarot • visit Medusa"}
+
+func _guide_title(id:String)->String:
+	return str(GUIDE_LABELS.get(id,id.replace("_"," ").capitalize()))
+
 func _refresh_track_chooser()->void:
 	var compass=_compass()
-	var labels:Dictionary={"opening":"Opening chapter","story":"The lost honey","delivery":"Honey for the monks","hat":"Old Wen's missing hat","cheeks_drill":"Cheeks’ hurdle drill","tiny_snowman":"Tiny’s snowman","carl_milk_run":"Carl’s milk run","kids_hide_seek":"Hide and seek (search area)","bean_tag_challenge":"Bean’s tag challenge (play area)","gomez_barrel":"Gomez’s barrel fire","granny_chimes":"Granny’s wind chimes","alf_band_practice":"Alf’s band practice","alf_honey_weed":"Alf’s honey weed","purrcy_berry_errand":"Purrcy’s unpaid favour","purrcy_gold_trick":"Purrcy’s little errand","walter_ground_school":"Walter’s ground school","casey_spare_jug":"Casey’s spare jug","ralph_missing_creel":"Ralph’s missing fishing trap","belton_footwork":"Belton’s footwork drill","moo_shu_patrol":"Honey Patrol","pip_rope_practice":"Pip’s rope practice","rusty_loading":"Rusty’s loading bay","wu_lunch_cover":"Wu’s lunch cover","tenzo_stillness":"Brother Tenzo’s stillness","croaker_laughing_fit":"Old Croaker’s laughing fit","ja_wu_perimeter_test":"Ja-Wu’s perimeter test","rocco":"Rocco's missing bell clapper","tarot_medusa":"Tarot • visit Medusa"}
 	var count:=0
 	var selected:String=compass.saved_quest(by_slot) if compass else ""
 	var active:String=compass.selected_quest(by_slot) if compass else ""
@@ -1966,9 +1976,16 @@ func _refresh_track_chooser()->void:
 		var button:Button=_track_buttons[key]
 		button.visible=compass!=null and (key==selected or compass.can_track(by_slot,key))
 		button.disabled=key==selected
-		button.text=str(labels.get(key,key.replace("_"," ").capitalize()))+(("  •  Already tracking" if key==active else "  •  Guide waiting") if key==selected else "  •  1 fragment")
+		button.text=_guide_title(key)+(("  •  Already tracking" if key==active else "  •  Guide waiting") if key==selected else "  •  1 fragment")
 		if button.visible and not button.disabled:count+=1
-	_track_note.text="Select one objective to spend 1 map fragment • %d available. The compass appears in the world."%compass.available_fragments(by_slot) if count>0 else (("Already guiding your selected quest." if active==selected else "Your paid guide is waiting for its destination.")+" Use another fragment only to switch objectives." if not selected.is_empty() else "No trackable quest or map fragments available. Read your objectives or buy another fragment from a map seller.")
+	if count>0:
+		_track_note.text="Select one objective to spend 1 map fragment • %d available. The compass appears in the world."%compass.available_fragments(by_slot)
+	elif not selected.is_empty():
+		_track_note.text=("Compass active: " if active==selected else "Paid guide waiting: ")+_guide_title(selected)+". Use another fragment only to switch objectives."
+	elif compass!=null and compass.available_fragments(by_slot)>0:
+		_track_note.text="No currently reachable quest objective. Read your journal or wait for the destination. No fragment spent."
+	else:
+		_track_note.text="No usable map fragments. Buy one from a map seller to track a quest."
 	if page=="track_quest" and remembered_focus and (not remembered_focus.is_visible_in_tree() or (remembered_focus is BaseButton and remembered_focus.disabled)):
 		remembered_focus=_track_back
 		if not main.local_split_menu_mode(): _track_back.grab_focus.call_deferred()
@@ -2019,7 +2036,7 @@ func _journal_page() -> Control:
 	var side_group:=VBoxContainer.new()
 	side_group.add_theme_constant_override("separation",7)
 	col.add_child(side_group);_journal_groups.side=side_group
-	side_group.add_child(ADVENTURE.section("ACCEPTED SIDE JOBS",ADVENTURE.TEAL))
+	side_group.add_child(ADVENTURE.section("ACCEPTED & COMPLETED SIDE JOBS",ADVENTURE.TEAL))
 	_quest_empty=ADVENTURE.note("No accepted side jobs. Talk to villagers as you explore.",19); side_group.add_child(_quest_empty)
 	for id in ADVENTURE.SIDE_JOB_IDS+["rocco"]:
 		_quest_cards[id]=ADVENTURE.card(side_group,"quest","",ADVENTURE.TEAL)
@@ -2030,9 +2047,43 @@ func _journal_page() -> Control:
 	tarot_group.add_child(ADVENTURE.section("PERSONAL DISCOVERIES",ADVENTURE.VIOLET))
 	_quest_cards.tarot=ADVENTURE.card(tarot_group,"tarot","My Tarot keys",ADVENTURE.VIOLET)
 	_quest_cards.tarot.panel.hide();tarot_group.hide()
+	# Individual read-only cards are native focus targets. A controller or
+	# keyboard can scroll to each record without any accept action.
+	for id in _quest_cards:
+		var accent:Color=ADVENTURE.HONEY if id in ["opening","story"] else (ADVENTURE.VIOLET if id in ["doc","tarot"] else ADVENTURE.TEAL)
+		_make_journal_card_focusable(_quest_cards[id],accent)
 	var wanted:=_page_button("Wanted Posters",col,"posters"); ADVENTURE.button_style(wanted,ADVENTURE.VIOLET)
 	var back:=_button("Back",col,_back); back.name="QuestBack"; ADVENTURE.button_style(back,ADVENTURE.BLUE)
 	return p
+
+func _make_journal_card_focusable(card:Dictionary,accent:Color)->void:
+	var panel:PanelContainer=card.panel
+	panel.focus_mode=Control.FOCUS_ALL
+	var normal:=panel.get_theme_stylebox("panel")
+	var focus:=FIELD_BOOK.plaque(accent,"focus",11.,9)
+	panel.focus_entered.connect(func():
+		remembered_focus=panel
+		panel.add_theme_stylebox_override("panel",focus))
+	panel.focus_exited.connect(func():panel.add_theme_stylebox_override("panel",normal))
+
+func _refresh_journal_jobs(jobs:Array,chosen:String,saved:String)->void:
+	_quest_empty.visible=jobs.is_empty()
+	_quest_empty.text="No accepted side jobs. Talk to villagers as you explore."
+	var shown:Dictionary={}
+	# Current next steps before completed receipts, stable order within
+	# each section. Avoid hiding/reparenting live rows on every refresh.
+	var ordered:=jobs.filter(func(job):return job.status!="Completed")+jobs.filter(func(job):return job.status=="Completed")
+	var index:=2 # heading and empty-state note
+	var group:Container=_journal_groups.side
+	for job:Dictionary in ordered:
+		if not _quest_cards.has(job.id):continue
+		var c:Dictionary=_quest_cards[job.id]
+		shown[job.id]=true
+		if c.panel.get_index()!=index:group.move_child(c.panel,index)
+		index+=1
+		c.panel.show();c.heading.text=job.title
+		ADVENTURE.update(c,job.detail+(" • Compass active" if chosen==job.id else (" • Guide waiting" if saved==job.id else "")),job.status)
+	for id in ADVENTURE.SIDE_JOB_IDS+["rocco"]:_quest_cards[id].panel.visible=shown.has(id)
 
 func _set_journal_filter(key: String) -> void:
 	if not _journal_compact or key not in _journal_groups:return
@@ -2054,9 +2105,9 @@ func _layout_journal(area:Vector2) -> void:
 		b.set_pressed_no_signal(key==_journal_filter)
 	# If a captured/cleared personal record or a screen resize hides an
 	# existing tab, preserve valid seat-local focus, never a hidden target.
-	if page=="journal" and is_instance_valid(remembered_focus) and _journal_filters.is_ancestor_of(remembered_focus) and not remembered_focus.is_visible_in_tree():
-		remembered_focus=_journal_buttons.main if _journal_compact else menu_buttons.posters
-		if not main.local_split_menu_mode():remembered_focus.grab_focus.call_deferred()
+	if page=="journal" and is_instance_valid(remembered_focus) and not remembered_focus.is_visible_in_tree():
+		remembered_focus=_journal_buttons[_journal_filter] if _journal_compact else _first_focus(pages.journal.find_child("List",true,false))
+		if is_instance_valid(remembered_focus) and not main.local_split_menu_mode():remembered_focus.grab_focus.call_deferred()
 
 
 func _refresh_adventure() -> void:
@@ -2078,7 +2129,7 @@ func _refresh_adventure() -> void:
 		var stock:int=compass.available_fragments(by_slot) if compass else 0
 		ADVENTURE.update(_inventory.map,"Waiting for host" if not map_ready else "Shared permanent clues", "—" if not map_ready else "%d / 3"%[int(bool(mask&1))+int(bool(mask&2))+int(bool(mask&4))])
 		var summary:String="Buy a map fragment from a map seller to track a quest." if stock==0 else "Spend one to activate a physical quest compass."
-		if not chosen.is_empty(): summary+=(" A quest is currently tracked." if chosen==active else " Your paid guide is waiting.")
+		if not chosen.is_empty(): summary+=(" Compass active: " if chosen==active else " Paid guide waiting: ")+_guide_title(chosen)+"."
 		ADVENTURE.update(_inventory.fragments,"Waiting for host" if not map_ready else summary,"—" if not map_ready else str(stock))
 		_fragment_use.disabled=not map_ready or stock<1 or compass==null
 		_fragment_stop.visible=not chosen.is_empty()
@@ -2133,7 +2184,7 @@ func _refresh_adventure() -> void:
 			ADVENTURE.update(_quest_cards.opening,detail,snap.opening.status)
 		_quest_cards.tarot.panel.visible=not snap.tarot.is_empty()
 		if not snap.tarot.is_empty():
-			ADVENTURE.update(_quest_cards.tarot,snap.tarot.detail,snap.tarot.status)
+			ADVENTURE.update(_quest_cards.tarot,snap.tarot.detail+(" • Compass active" if chosen=="tarot_medusa" else (" • Guide waiting" if saved=="tarot_medusa" else "")),snap.tarot.status)
 		if chosen=="story": objective+=" • Compass active"
 		elif saved=="story": objective+=" • Guide waiting"
 		ADVENTURE.update(_quest_cards.story,objective,status)
@@ -2151,14 +2202,7 @@ func _refresh_adventure() -> void:
 			var details:Array[String]=[]
 			for quest:Dictionary in marty_rows:details.append(quest.detail)
 			ADVENTURE.update(_quest_cards.marty,"\n".join(details),mr.status)
-		for id in ADVENTURE.SIDE_JOB_IDS+["rocco"]: _quest_cards[id].panel.hide()
-		_quest_empty.visible=snap.jobs.is_empty()
-		_quest_empty.text="No accepted side jobs. Talk to villagers as you explore."
-		for job: Dictionary in snap.jobs:
-			if not _quest_cards.has(job.id):continue
-			var c: Dictionary=_quest_cards[job.id]
-			c.panel.show(); c.heading.text=job.title
-			ADVENTURE.update(c,job.detail+(" • Compass active" if chosen==job.id else (" • Guide waiting" if saved==job.id else "")),job.status)
+		_refresh_journal_jobs(snap.jobs,chosen,saved)
 		_layout_journal(_player_rect().size)
 
 
