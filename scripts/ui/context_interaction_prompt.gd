@@ -71,6 +71,8 @@ static func binding_label(slot:int,device:int,action:String,touch_enabled:=false
 				JOY_BUTTON_LEFT_SHOULDER:return "L1" if ps else "L" if nin else "LB"
 				JOY_BUTTON_RIGHT_STICK:return "R3"
 				JOY_BUTTON_RIGHT_SHOULDER:return "R1" if ps else "R" if nin else "RB"
+				JOY_BUTTON_BACK:return ("Create" if "dualsense" in n or "ps5" in n else "Share") if ps else "Minus" if nin else "Back"
+				JOY_BUTTON_START:return "Options" if ps else "Plus" if nin else "Start"
 				_:return event.as_text().get_slice("(",0).strip_edges()
 		elif event is InputEventJoypadMotion and device>=0 and (event.device==device or event.device==-1) and event.axis_value>0. and event.axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]:
 			var n:=joy_name.to_lower()
@@ -89,15 +91,24 @@ static func binding_label(slot:int,device:int,action:String,touch_enabled:=false
 ## Shared read-only label for inventory and ability hints. While a menu
 ## temporarily hides gameplay touch controls, show the button that actually
 ## returns on resume rather than a nonexistent mobile keyboard key.
+static func seat_uses_touch(main,seat,during_menu:=false)->bool:
+	if seat==null or seat.slot!=1 or not is_instance_valid(main):return false
+	var touch=main.get("touch")
+	var touch_wanted:bool=(DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")) and Input.get_connected_joypads().is_empty()
+	return is_instance_valid(touch) and ((touch.active and touch.shown) or (during_menu and (touch_wanted or main.get("force_touch")==true)))
+
+
 static func seat_binding_label(main,seat,action:String,during_menu:=false)->String:
 	if seat==null:return ""
 	var device:int=seat.device if "device" in seat else -1
-	var touch=main.get("touch") if is_instance_valid(main) else null
-	var touch_wanted:bool=(DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")) and Input.get_connected_joypads().is_empty()
-	if seat.slot==1 and is_instance_valid(touch) and ((touch.active and touch.shown) or (during_menu and (touch_wanted or main.get("force_touch")==true))):
-		if touch.buttons.has(action):return "Tap "+str(touch.buttons[action][2])
-		# The Jui control appears on the next native touch layout after equip.
+	if seat_uses_touch(main,seat,during_menu):
+		var button:="pause" if action=="start" else action
+		if main.touch.buttons.has(button):return "Tap "+str(main.touch.buttons[button][2])
+		# These conditional virtual controls appear in their real context.
 		if during_menu and action=="jui":return "Tap Jui"
+		if during_menu and action=="combat_strike":return "Tap Strike"
+		if during_menu and action=="combat_guard":return "Tap Guard"
+		return "" # no physical leave button or nonexistent keyboard on touch
 	return binding_label(seat.slot,device,action,false,Input.get_joy_name(device) if device>=0 else "")
 
 func _automatic_hint()->Dictionary:

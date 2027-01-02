@@ -44,6 +44,16 @@ static func wanted() -> bool:
 	return (DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")) and Input.get_connected_joypads().is_empty()
 
 
+## Actual dynamic virtual signature legend, also used by character previews
+## before the selected character's gameplay touch overlay exists.
+static func signature_button_label(who:String,moving:bool,offline:bool)->String:
+	if not moving:
+		if who=="super_slug":return "Milk"
+		if who=="cheeks":return "Honk"
+		if who=="casey" and offline:return "Swig"
+	return "Dodge"
+
+
 func _layout() -> void:
 	var sz := root.get_viewport_rect().size
 	var r := clampf(sz.y * 0.085, 38.0, 80.0)
@@ -70,28 +80,26 @@ func _layout() -> void:
 	if not equipped.is_empty():
 		buttons["jui"]=[br+Vector2(-r*2.38,-r*3.8),r*.72,"Jui"]
 	if host and host.pet and (host.pet.who == "larry" or host.pet.who in preload("res://scripts/roster_moves.gd").EVADE):
-		var label := "Dodge"
-		if stick_id < 0 or stick_now.distance_squared_to(stick_origin) < r*r*.04:
-			if host.pet.who == "super_slug":
-				label = "Milk"
-			elif host.pet.who == "cheeks":
-				label = "Honk"
-			elif host.pet.who == "casey" and not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF):
-				label = "Swig"
+		var moving:=stick_id>=0 and stick_now.distance_squared_to(stick_origin)>=r*r*.04
+		var offline:bool=not main.guest and (not main.net or main.net.mode==NetCoop.Mode.OFF)
+		var label:=signature_button_label(host.pet.who,moving,offline)
 		buttons["signature"] = [br + Vector2(-r * 2.38, -r * 1.72), r * .78, label]
 
 
 func _process(dt: float) -> void:
 	var want: bool = main.is_playing() and (wanted() or main.get("force_touch") == true) and main.menu_for(1) == null and not (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(1))
 	active = want
-	if want != shown:
+	var changed:=want!=shown
+	if changed:
 		shown = want
 		root.visible = want
 		if not want:
 			_release_all()
 	if not shown:
+		if changed and main.has_method("_hint"):main._hint()
 		return
 	_layout()
+	if changed and main.has_method("_hint"):main._hint()
 	# the stick: how far your thumb is from where it landed
 	var v := Vector2.ZERO
 	if stick_id >= 0:

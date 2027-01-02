@@ -3777,11 +3777,7 @@ func _char(i: int, dir: int) -> void:
 	var d: Dictionary = roster[char_i]
 	char_name_label.text = d.name
 	char_name_label.add_theme_color_override("font_color", d.color.lightened(0.32))
-	var offline: bool = not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF)
-	var moves := MOVE_GUIDE.hint(d.model,offline)
-	roster_blurb=BLURBS.get(d.name,"")
-	roster_moves=moves
-	char_info.text=roster_blurb+("\n" if roster_layout=="compact" else "\n\n")+roster_moves
+	refresh_roster_binding_text(d)
 	_refresh_roster_status()
 	_reveal_roster_selection.call_deferred(char_i)
 	if dir != 0:
@@ -3808,6 +3804,30 @@ func _char(i: int, dir: int) -> void:
 	cam.look_at(Vector3(0, 0.48, 0))
 	turntable.rotation.y = -dir * 0.9
 	if visible:UI_FEEDBACK.preview_changed(self,previous,char_i,dir!=0)
+
+
+## Rebind an open card without recreating its model or restarting preview.
+func refresh_roster_binding_text(d:Dictionary={}) -> void:
+	if not is_instance_valid(char_info):return
+	if d.is_empty():
+		var roster:Array=DEV_CHEATS.roster_entries(main,by_slot)
+		if char_i<0 or char_i>=roster.size():return
+		d=roster[char_i]
+	var offline: bool = not main.guest and (not main.net or main.net.mode == NetCoop.Mode.OFF)
+	var binding:=preload("res://scripts/ui/context_interaction_prompt.gd")
+	var owner=main.player(by_slot)
+	var labels:Dictionary={}
+	for action in ["action","jump","signature","combat_strike"]:
+		var label:String=binding.seat_binding_label(main,owner,action,true).trim_prefix("Tap ")
+		if not label.is_empty():labels["direct" if action=="combat_strike" else action]=label
+	if binding.seat_uses_touch(main,owner,true):
+		labels["signature"]=TouchControls.signature_button_label(d.model,true,offline)
+		labels["still_signature"]=TouchControls.signature_button_label(d.model,false,offline)
+	var moves := MOVE_GUIDE.hint(d.model,offline,labels)
+	roster_blurb=BLURBS.get(d.name,"")
+	roster_moves=moves
+	char_info.text=roster_blurb+("\n" if roster_layout=="compact" else "\n\n")+roster_moves
+	if visible and page=="chars":_fit_to_player.call_deferred()
 
 
 func _refresh_roster_status() -> void:

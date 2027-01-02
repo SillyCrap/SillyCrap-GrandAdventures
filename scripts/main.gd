@@ -1791,6 +1791,7 @@ func play_as(pl: Player, n: String) -> bool:
 	if (old == stiffles or old == larry) and not old.roster_dormant and old.visible and not old.fainted:
 		HONEY_SWAP.swap(null, old, 0.22)
 	_flash("P%d is now %s!" % [pl.slot, p.char_name])
+	_hint()
 	return true
 
 
@@ -2302,19 +2303,34 @@ func _tick_initial_hint(dt: float) -> void:
 
 
 func _hint() -> void:
-	if _initial_hint_left <= 0.0:
+	if _initial_hint_left <= 0.0 or not is_instance_valid(hint_label):
 		return
-	var lines := []
+	var binding:=preload("res://scripts/ui/context_interaction_prompt.gd")
+	var lines:Array[String]=[]
+	var lead:Player=null
+	var leave_buttons:Array[String]=[]
+	var touch_menu:=false
+	for pl in players:
+		if pl.remote or pl.leaving:continue
+		if lead==null:lead=pl
+		var leave_label:String=binding.seat_binding_label(self,pl,"leave",true)
+		if not leave_label.is_empty() and not leave_label in leave_buttons:leave_buttons.append(leave_label)
+		touch_menu=touch_menu or binding.seat_uses_touch(self,pl,true)
 	if world_stream_decision.get("stream",false):
 		lines.append("Save and return to the title to change local players")
 	else:
 		if not guest and players.size() < Characters.MAX_PLAYERS:
-			lines.append("Friends: press A on a controller to join")
-		lines.append("Hold Back to leave")
-	if players.size() == 1:
-		lines.append("Y switch Stiffles / Larry")
+			lines.append("Friends: press A/Cross/B or Start on a new controller to join")
+		if not leave_buttons.is_empty():lines.append("Hold %s to leave"% " / ".join(leave_buttons))
+		if touch_menu:lines.append("Quit via pause menu")
+	if lead!=null:
+		var pause_label:String=binding.seat_binding_label(self,lead,"start",true)
+		if not pause_label.is_empty():lines.append("%s pause"%pause_label)
+		if players.size()==1 and not guest and is_instance_valid(lead.pet) and lead.pet.char_name in ["Stiffles","Larry"]:
+			var swap_label:String=binding.seat_binding_label(self,lead,"swap",true)
+			if not swap_label.is_empty():lines.append("%s switch Stiffles / Larry"%swap_label)
 	hint_label.text = "   .   ".join(lines)
-	hint_label.show()
+	hint_label.visible=not lines.is_empty()
 
 
 # ------------------------------------------------------------------ look
@@ -2437,6 +2453,8 @@ func _hud() -> void:
 	hint_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	hint_label.offset_top = -36
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	hint_label.grow_vertical=Control.GROW_DIRECTION_BEGIN
 	hud.add_child(hint_label)
 	banner = _label("", 40, Color(1, 0.95, 0.7))
 	banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -2608,6 +2626,8 @@ func _cancel_lost_pad_gesture(pl: Player) -> void:
 func _refresh_pad_notices() -> void:
 	var waiting:=_disconnected_local_seats()
 	for pl in players:
+		var open_menu:=menu_for(pl.slot)
+		if open_menu and open_menu.page=="chars":open_menu.refresh_roster_binding_text()
 		if not is_instance_valid(pl.view):continue
 		if not pl in waiting:
 			if is_instance_valid(pl.pad_notice):pl.pad_notice.hide()
@@ -2629,6 +2649,7 @@ func _refresh_pad_notices() -> void:
 		if waiting.size()>1:instruction="Use your known SillyPad seat, or return to title"
 		pl.pad_notice.text="P%d controller disconnected\n%s"%[pl.slot,instruction]
 		pl.pad_notice.show()
+	_hint()
 
 
 func _disconnected_local_seats() -> Array[Player]:

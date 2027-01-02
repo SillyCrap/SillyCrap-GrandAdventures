@@ -73,10 +73,18 @@ const GUIDE := {
 	"cat_frantic": "X · Honey slap\nRB · Pounce; hold RB + X · Counter paw",
 	"super_slug": "Hold A to fly · X to ram foes\nStill RB · Honey milk\nMove RB · Shell bank; then X · Rebound",
 }
-static func hint(who: String, offline: bool) -> String:
-	if not offline:
-		if who == "casey": return "X · Two-hoof stomp\nMove RB · Weave; hold RB + X · Heel stomp"
-	return GUIDE.get(who,"")
+static func hint(who: String, offline: bool, labels:Dictionary={}) -> String:
+	var text:String=GUIDE.get(who,"")
+	if not offline and who=="casey":text="X · Two-hoof stomp\nMove RB · Weave; hold RB + X · Heel stomp"
+	if labels.is_empty():return text
+	var signature:String=labels.get("signature","Signature")
+	var action:String=labels.get("action","Action")
+	var direct:String=labels.get("direct","")
+	var still:String=labels.get("still_signature",signature)
+	# Substitute whole original control tokens before inserting mapped
+	# labels, so a keyboard/PlayStation/Nintendo name can't be replaced twice.
+	text=text.replace("hold RB + X","{direct}").replace("Still RB","Still {still}").replace("RB","{signature}").replace("X","{action}").replace("A","{jump}")
+	return text.format({"action":action,"jump":labels.get("jump","Jump"),"signature":signature,"still":still,"direct":direct if not direct.is_empty() else "hold %s + %s"%[signature,action]})
 
 const STILL_SPECIAL := ["casey","cheeks","super_slug"]
 

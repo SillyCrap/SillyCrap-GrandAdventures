@@ -17,6 +17,7 @@ func run():
  root.add_child(game);current_scene=game
  var a=game.player(1);var b=game.player(2)
  a.device=10;b.device=11
+ root.get_node("Game").bind_pad(1,10);root.get_node("Game").bind_pad(2,11)
  for seat in [a,b]:
   seat.view=load("res://scripts/player_view_panel.gd").new()
   seat.view.size=Vector2(640,360);game.add_child(seat.view)
@@ -27,7 +28,6 @@ func run():
  game._hint()
  check(game.hint_label.text.contains("return to the title") and not game.hint_label.text.contains("press A"),"streamed roster hint reflects actual blocked joins")
  game.world_stream_decision={}
- root.get_node("Game").bind_pad(1,10);root.get_node("Game").bind_pad(2,11)
  a.pet.forced={};b.pet.forced={}
  await frames(30)
  check(a.pet.is_on_floor() and b.pet.is_on_floor(),"two actual Pet actors are supported")
