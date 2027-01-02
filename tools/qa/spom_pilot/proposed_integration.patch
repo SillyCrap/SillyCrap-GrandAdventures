@@ -28,7 +28,7 @@ index 5f39209..bb17d42 100644
  	_light = OmniLight3D.new(); _light.name = "Glow"; _light.light_color = Color(0.62, 0.42, 1.0); _light.omni_range = 7.5; _light.light_energy = 0.0; _light.shadow_enabled = false; _light.position = _mouth + Vector3(0, 0, 0.9); _light.distance_fade_enabled = true; _light.distance_fade_begin = 26.0; _light.distance_fade_length = 10.0; add_child(_light)
  	return self
 diff --git a/scripts/game_graphics.gd b/scripts/game_graphics.gd
-index 2255866..eb9ca37 100644
+index 2255866..fa9affc 100644
 --- a/scripts/game_graphics.gd
 +++ b/scripts/game_graphics.gd
 @@ -72,7 +72,15 @@ static func _prune_texture_detail() -> void:
@@ -47,14 +47,16 @@ index 2255866..eb9ca37 100644
  	_prune_texture_detail()
  	var loaded := {}
  	for entry in _detail_materials:
-@@ -405,6 +413,7 @@ static func material_settings(quality: int) -> void:
+@@ -401,6 +409,9 @@ static func environment_settings(env: Environment, reflections: int) -> void:
+ 
+ static func material_settings(quality: int) -> void:
+ 	var light := quality == 1 or (quality == 0 and OS.has_feature("android"))
++	# Relief is local visual quality, independent of whether the signed
++	# native terrain material profile can change before title reload.
++	apply_spom_quality(int(SaveGame.get_setting("texture_detail")),quality)
+ 	var host=load("res://scripts/world/world_stream_host_candidate.gd").active
  	if is_instance_valid(host) and not host.allow_material_profile(preload("res://scripts/visual/how_fine.gd").lite,light,int(light)):
  		return
- 	Mats.set_handheld_materials(light)
-+	apply_spom_quality(int(SaveGame.get_setting("texture_detail")),quality)
- 	SmokePlume.light = light
- 	Terrain.set_handheld_materials(light)
- 
 diff --git a/scripts/land/dress.gd b/scripts/land/dress.gd
 index 2c61c43..42ee947 100644
 --- a/scripts/land/dress.gd
@@ -101,7 +103,7 @@ index 7a20bb2..cab2feb 100644
  	return _paints[key]
  
 diff --git a/scripts/mats.gd b/scripts/mats.gd
-index e9f24a0..672c6e9 100644
+index e9f24a0..b336e3e 100644
 --- a/scripts/mats.gd
 +++ b/scripts/mats.gd
 @@ -55,6 +55,7 @@ static func _tex(img: Image) -> ImageTexture:
@@ -137,6 +139,20 @@ index e9f24a0..672c6e9 100644
  		return m)
  
  
+@@ -748,7 +755,12 @@ static func snow_feathered(base: Material) -> Material:
+ 	if not base is ShaderMaterial or not base.has_method("get_shader_parameter"):
+ 		return base
+ 	var original := base as ShaderMaterial
+-	if original.shader != _read_cache("sh_snowy"):
++	var original_snowy = _read_cache("sh_snowy")
++	var relief_snowy = _read_cache("sh_snowy_spom")
++	# The exact cached no-discard relief shader retains original SNOWY
++	# projection and snow-feather mask. Never accept an arbitrary variant.
++	if original.shader == null or (original.shader != original_snowy and
++			(relief_snowy == null or original.shader != relief_snowy or relief_snowy.get_meta("spom_silhouette",false))):
+ 		return base
+ 	return _cached("snow_feathered_"+str(original.get_instance_id()),func():
+ 		var copy := original.duplicate() as ShaderMaterial
 diff --git a/scripts/save_game.gd b/scripts/save_game.gd
 index 9e9871d..3cdc318 100644
 --- a/scripts/save_game.gd

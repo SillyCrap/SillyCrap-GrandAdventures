@@ -1,0 +1,72 @@
+extends SceneTree
+class Hill extends Node3D:
+ var field:Node3D
+ func ground_y(x:float,z:float)->float:return field.height_at(x,z)
+ func land_face_y(x:float,z:float)->float:return ground_y(x,z)
+class RefuseProfile extends RefCounted:
+ var calls=0
+ func profile_compatible(_lite:bool,_plain:bool,_handheld:int)->bool:
+  calls+=1;return false
+func _initialize()->void:call_deferred("_run")
+func _run()->void:
+ var mats=load("res://scripts/mats.gd")
+ var graphics=load("res://scripts/game_graphics.gd")
+ var save=load("res://scripts/save_game.gd")
+ var host_script=load("res://scripts/world/world_stream_host_candidate.gd")
+ var helper=load("res://scripts/visual/spom_painted_materials.gd")
+ if graphics==null or host_script==null:quit(2);return
+ var checks={}
+ var hill=Hill.new()
+ hill.field=load("res://scripts/high_mountain.gd").new()
+ hill.add_child(hill.field)
+ root.add_child(hill)
+ var fort=load("res://scripts/wind_bell_fortress.gd").new()
+ fort._wood=mats.wood()
+ hill.add_child(fort)
+ fort._route_mark(hill)
+ var lane=fort.get_node("HoofwayFlagstones") as MeshInstance3D
+ var mat=lane.material_override as ShaderMaterial
+ var capable=helper.capable_renderer()
+ checks["actual_road_snow_feather"]=mat.get_shader_parameter("snow_feather")==true
+ checks["actual_road_original_projection"]=mat.get_shader_parameter("tex")==mats.stone_texture()
+ checks["actual_road_relief_capability"]=("stiffles_spom_quality" in mat.shader.code)==capable
+ checks["actual_road_no_discard"]=not "discard;" in mat.shader.code
+ var original=mats.snowy(mats.stone_texture(),.45,.39,Color("#e6ddcf"),false,.92,.69)
+ checks["actual_duplicate_shader_identity"]=mat.shader==original.shader
+ var colors=lane.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+ var lo=1.0;var hi=0.0
+ for c in colors:lo=minf(lo,c.r);hi=maxf(hi,c.r)
+ checks["actual_road_shoulder_range"]=lo<.001 and hi>.99
+ var fields={}
+ for prop in original.shader.get_shader_uniform_list():
+  var name=String(prop.name)
+  if not name.begins_with("spom_") and name!="snow_feather":
+   fields[name]=mat.get_shader_parameter(name)==original.get_shader_parameter(name)
+ checks["actual_original_uniforms"]=fields.values().all(func(v):return v)
+ var foreign=mat.duplicate() as ShaderMaterial
+ foreign.shader=mat.shader.duplicate()
+ checks["foreign_shader_rejected"]=mats.snow_feathered(foreign)==foreign
+ save.settings={"texture_detail":2,"material_quality":2}
+ host_script.active=null
+ graphics.material_settings(2)
+ checks["full_original_profile"]=not mats.handheld_materials_enabled()
+ var before=RenderingServer.global_shader_parameter_get(&"stiffles_spom_quality")
+ var host=host_script.new()
+ var refused=RefuseProfile.new()
+ host.verified_package=refused
+ host_script.active=host
+ graphics.material_settings(1)
+ var after=RenderingServer.global_shader_parameter_get(&"stiffles_spom_quality")
+ checks["actual_host_profile_refused"]=refused.calls==1
+ checks["original_profile_unchanged_on_refusal"]=not mats.handheld_materials_enabled()
+ checks["light_policy_zero"]=helper.quality_policy(2,RenderingServer.get_current_rendering_method(),false,true)==0
+ if before!=null and after!=null:checks["actual_shader_light_switch"]=int(after)==0
+ host_script.active=null
+ graphics.material_settings(1)
+ checks["light_profile_applied_after_release"]=mats.handheld_materials_enabled()
+ checks["actual_light_road_feather"]=mat.get_shader_parameter("snow_feather")==true
+ graphics.material_settings(2)
+ checks["full_profile_restored"]=not mats.handheld_materials_enabled()
+ host.free()
+ print("SPOM ACTUAL HOOFWAY PROFILE ",JSON.stringify({"renderer":RenderingServer.get_current_rendering_method(),"display":DisplayServer.get_name(),"before":before,"after":after,"actual_uniform_fields":fields,"checks":checks.values().count(true),"total":checks.size(),"fields":checks}))
+ quit(0 if checks.values().all(func(v):return v) else 1)
