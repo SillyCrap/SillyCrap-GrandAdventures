@@ -92,7 +92,9 @@ func rigid_shades(actor:Node,sk:Skeleton3D,body:MeshInstance3D)->bool:
 	if keep.size()<80 or upper_count<2 or lower_count<2:return false
 	var gap:=absf(upper.y/upper_count-lower.y/lower_count)
 	print("CHEEKS CLOSED BILL: center contacts within ",gap," m")
-	if gap>.006:return false
+	if gap > .002: return false
+	var deltas: PackedVector3Array = body.mesh.surface_get_blend_shape_arrays(0)[0][Mesh.ARRAY_VERTEX]
+	if not bill_shape(original, v, deltas, fit[Mesh.ARRAY_INDEX]): return false
 	sk.reset_bone_poses()
 	var neutral:=points(sk,body.skin,v,fit[Mesh.ARRAY_BONES],fit[Mesh.ARRAY_WEIGHTS],keep)
 	var head:=sk.find_bone("head")
@@ -121,3 +123,31 @@ func points(sk:Skeleton3D,skin:Skin,verts:PackedVector3Array,bones:PackedInt32Ar
 			if w[q]>0.: p+=(xfs[bones[q]]*verts[i])*w[q]
 		out[i]=p
 	return out
+
+# Check the entire return to the source shout. A pinched corner can still
+# pass a centre-gap test if two triangles have collapsed onto one another.
+func bill_shape(source: PackedVector3Array, closed: PackedVector3Array, delta: PackedVector3Array, indices: PackedInt32Array) -> bool:
+	for i in source.size():
+		if (closed[i] + delta[i]).distance_to(source[i]) > .00001: return false
+	var smallest := 1.
+	var largest := 1.
+	var measured := 0
+	for i in range(0, indices.size(), 3):
+		var a := indices[i]
+		var b := indices[i + 1]
+		var c := indices[i + 2]
+		if delta[a].is_zero_approx() and delta[b].is_zero_approx() and delta[c].is_zero_approx(): continue
+		var area := (source[b] - source[a]).cross(source[c] - source[a]).length()
+		if area < .00000001: continue
+		measured += 1
+		for j in 11:
+			var u := j / 10.
+			var p := closed[a] + u * delta[a]
+			var q := closed[b] + u * delta[b]
+			var r := closed[c] + u * delta[c]
+			var ratio := (q - p).cross(r - p).length() / area
+			if not is_finite(ratio): return false
+			smallest = minf(smallest, ratio)
+			largest = maxf(largest, ratio)
+	print("CHEEKS BILL: ", measured, " triangles, area ratios ", smallest, " to ", largest)
+	return measured > 150 and smallest > .08 and largest < 3.3

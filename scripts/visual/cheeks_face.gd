@@ -64,23 +64,18 @@ static func _build(source:ArrayMesh,head:int)->ArrayMesh:
 				var shades:=smoothstep(.673,.711,p.y)*(1.-smoothstep(.854,.886,p.y))
 				shades*=smoothstep(.045,.105,p.z)*(1.-smoothstep(.212,.251,p.z))
 				shades*=1.-smoothstep(.231,.281,absf(p.x+.086))
-				var lift:=_jaw_lift(p)
-				if absf(lift)>.00012:
-					touched+=1
-					var up:=Vector3(0.,1.,.09)
-					delta[i]=-up*lift
-					v[i]-=delta[i]
-					if i<normals.size():
-						var old:=normals[i]
-						var eps:=.001
-						var g:=Vector3(
-							_jaw_lift(p+Vector3.RIGHT*eps)-_jaw_lift(p-Vector3.RIGHT*eps),
-							_jaw_lift(p+Vector3.UP*eps)-_jaw_lift(p-Vector3.UP*eps),
-							_jaw_lift(p+Vector3.BACK*eps)-_jaw_lift(p-Vector3.BACK*eps))/(2.*eps)
-						var fitted:=(old-g*(old.dot(up)/maxf(.55,1.+g.dot(up)))).normalized()
-						normals[i]=old.lerp(fitted,.48).normalized()
-						restore_normals[i]=old-normals[i]
-				var pin:=maxf(shades,smoothstep(.001,.038,absf(lift)))
+				var shift := _close_bill(p)
+				if shift.length_squared() > .00012 * .00012:
+					touched += 1
+					# The fully open shape returns to the exact source positions.
+					delta[i] = -shift
+					v[i] += shift
+					if i < normals.size():
+						var old := normals[i]
+						var fitted := _fit_normal(p, old)
+						normals[i] = old.lerp(fitted, .48).normalized()
+						restore_normals[i] = old - normals[i]
+				var pin := maxf(shades, smoothstep(.001, .038, shift.length()))
 				if pin>.0001:
 					_pin_to_head(bones,weights,i*width,width,head,pin)
 		a[Mesh.ARRAY_VERTEX]=v
@@ -103,18 +98,33 @@ static func _build(source:ArrayMesh,head:int)->ArrayMesh:
 		out.surface_set_name(surface,source.surface_get_name(surface))
 	return out if touched>=15 else null
 
-# Close both bill surfaces toward their meeting line, using the scan's
-# front-depth contours so the glass frames and the cheeks stay out.
-static func _jaw_lift(p:Vector3)->float:
-	var x:=absf(p.x+.087)
-	var center:=1.-smoothstep(.053,.087,x)
-	var underside:=smoothstep(.511,.563,p.y)
-	var lower_depth:=smoothstep(.134,.202,p.z)
-	var meet_y:=.706-.028*smoothstep(.020,.075,x)
-	var lower:=maxf(0.,meet_y-p.y)*center*underside*lower_depth
-	var upper_depth:=smoothstep(.201,.220,p.z)
-	var upper:=maxf(0.,p.y-meet_y)*.995*center*upper_depth*(1.-smoothstep(.754,.786,p.y))
-	return lower-upper
+# Local metres on playable Cheeks. The lower rim turns up into the lip
+# line while the corners fold back into the cheeks. Leave some thickness
+# under the centre instead of flattening both layers into the same plane.
+static func _close_bill(p: Vector3) -> Vector3:
+	var x := absf(p.x + .087)
+	if x > .128 or p.z < .062 or p.y < .478 or p.y > .786:
+		return Vector3.ZERO
+	var center := 1. - smoothstep(.053, .087, x)
+	var meet := .684 - .020 * smoothstep(.020, .075, x)
+	var lower := maxf(0., meet - p.y) * center * smoothstep(.511, .563, p.y) * smoothstep(.134, .202, p.z)
+	var upper := maxf(0., p.y - meet) * 1.035 * center * smoothstep(.201, .220, p.z) * (1. - smoothstep(.754, .786, p.y))
+	var corner := Vector3((x - .054) / .073, (p.y - .625) / .147, (p.z - .157) / .095)
+	var fold := (1. - smoothstep(0., 1., corner.length())) * (1. - smoothstep(.639, .695, p.y))
+	var thickness := maxf(0., .579 - p.y) * .553 * smoothstep(.511, .544, p.y) * smoothstep(.159, .220, p.z) * center
+	var lift := lower + maxf(0., .053 * fold - .463 * lower) - upper - thickness
+	return Vector3(0., lift, .068 * lift - .015 * fold)
+
+
+# Transport the original normal through both lift and tuck, once per
+# cached mesh. Use the cofactor so a nearly closed lip needs no inverse.
+static func _fit_normal(p: Vector3, normal: Vector3) -> Vector3:
+	const EPS := .001
+	var x := Vector3.RIGHT + (_close_bill(p + Vector3.RIGHT * EPS) - _close_bill(p - Vector3.RIGHT * EPS)) / (2. * EPS)
+	var y := Vector3.UP + (_close_bill(p + Vector3.UP * EPS) - _close_bill(p - Vector3.UP * EPS)) / (2. * EPS)
+	var z := Vector3.BACK + (_close_bill(p + Vector3.BACK * EPS) - _close_bill(p - Vector3.BACK * EPS)) / (2. * EPS)
+	var fitted := y.cross(z) * normal.x + z.cross(x) * normal.y + x.cross(y) * normal.z
+	return fitted.normalized() if fitted.length_squared() > .000001 else normal
 
 
 static func _pin_to_head(bones:PackedInt32Array,w:PackedFloat32Array,i:int,width:int,head:int,mix:float)->void:
