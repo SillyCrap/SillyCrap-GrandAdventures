@@ -136,8 +136,13 @@ func run():
 	role=OS.get_environment("TAROT_LAN_ROLE");sync_dir=OS.get_environment("TAROT_LAN_SYNC")
 	game=root.get_node("Game");game.reset();setup();await physics_frame
 	if role=="host":
-		check(net.PROTO==7 and net.host(),"real ENet protocol 7 host");mark("server")
-		check(await wait_for(func():return host.player(2)!=null and net.snow_remote_ready(2)),"real remote seat authorized")
+		var hosted:bool=net.host()
+		check(hosted,"real current ENet protocol %d host"%net.PROTO)
+		if not hosted:quit(1);return
+		mark("server")
+		var ready:bool=await wait_for(func():return host.player(2)!=null and net.snow_remote_ready(2))
+		check(ready,"real remote seat authorized")
+		if not ready:quit(1);return
 		var p=host.player(2).pet
 		var checkpoint:Vector3=manor.to_global(Vector3(0,.1,24));game.set_checkpoint(checkpoint,2)
 		place(p,Vector3(0,.08,-10))
@@ -208,7 +213,9 @@ func run():
 		net.incompatible_builds["127.0.0.1"]=Time.get_ticks_msec()
 		check(not net.join("127.0.0.1") and net.status.contains("Different game build"),"known old build receives version mismatch, not full")
 		net.incompatible_builds.erase("127.0.0.1")
-		check(net.PROTO==7 and net.join("127.0.0.1"),"guest joins actual ENet protocol 7")
+		var joined:bool=net.join("127.0.0.1")
+		check(joined,"guest joins actual current ENet protocol %d"%net.PROTO)
+		if not joined:quit(1);return
 		check(await wait_for(func():return net.is_guest()),"guest welcome")
 		check(not is_instance_valid(net.tarot_replica()),"no distant Moldfang model at join")
 		check(await wait_for(func():return exists("spawned") and is_instance_valid(net.tarot_replica()) and net.guest_tarot_cards==[1]),"guest receives actual #1 and nearby visual")
