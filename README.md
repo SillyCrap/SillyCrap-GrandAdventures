@@ -7,6 +7,10 @@ stacked, a 2 x 2 grid, and with five, player 5's view is a wobbly blob over the 
 Hold **Back / Select** to leave: a shotgun pumps, BANG, you faint and fade away, and the views slide round.
 Stiffles and Larry stay on as sidekicks when nobody's playing them (every puzzle needs one of each).
 
+## Support development
+
+Enjoying Stiffles & Larry? Help support the continued development of the game on [GoFundMe](https://gofund.me/6173370f7).
+
 ## Playing
 - **Player 1 is Stiffles**: jumps high and jumps again in the air; **X** head-butts (smashes ice).
 - **Player 2 is Larry**: the fastest runner with a lower jump; **X** is a fart-powered glide, Superman style (once per jump).
