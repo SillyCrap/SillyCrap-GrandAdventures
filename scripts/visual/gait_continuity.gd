@@ -14,6 +14,18 @@ const JOINTS := {
 }
 static var _cache := {}
 
+# Walk -> run shifts in 64ths of the cycle. Measured with the weighted
+# soles on the installed player gaits. NPCs use their own clips and timing.
+const PLAYER_SHIFT := {
+	"larry": -6, "carl": 31, "casey": -3, "cheeks": -3, "walter": -10,
+	"gomez": -3, "cat_frantic": -3,
+}
+
+static func player_phase(key: String, to: String, cycle: float) -> float:
+	var shift := float(PLAYER_SHIFT.get(key, 0)) / 64.0
+	return fposmod(cycle + (shift if to == "run" else -shift), 1.0)
+
+
 static func apply(player: AnimationPlayer, key: String) -> void:
 	if not JOINTS.has(key) or not player or not player.has_animation_library(&""):
 		return

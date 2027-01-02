@@ -133,7 +133,7 @@ static func phase_error(want: float, current: float) -> float:
 ## Returns true exactly while it owns an admitted ordinary loop. Caller
 ## retains the old generic animation behavior otherwise. Never rewrites the
 ## world transform, velocity, collision, keys, special clips, or pose bones.
-func present(anim: AnimationPlayer, previous: String, want: String, at: Vector3, dt: float) -> bool:
+func present(anim: AnimationPlayer, previous: String, want: String, at: Vector3, dt: float, who := "") -> bool:
 	if not is_finite(dt) or dt < 0. or not loop_clip(anim, want) or target_clip != want or target_serial <= 0 or not at.is_finite() or not at.is_equal_approx(target_pos):
 		reset()
 		return false
@@ -153,7 +153,8 @@ func present(anim: AnimationPlayer, previous: String, want: String, at: Vector3,
 		if not seed_pending and target_carry and previous in ["walk","run"] and want in ["walk","run"] and loop_clip(anim, previous) and anim.current_animation == previous and anim.is_playing():
 			# The host preserves its stride here too. Carry the visible guest
 			# phase through the crossfade, then gently close the network error.
-			starting = fposmod(anim.current_animation_position / anim.get_animation(previous).length, 1.)
+			var cycle := anim.current_animation_position / anim.get_animation(previous).length
+			starting = preload("res://scripts/visual/gait_continuity.gd").player_phase(who, want, cycle)
 		anim.play(want, target_blend)
 		anim.seek(starting * length, false)
 	elif seed_pending:

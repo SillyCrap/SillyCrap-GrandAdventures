@@ -133,7 +133,8 @@ func run() -> void:
 		var original_velocity := b.velocity
 		var original_mask := b.collision_mask
 		b._puppet_step_ordinary(0.)
-		check(b.cur_anim == "run" and absf(MOTION.phase_error(.63,phase(b,"run"))) < .015, "walk-to-run actually carries the guest cycle through one native seek")
+		var expected_phase := .63 - (6. / 64. if hero == "larry" else 0.)
+		check(b.cur_anim == "run" and absf(MOTION.phase_error(expected_phase,phase(b,"run"))) < .015, "walk-to-run carries the guest’s measured hoof cycle through one native seek")
 		check(b.velocity == original_velocity and b.collision_mask == original_mask, "presentation leaves velocity and collision mask unchanged")
 		var before := phase(b,"run")
 		check(b.apply_network_loop_motion(run_row,[],false),"same ordered host clip sample accepted")

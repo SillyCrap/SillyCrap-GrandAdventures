@@ -64,6 +64,7 @@ var puppet := false
 var net_pos := Vector3.INF
 var net_yaw := 0.0
 var net_anim := ""
+const GAIT_CONTINUITY := preload("res://scripts/visual/gait_continuity.gd")
 const LAN_LOOP_MOTION := preload("res://scripts/visual/lan_loop_motion.gd")
 var _lan_loop_motion := LAN_LOOP_MOTION.new()
 signal camera_rebase
@@ -663,8 +664,12 @@ func _ready() -> void:
 		preload("res://scripts/basic_motion.gd").apply(anim,sk,who,"playable")
 		if who == "ralph":
 			_ralph_hop = preload("res://scripts/visual/frog_dog_gait.gd").ground_ralph(anim, sk, false)
-		preload("res://scripts/visual/gait_continuity.gd").apply(anim, "walter_playable" if who == "walter" else who)
+		GAIT_CONTINUITY.apply(anim, "walter_playable" if who == "walter" else who)
 		moves.install(who,anim)
+		if anim:
+			# A shorter clip can omit the previous move's joint tracks.
+			# Blend those back to this rig's rest pose, even on interruption.
+			anim.deterministic = true
 		var detached_scarf := (model.find_child("LarryDetachedScarf",true,false) as MeshInstance3D) if who == "larry" else null
 		rig = PetRig.new().setup(self, sk, who, detached_scarf != null)
 		add_child(rig)
@@ -915,15 +920,16 @@ func _puppet_step_ordinary(dt: float) -> void:
 		return
 	var presented := false
 	if visible and not bubble_visit and power.is_empty() and not (rig and rig.ragdolling):
-		presented = _lan_loop_motion.present(anim, cur_anim, net_anim, net_pos, dt)
+		presented = _lan_loop_motion.present(anim, cur_anim, net_anim, net_pos, dt, who)
 	else:
 		clear_network_loop_motion()
 		clear_network_water_visual()
 	if presented:
 		cur_anim = net_anim
 	elif anim and net_anim != "" and net_anim != cur_anim and anim.has_animation(net_anim):
+		var blend := _move_blend(cur_anim, net_anim, .15)
 		cur_anim = net_anim
-		anim.play(net_anim, 0.15)
+		anim.play(net_anim, blend)
 	var moved := Vector2(global_position.x - before.x, global_position.z - before.z).length()
 	if not bubble_visit and moved > 0.001 and global_position.distance_to(get_meta("last_press", Vector3.INF)) > 0.35:
 		set_meta("last_press", global_position)
@@ -3546,6 +3552,32 @@ func _guitar_tick(on_ground: bool, flat_speed: float, dt: float) -> void:
 	guitar_visual.tick(guitar_time>0.0,dt)
 
 
+# The shortest direct strike opens contact at 115 ms. Show its whole
+# anticipation before that window, including when a guard is interrupted.
+static func _move_blend(previous: String, next: String, fallback: float) -> float:
+	if next.begins_with("moves/") or next.begins_with("combat/") or next == "chick_rally":
+		return .045
+	if previous.begins_with("moves/") or previous.begins_with("combat/"):
+		return .085
+	return fallback
+
+
+func _pick_fidget() -> String:
+	# Guests joining the playable roster bring their own quiet gesture.
+	# Avoid the generic stand-ins which can substitute a punch for a laugh.
+	var choices: Array
+	match who:
+		"stiffles": choices = ["sniff", "scratch", "shake", "yawn", "groom", "laugh"]
+		"larry": choices = ["sniff", "shake", "yawn", "groom", "sit", "laugh"]
+		"ralph": choices = ["laugh"]
+		_: choices = ["fidget", "sit"]
+	var available := PackedStringArray()
+	for clip in choices:
+		if anim.has_animation(clip):
+			available.append(clip)
+	return available[randi() % available.size()] if not available.is_empty() else ""
+
+
 func _animate(dt: float) -> void:
 	# Pure presentation: facing, steering, grounding and movement stay authoritative.
 	var hero := who in ["stiffles", "larry"]
@@ -3556,7 +3588,8 @@ func _animate(dt: float) -> void:
 		var free_pose: bool = _can_cheeks_assist() and moves.clip.is_empty() and squish_t<=0.0 and not (face_pose and face_pose.action=="spicy")
 		_cheeks_air.step(dt, on_ground and velocity.y < 0.8, flat_speed > 2.4, free_pose)
 	_guitar_tick(on_ground,flat_speed,dt)
-	var acting := moves.defense.braced(power_t) or (llama and on_ground and not _larry_pose.is_empty() and power_t < _larry_until) or not moves.clip.is_empty()
+	var larry_action := llama and on_ground and not _larry_pose.is_empty() and power_t < _larry_until
+	var acting := moves.defense.braced(power_t) or larry_action or not moves.clip.is_empty()
 	_tick_water_shake(dt,flat_speed,on_ground,acting)
 	var normal_gait := hero and not moves.footwork and not acting and on_ground and not frozen and not fainted and not celebrating \
 		and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding and charging <= 0.0 \
@@ -3704,7 +3737,7 @@ func _animate(dt: float) -> void:
 		# The flourish never steals an action, sip, flight, menu or recovery pose.
 		var eating_slug: bool = face_pose and face_pose.action in ["chew","spicy"] and face_pose.action_age < face_pose.action_length
 		var idle_slug: bool = controlled and can_return_to_checkpoint() and on_ground and flat_speed < .12 \
-			and puzzle_move_intent.length_squared() < .001 and check <= 0.0 and not acting and not dozing \
+			and puzzle_move_intent.length_squared() < .001 and check <= 0.0 and not acting and not moves.footwork and not dozing \
 			and not menu_input_blocked and not celebrating and not eating_slug and model.swig <= 0.0 \
 			and butt <= 0.0 and glide <= 0.0 and squish_t <= 0.0 and not winding and charging <= 0.0 \
 			and not scooting and not (rig and rig.ragdolling) and not _on_ride_surface(self) \
@@ -3720,17 +3753,19 @@ func _animate(dt: float) -> void:
 	var moving := Vector2(velocity.x, velocity.z).length() > 0.4 or not is_on_floor()
 	# A random yawn or sit must not steal the jaw or legs mid-bite.
 	var eating:bool=face_pose and face_pose.action in ["chew","spicy"] and face_pose.action_age<face_pose.action_length
-	if eating or moving or acting or celebrating or butt > 0.0 or glide > 0.0 or squish_t > 0.0 or winding or charging > 0.0 or scooting or (rig and rig.ragdolling):
+	if eating or moving or acting or moves.footwork or celebrating or butt > 0.0 or glide > 0.0 or squish_t > 0.0 or winding or charging > 0.0 or scooting or (rig and rig.ragdolling):
 		idle_t = 0.0; fidget = ""
 	else:
 		idle_t += dt
 	still_t = 0.0 if moving or celebrating or charging > 0.0 or scooting else still_t + dt
 	if still_t > next_idle_fart and controlled and not fainted:     # stood about far too long: parp
 		_idle_fart()
-	if fidget == "" and idle_t > next_fidget and not (is_instance_valid(_water_shake_motion) and _water_shake_motion.is_full()):                    # standing about: a sniff, a scratch, a yawn...
-		var picks := ["sniff", "scratch", "shake", "yawn", "groom", "laugh"] if who == "stiffles" else ["sniff", "shake", "yawn", "groom", "sit", "laugh"]
-		fidget = picks[randi() % picks.size()]
-		fidget_t = clampf(anim.get_animation(fidget).length if anim.has_animation(fidget) else 1.5, 1.0, 3.5)
+	if fidget.is_empty() and idle_t > next_fidget and not frozen and not dozing and not menu_input_blocked \
+			and not (is_instance_valid(_water_shake_motion) and _water_shake_motion.is_full()):
+		fidget = _pick_fidget()
+		if not fidget.is_empty():
+			fidget_t = anim.get_animation(fidget).length
+		idle_t = 0.
 		next_fidget = randf_range(5.0, 9.0)
 	if fidget != "":
 		fidget_t -= dt
@@ -3775,7 +3810,7 @@ func _animate(dt: float) -> void:
 		want = "flap"; spd = 1.62
 	elif glide > 0.0:
 		want = "leap"
-	elif acting:
+	elif larry_action:
 		want = _larry_pose
 	elif butt > 0.0:
 		want = "headbutt"; spd = 2.0
@@ -3808,6 +3843,8 @@ func _animate(dt: float) -> void:
 				stand = alt
 				break
 		want = stand
+	# A guard is an upper-body layer. The underlying walk must keep
+	# following velocity even during the first, slower braced step.
 	var stride := want == "walk" or want == "run"
 	var was_stride := cur_anim == "walk" or cur_anim == "run"
 	if frog_gait and stride:
@@ -3855,9 +3892,14 @@ func _animate(dt: float) -> void:
 		var quick := want in ["air", "leap", "headbutt", "crouch", "held"] or cur_anim in ["air", "crouch"]
 		var blend := 0.08 if quick else 0.25
 		var recover_stride := (normal_gait or casey_gait or walter_gait or frog_gait or chick_gait or bovine_gait or belton_gait) and stride and cur_anim == "crouch"
+		var switch_stride := stride and was_stride and on_ground and not acting and charging <= 0.0 \
+				and not frozen and not fainted and not (rig and rig.ragdolling) \
+				and anim.current_animation == cur_anim and LAN_LOOP_MOTION.loop_clip(anim, cur_anim) \
+				and LAN_LOOP_MOTION.loop_clip(anim, want)
+		if switch_stride:
+			gait_phase = GAIT_CONTINUITY.player_phase(who, want, anim.current_animation_position / anim.current_animation_length)
 		if casey_gait or walter_gait or frog_gait or chick_gait or bovine_gait:
 			if stride and was_stride:
-				gait_phase=fposmod(anim.current_animation_position/maxf(.01,anim.current_animation_length),1.0)
 				blend=.22
 			elif recover_stride:
 				blend=.16
@@ -3865,13 +3907,11 @@ func _animate(dt: float) -> void:
 				blend=.19
 		elif belton_gait:
 			if stride and was_stride:
-				gait_phase = fposmod(anim.current_animation_position / maxf(.01, anim.current_animation_length), 1.0)
 				blend = .19
 			elif stride or (was_stride and want == "idle"):
 				blend = .16
 		elif normal_gait:
 			if stride and was_stride:
-				gait_phase = fposmod(anim.current_animation_position / maxf(0.01,anim.current_animation_length),1.0)
 				blend = 0.10 if llama else 0.15
 			elif recover_stride:
 				blend = 0.11 if llama else 0.15
@@ -3886,12 +3926,9 @@ func _animate(dt: float) -> void:
 				blend = .035
 			elif want in ["scoot","leap"] or cur_anim in ["scoot","leap"] or cur_anim.begins_with("larry_"):
 				blend = .095
-		if want.begins_with("moves/") or want == "chick_rally":
-			blend = .045
-		elif cur_anim.begins_with("moves/"):
-			blend = .085
+		blend = _move_blend(cur_anim, want, blend)
 		# Record the exact already-selected visual transition for resident LAN.
-		var carry_stride := (normal_gait or casey_gait or walter_gait or frog_gait or chick_gait or bovine_gait or belton_gait) and stride and (was_stride or recover_stride)
+		var carry_stride := switch_stride or recover_stride
 		_lan_loop_motion.note_transition(want, blend, carry_stride)
 		cur_anim = want
 		anim.play(want, blend)
