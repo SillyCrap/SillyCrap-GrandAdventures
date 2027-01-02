@@ -5,10 +5,17 @@ class_name GameGraphics
 
 const HOST_GROUP := &"stiffles_graphics_host"
 const SNOW_CASTERS := &"graphics_snow_shadow_casters"
+## Keep settings IDs 0–8 stable. Display fit is dynamic and never stores
+## the dimensions of a particular monitor.
+const OUTPUT_DISPLAY_FIT := 9
 const OUTPUT_MODES := {
 	0: Vector2i.ZERO, 1: Vector2i(960, 540), 2: Vector2i(1280, 720),
 	3: Vector2i(1280, 800), 4: Vector2i(1600, 900), 5: Vector2i(1920, 1080),
 	6: Vector2i(1920, 1200), 7: Vector2i(2560, 1440), 8: Vector2i(3840, 2160),
+	10: Vector2i(1366, 768), 11: Vector2i(1680, 1050), 12: Vector2i(2560, 1080),
+	13: Vector2i(3440, 1440), 14: Vector2i(3840, 1080), 15: Vector2i(3840, 1600),
+	16: Vector2i(5120, 1440), 17: Vector2i(5120, 2160), 18: Vector2i(7680, 2160),
+	19: Vector2i(2560, 1600), 20: Vector2i(2880, 1800),
 }
 enum AA { OFF, MSAA_2X, MSAA_4X, FXAA, SMAA, TAA }
 const AA_LABELS := ["Off", "MSAA 2×", "MSAA 4×", "FXAA", "SMAA", "TAA"]
@@ -18,7 +25,7 @@ static var _automatic_window_size := Vector2i.ZERO
 static var _set_resolution := false
 
 const OPTIONS := {
-	"output_resolution": [0, 1, 2, 3, 4, 5, 6, 7, 8],
+	"output_resolution": [0, 1, 2, 3, 4, 5, 6, 7, 8, OUTPUT_DISPLAY_FIT, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
 	"anti_aliasing": [0, 1, 2, 3, 4, 5],
 	"render_scale": [50, 65, 75, 85, 100, 125, 150, 200],
 	"material_quality": [0, 1, 2],
@@ -130,6 +137,10 @@ static func default_value(key: String) -> int:
 		_: return 0
 
 static func clean_value(key: String, value) -> int:
+	if key == "output_resolution":
+		if not (value is int or value is float) or not is_finite(float(value)) or value not in OPTIONS[key]:
+			return 0
+		return int(value)
 	if key in ["decorative_particle_rest", "opaque_panel_occlusion"]:
 		if not (value is int or value is float) or not is_finite(float(value)) or float(value) not in [0.0, 1.0]:
 			return 0
@@ -169,13 +180,35 @@ static func can_set_window_resolution() -> bool:
 	return not session.contains("gamescope") and not (OS.get_environment("SteamDeck") == "1" and OS.get_environment("SteamGamepadUI") == "1")
 
 
-static func output_choices(limit: Vector2i) -> Array[int]:
+## Largest client rectangle with the current monitor's real aspect ratio.
+## Window decorations/taskbars may make this smaller than fullscreen.
+static func fit_display(limit: Vector2i, native: Vector2i) -> Vector2i:
+	if limit.x < 2 or limit.y < 2 or native.x < 2 or native.y < 2:
+		return Vector2i.ZERO
+	var factor := minf(1.0, minf(float(limit.x) / native.x, float(limit.y) / native.y))
+	return Vector2i((Vector2(native) * factor).floor()).min(limit)
+
+static func output_choices(limit: Vector2i, native := Vector2i.ZERO) -> Array[int]:
 	var choices: Array[int] = [0]
 	for id: int in OUTPUT_MODES:
 		var size: Vector2i = OUTPUT_MODES[id]
 		if id != 0 and size.x <= limit.x and size.y <= limit.y:
 			choices.append(id)
+	if fit_display(limit, native) != Vector2i.ZERO:
+		choices.append(OUTPUT_DISPLAY_FIT)
 	return choices
+
+
+static func _window_client_limit(work_area: Vector2i) -> Vector2i:
+	var decorations := (DisplayServer.window_get_size_with_decorations() - DisplayServer.window_get_size()).max(Vector2i.ZERO)
+	return (work_area - decorations).max(Vector2i(2, 2))
+
+
+static func output_target(preset: int, limit: Vector2i, native: Vector2i) -> Vector2i:
+	if preset == OUTPUT_DISPLAY_FIT:
+		return fit_display(limit, native)
+	var chosen: Vector2i = OUTPUT_MODES.get(preset, Vector2i.ZERO)
+	return chosen if chosen.x <= limit.x and chosen.y <= limit.y else Vector2i.ZERO
 
 
 static func is_fullscreen() -> bool:
@@ -187,25 +220,36 @@ static func is_fullscreen() -> bool:
 static func available_output() -> Array[int]:
 	if not can_set_window_resolution() or is_fullscreen():
 		return [0]
-	var usable := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen()).size
-	return output_choices(usable)
+	var screen := DisplayServer.window_get_current_screen()
+	var usable := DisplayServer.screen_get_usable_rect(screen).size
+	return output_choices(_window_client_limit(usable), DisplayServer.screen_get_size(screen))
 
 
 static func pixel_label(size: Vector2i) -> String:
 	return "%d × %d" % [size.x, size.y]
 
 
+static func output_preset_label(preset: int) -> String:
+	if preset == OUTPUT_DISPLAY_FIT:
+		var screen := DisplayServer.window_get_current_screen()
+		var usable := DisplayServer.screen_get_usable_rect(screen).size
+		return "Fit display (" + pixel_label(fit_display(_window_client_limit(usable), DisplayServer.screen_get_size(screen))) + ")"
+	return pixel_label(OUTPUT_MODES.get(preset, Vector2i.ZERO))
+
+
 static func apply_output_resolution(preset: int) -> void:
 	if not can_set_window_resolution() or is_fullscreen():
 		return
-	var work_area := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
-	var target: Vector2i = OUTPUT_MODES.get(preset, Vector2i.ZERO)
-	if target == Vector2i.ZERO or preset not in output_choices(work_area.size):
+	var screen := DisplayServer.window_get_current_screen()
+	var work_area := DisplayServer.screen_get_usable_rect(screen)
+	var client_limit := _window_client_limit(work_area.size)
+	var target := output_target(preset, client_limit, DisplayServer.screen_get_size(screen))
+	if target == Vector2i.ZERO:
 		# Auto never forces a size on first launch. Returning from an
 		# explicit preset restores the original ordinary window size.
 		if not _set_resolution or _automatic_window_size == Vector2i.ZERO:
 			return
-		target = _automatic_window_size.min(work_area.size)
+		target = _automatic_window_size.min(client_limit)
 		_set_resolution = false
 	else:
 		if _automatic_window_size == Vector2i.ZERO:

@@ -2873,7 +2873,7 @@ func _graphics_page(advanced := false) -> Control:
 		button.custom_minimum_size.y = 52
 		button.add_theme_font_size_override("font_size", 24)
 		match key:
-			"output_resolution": button.tooltip_text = "Window size in pixels. Fullscreen and Gaming Mode use the display's current size."
+			"output_resolution": button.tooltip_text = "Window presets and Fit display use your current monitor; Auto allows manual window resizing. Fullscreen uses the monitor’s native desktop size, including ultrawide."
 			"render_scale": button.tooltip_text = "3D buffer scale; 125–200% supersamples on desktop at high GPU cost. Menus stay native."
 			"anti_aliasing": button.tooltip_text = "Smooths 3D edges. FSR 2.2 uses its own temporal AA; other choices resume when it is off."
 			"texture_detail": button.tooltip_text = "High and Ultra sharpen select textures."
@@ -3012,7 +3012,7 @@ func _refresh_graphics() -> void:
 				if not GameGraphics.can_set_window_resolution():
 					setting = "Display managed"
 				elif GameGraphics.is_fullscreen():
-					setting = "Desktop size (fullscreen)"
+					setting = "Native fullscreen (%s)" % GameGraphics.pixel_label(output)
 				elif b.disabled:
 					setting = "Auto (no presets fit)"
 				elif chosen == 0:
@@ -3020,7 +3020,7 @@ func _refresh_graphics() -> void:
 				elif idx < 0:
 					setting = "Auto (saved size won't fit)"
 				else:
-					setting = GameGraphics.pixel_label(GameGraphics.OUTPUT_MODES[chosen])
+					setting = GameGraphics.output_preset_label(chosen)
 			"anti_aliasing":
 				if GameGraphics.temporal_aa_active():
 					setting = "FSR 2.2 (built-in AA)"

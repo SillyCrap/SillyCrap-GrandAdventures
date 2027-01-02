@@ -489,16 +489,19 @@ func _layout() -> void:
 	_frame_camera(1.0 if _intro_done else clampf(_intro_elapsed/INTRO_SECONDS,0.,1.))
 
 ## The decorative viewport is independent from gameplay quality. Its container
-## covers the same logical rectangle, but renders at the actual display pixel
-## density up to a bounded 1080p desktop / 720p mobile target. Integer
-## stretch_shrink previously turned a 1080p menu into 960x540.
+## covers the same logical rectangle, at actual display pixel density within
+## a bounded pixel budget, including ultrawide. Cap pixels, not width: a 32:9
+## display needs extra horizontal pixels to keep performers readable.
+static func theater_pixel_size(logical: Vector2, physical: Vector2, constrained: bool) -> Vector2:
+	var density := minf(physical.x / logical.x, physical.y / logical.y)
+	var native := logical * density
+	var budget := 921600.0 if constrained else 2073600.0
+	var max_edge := 2048.0 if constrained else 4096.0
+	var scale_down := minf(1.0, minf(sqrt(budget / maxf(1.0, native.x * native.y)), max_edge / maxf(native.x, native.y)))
+	return (native * scale_down).round().max(Vector2.ONE)
+
 func _size_theater() -> void:
-	var physical := Vector2(get_window().size)
-	var pixel_scale := minf(physical.x / size.x, physical.y / size.y)
-	var limit := Vector2(1280, 720) if OS.has_feature("mobile") else Vector2(1920, 1080)
-	if _portrait_stage: limit = Vector2(limit.y, limit.x)
-	var density := minf(pixel_scale, minf(limit.x / size.x, limit.y / size.y))
-	var target := (size * density).round().max(Vector2.ONE)
+	var target := theater_pixel_size(size, Vector2(get_window().size), OS.has_feature("mobile"))
 	_theater.size = target
 	_theater.scale = size / target
 
