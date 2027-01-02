@@ -1242,9 +1242,16 @@ func _poll_stream_companion_restores()->void:
 		p.prefix=previous.prefix;p.dozing=previous.dozing;p.facing=previous.facing
 		print("LAN restored companion retained inactive after native sync refusal")
 
+## Local admission must be checked before a delayed controller identity
+## releases a working fallback seat. Remote reserved arrivals retain their
+## separate verified admission check in join().
+func _streamed_roster_join_blocked(slot: int, device: int) -> bool:
+	return bool(world_stream_decision.get("stream",false)) and (not starting or device>=300 or not slot in world_stream_decision.get("seats",[]))
+
+
 func join(slot: int, device := -1) -> Player:
 	var remote_admitted:bool=streamed_lan_host() and device==300+slot and _stream_remote_admission.get("slot")==slot and _stream_remote_admission.get("at",Vector3.INF).is_finite()
-	if world_stream_decision.get("stream",false) and not remote_admitted and (not starting or device>=300 or not slot in world_stream_decision.seats):
+	if not remote_admitted and _streamed_roster_join_blocked(slot,device):
 		_flash("Save and return to the title to change the streamed adventure's player roster safely.")
 		return null
 	if slot < 1 or slot > Characters.MAX_PLAYERS or player(slot) != null or players.size() >= Characters.MAX_PLAYERS:
@@ -2481,6 +2488,11 @@ func _assign_bridge_seat(device:int,slot:int)->bool:
 	if slot<1 or slot>Characters.MAX_PLAYERS:return false
 	var target:=player(slot)
 	if target and (target.remote or target.leaving):return false
+	# A late identity can name an absent seat in a certified streamed
+	# roster. Refuse that admission before unbinding the working fallback.
+	if target==null and _streamed_roster_join_blocked(slot,device):
+		_flash("Save and return to the title to change the streamed adventure's player roster safely.")
+		return false
 	# If the identity arrived after fallback assignment, never keep a second
 	# local player silently attached to the same pad.
 	for pl in players.duplicate():
