@@ -51,6 +51,7 @@ class Player:
 	var wallet_hud
 	var map_timer: Tween
 	var route_hint: Label
+	var pad_notice: Label
 	var flash: ColorRect
 	var dark: ColorRect             # how dark it is where they are (deep in a tunnel: black), see Passage
 	var lines: ColorRect            # anime speed lines when they're going fast
@@ -1385,6 +1386,7 @@ func _gone(pl: Player, unwelcomed_stream_cancel:=false) -> void:
 		Game.bind_pad(pl.slot, -1)
 	if pl.slot == 1:
 		Game.bind_pad(1, -1)
+	_refresh_pad_notices()
 	if is_instance_valid(pl.vp):pl.vp.audio_listener_enable_3d=false # released view cannot hear during deferred disposal
 	pl.view.queue_free()
 	if pl.pet != stiffles and pl.pet != larry:
@@ -2296,9 +2298,12 @@ func _hint() -> void:
 	if _initial_hint_left <= 0.0:
 		return
 	var lines := []
-	if players.size() < Characters.MAX_PLAYERS:
-		lines.append("Friends: press A on a controller to join")
-	lines.append("Hold Back to leave")
+	if world_stream_decision.get("stream",false):
+		lines.append("Save and return to the title to change local players")
+	else:
+		if not guest and players.size() < Characters.MAX_PLAYERS:
+			lines.append("Friends: press A on a controller to join")
+		lines.append("Hold Back to leave")
 	if players.size() == 1:
 		lines.append("Y switch Stiffles / Larry")
 	hint_label.text = "   .   ".join(lines)
@@ -2480,7 +2485,8 @@ func _assign_bridge_seat(device:int,slot:int)->bool:
 	# local player silently attached to the same pad.
 	for pl in players.duplicate():
 		if pl.device==device and pl.slot!=slot and not pl.remote:
-			Game.bind_pad(pl.slot,-1)
+			Game.bind_pad(pl.slot,-1,true)
+			_cancel_lost_pad_gesture(pl)
 			pl.device=-1
 			pl.pad_disconnected=false # intentional known logical transfer, not a lost pad
 			if pl.slot>1 and not pl.leaving:leave(pl)
@@ -2490,6 +2496,8 @@ func _assign_bridge_seat(device:int,slot:int)->bool:
 		target.device=device
 		target.pad_disconnected=false
 		Game.bind_pad(slot,device,recovering)
+		_cancel_lost_pad_gesture(target)
+		_refresh_pad_notices()
 		return true
 	return join(slot,device)!=null
 
@@ -2544,6 +2552,7 @@ func _title_device_changed(device: int, connected: bool) -> void:
 				# Native IDs can be reused or change after reconnect. Preserve the
 				# character and seat, not stale joypad actions or an unverified ID.
 				Game.bind_pad(pl.slot,-1,true)
+				_cancel_lost_pad_gesture(pl)
 				pl.device=-1
 				pl.pad_disconnected=true
 				# A synthetic release from unplugging is not a Back tap
@@ -2552,6 +2561,7 @@ func _title_device_changed(device: int, connected: bool) -> void:
 				if is_instance_valid(pl.note):pl.note.text=""
 				var own_menu:=menu_for(pl.slot)
 				if own_menu:own_menu.split_stick=Vector2i.ZERO
+		_refresh_pad_notices()
 		return
 	# Already-assigned device notification: refresh its original mapping.
 	for pl in players:
@@ -2563,6 +2573,50 @@ func _title_device_changed(device: int, connected: bool) -> void:
 	var waiting := _disconnected_local_seats()
 	if (waiting.is_empty() or waiting.size()==1 and waiting[0].slot==1) and Input.get_connected_joypads().size() <= 1 and _bridge_slot(device) in [0,1]:
 		_claim_primary_pad(device)
+
+
+## Unplugging X is not a deliberate attack release. Preserve physically
+## held keyboard/touch actions and already executing moves, while cancelling
+## only pending button gestures on the affected local seat.
+func _cancel_lost_pad_gesture(pl: Player) -> void:
+	if not is_instance_valid(pl.pet):return
+	var p:Pet=pl.pet
+	if not Input.is_action_pressed(p.prefix+"action") and not p.forced.get("action_held",false):
+		p.winding=false
+		p.wind_t=0.0
+		# The ordinary scoot exit checks head clearance. Suppress its short
+		# tap-to-fly branch, but still let that safe exit handle the collider.
+		if p.scooting:p.scoot_t=maxf(p.scoot_t,.18)
+	if not Input.is_action_pressed(p.prefix+"jump") and not p.forced.get("hold",false):
+		p.buffer=0.0
+
+
+## Persistent seat-local guidance: a disconnected seat remains reserved.
+## Refresh only on connection/seat changes, never in the frame loop.
+func _refresh_pad_notices() -> void:
+	var waiting:=_disconnected_local_seats()
+	for pl in players:
+		if not is_instance_valid(pl.view):continue
+		if not pl in waiting:
+			if is_instance_valid(pl.pad_notice):pl.pad_notice.hide()
+			continue
+		if not is_instance_valid(pl.pad_notice):
+			var label:=_label("",18,Color("#ffdf93"))
+			label.name="PadRecoveryNotice"
+			label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+			label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			pl.view.add_child(label)
+			label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+			label.offset_left=12
+			label.offset_right=-12
+			label.offset_top=57
+			label.offset_bottom=105
+			label.grow_vertical=Control.GROW_DIRECTION_END
+			pl.pad_notice=label
+		var instruction:="Move a stick or press a button to reconnect" if pl.slot==1 else "Press A or Start to reconnect"
+		if waiting.size()>1:instruction="Use your known SillyPad seat, or return to title"
+		pl.pad_notice.text="P%d controller disconnected\n%s"%[pl.slot,instruction]
+		pl.pad_notice.show()
 
 
 func _disconnected_local_seats() -> Array[Player]:
@@ -2609,6 +2663,7 @@ func _reclaim_local_pad(target:Player,device:int)->bool:
 	Game.bind_pad(target.slot,device,true)
 	var own_menu:=menu_for(target.slot)
 	if own_menu:own_menu.split_stick=Vector2i.ZERO
+	_refresh_pad_notices()
 	return true
 
 
@@ -2626,6 +2681,7 @@ func _claim_primary_pad(device: int) -> bool:
 	primary.device = device
 	primary.pad_disconnected=false
 	Game.bind_pad(1,device,recovering)
+	_refresh_pad_notices()
 	return true
 
 
