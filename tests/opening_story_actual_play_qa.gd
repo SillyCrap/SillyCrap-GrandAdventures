@@ -98,6 +98,13 @@ func run()->void:
 			if is_instance_valid(actor) and actor.life>0:alive.append(actor)
 		if not alive.is_empty():spawned=true
 		if game.opening_chapter.stage()=="meet_queen":break
+		# Native fixture must not inject a remote forced-input lease while the
+		# actual local hero is under a cinematic freeze token. Real local
+		# keyboard/pad input does not populate Pet.forced.
+		if director.token!=0:
+			p.forced={}
+			if f%300==0:print("PRECOMBAT ",f," token=",director.token," beat=",director.beat," time=",director.time," shot=",director.shot," frozen=",p.frozen)
+			continue
 		if alive.is_empty():
 			aim(Vector3(-128.,p.global_position.y,-56.8));continue
 		alive.sort_custom(func(a,b):return a.global_position.distance_to(p.global_position)<b.global_position.distance_to(p.global_position))
@@ -110,7 +117,7 @@ func run()->void:
 		elif enemy.windup_until>0. and enemy.target==p and delta.length()<1.8 and p.facing.dot(direction)<.35:aim(p.global_position+direction.cross(Vector3.UP)*2.)
 		elif delta.length()<2.25 and p.facing.dot(direction)>.45 and p.is_on_floor():aim(enemy.global_position,true,false)
 		else:aim(enemy.global_position)
-		if f%300==0:print("COMBAT ",f," stage=",game.opening_chapter.stage()," pos=",p.global_position," alive=",alive.map(func(a):return a.life))
+		if f%300==0:print("COMBAT ",f," stage=",game.opening_chapter.stage()," pos=",p.global_position," alive=",alive.map(func(a):return a.life)," frozen=",p.frozen," menu=",p.menu_input_blocked," floor=",p.is_on_floor()," controlled=",p.controlled," enemies=",alive.map(func(a):return a.global_position))
 	check(spawned,"actual entry spawned authored snow pack")
 	check(game.opening_chapter.stage()=="meet_queen","actual player headbutt defeats opening pack")
 	if game.opening_chapter.stage()!="meet_queen":quit(1);return
