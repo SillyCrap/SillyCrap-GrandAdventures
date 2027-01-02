@@ -15,8 +15,27 @@ static func available_memory()->int:
 static func logical_processors()->int:
 	return maxi(1,OS.get_processor_count())
 
+static var _deck_board_checked := false
+static var _deck_board := false
+
+static func is_deck_board(vendor:String,product:String)->bool:
+	return vendor.strip_edges().to_lower()=="valve" and product.strip_edges().to_lower() in ["jupiter","galileo"]
+
+static func steam_deck()->bool:
+	if OS.get_name()!="Linux":return false
+	if OS.get_environment("SteamDeck")=="1":return true
+	# A directly launched Linux executable may not inherit Steam's flag.
+	# Use only the two known Valve hardware identities, not generic SteamOS.
+	if not _deck_board_checked:
+		_deck_board_checked=true
+		var vendor="/sys/class/dmi/id/sys_vendor"
+		var product="/sys/class/dmi/id/product_name"
+		if FileAccess.file_exists(vendor) and FileAccess.file_exists(product):
+			_deck_board=is_deck_board(FileAccess.get_file_as_string(vendor),FileAccess.get_file_as_string(product))
+	return _deck_board
+
 static func handheld()->bool:
-	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web") or OS.get_environment("SteamDeck")=="1"
+	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web") or steam_deck()
 
 static func reserve(logical:int)->int:
 	return mini(maxi(1,logical),maxi(2,ceili(maxi(1,logical)*0.125)))

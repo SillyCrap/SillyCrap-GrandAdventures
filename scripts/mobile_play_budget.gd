@@ -39,6 +39,6 @@ static func trim_camera(camera: PetCamera) -> void:
 	if camera.haze:
 		camera.haze.amount = 365
 		camera.haze.preprocess = 3.5
-		var quad := camera.haze.mesh as QuadMesh
+		var quad := preload("res://scripts/visual/weather_particles.gd").mesh(camera.haze) as QuadMesh
 		if quad:
 			quad.size *= 1.13

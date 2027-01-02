@@ -127,12 +127,22 @@ static func _update_texture_channel(material: Material, channel: StringName, set
 			material.set(settings.presence, chosen != null)
 
 
+# The Linux package is authored with Full materials. Keep that immutable
+# terrain/profile selection on Deck; lower only independent render costs.
+# Explicit saved graphics settings still take precedence.
+static func steam_deck() -> bool:
+	return preload("res://scripts/performance/hardware_worker_budget.gd").steam_deck()
+
+
 static func default_value(key: String) -> int:
+	var deck := steam_deck()
 	match key:
-		"render_scale": return 85 if OS.has_feature("android") else 100
-		"shadow_quality": return 1 if OS.has_feature("android") else 2
-		"fluid_refraction": return 1 if supports_screen_reflections() and not OS.has_feature("android") else 0
-		"vsync", "bloom", "mesh_detail", "decorative_particle_rest", "opaque_panel_occlusion": return 1
+		"render_scale": return 75 if deck else (85 if OS.has_feature("android") else 100)
+		"shadow_quality": return 1 if deck or OS.has_feature("android") else 2
+		"scaling_filter": return FILTER.FSR1 if deck and supports_effect("scaling_filter", RenderingServer.get_current_rendering_method()) else FILTER.BILINEAR
+		"mesh_detail": return 2 if deck else 1
+		"fluid_refraction": return 1 if supports_screen_reflections() and not deck and not OS.has_feature("android") else 0
+		"vsync", "bloom", "decorative_particle_rest", "opaque_panel_occlusion": return 1
 		"anisotropy": return int(ProjectSettings.get_setting("rendering/textures/default_filters/anisotropic_filtering_level", 2))
 		_: return 0
 
@@ -177,7 +187,7 @@ static func can_set_window_resolution() -> bool:
 	# In Steam Deck Gaming Mode the compositor owns the output size;
 	# Desktop Mode (including on Deck) retains ordinary window presets.
 	var session := (OS.get_environment("XDG_CURRENT_DESKTOP") + " " + OS.get_environment("XDG_SESSION_DESKTOP")).to_lower()
-	return not session.contains("gamescope") and not (OS.get_environment("SteamDeck") == "1" and OS.get_environment("SteamGamepadUI") == "1")
+	return not session.contains("gamescope") and not (steam_deck() and OS.get_environment("SteamGamepadUI") == "1")
 
 
 ## Largest client rectangle with the current monitor's real aspect ratio.
@@ -272,7 +282,7 @@ static func apply_output_resolution(preset: int) -> void:
 ## Supersampling uses more GPU memory per active seat. A saved desktop
 ## preference is retained if a handheld opens it, but its active scale is capped.
 static func handheld_graphics() -> bool:
-	return OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web") or OS.get_environment("SteamDeck") == "1"
+	return OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web") or steam_deck()
 
 
 static func render_scale_choices(handheld: bool) -> Array:

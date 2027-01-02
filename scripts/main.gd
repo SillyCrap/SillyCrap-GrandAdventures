@@ -1012,7 +1012,7 @@ func start(extra = 0, device := 0, lobby: Array = []) -> void:
 	# authority are already resident; only optional streamed visuals wait.
 	if _startup_visual_stream_ready():npc_visual_stream.tick(self,0.0,true)
 	views_profile.mark("first visual requests")
-	if _mobile_mode():
+	if _mobile_mode() or GameGraphics.steam_deck():
 		_mobile_title_weather()
 	if MOBILE_STARTUP_GUARD.enabled():
 		MOBILE_STARTUP_GUARD.mark("Waiting for first live player frames")
@@ -1949,7 +1949,7 @@ func _process(dt: float) -> void:
 	if _frame_profile != null: _frame_profile.before_rest()
 	far_rest.tick(self,dt)
 	if _frame_profile != null: _frame_profile.after_rest()
-	if _mobile_mode():
+	if _mobile_mode() or GameGraphics.steam_deck():
 		_mobile_title_weather()
 	if snow and snow.visible:
 		var c: Node3D = players[0].cam if not players.is_empty() else title_cam
@@ -2143,7 +2143,7 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 	GameGraphics.viewport_settings(pl.vp, SaveGame.get_setting("render_scale"),
 			SaveGame.get_setting("shadow_quality"), false, SaveGame.get_setting("anti_aliasing"))
 	pl.cam = PetCamera.new().setup(pl.pet, "p%d_" % pl.slot,not _mobile_mode() and preload("res://scripts/visual/weather_particles.gd").supported())
-	if _mobile_mode():
+	if _mobile_mode() or GameGraphics.steam_deck():
 		MOBILE_BUDGET.trim_camera(pl.cam)
 	var own_view: int = int(SaveGame.get_setting("camera_p%d" % pl.slot))
 	if own_view >= 0:
@@ -2368,7 +2368,7 @@ func _environment() -> void:
 	mat.set_shader_parameter(&"glacier", load("res://assets/scenery/glacier_parallax/FarTitlis.webp"))
 	# Keep the two additional high-resolution scans off the handheld base
 	# budget; the field itself still renders at the active view resolution.
-	if not _mobile_mode() and not OS.has_feature("ios"):
+	if not _mobile_mode() and not GameGraphics.steam_deck() and not OS.has_feature("ios"):
 		mat.set_shader_parameter(&"western_crags", load("res://assets/scenery/west_alpine_parallax/DenaliButtress.webp"))
 		mat.set_shader_parameter(&"northern_ridge", load("res://assets/scenery/spires_parallax/FarRidgePhoto.webp"))
 		mat.set_shader_parameter(&"four_ranges", true)
@@ -2418,9 +2418,9 @@ func _mobile_title_weather() -> void:
 func _snow() -> void:
 	snow = CPUParticles3D.new()
 	GameGraphics.mark_snow_shadow(snow)
-	snow.amount = 240 if _mobile_mode() else 500
+	snow.amount = 240 if _mobile_mode() or GameGraphics.steam_deck() else 500
 	snow.lifetime = 6.0
-	snow.preprocess = 3.0 if _mobile_mode() else 6.0
+	snow.preprocess = 3.0 if _mobile_mode() or GameGraphics.steam_deck() else 6.0
 	snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	snow.emission_box_extents = Vector3(30, 1, 14)
 	snow.direction = Vector3(-0.3, -1, 0)
