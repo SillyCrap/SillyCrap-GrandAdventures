@@ -663,6 +663,7 @@ func _ready() -> void:
 		preload("res://scripts/basic_motion.gd").apply(anim,sk,who,"playable")
 		if who == "ralph":
 			_ralph_hop = preload("res://scripts/visual/frog_dog_gait.gd").ground_ralph(anim, sk, false)
+		preload("res://scripts/visual/gait_continuity.gd").apply(anim, "walter_playable" if who == "walter" else who)
 		moves.install(who,anim)
 		var detached_scarf := (model.find_child("LarryDetachedScarf",true,false) as MeshInstance3D) if who == "larry" else null
 		rig = PetRig.new().setup(self, sk, who, detached_scarf != null)

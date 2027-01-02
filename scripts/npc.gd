@@ -295,6 +295,7 @@ func mount_visual(bundle: PackedScene) -> void:
 		preload("res://scripts/visual/combat_performance.gd").attach(model,self,anim,model_key)
 	if model_key == "ralph" and role in ["ralph", "frog"]:
 		_ralph_hop = preload("res://scripts/visual/frog_dog_gait.gd").ground_ralph(anim, _find_skeleton(model), true)
+	preload("res://scripts/visual/gait_continuity.gd").apply(anim, model_key)
 	_water_shake_motion=preload("res://scripts/visual/water_shake_motion.gd").attach(_find_skeleton(model),self,model_key,anim)
 	if anim:
 		for a in ["idle", "walk", "run", "sit"]:
@@ -1922,6 +1923,7 @@ func _mount_alt(model_name: String,bundle:PackedScene=null) -> void:
 	if alt_anim and alt_face_pose and model_name == "cat_honey":
 		_alt_reaction = TOWN_REACTION.attach(alt_face_pose.get_parent(), model_name, role)
 	preload("res://scripts/character_walk.gd").apply(alt_anim, model_name)
+	preload("res://scripts/visual/gait_continuity.gd").apply(alt_anim, model_name)
 	main_anim = anim
 	if alt_anim:
 		for a in ["idle", "walk", "run", "sit"]:
