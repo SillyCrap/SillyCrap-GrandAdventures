@@ -40,6 +40,7 @@ var _camera: Camera3D
 var _stage: SubViewport
 var _loading_caption:Label
 var _theater: SubViewportContainer
+var _landscape_ranges: Array[Dictionary] = []
 var _veil: ColorRect
 var _trail_rule: ColorRect
 var _menu_badge: Label
@@ -119,6 +120,7 @@ func _ready() -> void:
 	_create_menu()
 	_create_theme()
 	resized.connect(_layout)
+	get_window().size_changed.connect(_layout)
 	visibility_changed.connect(_update_rendering)
 	_layout()
 	_update_rendering()
@@ -476,14 +478,50 @@ func _layout() -> void:
 	_menu.size.x = 320.
 	var height := _menu.get_combined_minimum_size().y*scale_ui
 	_menu.position = Vector2((size.x-320.*scale_ui)*.5,maxf(12.,size.y-height-24.)) if portrait else Vector2(size.x*.044,maxf(12.,size.y-height-size.y*.063))
-	_theater.stretch_shrink = maxi(1, ceili(maxf(size.x/1360.,size.y/900.)))
+	_size_theater()
 	_end_fov = 44.5 if portrait else 38.0
 	var portrait_back := clampf(.625*18.3/maxf(.29,size.x/size.y),12.3,34.0)
 	_move_to = Vector3(3.32,3.68,portrait_back) if portrait else Vector3(.78,3.28,12.30)
 	_look_to = Vector3(3.32,-.82,.13) if portrait else Vector3(1.33,1.34,-.13)
 	_move_from = Vector3(2.52,2.84,portrait_back-1.25) if portrait else Vector3(-2.35,1.19,8.88)
 	_look_from = Vector3(3.18,-.48,.38) if portrait else Vector3(2.47,1.47,1.30)
+	_lock_landscape_detail()
 	_frame_camera(1.0 if _intro_done else clampf(_intro_elapsed/INTRO_SECONDS,0.,1.))
+
+## The decorative viewport is independent from gameplay quality. Its container
+## covers the same logical rectangle, but renders at the actual display pixel
+## density up to a bounded 1080p desktop / 720p mobile target. Integer
+## stretch_shrink previously turned a 1080p menu into 960x540.
+func _size_theater() -> void:
+	var physical := Vector2(get_window().size)
+	var pixel_scale := minf(physical.x / size.x, physical.y / size.y)
+	var limit := Vector2(1280, 720) if OS.has_feature("mobile") else Vector2(1920, 1080)
+	if _portrait_stage: limit = Vector2(limit.y, limit.x)
+	var density := minf(pixel_scale, minf(limit.x / size.x, limit.y / size.y))
+	var target := (size * density).round().max(Vector2.ONE)
+	_theater.size = target
+	_theater.scale = size / target
+
+## A title is a fixed shot, not a traversable world. Choose one of the
+## authored geometry ranges once for its framing; the gentle orbit must
+## never repeatedly swap terrain, trees, roofs, or distant details.
+func _lock_landscape_detail() -> void:
+	var reference := _title_world.to_global(_move_to)
+	for entry in _landscape_ranges:
+		var mesh: GeometryInstance3D = entry.mesh
+		if not is_instance_valid(mesh): continue
+		var distance := reference.distance_to(entry.center)
+		mesh.visible = (entry.begin <= 0.0 or distance >= entry.begin) and (entry.end <= 0.0 or distance < entry.end)
+
+func _remember_landscape_detail(root: Node3D) -> void:
+	for mesh: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
+		if not mesh.visible or (mesh.visibility_range_begin <= 0.0 and mesh.visibility_range_end <= 0.0): continue
+		var bounds: AABB = mesh.custom_aabb if mesh.custom_aabb.has_volume() else mesh.get_aabb()
+		_landscape_ranges.append({"mesh": mesh, "center": mesh.global_transform * bounds.get_center(), "begin": mesh.visibility_range_begin, "end": mesh.visibility_range_end})
+		mesh.visibility_range_begin = 0.0
+		mesh.visibility_range_end = 0.0
+		mesh.visibility_range_begin_margin = 0.0
+		mesh.visibility_range_end_margin = 0.0
 
 func _frame_camera(t: float) -> void:
 	# Ease into the same gentle orbit used after the options appear; there is
@@ -558,6 +596,7 @@ func release_loading_theater()->void:
 	_creek_material=null
 	_pennant_fabric=null
 	_motes.clear()
+	_landscape_ranges.clear()
 	_letter_perches.clear()
 	_rock_states.clear()
 	_powder_puffs.clear()
@@ -567,9 +606,10 @@ func release_loading_theater()->void:
 func _create_theater() -> void:
 	_theater = SubViewportContainer.new()
 	_theater.name = "PeakTheater"
-	_theater.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_theater.set_anchors_and_offsets_preset(PRESET_TOP_LEFT)
 	_theater.mouse_filter = MOUSE_FILTER_IGNORE
 	_theater.stretch = true
+	_theater.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(_theater)
 	_stage = SubViewport.new()
 	_stage.name = "PeakWorld"
@@ -614,7 +654,8 @@ func _create_theater() -> void:
 	world.add_child(_camera)
 	_camera.current = true
 	_cliff(world)
-	SCENERY.build(world, _hill_height)
+	_remember_landscape_detail(world.get_node("ContinuousTitleHill"))
+	_remember_landscape_detail(SCENERY.build(world, _hill_height))
 	_foreground_creek(world)
 	_peak_marker(world)
 	_title_sculpture(world)
