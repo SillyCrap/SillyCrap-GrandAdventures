@@ -963,7 +963,7 @@ func _read_input() -> Dictionary:
 	var right := Vector3(cos(view_yaw), 0, -sin(view_yaw))
 	# they walk; holding sprint (RT, the left stick clicked in, Shift) runs (on a touch screen the stick alone sets
 	# the pace: a little push walks, all the way runs)
-	var pace := 1.0 if Input.is_action_pressed(prefix + "sprint") or TouchControls.active else WALK
+	var pace := 1.0 if Input.is_action_pressed(prefix + "sprint") or (prefix == "p1_" and TouchControls.stick_driven) else WALK
 	return {
 		"move": (right * v.x - fwd * v.y) * pace,
 		"sprint": pace>.99,

@@ -14,12 +14,14 @@ var look_id := -1
 var look_camera: PetCamera
 const TOUCH_LOOK := 1.25            # (a finger drag, in screen pixels, turns a little more than a mouse would)
 var held := {}                     # touch index -> action name
+var _touch_axes := {}              # only actions actually held by the touch stick
 var root: Control
 var buttons := {}                  # action -> [centre, radius, label]
 var stick_base: Control
 var stick_knob: Control
 var shown := true
-static var active := false              # (on screen: the stick sets the pace, since there's no sprint button)
+static var active := false              # on-screen overlay / touch presentation
+static var stick_driven := false        # P1 only; analog touch stick sets the pace
 var taps := 0
 
 
@@ -80,7 +82,7 @@ func _layout() -> void:
 
 
 func _process(dt: float) -> void:
-	var want: bool = main.is_playing() and (wanted() or main.get("force_touch") == true) and not (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(1))
+	var want: bool = main.is_playing() and (wanted() or main.get("force_touch") == true) and main.menu_for(1) == null and not (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(1))
 	active = want
 	if want != shown:
 		shown = want
@@ -99,6 +101,7 @@ func _process(dt: float) -> void:
 			v = v.normalized()
 	_axis("left", maxf(0.0, -v.x)); _axis("right", maxf(0.0, v.x))
 	_axis("up", maxf(0.0, -v.y)); _axis("down", maxf(0.0, v.y))
+	stick_driven = not _touch_axes.is_empty()
 	root.queue_redraw()
 
 
@@ -107,13 +110,34 @@ func _axis(a: String, strength: float) -> void:
 	if not InputMap.has_action(act):
 		return
 	if strength > 0.05:
+		_touch_axes[a] = true
 		Input.action_press(act, strength)
-	elif Input.is_action_pressed(act) and not held.values().has(a):
+	elif _touch_axes.erase(a):
+		_release_touch_action(a)
+
+
+## Godot's action state is shared with physical InputMap events. Release only
+## what this overlay pressed, preserving a physical key/pad still held.
+func _release_touch_action(a: String) -> void:
+	var act := PREFIX + a
+	if not InputMap.has_action(act): return
+	var strength := 0.0
+	for event in InputMap.action_get_events(act):
+		if event is InputEventKey:
+			var down := Input.is_physical_key_pressed(event.physical_keycode) if event.physical_keycode != 0 else Input.is_key_pressed(event.keycode)
+			if down: strength = 1.0
+		elif event is InputEventJoypadButton and event.device >= 0 and Input.is_joy_button_pressed(event.device,event.button_index):
+			strength = 1.0
+		elif event is InputEventJoypadMotion and event.device >= 0:
+			strength = maxf(strength,Input.get_joy_axis(event.device,event.axis)*signf(event.axis_value))
+	if strength > InputMap.action_get_deadzone(act):
+		Input.action_press(act, strength)
+	else:
 		Input.action_release(act)
 
 
 func _input(e: InputEvent) -> void:
-	if not shown or buttons.is_empty() or not main.is_playing() or (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(1)):
+	if not shown or buttons.is_empty() or not main.is_playing() or main.menu_for(1) != null or (main.has_method("ferry_input_blocked") and main.ferry_input_blocked(1)):
 		return
 	if e is InputEventScreenTouch:
 		_touch(e.index, e.position, e.pressed and not e.canceled)
@@ -148,6 +172,7 @@ func _touch(i: int, pos: Vector2, down: bool) -> void:
 			if pos.distance_to(b[0]) <= b[1] * 1.25:
 				if a == "pause":
 					main.open_menu(1)
+					_release_all()
 					return
 				# A popup and the existing B circle represent the same action.
 				# A second finger must not create a duplicate edge or release it.
@@ -166,7 +191,7 @@ func _touch(i: int, pos: Vector2, down: bool) -> void:
 				look_camera.touch_look_held = true
 	else:
 		if held.has(i):
-			Input.action_release(PREFIX + held[i])
+			_release_touch_action(held[i])
 			held.erase(i)
 		if i == stick_id:
 			stick_id = -1
@@ -183,14 +208,22 @@ func _release_look() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		_release_look()
+		_release_all()
+
+
+func _exit_tree() -> void:
+	_release_all()
+	active = false
 
 
 func _release_all() -> void:
-	for a in ["left", "right", "up", "down", "jump", "action", "signature", "combat_guard", "combat_strike", "jui", "interact", "swap", "look_left", "look_right", "look_up", "look_down"]:
-		if InputMap.has_action(PREFIX + a):
-			Input.action_release(PREFIX + a)
-	held.clear(); stick_id = -1
+	for a in held.values():
+		_release_touch_action(a)
+	for a in _touch_axes:
+		_release_touch_action(a)
+	held.clear(); _touch_axes.clear(); stick_id = -1
+	stick_driven = false
+	if is_instance_valid(look_camera): look_camera.pending_drag = Vector2.ZERO
 	_release_look()
 
 

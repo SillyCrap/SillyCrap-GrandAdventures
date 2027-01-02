@@ -1323,7 +1323,7 @@ func _send_input() -> void:
 	var yaw: float = pl.cam.yaw
 	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
 	var right := Vector3(cos(yaw), 0, -sin(yaw))
-	var sprinting := Input.is_action_pressed("p1_sprint") or TouchControls.active
+	var sprinting := Input.is_action_pressed("p1_sprint") or TouchControls.stick_driven
 	var m := (right * v.x - fwd * v.y) * (1.0 if sprinting else Pet.WALK)
 	rpc_id(1, "_input_from", m.x, m.z, Input.is_action_pressed("p1_jump"), Input.is_action_pressed("p1_action"), jumps, actions, sprinting, interactions, signatures, false,_spicy_guest_ray(pl),Input.is_action_pressed("p1_signature"),strikes,guards,Input.is_action_pressed("p1_combat_guard"))
 

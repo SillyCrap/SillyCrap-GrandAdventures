@@ -447,7 +447,7 @@ func setup_input() -> void:
 			if not InputMap.has_action(n):
 				InputMap.add_action(n, 0.35)
 	_key("p1_left", KEY_A); _key("p1_right", KEY_D); _key("p1_up", KEY_W); _key("p1_down", KEY_S)
-	_key("p1_jump", KEY_SPACE); _key("p1_action", KEY_F); _key("p1_action", KEY_E)
+	_key("p1_jump", KEY_SPACE); _key("p1_action", KEY_F)                  # E belongs exclusively to camera look
 	_key("p1_swap", KEY_TAB); _key("p1_start", KEY_ENTER)
 	_key("p1_signature", KEY_C); _key("p2_signature", KEY_KP_7)
 	_fight_keys(1)
