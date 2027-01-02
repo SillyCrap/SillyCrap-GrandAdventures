@@ -58,3 +58,5 @@ A separate fresh native ordinary Main run on runtime `11e50e00` used actual titl
 ### Latest cinematic handoff observation
 
 Separate branch `cursor/cinematic-overhaul-5556` advanced to `4ec08a36` with the actual 15.21-second 1080p/720p Theora trailers, stereo Vorbis 48 kHz. Both exact repository files decoded end-to-end with FFmpeg; this validates the media containers, not the native launch integration. The branch document still identifies it as a source candidate. No merge, physical playback, or release claimed by this audit. Confirm Grok's completed handoff and independently review the exact approved trailer integration before final packaging.
+
+Final combined UI regression on exact main 80d5e992 (all overnight runtime changes): contextual resident/arcade 15/15, original contextual interactions 30/30, readable journal 10/10, inventory guidance 12/12. All four exited successfully.
