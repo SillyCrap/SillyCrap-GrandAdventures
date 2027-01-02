@@ -94,8 +94,8 @@ func build(route: PackedVector3Array, station_a: Vector3 = Vector3.INF, station_
 	_rail_audio.configure_cart()
 	_cart.add_child(_rail_audio)
 	_rail_audio.position=Vector3(0,.31,0)
-	_station_sign(station_a, 0)
-	_station_sign(station_b, 1)
+	_station_sign(station_a)
+	_station_sign(station_b)
 	_pose(0.0)
 	return self
 
@@ -168,6 +168,8 @@ func _prune_calls() -> void:
 	for i in range(_requests.size()-1,-1,-1):
 		var actor: Node3D = _requests[i].actor.get_ref()
 		if not is_instance_valid(actor) or not _eligible_caller(actor):
+			# A cancelled call can be reissued if control returns in this pad.
+			_station_inside[int(_requests[i].stop)].erase(int(_requests[i].id))
 			_requests.remove_at(i)
 
 
@@ -238,8 +240,8 @@ func _physics_process(dt: float) -> void:
 	_rail_audio.cart_step(dt,0.,false,0.)
 	# Let the complete arriving party get off before serving another call.
 	if _locked_at_arrival:
-		for p: CharacterBody3D in aboard:
-			if p.get_instance_id() in _incoming:
+		for id in _incoming:
+			if _arrival_rider_present(id):
 				return
 		_locked_at_arrival = false
 		_incoming.clear()
@@ -376,6 +378,16 @@ func _contact_tick(dt:float,speed:float,direction:float,riders:int) -> void:
 ## host sends the rider count but local pets are still simulated here.
 func has_rider(pet: Pet) -> bool:
 	return pet in _occupants()
+
+
+## Arrival is latched to the real rider, not just grounded contact.
+## A jump over the same cabin is not disembarking; leaving its footprint is.
+func _arrival_rider_present(id: int) -> bool:
+	var p = instance_from_id(id)
+	if not is_instance_valid(p) or not p is Pet or p.puppet or p.fainted or p.roster_dormant:
+		return false
+	var seat := _cart.to_local(p.global_position)
+	return absf(seat.x)<=1.05 and absf(seat.z)<=1.84 and seat.y>=SEAT_Y-.44 and seat.y<=SEAT_Y+5.0
 
 
 func _occupants() -> Array[CharacterBody3D]:
@@ -517,11 +529,11 @@ func _wagon() -> void:
 	_cart.add_child(_boarding)
 
 
-func _station_sign(at: Vector3, index: int) -> void:
+func _station_sign(at: Vector3) -> void:
 	if not at.is_finite():
 		return
 	var tag := Label3D.new()
-	tag.text = "ORE CART\nHop inside to ride" if index == 0 else "ORE CART\nHop out onto the siding"
+	tag.text = "ORE CART\nHop in to ride • Hop out at stop"
 	tag.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	tag.font_size = 56
 	tag.pixel_size = 0.0041

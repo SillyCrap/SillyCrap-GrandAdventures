@@ -1655,6 +1655,23 @@ func _solo_swap_positions(old:Pet,next:Pet)->Dictionary:
 	return {}
 
 
+## All character-selection entry points share the actual ride guard.
+func roster_ride_blocked(pl: Player, n: String) -> bool:
+	if pl==null or not is_instance_valid(pl.pet) or pl.pet.char_name==n:return false
+	var old:Pet=pl.pet
+	if _pet_uses_ride(old):return true
+	var target:Pet=stiffles if n=="Stiffles" else (larry if n=="Larry" else null)
+	# A mirrored split-seat choice creates another body instead of taking
+	# the existing rider. Do not restrict a separate player for that.
+	if is_instance_valid(target) and not _owned(target) and not target.roster_dormant and not target.fainted:
+		return _pet_uses_ride(target)
+	return false
+
+
+func _pet_uses_ride(p: Pet) -> bool:
+	return p.has_meta("jade_incline_ride") or p.has_meta("jade_cart_ride") or p.has_meta("dolphin_ride") or p._on_ride_surface(p)
+
+
 ## Explicit local picks may match; auto-joins still use distinct defaults.
 func play_as(pl: Player, n: String) -> bool:
 	if (n=="Stiffles" and _stream_remote_restoring.has(stiffles)) or (n=="Larry" and _stream_remote_restoring.has(larry)):return false
@@ -1663,13 +1680,16 @@ func play_as(pl: Player, n: String) -> bool:
 	if pl!=null and is_instance_valid(pl.pet) and (pl.pet.has_meta("niu_mirror_review") or pl.pet.has_meta("fengxi_mirror_review") or pl.pet.has_meta("xianhe_mirror_review")):return false
 	if pl==null:return false
 	var def:Dictionary=load("res://scripts/dev_cheats.gd").selection_def(self,pl.slot,n)
-	if def.is_empty() or pl.leaving or ferry_input_blocked(pl.slot) or pl.pet.dozing or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride") or pl.pet.has_meta("mansion_entry_cinematic") or pl.pet.has_meta("mansion_entry_view"):
+	if def.is_empty() or pl.leaving or ferry_input_blocked(pl.slot) or pl.pet.dozing or pl.pet.bubble_visit or pl.pet.has_meta("mansion_entry_cinematic") or pl.pet.has_meta("mansion_entry_view"):
 		return false
 	var occupied := players.any(func(other): return other != pl and other.pet.char_name == n)
 	if occupied and not local_split_menu_mode():
 		return false
 	if pl.pet.char_name == n:
 		return true
+	if roster_ride_blocked(pl,n):
+		_show_local_notice(pl,"Step off the ride to change heroes.")
+		return false
 	if dungeon_has_visit(pl.slot):
 		return not pl.remote and _dungeon_pick_allowed(pl,n) and dungeon_campaign.queue_pick(pl.slot,n)
 	var old: Pet = pl.pet
@@ -1769,7 +1789,7 @@ func play_as(pl: Player, n: String) -> bool:
 func _drive(p: Pet) -> void:
 	var pl: Player = players[0] if not players.is_empty() else null
 	if pl!=null and is_instance_valid(pl.pet) and (pl.pet.has_meta("niu_mirror_review") or pl.pet.has_meta("fengxi_mirror_review") or pl.pet.has_meta("xianhe_mirror_review")):return
-	if pl == null or _owned(p) or pl.pet.bubble_visit or pl.pet.has_meta("jade_incline_ride") or p.has_meta("jade_incline_ride"):
+	if pl == null or _owned(p) or pl.pet.bubble_visit:
 		return
 	play_as(pl, p.char_name)
 

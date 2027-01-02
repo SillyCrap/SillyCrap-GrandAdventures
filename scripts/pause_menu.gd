@@ -3813,10 +3813,11 @@ func _refresh_roster_status() -> void:
 			who_has = "P%d" % o.slot
 	var can_mirror: bool = main.local_split_menu_mode()
 	var claim := ("Also played by %s" if can_mirror else "Taken by %s") % who_has
-	char_taken.text = "You're playing them" if mine else (claim if who_has != "" else "")
+	var ride_blocked:bool = pl != null and not mine and main.has_method("roster_ride_blocked") and main.roster_ride_blocked(pl,d.name)
+	char_taken.text = "Step off the ride to change heroes." if ride_blocked else ("You're playing them" if mine else (claim if who_has != "" else ""))
 	char_taken.visible=not char_taken.text.is_empty()
-	char_taken.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6) if mine or can_mirror else Color(1.0, 0.55, 0.45))
-	pick_button.disabled = mine or (who_has != "" and not can_mirror) or not DEV_CHEATS.can_select(main,by_slot,d.name)
+	char_taken.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6) if not ride_blocked and (mine or can_mirror) else Color(1.0, 0.55, 0.45))
+	pick_button.disabled = ride_blocked or mine or (who_has != "" and not can_mirror) or not DEV_CHEATS.can_select(main,by_slot,d.name)
 	pick_button.text = "Play as %s" % d.name
 	var states: Array[String] = []
 	for entry: Dictionary in roster:
