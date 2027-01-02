@@ -95,6 +95,10 @@ const MAP_NARRATOR:=preload("res://scripts/ui/map_narrator_panel.gd")
 var live_atlas: Control
 var map_zoom_in: Button
 var map_zoom_out: Button
+var map_zoom_hint: Label
+var _map_zoom_device := -1
+var _map_trigger_left := 0.0
+var _map_trigger_right := 0.0
 var map_filter: Button
 var map_pictures: Button
 var map_narrator_button:Button
@@ -210,6 +214,7 @@ var game_page_button: Button
 
 func setup(main_) -> PauseMenu:
 	main = main_
+	Input.joy_connection_changed.connect(_map_pad_connection)
 	layer = 50
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	name = "PauseMenu"
@@ -336,6 +341,7 @@ func _leave_page() -> void:
 		if title_settings and main.net.mode == NetCoop.Mode.CLIENT and main.net.my_slot == 0:
 			main.net.stop() # Back cancels a pending title connection, not a successful join.
 	elif page == "map":
+		_clear_map_zoom()
 		_map_generation+=1
 		_close_map_narrator()
 		_close_plate()
@@ -763,6 +769,7 @@ func _split_input(e: InputEvent) -> void:
 
 	if _guard_flip_input(e):
 		return
+	if _consume_map_zoom(e):return
 	var control := _split_selection()
 	# Only the seat that owns keyboard typing may use native text editing.
 	if e is InputEventKey and control is LineEdit and control.has_focus() \
@@ -944,6 +951,7 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventKey and _guard_flip_input(e):
 		return
+	if e is InputEventKey and _consume_map_zoom(e):return
 	if e is InputEventKey and (e.is_action("ui_cancel") or e.is_action("p%d_leave" % by_slot)):
 		# Catch Esc on the original edge, even while GUI focus is in a field.
 		get_viewport().set_input_as_handled()
@@ -973,6 +981,7 @@ func _input(e: InputEvent) -> void:
 		return
 	if _guard_flip_input(e):
 		return
+	if _consume_map_zoom(e):return
 	var current := get_viewport().gui_get_focus_owner()
 	if current and root_box.is_ancestor_of(current):
 		remembered_focus = current
@@ -1247,6 +1256,8 @@ func _map_page() -> Control:
 	_live_tools=HBoxContainer.new(); _live_tools.add_theme_constant_override("separation",5); col.add_child(_live_tools)
 	map_zoom_out=_map_button("−",_live_tools,_atlas_zoom.bind(1./1.4),40.)
 	map_zoom_in=_map_button("+",_live_tools,_atlas_zoom.bind(1.4),40.)
+	map_zoom_hint=ADVENTURE.note("",14,ADVENTURE.TEAL)
+	_live_tools.add_child(map_zoom_hint)
 	_map_button("Fit",_live_tools,func():live_atlas.reset_view(),46.)
 	map_recenter=_map_button("Here",_live_tools,_atlas_reset,60.)
 	map_pan=_map_button("Pan",_live_tools,_atlas_pan_focus,60.)
@@ -1302,6 +1313,7 @@ func _bind_map_photo_seat()->void:
 	_map_pictures_visible=bool(_map_seat_photo_state.visible)
 
 func _refresh_map() -> void:
+	_clear_map_zoom()
 	_close_map_narrator()
 	_bind_map_photo_seat()
 	var snap:Dictionary=main.exploration_map.snapshot(by_slot) if main.exploration_map else {}
@@ -1361,6 +1373,11 @@ func _toggle_map_narrator()->void:
 	if not main.local_split_menu_mode():remembered_focus.grab_focus()
 
 func _refresh_map_tools() -> void:
+	var pad := _map_owner_device() >= 0
+	map_zoom_out.visible=not pad
+	map_zoom_in.visible=not pad
+	map_zoom_hint.text="LT zoom out / RT zoom in" if pad else "Pinch / scroll / ±"
+	live_atlas.set_controller_hint(pad)
 	map_pictures.text="Hide pictures" if _map_pictures_visible else "Show pictures"
 	map_pictures.tooltip_text="Tap a discovered pin to add or remove its picture."
 	live_atlas.show()
@@ -1383,6 +1400,7 @@ func _inspect_map_pin(id:String)->void:
 
 func _position_map_plate(animate:=true)->void:
 	if not is_instance_valid(map_plate) or not _map_pictures_visible or _map_restoring_pictures:return
+	map_plate.set_pin_obstacles(live_atlas.visible_pin_positions())
 	for id in map_plate.cards.keys():
 		if not _map_selected_photos.has(id) or not live_atlas.pin_visible(id):map_plate.remove_entry(id,false)
 	for id in _map_selected_photos:
@@ -1406,6 +1424,54 @@ func _close_plate(_animate:=false) -> void:
 	map_plate.hide()
 	map_plate.clear_plate()
 	_refresh_map_tools()
+
+func _map_owner_device() -> int:
+	if title_settings or not is_instance_valid(main):return -1
+	var pl=main.player(by_slot)
+	if pl==null or not "device" in pl:return -1
+	if ("remote" in pl and pl.remote) or ("leaving" in pl and pl.leaving):return -1
+	return pl.device
+
+func _map_pad_connection(device:int,connected:bool)->void:
+	if not connected and device==_map_zoom_device:_clear_map_zoom()
+
+func _clear_map_zoom()->void:
+	_map_zoom_device=-1
+	_map_trigger_left=0.
+	_map_trigger_right=0.
+
+func _trigger_strength(value:float)->float:
+	return clampf((value-.15)/.85,0.,1.)
+
+func _consume_map_zoom(e:InputEvent)->bool:
+	if page!="map" or not visible or page_flipping or not is_instance_valid(live_atlas):return false
+	if e is InputEventJoypadMotion and e.axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]:
+		if e.device!=_map_owner_device() or e.device<0:return false
+		if _map_zoom_device!=e.device:
+			_clear_map_zoom()
+			_map_zoom_device=e.device
+		if e.axis==JOY_AXIS_TRIGGER_LEFT:_map_trigger_left=_trigger_strength(e.axis_value)
+		else:_map_trigger_right=_trigger_strength(e.axis_value)
+		get_viewport().set_input_as_handled()
+		return true
+	if e is InputEventKey and e.keycode in [KEY_PLUS,KEY_EQUAL,KEY_KP_ADD,KEY_MINUS,KEY_KP_SUBTRACT]:
+		if e.pressed and not e.echo:
+			_atlas_zoom(1./1.4 if e.keycode in [KEY_MINUS,KEY_KP_SUBTRACT] else 1.4)
+		get_viewport().set_input_as_handled()
+		return true
+	return false
+
+func _tick_map_zoom(dt:float)->void:
+	if not visible or page!="map" or page_flipping or not is_instance_valid(live_atlas):
+		_clear_map_zoom()
+		return
+	if _map_zoom_device<0:return
+	if _map_zoom_device!=_map_owner_device():
+		_clear_map_zoom()
+		return
+	var direction:=_map_trigger_right-_map_trigger_left
+	if absf(direction)>.001:
+		_atlas_zoom(pow(2.,1.7*direction*clampf(dt,0.,.10)))
 
 func _atlas_zoom(mult: float) -> void: live_atlas.zoom_by(mult)
 func _atlas_reset() -> void: live_atlas.here()
@@ -3882,6 +3948,7 @@ func _apply_location_finish(next: int) -> void:
 
 
 func _process(dt: float) -> void:
+	_tick_map_zoom(dt)
 	if visible and page=="dev_cheats" and not DEV_CHEATS.available(main,by_slot):_show("extras","",false)
 	if visible and page_flipping:
 		_advance_page_flip(dt)
@@ -3970,6 +4037,3 @@ func _poster(i: int, dir: int) -> void:
 	poster_holder.add_child(poster)
 	poster.animate_in(dir, Vector2(-220, -320))
 	if visible and dir!=0 and previous!=poster_i:UI_FEEDBACK.play(self,"page")
-
-
-

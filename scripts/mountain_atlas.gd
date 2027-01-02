@@ -34,6 +34,7 @@ var _photo_ids:Dictionary={}
 var _labels:Array[Rect2]=[]
 var _slot:=1
 var seat_pan_focus:=false
+var controller_hint:=false
 var _regions:Array=[]
 var sampled_ms:=0
 var fog_ms:=0
@@ -63,6 +64,17 @@ func set_pan_focus(active:bool)->void:
 	seat_pan_focus=active
 	queue_redraw()
 
+func set_controller_hint(active:bool)->void:
+	controller_hint=active
+	queue_redraw()
+
+func visible_pin_positions()->Array[Vector2]:
+	var out:Array[Vector2]=[]
+	for e in features:
+		if pin_visible(e.id):out.append(_project(e.pos))
+	if has_position and _safe_rect().has_point(_project(at)):out.append(_project(at))
+	return out
+
 func reset_view()->void:
 	# The atlas opens on the whole world, never a cropped starting area.
 	zoom=1.
@@ -79,9 +91,11 @@ func zoom_by(mult:float)->void:
 	zoom_at(mult,_center_pixel())
 
 func zoom_at(mult:float,pixel:Vector2)->void:
+	var target:=clampf(zoom*mult,1.,8.)
+	if is_equal_approx(target,zoom):return
 	var delta:=pixel-_center_pixel()
 	var focal:=center+delta/(_extent()*zoom)
-	zoom=clampf(zoom*mult,1.,8.)
+	zoom=target
 	center=focal-delta/(_extent()*zoom)
 	_clamp_center();_changed()
 
@@ -246,7 +260,7 @@ func _draw()->void:
 	var font:=ThemeDB.fallback_font
 	draw_rect(Rect2(8,7,minf(size.x-16.,292.),36.),Color(0.06,.10,.14,.89))
 	draw_string(font,Vector2(14,23),"N ↑   WORLD SURVEY",HORIZONTAL_ALIGNMENT_LEFT,-1,16,PAPER)
-	var hint:="Arrows: pan • A: toggle photo" if (has_focus() or seat_pan_focus) else "%.1f×   %s"%[zoom,FILTERS[filter]]
+	var hint:=("D-pad pan • A photo • LT/RT zoom" if controller_hint else "Arrows pan • Enter photo • ± zoom") if (has_focus() or seat_pan_focus) else "%.1f×   %s"%[zoom,FILTERS[filter]]
 	draw_string(font,Vector2(14,39),hint,HORIZONTAL_ALIGNMENT_LEFT,-1,12,JADE)
 	_labels.clear()
 	var selected_label:Dictionary={}

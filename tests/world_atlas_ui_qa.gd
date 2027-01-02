@@ -11,6 +11,10 @@ class MapMain extends Node:
 		return false
 class Player:
 	var pet:Node3D
+	var device:=-1
+	var slot:=1
+	var remote:=false
+	var leaving:=false
 var checks:=0
 var failed:=0
 func _initialize()->void:
@@ -62,6 +66,25 @@ func run()->void:
 	await process_frame
 	var atlas=m.live_atlas
 	check(atlas.zoom==1.,"entire world fit at opening")
+	main.hero.device=4
+	m._refresh_map_tools()
+	check(not m.map_zoom_in.visible and not m.map_zoom_out.visible and m.map_zoom_hint.text.contains("LT") and m.map_zoom_hint.text.contains("RT"),"controller uses triggers, not plus/minus controls")
+	var axis:=InputEventJoypadMotion.new();axis.device=4;axis.axis=JOY_AXIS_TRIGGER_RIGHT;axis.axis_value=.12
+	check(m._consume_map_zoom(axis),"owner trigger consumed")
+	m._tick_map_zoom(.1);check(atlas.zoom==1.,"analog deadzone")
+	axis.axis_value=1.;m._consume_map_zoom(axis);m._tick_map_zoom(.1)
+	var z:float=atlas.zoom;check(z>1.,"RT zooms in")
+	m._tick_map_zoom(.1);check(atlas.zoom>z,"held RT zooms smoothly without repeat events")
+	axis.device=8;axis.axis_value=0.;check(not m._consume_map_zoom(axis),"other seat trigger rejected")
+	axis.device=4;axis.axis=JOY_AXIS_TRIGGER_LEFT;axis.axis_value=1.;m._consume_map_zoom(axis);z=atlas.zoom;m._tick_map_zoom(.1);check(is_equal_approx(z,atlas.zoom),"both triggers cancel")
+	axis.axis=JOY_AXIS_TRIGGER_RIGHT;axis.axis_value=0.;m._consume_map_zoom(axis);m._tick_map_zoom(.1);check(atlas.zoom<z,"LT zooms out")
+	main.hero.device=8;z=atlas.zoom;m._tick_map_zoom(.1);check(is_equal_approx(atlas.zoom,z) and m._map_zoom_device==-1,"controller reassignment clears held state")
+	main.hero.device=-1;m._refresh_map_tools()
+	check(m.map_zoom_in.visible and m.map_zoom_out.visible,"keyboard/touch zoom retained")
+	var key:=InputEventKey.new();key.keycode=KEY_EQUAL;key.pressed=true;z=atlas.zoom
+	check(m._consume_map_zoom(key) and atlas.zoom>z,"keyboard zoom in")
+	key.keycode=KEY_MINUS;z=atlas.zoom;m._consume_map_zoom(key);check(atlas.zoom<z,"keyboard zoom out")
+	atlas.reset_view()
 	check(atlas.features.size()==7,"only discovered public pins")
 	check(atlas._feature("grand_bee_latis").is_empty() and atlas._feature("haunted_mansion").is_empty(),"no proposed or undiscovered pins")
 	for e in atlas.features:
@@ -98,6 +121,8 @@ func run()->void:
 	var r1:=Rect2(layouts.honey_bog.position+atlas.pin_position("honey_bog"),layouts.honey_bog.size)
 	var r2:=Rect2(layouts.bee_cave.position+atlas.pin_position("bee_cave"),layouts.bee_cave.size)
 	check(not r1.intersects(r2),"nearby photographs use nonoverlapping layout")
+	for pin in atlas.visible_pin_positions():
+		check(not r1.grow(12.).has_point(pin) and not r2.grow(12.).has_point(pin),"photos preserve visible pin/player marker")
 	check(m.map_plate.cards.bee_cave.pin==atlas.pin_position("bee_cave"),"both photo leaders anchor to actual locations")
 	await capture("two-pinned-photos")
 	click.pressed=true;atlas._gui_input(click);click.pressed=false;atlas._gui_input(click)

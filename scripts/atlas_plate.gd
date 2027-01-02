@@ -15,6 +15,15 @@ const HONEY:=Color("#f9c66c")
 # Only visible explicitly selected photo textures live here. Offscreen or
 # filtered selections remain in the owner's selection set, not this cache.
 var cards:Dictionary={}
+var pin_obstacles:Array[Vector2]=[]
+var _layout_dirty:=true
+var _layout_cache:Dictionary={}
+
+func set_pin_obstacles(pins:Array[Vector2])->void:
+	if pin_obstacles==pins:return
+	pin_obstacles=pins.duplicate()
+	_layout_dirty=true
+	queue_redraw()
 var _old_cards:Array[Dictionary]=[]
 var _fall:Tween
 var _old_image:Texture2D
@@ -33,18 +42,24 @@ var _larry:Tween
 func _ready()->void:
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	clip_contents=true
-	resized.connect(queue_redraw)
+	resized.connect(_invalidate_layout)
+
+func _invalidate_layout()->void:
+	_layout_dirty=true
+	queue_redraw()
 
 func show_entry(entry:Dictionary,pin:Vector2,animate:=true)->void:
 	var id:=String(entry.get("id",""))
 	if id.is_empty() or not pin.is_finite():return
 	if cards.has(id):
-		cards[id].pin=pin
-		queue_redraw()
+		if cards[id].pin!=pin:
+			cards[id].pin=pin
+			_invalidate_layout()
 		return
 	var plate:Dictionary=entry.get("plate",{})
 	var image:Texture2D=load(String(plate.image)) as Texture2D if plate.has("image") else null
 	if image==null:return
+	_layout_dirty=true
 	cards[id]={"entry":entry.duplicate(true),"image":image,"pin":pin,"reveal":0. if animate else 1.,"anim":null}
 	if animate:
 		var tween:=create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
@@ -67,6 +82,7 @@ func _release(id:String)->void:
 	if not cards.has(id):return
 	if cards[id].anim:cards[id].anim.kill()
 	cards.erase(id)
+	_layout_dirty=true
 
 func _depart(ids:Array)->void:
 	var layouts:=_layouts()
@@ -75,8 +91,9 @@ func _depart(ids:Array)->void:
 		if not cards.has(id):continue
 		var row:Dictionary=cards[id].duplicate()
 		row.erase("anim")
-		row.layout=layouts.get(id,_card_layout(row.image,row.pin))
-		_old_cards.append(row)
+		if layouts.has(id):
+			row.layout=layouts[id]
+			_old_cards.append(row)
 		_release(id)
 	if _old_cards.is_empty():return
 	var last:Dictionary=_old_cards.back()
@@ -178,7 +195,13 @@ func _draw()->void:
 	var layouts:=_layouts()
 	for id in cards:
 		var row:Dictionary=cards[id]
-		_draw_card(row.image,row.entry,row.pin,row.reveal,0.,false,layouts[id])
+		if layouts.has(id):_draw_card(row.image,row.entry,row.pin,row.reveal,0.,false,layouts[id])
+	if layouts.size()<cards.size():
+		var font:=ThemeDB.fallback_font
+		var note:="%d more selected — zoom or pan"%(cards.size()-layouts.size())
+		var w:=font.get_string_size(note,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+12.
+		draw_rect(Rect2(Vector2(size.x-w-5.,6.),Vector2(w,24.)),Color(.06,.10,.14,.94))
+		draw_string(font,Vector2(size.x-w+1.,22.),note,HORIZONTAL_ALIGNMENT_LEFT,-1,12,HONEY)
 	for row in _old_cards:
 		var stuck:bool=_old_delayed and row.entry.id==_old_entry.id
 		var fall:=_fall_t
@@ -204,29 +227,49 @@ func _card_layout(image:Texture2D,pin:Vector2,width_hint:=0.)->Rect2:
 	return Rect2(offset,Vector2(width,height))
 
 func _layouts()->Dictionary:
+	if not _layout_dirty:return _layout_cache
 	var out:Dictionary={}
 	var occupied:Array[Rect2]=[]
-	var pins:Array[Vector2]=[]
-	for row in cards.values():pins.append(row.pin)
+	var pins:=pin_obstacles.duplicate()
+	for row in cards.values():
+		if not pins.has(row.pin):pins.append(row.pin)
 	var base:=clampf(minf(size.x*.40,size.y*.57),116.,276.)
 	var width:=clampf(base/sqrt(maxf(1.,cards.size()*.5)),minf(112.,base),base)
 	for id in cards:
 		var row:Dictionary=cards[id]
 		var pin:Vector2=row.pin
-		var natural:=_card_layout(row.image,pin,width)
-		var w:=natural.size.x;var h:=natural.size.y
-		var offsets:Array[Vector2]=[natural.position,Vector2(-w*.5,-h-12.),Vector2(12.,-h*.5),Vector2(-w-12.,-h*.5),Vector2(12.,12.),Vector2(-w-12.,12.),Vector2(12.,-h-12.),Vector2(-w-12.,-h-12.)]
-		var best:=natural;var best_cost:=INF
-		for i in offsets.size():
-			var top:=Vector2(clampf(pin.x+offsets[i].x,6.,maxf(6.,size.x-w-6.)),clampf(pin.y+offsets[i].y,46.,maxf(46.,size.y-h-6.)))
-			var candidate:=Rect2(top,natural.size)
-			var cost:=float(i)*36.+candidate.get_center().distance_to(pin)
-			for old in occupied:cost+=candidate.intersection(old.grow(8.)).get_area()*2.
-			for mark in pins:
-				if candidate.grow(8.).has_point(mark):cost+=8000.
-			if cost<best_cost:best_cost=cost;best=Rect2(top-pin,natural.size)
-		out[id]=best
-		occupied.append(Rect2(best.position+pin,best.size))
+		for shrink:float in [1.,.85,.72]:
+			var natural:=_card_layout(row.image,pin,maxf(85.,width*shrink))
+			var w:=natural.size.x;var h:=natural.size.y
+			var limit:=size-Vector2(w+8.,h+32.)
+			if limit.x<8. or limit.y<48.:continue
+			var candidates:Array[Vector2]=[]
+			for offset:Vector2 in [natural.position,Vector2(-w*.5,-h-12.),Vector2(12.,-h*.5),Vector2(-w-12.,-h*.5),Vector2(12.,12.),Vector2(-w-12.,12.),Vector2(12.,-h-12.),Vector2(-w-12.,-h-12.)]:
+				candidates.append((pin+offset).clamp(Vector2(8.,48.),limit))
+			# Include panel gutters and a deterministic grid, not just the
+			# eight nearby placements which can all overlap clustered pins.
+			for y in range(5):
+				for x in range(7):
+					candidates.append(Vector2(lerpf(8.,limit.x,x/6.),lerpf(48.,limit.y,y/4.)))
+			var best:=Rect2()
+			var best_cost:=INF
+			for top in candidates:
+				var candidate:=Rect2(top,natural.size)
+				var clear:=true
+				for old in occupied:
+					if candidate.intersects(old.grow(8.)):clear=false;break
+				if not clear:continue
+				for mark in pins:
+					if candidate.grow(12.).has_point(mark):clear=false;break
+				if not clear:continue
+				var cost:=candidate.get_center().distance_to(pin)
+				if cost<best_cost:best_cost=cost;best=candidate
+			if best_cost<INF:
+				occupied.append(best)
+				out[id]=Rect2(best.position-pin,best.size)
+				break
+	_layout_cache=out
+	_layout_dirty=false
 	return out
 
 func _draw_swipe()->void:
@@ -266,7 +309,8 @@ func _draw_card(image:Texture2D,entry:Dictionary,pin:Vector2,reveal:float,fall:f
 	var art_h:=height-maxf(25.,width*.15)-edge
 	# The card is rotated about the actual projected pin, not its center.
 	# Decaying overshoot looks like a print dangling from a pushpin.
-	var swing:=sin(reveal*TAU*1.6)*.17*pow(1.-reveal,1.6)
+	var amplitude:=minf(.17,9./maxf(1.,(offset+layout.size*.5).length()))
+	var swing:=sin(reveal*TAU*1.6)*amplitude*pow(1.-reveal,1.6)
 	var scale_factor:=.68+.32*smoothstep(0.,.64,reveal)
 	var alpha:=smoothstep(0.,.30,reveal)
 	var pivot:=pin
