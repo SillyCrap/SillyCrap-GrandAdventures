@@ -30,6 +30,14 @@ func run():
  check(removed.size()==3,"exact three roots removed")
  check(changed.is_empty() and added.is_empty(),"all other scatter transforms, variants and custom data unchanged")
  check(fresh.g.h==original.g.h and fresh.g.lies==original.g.lies,"original terrain and surface maps unchanged")
+ # An older otherwise valid native pack must not restore the removed indoor trees.
+ var cache=load("res://tools/land/region_bake_cache.gd").new()
+ var source:Dictionary=cache.source_context(FileAccess.get_sha256(low.FILE),"bog")
+ var old_context:Dictionary=cache.context(original,"bog",source);var new_context:Dictionary=cache.context(fresh,"bog",source)
+ check(not source.is_empty() and not new_context.is_empty() and not old_context.is_empty(),"actual current native Bog cache context and source identity")
+ check(old_context.get("planned_sha","")!=new_context.get("planned_sha",""),"indoor tree exclusions change live native scatter identity")
+ var runtime=load("res://scripts/land/region_cache_runtime.gd").new()
+ check(not old_context.is_empty() and runtime.scatter(fresh,{"context":old_context,"rows":old_sown}).is_empty(),"old indoor-tree scatter rejected by actual runtime cache admission")
  var town=load("res://scripts/world/bog_town.gd")
  var house_root=Node3D.new();root.add_child(house_root);var made={}
  for h in town.HUTS:
