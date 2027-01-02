@@ -279,15 +279,19 @@ static func punch(who: Node3D, dir: Vector3, target_only:Node3D=null) -> Node3D:
 	push = push.normalized() if push.length() > 0.01 else dir
 	if best.is_in_group("snow_ambush_enemy"):
 		if not best.controller.has_method("accept_player_glove") or not best.controller.accept_player_glove(best,who,dir):return null
-	else:knock(best, push, 1.3, who,true,"gloves" if target_only!=null and who is Npc else "")
+	elif not knock(best, push, 1.3, who,true,"gloves" if target_only!=null and who is Npc else ""):return null
 	Sfx.play("punch", best.global_position + Vector3.UP * 0.5, 2.0, 0.85, 0.4)
 	return best
 
 
 ## Send [o] flying along [dir] ([force] 1 = a good punch). [by] might get what's coming to them.
-static func knock(o: Node3D, dir: Vector3, force: float, by: Node3D = null, impact_haptics := true, town_kind:String="") -> void:
+static func knock(o: Node3D, dir: Vector3, force: float, by: Node3D = null, impact_haptics := true, town_kind:String="") -> bool:
 	if o is Pet:
-		if not (by is Npc and not town_kind.is_empty() and by.townfolk_damage(o,dir,force,town_kind)):
+		if by is Npc and not town_kind.is_empty():
+			# A committed town attack has one physical/health authority.
+			# Refusal is a miss, not permission for a second generic ragdoll.
+			if not by.townfolk_damage(o,dir,force,town_kind):return false
+		else:
 			(o as Pet).knocked(dir * force, by != null and "power" in by and by.power != "",by as Pet)
 	elif o.has_method("get_hit"):
 		o.get_hit(dir, force * 1.2, by)                              # flinch or flat on their back, then they react
@@ -296,6 +300,7 @@ static func knock(o: Node3D, dir: Vector3, force: float, by: Node3D = null, impa
 		main.feel(o.global_position, 0.6 * force, 5.0)
 	if main and force >= 1.0 and not (o is Pet) and main.has_method("impact"):
 		main.impact(o.global_position, 8.0)                          # (a pet's knock-down does its own)
+	return true
 
 
 ## A giant's footstep: a THUD, and anyone right by their feet gets bowled over.
