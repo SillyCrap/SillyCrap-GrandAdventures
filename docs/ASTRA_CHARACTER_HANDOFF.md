@@ -1,4 +1,10 @@
 # Astra & Dot character animation handoff — Dec 26, 2026, 6:26 AM CST
+## 0.6.0 — Astra assignment: Chef Whiskers food-throw combat (owner Jan 2, 13:38 CST)
+
+- Replace Chef Whiskers' ordinary offensive attack with a frantic ranged food throw: baguette and other distinct food props, three successful throws per ammunition cycle. On the fourth attack attempt, instead of a projectile, pull out a grocery list, look at the prices, and visibly panic in his exaggerated comic style.
+- Brief reload cooldown; prevent attack spam or extra projectiles while recovering. When ready again, he lifts the chef hat slightly, scratches the top of his head, settles the hat and is ready to throw three more food items. Retain his existing character design, expressive frantic style, unrelated moves and fitted accessories.
+- Astra owns choreography, props and animation integration; coordinate with Dot for projectile/hit authority and the actual per-character ammo/cooldown logic. Preserve independent split-screen/player state, host-authoritative LAN, legal interruption, and meaningful effects; don't charge actual gold for the grocery gag without separate owner approval.
+- Start after the 0.5.9.1 hotfix; this is a 0.6.0 assignment, never a reason to change the pinned hotfix source or redo its exports. Owner specifically assigned Astra at 13:38 CST, expected available in about two hours. Pending implementation.
 
 **Latest owner direction:** v0.5.2 performance preview is published (all five release assets checksum-verified; Windows/Android hardware testing pending). Jeff asked Dot to continue all-character animation using the standalone headless Blender Python workflow. Astra's ongoing ANIM-CAST work is not overwritten: check the latest main, coordinate with its current on-foot/character work, and preserve existing unique actions, geometry, fur, source masters and story state. Do not mix ordinary, capture and Tarot variants. Larry and ordinary Yak are integrated; the remainder of the review pass is not automatically a runtime replacement. This does not approve new story canon.
 
