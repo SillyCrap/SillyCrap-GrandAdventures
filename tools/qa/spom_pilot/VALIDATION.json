@@ -1,0 +1,16 @@
+{
+  "scope": "author_only_no_runtime_binding",
+  "godot": "4.8.stable.official.6b1d9928d",
+  "fresh_restored_headless": {"native_strong": [38,38], "painted_strong":[198,198], "global_strong":[339,339]},
+  "physical_hardware": {"strong_candidate":"not_verified", "global_pixel_reset":"not_verified"},
+  "historical_gpu_evidence": "Prior native and painted fixtures only, reported by parent; not full gameplay.",
+  "main_blob_match_at_archive": {
+    "scripts/mats.gd":"e9f24a0a13f0b44210993407b1459f9c40035f09",
+    "scripts/land/rocks.gd":"7a20bb26c6bb1fef02f0685a18654143a01bc572",
+    "scripts/land/dress.gd":"2c61c435cf62b3ac4b966d3706b433a7f1425969",
+    "scripts/game_graphics.gd":"2255866aae5603fb22b096c20083cc7059f17f30",
+    "scripts/save_game.gd":"9e9871ddf3af814019319ee2d4c6e5a540eeff64",
+    "project.godot":"2e72884f0f511ccb9dc389ad9c14085a82bfa2d9",
+    "scripts/dungeons/portal_pull.gd":"5f39209e64dc47d420daac6f036e84555fffc73c"
+  }
+}

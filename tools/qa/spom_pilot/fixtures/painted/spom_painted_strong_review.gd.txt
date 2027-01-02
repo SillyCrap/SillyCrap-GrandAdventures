@@ -1,0 +1,93 @@
+extends "res://tests/spom_painted_material_review.gd"
+const STRONG=preload("res://scripts/visual/spom_painted_materials.gd")
+const PRIOR=preload("res://scripts/visual/spom_painted_materials_prior.gd")
+## Exact existing game material parameters from architecture, wind bell,
+## alf_farm, level and goat_temple_ruin. Native box surface for repeatable close
+## graphics review, not a claim to render a full building.
+func _site_material(name:String)->ShaderMaterial:
+    var m=_material(name)
+    var authored:Dictionary={
+        "cobbles":[.45,.39,Color("e6ddcf"),.92,.69],
+        "planks":[1.05,.21,Color(.84,.59,.34),.87,.76],
+        "rock":[.22,.75,Color.WHITE,1.0,1.4],
+        "snow":[.42,.15,Color.WHITE,.96,.55],
+        "tiles":[.70,.29,Color("aa6759"),.70,.82],
+        "timber":[1.20,.20,Color("746457"),.86,.70]
+    }
+    var settings:Array=authored[name]
+    m.set_shader_parameter("scale",settings[0])
+    m.set_shader_parameter("snow",settings[1])
+    m.set_shader_parameter("tint",settings[2])
+    m.set_shader_parameter("roughness",settings[3])
+    m.set_shader_parameter("bump",settings[4])
+    if name=="rock":
+        m.set_shader_parameter("displace",.32)
+        m.set_shader_parameter("parallax",0.)
+    return m
+
+func _run()->void:
+    var strong_shader=STRONG.build_shader(BASE)
+    var prior_shader=PRIOR.build_shader(BASE)
+    var checks:Array[bool]=[
+        strong_shader!=null,prior_shader!=null,not "discard;" in strong_shader.code,
+        STRONG.quality_policy(0,"forward_plus",false)==0,
+        STRONG.quality_policy(2,"gl_compatibility",false)==0,
+        STRONG.quality_policy(2,"forward_plus",true)==0
+    ]
+    var world=Node3D.new()
+    root.add_child(world)
+    var box=MeshInstance3D.new()
+    var mesh=BoxMesh.new()
+    mesh.size=Vector3(2.7,.22,2.7)
+    box.mesh=mesh
+    world.add_child(box)
+    meshes.append(box)
+    var env=WorldEnvironment.new()
+    env.environment=Environment.new()
+    env.environment.background_mode=Environment.BG_COLOR
+    env.environment.background_color=Color("839bb0")
+    env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+    env.environment.ambient_light_color=Color("dbe5fd")
+    env.environment.ambient_light_energy=.75
+    world.add_child(env)
+    var light=DirectionalLight3D.new()
+    light.light_energy=1.2
+    light.rotation_degrees=Vector3(-34,-35,0)
+    light.shadow_enabled=true
+    world.add_child(light)
+    camera=Camera3D.new()
+    camera.fov=51.
+    camera.near=.05
+    world.add_child(camera)
+    camera.current=true
+    RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(),true)
+    var report:Dictionary={}
+    for name in FAMILIES:
+        var m=_site_material(name)
+        var high=STRONG.make_variant(m,1,false,strong_shader)
+        var prior=PRIOR.make_variant(m,2,false,prior_shader)
+        var strong=STRONG.make_variant(m,2,false,strong_shader)
+        checks.append(high.shader==strong_shader and strong.shader==strong_shader)
+        checks.append(STRONG.family(m)==name)
+        checks.append(is_equal_approx(float(high.get_shader_parameter("spom_depth_m")),float(prior.get_shader_parameter("spom_depth_m"))))
+        checks.append(float(strong.get_shader_parameter("spom_ultra_depth_m"))>float(strong.get_shader_parameter("spom_depth_m")))
+        checks.append(not "discard;" in strong.shader.code)
+        for prop in m.shader.get_shader_uniform_list():
+            checks.append(m.get_shader_parameter(prop.name)==strong.get_shader_parameter(prop.name))
+        if DisplayServer.get_name()!="headless":
+            # Camera grazing ~0.24 facing, with physical roof pitch rotated
+            # around the same local surface; texture scale is never changed.
+            box.rotation.x=deg_to_rad(-28.0 if name=="tiles" else 0.0)
+            var r=box.transform.basis
+            camera.position=r*Vector3(.7,.77,2.8)
+            camera.look_at(Vector3(0,.12,0))
+            for pair in [[m,"baseline"],[prior,"prior_ultra"],[strong,"strong_ultra"]]:
+                var mats:Array[ShaderMaterial]=[pair[0]]
+                var label="strong_"+name+"_"+pair[1]
+                report[label]=await _shot(mats,label)
+    report["checks"]=checks.count(true)
+    report["total"]=checks.size()
+    report["renderer"]=RenderingServer.get_current_rendering_method()
+    report["gpu"]=RenderingServer.get_video_adapter_name()
+    print("SPOM STRONG PAINTED REPORT: ",JSON.stringify(report))
+    quit(0 if checks.all(func(x):return x) else 1)

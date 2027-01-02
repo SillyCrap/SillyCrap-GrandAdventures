@@ -1,0 +1,67 @@
+extends "res://tests/spom_native_rock_review.gd"
+const STRONG=preload("res://scripts/visual/spom_native_land.gd")
+const PRIOR=preload("res://scripts/visual/spom_native_land_prior.gd")
+func _run()->void:
+    var base=ROCKS.paint({"snow":0.64,"green":0.18},Color.WHITE)
+    var high=STRONG.make_variant(base,1,true)
+    var prior=PRIOR.make_variant(base,2,true)
+    var strong=STRONG.make_variant(base,2,true)
+    var no_edge=STRONG.make_variant(base,2,false)
+    var checks:Array[bool]=[
+        high!=base,prior!=base,strong!=base,no_edge!=base,
+        is_equal_approx(float(high.get_shader_parameter("spom_depth_m")),0.14) and "spom_depth_m: hint_range(0.0,0.24)=0.14" in prior.shader.code,
+        is_equal_approx(float(strong.get_shader_parameter("spom_ultra_depth_m")),0.22),
+        "discard;" in strong.shader.code,not "discard;" in no_edge.shader.code
+    ]
+    for prop in base.shader.get_shader_uniform_list():
+        checks.append(base.get_shader_parameter(prop.name)==high.get_shader_parameter(prop.name))
+        checks.append(base.get_shader_parameter(prop.name)==strong.get_shader_parameter(prop.name))
+    var native_mesh=ROCKS.crag(2,false,false)
+    bounds=native_mesh.get_aabb()
+    var multi=MultiMesh.new()
+    multi.transform_format=MultiMesh.TRANSFORM_3D
+    multi.use_custom_data=true
+    multi.use_colors=true
+    multi.mesh=native_mesh
+    multi.instance_count=1
+    multi.set_instance_transform(0,Transform3D.IDENTITY)
+    multi.set_instance_color(0,Color.WHITE)
+    multi.set_instance_custom_data(0,Color(0.4,0.75,0.1,0.18))
+    item=MultiMeshInstance3D.new()
+    item.multimesh=multi
+    item.material_override=base
+    var world=Node3D.new()
+    root.add_child(world)
+    world.add_child(item)
+    var env=WorldEnvironment.new()
+    env.environment=Environment.new()
+    env.environment.background_mode=Environment.BG_COLOR
+    env.environment.background_color=Color("91aaca")
+    env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+    env.environment.ambient_light_color=Color("dbe5fd")
+    env.environment.ambient_light_energy=0.74
+    world.add_child(env)
+    var lamp=DirectionalLight3D.new()
+    lamp.rotation_degrees=Vector3(-32.0,-45.0,0)
+    lamp.light_energy=1.25
+    lamp.shadow_enabled=true
+    world.add_child(lamp)
+    camera=Camera3D.new()
+    camera.fov=50
+    camera.near=.1
+    world.add_child(camera)
+    camera.current=true
+    RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(),true)
+    report={"checks":checks.count(true),"total":checks.size(),"vertices":native_mesh.surface_get_array_len(0),"renderer":RenderingServer.get_current_rendering_method(),"gpu":RenderingServer.get_video_adapter_name()}
+    print("SPOM STRONG NATIVE STRUCTURE: ",JSON.stringify(report))
+    if DisplayServer.get_name()!="headless":
+        var center=bounds.get_center()+Vector3(0,.4,0)
+        var variants=[[base,"baseline"],[high,"high"],[prior,"prior_ultra"],[strong,"strong_ultra"],[no_edge,"strong_no_edge"]]
+        for varnt in variants:
+            report[varnt[1]+"_close"]=await _shot(varnt[0],varnt[1]+"_close",center,3.9,.52)
+        for varnt in [[base,"baseline"],[prior,"prior_ultra"],[strong,"strong_ultra"]]:
+            report[varnt[1]+"_angled"]=await _shot(varnt[0],varnt[1]+"_angled",center,6.3,.91)
+        report["far_baseline"]=await _shot(base,"strong_far_baseline",center,40.0,.15)
+        report["far_ultra"]=await _shot(strong,"strong_far_ultra",center,40.0,.15)
+    print("SPOM STRONG NATIVE REPORT: ",JSON.stringify(report))
+    quit(0 if checks.all(func(x):return x) else 1)

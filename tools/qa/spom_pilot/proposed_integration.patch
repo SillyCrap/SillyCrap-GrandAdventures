@@ -1,0 +1,483 @@
+diff --git a/project.godot b/project.godot
+index 2e72884..ec04820 100644
+--- a/project.godot
++++ b/project.godot
+@@ -57,6 +57,11 @@ anti_aliasing/quality/msaa_3d.android=0
+ 
+ [shader_globals]
+ 
++stiffles_spom_quality={
++"type": "int",
++"value": 0
++}
++
+ asset_physics_enabled={
+ "type": "bool",
+ "value": false
+diff --git a/scripts/dungeons/portal_pull.gd b/scripts/dungeons/portal_pull.gd
+index 5f39209..bb17d42 100644
+--- a/scripts/dungeons/portal_pull.gd
++++ b/scripts/dungeons/portal_pull.gd
+@@ -23,7 +23,7 @@ func build(mouth: Vector3, opening: Vector2, seed_: int, hole: ShaderMaterial =
+ 	_arcs = _many("Arcs", _strip(16 if FINE.lite else 24), 6 if FINE.lite else 11, _stuff("portal_bolt")); _hit = _many("Strike", _arcs.multimesh.mesh, 7, _stuff("portal_bolt"))
+ 	_grit = _many("Grit", _chip(), GRIT_LITE if FINE.lite else GRIT, _stuff("portal_grit"))
+ 	var ROCKS = load("res://scripts/land/rocks.gd"); var r := RandomNumberGenerator.new(); r.seed = seed_
+-	var one: Mesh = ROCKS.mesh([[ROCKS.lump(r, Vector3(1.0, 0.78, 0.86), 11, 3 if FINE.lite else 5, 0.45, 0.06), Transform3D.IDENTITY, 0.4]], 0.12); _rocks = _many("Stones", one, 11 if FINE.lite else 19, ROCKS.paint({"rock": 1.0}, Color(0.74, 0.76, 0.80)))
++	var one: Mesh = ROCKS.mesh([[ROCKS.lump(r, Vector3(1.0, 0.78, 0.86), 11, 3 if FINE.lite else 5, 0.45, 0.06), Transform3D.IDENTITY, 0.4]], 0.12); _rocks = _many("Stones", one, 11 if FINE.lite else 19, ROCKS.paint({"rock": 1.0}, Color(0.74, 0.76, 0.80),false,2))
+ 	_rocks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+ 	_light = OmniLight3D.new(); _light.name = "Glow"; _light.light_color = Color(0.62, 0.42, 1.0); _light.omni_range = 7.5; _light.light_energy = 0.0; _light.shadow_enabled = false; _light.position = _mouth + Vector3(0, 0, 0.9); _light.distance_fade_enabled = true; _light.distance_fade_begin = 26.0; _light.distance_fade_length = 10.0; add_child(_light)
+ 	return self
+diff --git a/scripts/game_graphics.gd b/scripts/game_graphics.gd
+index 2255866..eb9ca37 100644
+--- a/scripts/game_graphics.gd
++++ b/scripts/game_graphics.gd
+@@ -72,7 +72,15 @@ static func _prune_texture_detail() -> void:
+ 	_next_detail_prune = live + maxi(64, live >> 1)
+ 
+ 
++## Local-device global shading quality; no per-mesh scan, no new setting.
++static func apply_spom_quality(texture_quality:int,material_quality:int)->void:
++	var light:= material_quality==1 or (material_quality==0 and OS.has_feature("android"))
++	var active:=preload("res://scripts/visual/spom_painted_materials.gd").quality_policy(texture_quality,RenderingServer.get_current_rendering_method(),handheld_graphics(),light)
++	RenderingServer.global_shader_parameter_set(&"stiffles_spom_quality",active)
++
++
+ static func apply_texture_detail(quality: int) -> void:
++	apply_spom_quality(quality,int(SaveGame.get_setting("material_quality")))
+ 	_prune_texture_detail()
+ 	var loaded := {}
+ 	for entry in _detail_materials:
+@@ -405,6 +413,7 @@ static func material_settings(quality: int) -> void:
+ 	if is_instance_valid(host) and not host.allow_material_profile(preload("res://scripts/visual/how_fine.gd").lite,light,int(light)):
+ 		return
+ 	Mats.set_handheld_materials(light)
++	apply_spom_quality(int(SaveGame.get_setting("texture_detail")),quality)
+ 	SmokePlume.light = light
+ 	Terrain.set_handheld_materials(light)
+ 
+diff --git a/scripts/land/dress.gd b/scripts/land/dress.gd
+index 2c61c43..42ee947 100644
+--- a/scripts/land/dress.gd
++++ b/scripts/land/dress.gd
+@@ -280,7 +280,10 @@ static func many(mesh: Mesh, buffer: PackedFloat32Array) -> MultiMesh:
+ 
+ static func material(land, k: Dictionary) -> Material:
+ 	if k.get("white", 0.0) > 2.0: return load("res://scripts/land/rocks.gd").white()      # (nothing but snow)
+-	return load("res://scripts/land/rocks.gd").paint(land.place, land.order.get("stone", Color.WHITE), land.order.get("climate", false)) if k.get("rock", false) else k.get("material", load("res://scripts/land/plants.gd").paint())
++	# Native crags/boulders are closed rock shade geometry but can have collision;
++	# their conservative material gets POM only. Never cut these silhouettes.
++	var relief:=1 if str(k.get("name","")) in ["crag","spire","boulder","bank stone","slab","stones","pebbles","cobbles"] else 0
++	return load("res://scripts/land/rocks.gd").paint(land.place, land.order.get("stone", Color.WHITE), land.order.get("climate", false),relief) if k.get("rock", false) else k.get("material", load("res://scripts/land/plants.gd").paint())
+ 
+ 
+ ## Where all the big things go: {kind: [[which make of it, buffer, [[Transform3D, snow], ...]], ...]}. It's most of the work.
+diff --git a/scripts/land/rocks.gd b/scripts/land/rocks.gd
+index 7a20bb2..cab2feb 100644
+--- a/scripts/land/rocks.gd
++++ b/scripts/land/rocks.gd
+@@ -4,6 +4,7 @@ extends RefCounted
+ ## each lump (r) and how high up it is (g). What they look like is shaders/land_rock.gdshader. [plain] is the same one with fewer faces, for further off.
+ 
+ const FINE := preload("res://scripts/visual/how_fine.gd")
++const SPOM_NATIVE := preload("res://scripts/visual/spom_native_land.gd")
+ static var _paints := {}
+ 
+ 
+@@ -15,12 +16,15 @@ static func white() -> ShaderMaterial:
+ 	return _white
+ 
+ 
+-static func paint(place: Dictionary, stone := Color.WHITE, weather := false) -> ShaderMaterial:      # (weather: how mossy it is and which stone is up to climate.gd)
++static func paint(place: Dictionary, stone := Color.WHITE, weather := false, spom_mode:=0) -> ShaderMaterial:      # (weather: how mossy it is and which stone is up to climate.gd)
+ 	var key := "%.2f %.2f %.2f %s" % [place.get("snow", 0.0), place.get("green", 0.0), place.get("wet", 0.0), stone.to_html()] if not weather else "weather"
++	if spom_mode>0 and not preload("res://scripts/visual/spom_painted_materials.gd").capable_renderer():spom_mode=0
++	if spom_mode>0:key+=" spom%d"%spom_mode
+ 	if not _paints.has(key):
+ 		var m := ShaderMaterial.new(); m.shader = load("res://shaders/land_rock.gdshader"); m.set_shader_parameter("ground", load("res://assets/textures/land/ground.webp")); m.set_shader_parameter("ground_n", load("res://assets/textures/land/ground_n.webp")); m.set_shader_parameter("close", load("res://assets/textures/land/close.webp")); m.set_shader_parameter("close_n", load("res://assets/textures/land/close_n.webp"))
+ 		m.set_shader_parameter("stone", stone); m.set_shader_parameter("lush", clampf(place.get("green", 0.0) + 0.5 * place.get("wet", 0.0), 0.0, 1.0));
+ 		if weather: load("res://scripts/land/climate.gd").tell(m)
++		if spom_mode>0:m=SPOM_NATIVE.make_variant(m,2,spom_mode==2,true)
+ 		_paints[key] = m
+ 	return _paints[key]
+ 
+diff --git a/scripts/mats.gd b/scripts/mats.gd
+index e9f24a0..672c6e9 100644
+--- a/scripts/mats.gd
++++ b/scripts/mats.gd
+@@ -55,6 +55,7 @@ static func _tex(img: Image) -> ImageTexture:
+ ## Planks with grain, the odd knot, and dark seams.
+ const PAINTED := "res://assets/textures/painted/"
+ const WEATHERED_ROCK := preload("res://scripts/visual/weathered_rock.gdshaderinc")
++const SPOM_PAINT := preload("res://scripts/visual/spom_painted_materials.gd")
+ 
+ ## A hand-painted texture (tools/paint_textures.py), if it's there.
+ static func painted(name: String) -> Texture2D:
+@@ -494,10 +495,11 @@ static func set_handheld_materials(enabled: bool) -> void:
+ 		return
+ 	_handheld_material_override = int(enabled); preload("res://scripts/visual/how_fine.gd").handheld = int(enabled)
+ 	var shared = _read_cache("sh_snowy")
++	var relief = _read_cache("sh_snowy_spom")
+ 	if shared == null:
+ 		return
+ 	for item in _cache_values():
+-		if item is ShaderMaterial and item.shader == shared:
++		if item is ShaderMaterial and (item.shader == shared or (relief != null and item.shader == relief)):
+ 			item.set_shader_parameter("handheld_materials", enabled)
+ 
+ 
+@@ -545,6 +547,11 @@ static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Colo
+ 		if ResourceLoader.exists(PAINTED + "snow.png"):
+ 			m.set_shader_parameter("snow_tex", load(PAINTED + "snow.png"))
+ 			m.set_shader_parameter("has_snow_tex", true)
++		# Only six exact authored height + normal map families use this shader.
++		# Global quality applies to all copies, avoiding scene traversal/settings races.
++		if SPOM_PAINT.capable_renderer() and not SPOM_PAINT.family(m).is_empty():
++			var relief:Shader = _cached("sh_snowy_spom",func():return SPOM_PAINT.build_shader(sh,false,true))
++			if relief != null:m = SPOM_PAINT.make_variant(m,2,false,relief,true)
+ 		return m)
+ 
+ 
+diff --git a/scripts/save_game.gd b/scripts/save_game.gd
+index 9e9871d..3cdc318 100644
+--- a/scripts/save_game.gd
++++ b/scripts/save_game.gd
+@@ -442,6 +442,7 @@ static func _apply_decorative_graphics() -> void:
+ 
+ 
+ static func apply_settings(apply_window := true) -> void:
++	GameGraphics.apply_spom_quality(int(settings.texture_detail),int(settings.material_quality))
+ 	_apply_decorative_graphics()
+ 	GameGraphics.display_settings()
+ 	_bus("Master", settings.master)
+diff --git a/scripts/visual/spom_native_land.gd b/scripts/visual/spom_native_land.gd
+new file mode 100644
+index 0000000..242bd10
+--- /dev/null
++++ b/scripts/visual/spom_native_land.gd
+@@ -0,0 +1,147 @@
++extends RefCounted
++## Actual land_rock shader variant: retains the native terrain's texture array
++## layers, normals, roughness, snow, climate, moss/lichen, tint and geometry.
++## The rock/close alpha channels contain authored height (no synthetic map).
++## Technique: silhouette POM, Amose05 CC0
++## https://godotshaders.com/shader/improved-spom-with-outline-detection-and-self-shadowing/
++const RELIEF := """
++uniform int spom_quality=0;
++uniform bool spom_silhouette=false;
++uniform float spom_depth_m: hint_range(0.0,0.24)=0.14;
++uniform float spom_ultra_depth_m: hint_range(0.0,0.30)=0.22;
++uniform float spom_edge_limit: hint_range(0.0,0.60)=0.36;
++
++// Sample exact layer zero of the existing close-rock height (alpha). The
++// native shader's near detail coordinates are preserved; no extra texture.
++float spom_native_height(highp vec3 p, vec3 w, highp vec3 dx, highp vec3 dy) {
++    float h=0.0; float weight=0.0;
++    if(w.x>0.04){h+=textureGrad(close,vec3(p.z,-p.y,0.0),vec2(dx.z,-dx.y),vec2(dy.z,-dy.y)).a*w.x; weight+=w.x;}
++    if(w.y>0.04){h+=textureGrad(close,vec3(p.xz,0.0),dx.xz,dy.xz).a*w.y; weight+=w.y;}
++    if(w.z>0.04){h+=textureGrad(close,vec3(p.x,-p.y,0.0),vec2(dx.x,-dx.y),vec2(dy.x,-dy.y)).a*w.z; weight+=w.z;}
++    return h/max(weight,0.001);
++}
++highp vec3 spom_native_ray(highp vec3 p,vec3 w,vec3 n,vec3 v,float facing,float strength,
++                          highp vec3 dx,highp vec3 dy,float height0) {
++    // At steep view angles use more samples; the original UVs are world metres.
++    int cap=spom_quality==2?20:10;
++    int steps_count=int(mix(float(cap),5.0,facing));
++    float inc=1.0/float(steps_count);
++    bool stronger=spom_quality==2;
++    float depth=stronger?spom_ultra_depth_m:spom_depth_m;
++    vec3 travel=(v-n*facing)*(depth*1.15*strength/max(facing,stronger?0.22:0.26));
++    // Bound texture travel at very shallow viewpoints; prevents large lateral
++    // swimming while retaining a stronger moderate-grazing recession.
++    if(stronger){
++        float travel_len=length(travel);
++        travel*=min(1.0,0.78/max(travel_len,0.0001));
++        travel*=mix(0.73,1.0,smoothstep(0.025,0.12,facing));
++    }
++    float prev=1.0-height0;
++    float hit=0.0;
++    for(int i=1;i<=20;i++) {
++        if(i>steps_count || prev<=0.0){break;}
++        float d=float(i)*inc;
++        float next=1.0-spom_native_height(p-travel*d,w,dx,dy)-d;
++        hit=d;
++        if(next<=0.0){
++            hit=d-inc+inc*clamp(prev/max(prev-next,0.0001),0.0,1.0);
++            break;
++        }
++        prev=next;
++    }
++    return p-travel*hit;
++}
++"""
++const NEAR_OLD := "if (near > 0.01) { vec4 c = wrapped(close, close_n, q * (kind > 0.9 ? 1.9 : 1.15), w, kind > 0.7 ? 1.0 : 0.0, lean2, more2); col *= mix(vec3(1.0), c.rgb * 2.0, near * 0.85); lean = lean * (1.0 - 0.3 * near) + lean2 * near * 0.85; high = mix(high, c.a, 0.6 * near); open_ *= mix(1.0, more2.y, near); rough = mix(rough, more2.x, near * 0.7); }"
++const NEAR_NEW := """
++    // Same baseline near layer, but ray-shift only the exposed stone's detail.
++    // Keep height for the native snow, dirt, moss and lichen masks unshifted.
++    highp vec3 spom_p=q*1.15;
++    highp vec3 spom_dx=dFdx(spom_p),spom_dy=dFdy(spom_p);
++    vec3 spom_view=normalize(CAMERA_POSITION_WORLD-at);
++    float spom_facing=clamp(dot(n,spom_view),0.0,1.0);
++    float curvature=length(fwidth(n))/max(length(fwidth(at)),0.001);
++    float spom_strength=(1.0-smoothstep(9.0,24.0,distance(CAMERA_POSITION_WORLD,at)))*
++        (1.0-smoothstep(0.020,0.065,far));
++    bool spom_active=spom_quality>0 && kind<0.7 && own.y<2.0 && near>0.01 && spom_strength>0.005;
++    float spom_base_height=1.0;
++    if (near > 0.01) {
++        highp vec3 stone_lookup=q*(kind>0.9?1.9:1.15);
++        float original_h=0.0;
++        if(spom_active){
++            spom_base_height=spom_native_height(spom_p,w,spom_dx,spom_dy);
++            original_h=spom_base_height;
++            stone_lookup=spom_native_ray(spom_p,w,n,spom_view,spom_facing,spom_strength,spom_dx,spom_dy,original_h);
++        }
++        vec4 c=wrapped(close,close_n,stone_lookup,w,kind>0.7?1.0:0.0,lean2,more2);
++        col*=mix(vec3(1.0),c.rgb*2.0,near*0.85);
++        lean=lean*(1.0-0.3*near)+lean2*near*0.85;
++        // Baseline masks still use original height rather than view-dependent height.
++        high=mix(high,spom_active?original_h:c.a,0.6*near);
++        open_*=mix(1.0,more2.y,near);
++        rough=mix(rough,more2.x,near*0.7);
++    }
++"""
++const EDGE_ANCHOR := "vec3 nn = normalize(n + lean * 0.95"
++const EDGE_INJECT := """
++    // Explicitly approved closed decorative rock only. Restrict recession to
++    // genuine geometric ridges (native UV.y), curved grazing silhouettes,
++    // bare non-mossy faces. Do not cut snow, paths or interiors.
++    if(spom_active && spom_silhouette && white<0.025 && moss<0.15){
++        float grazing=1.0-smoothstep(0.035,0.21,spom_facing);
++        float ridge=smoothstep(-0.03,0.36,edge);
++        float curved=smoothstep(0.10,0.75,curvature);
++        float edge_limit=spom_quality==2?min(spom_edge_limit*1.30,0.48):spom_edge_limit;
++        float threshold=edge_limit*grazing*ridge*curved*spom_strength;
++        if(spom_base_height<threshold){discard;}
++    }
++    """
++static func quality_policy(texture_quality: int, renderer: String, handheld: bool, material_light: bool=false) -> int:
++    if renderer!="forward_plus" or handheld or material_light:
++        return 0
++    return clampi(texture_quality,0,2)
++
++static var _native_shaders := {}
++static var _native_mutex := Mutex.new()
++
++static func build_shader(base:Shader,silhouette:bool,global_quality:bool)->Shader:
++    if base==null:return null
++    var src:=base.code
++    if src.count("void fragment() {")!=1 or src.count(NEAR_OLD)!=1 or src.count(EDGE_ANCHOR)!=1:return null
++    var sh:=Shader.new()
++    var variant=src.replace("void fragment() {",RELIEF+"\nvoid fragment() {").replace(NEAR_OLD,NEAR_NEW)
++    if silhouette: variant=variant.replace(EDGE_ANCHOR,EDGE_INJECT+EDGE_ANCHOR)
++    if global_quality:
++        variant=variant.replace("spom_quality","stiffles_spom_quality").replace("uniform int stiffles_spom_quality=0;","global uniform int stiffles_spom_quality;")
++    sh.code=variant
++    return sh
++
++static func _shared_shader(base:Shader,silhouette:bool,global_quality:bool)->Shader:
++    var key:="%s:%s:%s"%[base.get_instance_id(),silhouette,global_quality]
++    _native_mutex.lock()
++    var existing=_native_shaders.get(key)
++    _native_mutex.unlock()
++    if existing is Shader:return existing
++    var created:=build_shader(base,silhouette,global_quality)
++    if created==null:return null
++    _native_mutex.lock()
++    if not _native_shaders.has(key):_native_shaders[key]=created
++    var result:Shader=_native_shaders[key]
++    _native_mutex.unlock()
++    return result
++
++static func make_variant(base: ShaderMaterial, quality: int, silhouette: bool, global_quality:bool=false) -> ShaderMaterial:
++    if base==null or base.shader==null or quality<=0:
++        return base
++    var shader:=_shared_shader(base.shader,silhouette,global_quality)
++    if shader==null:return base
++    var result:=base.duplicate() as ShaderMaterial
++    result.shader=shader
++    for property in base.shader.get_shader_uniform_list():
++        result.set_shader_parameter(property.name,base.get_shader_parameter(property.name))
++    if not global_quality: result.set_shader_parameter("spom_quality",clampi(quality,1,2))
++    result.set_shader_parameter("spom_depth_m",0.14)
++    result.set_shader_parameter("spom_ultra_depth_m",0.22)
++    result.set_shader_parameter("spom_edge_limit",0.36)
++    result.set_shader_parameter("spom_silhouette",silhouette)
++    return result
+diff --git a/scripts/visual/spom_painted_materials.gd b/scripts/visual/spom_painted_materials.gd
+new file mode 100644
+index 0000000..fbd1e92
+--- /dev/null
++++ b/scripts/visual/spom_painted_materials.gd
+@@ -0,0 +1,173 @@
++extends RefCounted
++## Eligible Mats.SNOWY material families, with authored albedo + actual height + normal.
++## Only explicit closed decorative rock may receive silhouette clipping; all other
++## material families use ray-traced texture relief, never cut geometry or snow.
++## CC0 technique reference:
++## https://godotshaders.com/shader/improved-spom-with-outline-detection-and-self-shadowing/
++const DEPTHS := {
++    "cobbles":0.025, "planks":0.022, "rock":0.14,
++    "snow":0.016, "tiles":0.044, "timber":0.022
++}
++# Stronger Ultra depth, in world metres; very different physical scale for
++# snow grain, timber joints, cobbled paving, roof channels and rocky fissures.
++const ULTRA_DEPTHS := {
++    "cobbles":0.057, "planks":0.037, "rock":0.22,
++    "snow":0.023, "tiles":0.072, "timber":0.037
++}
++const TRAVEL_LIMITS := {
++    "cobbles":0.22, "planks":0.13, "rock":0.60,
++    "snow":0.055, "tiles":0.21, "timber":0.13
++}
++const RELIEF := """
++uniform int spom_quality=0;
++uniform bool spom_edge_clip=false;
++uniform float spom_depth_m: hint_range(0.0,0.18)=0.025;
++uniform float spom_ultra_depth_m: hint_range(0.0,0.30)=0.057;
++uniform float spom_ultra_travel_limit: hint_range(0.0,0.8)=0.22;
++uniform float spom_edge_limit: hint_range(0.0,0.6)=0.36;
++float spom_plane(highp vec2 uv,highp vec2 dx,highp vec2 dy){
++    if(masonry_surface){return textureGrad(hmap,masonry_uv(uv),dx,dy).r;}
++    float k=smoothstep(0.3,0.7,vn_s(uv*0.23));
++    highp vec2 uv2=uv+vec2(.5,.37);
++    highp vec2 dx2=dx,dy2=dy;
++    if(organic){
++        mat2 turn=mat2(vec2(.8,.6),vec2(-.6,.8));
++        uv2=turn*uv*.71+vec2(.37,.71); dx2=turn*dx*.71;dy2=turn*dy*.71;
++    }
++    return mix(textureGrad(hmap,uv,dx,dy).r,textureGrad(hmap,uv2,dx2,dy2).r,k);
++}
++float spom_height(highp vec3 p,vec3 n,highp vec3 dx,highp vec3 dy){
++    if(along_slope){
++        vec3 down=roof_surface?roof_down(n):normalize(vec3(n.x,0.,n.z)+vec3(.0001));
++        vec3 across=normalize(cross(vec3(0.,1.,0.),down));
++        vec2 uv=vec2(dot(p,across),dot(p,down)+p.y)*scale;
++        vec2 ux=vec2(dot(dx,across),dot(dx,down)+dx.y)*scale;
++        vec2 uy=vec2(dot(dy,across),dot(dy,down)+dy.y)*scale;
++        return textureGrad(hmap,uv,ux,uy).r;
++    }
++    vec3 w=pow(abs(n),vec3(4.)); w/=max(w.x+w.y+w.z,.0001);
++    return spom_plane(p.zy*scale,dx.zy*scale,dy.zy*scale)*w.x+
++        spom_plane(p.xz*scale,dx.xz*scale,dy.xz*scale)*w.y+
++        spom_plane(p.xy*scale,dx.xy*scale,dy.xy*scale)*w.z;
++}
++highp vec3 spom_ray(highp vec3 p,vec3 n,vec3 v,float facing,float strength,
++                  highp vec3 dx,highp vec3 dy,float height0){
++    int cap=spom_quality==2?18:8;
++    int steps_count=int(mix(float(cap),4.,facing));
++    bool stronger=spom_quality==2;
++    float depth=stronger?spom_ultra_depth_m:spom_depth_m;
++    vec3 travel=(v-n*facing)*(depth/max(facing,stronger?.22:.28));
++    if(stronger){
++        // Cap displacement in world metres per physical material and retain
++        // at most .35 texture-repeat shift on very densely tiled surfaces.
++        float limit=min(spom_ultra_travel_limit,.35/max(scale,.05));
++        travel*=min(1.0,limit/max(length(travel),.0001));
++        travel*=mix(.73,1.,smoothstep(.025,.12,facing));
++    }
++    float inc=1./float(steps_count);
++    float prev=1.-height0;
++    float hit=0.;
++    for(int i=1;i<=18;i++){
++        if(i>steps_count||prev<=0.){break;}
++        float d=float(i)*inc;
++        float next=1.-spom_height(p-travel*d,n,dx,dy)-d;
++        hit=d;
++        if(next<=0.){
++            hit=d-inc+inc*clamp(prev/max(prev-next,.0001),0.,1.);
++            break;
++        }
++        prev=next;
++    }
++    return p-travel*hit*strength;
++}
++"""
++const COLOR_ANCHOR := "vec3 col = col_at(sp, nrm);"
++const EDGE_ANCHOR := "cover *= 1.0-water_wear;"
++const RAY_INJECT := """
++    // For Standard/unsupported rendering the old baseline sp remains exact;
++    // blend from it at the edge of the distance/footprint gate.
++    highp vec3 spom_p=organic?wr_warp(wpos*.82)/.82:wpos;
++    highp vec3 spom_dx=dFdx(spom_p),spom_dy=dFdy(spom_p);
++    float spom_footprint=max(length(dFdx(wpos)),length(dFdy(wpos)));
++    vec3 spom_view=normalize(CAMERA_POSITION_WORLD-wpos);
++    float spom_facing=clamp(dot(nrm,spom_view),0.,1.);
++    float spom_curvature=length(fwidth(normalize(wnorm)))/max(length(fwidth(wpos)),.001);
++    float spom_strength=(1.-smoothstep(9.,24.,distance(CAMERA_POSITION_WORLD,wpos)))*
++        (1.-smoothstep(.035,.125,spom_footprint));
++    bool spom_active=spom_quality>0&&has_hmap&&has_normal_map&&!handheld_materials&&
++        spom_strength>.005;
++    float spom_height0=1.;
++    if(spom_active){
++        spom_height0=spom_height(spom_p,nrm,spom_dx,spom_dy);
++        highp vec3 relief_sp=spom_ray(spom_p,nrm,spom_view,spom_facing,1.,spom_dx,spom_dy,spom_height0);
++        sp=mix(sp,relief_sp,spom_strength);
++    }
++"""
++const EDGE_INJECT := """
++    if(spom_active&&spom_edge_clip&&organic&&cover<.025){
++        float grazing=1.-smoothstep(.025,.17,spom_facing);
++        float curved=smoothstep(.12,.90,spom_curvature);
++        float edge_limit=spom_quality==2?min(spom_edge_limit*1.30,0.48):spom_edge_limit;
++        float threshold=edge_limit*grazing*curved*spom_strength;
++        if(spom_height0<threshold){discard;}
++    }
++"""
++
++static func family(material: ShaderMaterial) -> String:
++    if material==null or material.shader==null:
++        return ""
++    var texture=material.get_shader_parameter("tex")
++    if not texture is Texture2D or not bool(material.get_shader_parameter("has_hmap")) or not bool(material.get_shader_parameter("has_normal_map")):
++        return ""
++    var path:String=texture.resource_path
++    if not path.begins_with("res://assets/textures/painted/"):
++        return ""
++    var name=path.get_file().get_basename()
++    return name if DEPTHS.has(name) else ""
++
++static func capable_renderer()->bool:
++    # Same hardware classification used by GameGraphics, without circular class dependency.
++    return RenderingServer.get_current_rendering_method()==&"forward_plus" and not (OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("web") or OS.get_environment("SteamDeck")=="1")
++
++static func quality_policy(quality:int,renderer:String,handheld:bool,light_materials:bool=false) -> int:
++    return clampi(quality,0,2) if renderer=="forward_plus" and not handheld and not light_materials else 0
++
++static func build_shader(base:Shader,silhouette:bool=false,global_quality:bool=false) -> Shader:
++    if base==null:
++        return null
++    var src=base.code
++    if src.count("void fragment() {")!=1 or src.count(COLOR_ANCHOR)!=1 or src.count(EDGE_ANCHOR)!=1:
++        return null
++    var shader=Shader.new()
++    var variant=src.replace("void fragment() {",RELIEF+"\nvoid fragment() {").replace(COLOR_ANCHOR,RAY_INJECT+COLOR_ANCHOR)
++    if silhouette:
++        variant=variant.replace(EDGE_ANCHOR,EDGE_ANCHOR+EDGE_INJECT)
++    if global_quality:
++        variant=variant.replace("spom_quality","stiffles_spom_quality").replace("uniform int stiffles_spom_quality=0;","global uniform int stiffles_spom_quality;")
++    shader.code=variant
++    shader.set_meta("spom_silhouette",silhouette)
++    shader.set_meta("spom_global",global_quality)
++    return shader
++
++## Cache shared_shader once per original shader (e.g. Mats._cached on its
++## existing locked resource cache); no shader allocation per mesh instance.
++## Call on a material that already has all original parameter values.
++static func make_variant(base:ShaderMaterial,quality:int,closed_decorative_rock:bool=false,shared_shader:Shader=null,global_quality:bool=false)->ShaderMaterial:
++    var name=family(base)
++    if quality<=0 or name.is_empty():
++        return base
++    var silhouette=name=="rock" and closed_decorative_rock
++    if shared_shader==null or bool(shared_shader.get_meta("spom_silhouette",false))!=silhouette or bool(shared_shader.get_meta("spom_global",false))!=global_quality:
++        shared_shader=build_shader(base.shader,silhouette,global_quality)
++    if shared_shader==null:
++        return base
++    var mat:=base.duplicate() as ShaderMaterial
++    mat.shader=shared_shader
++    for property in base.shader.get_shader_uniform_list():
++        mat.set_shader_parameter(property.name,base.get_shader_parameter(property.name))
++    if not global_quality: mat.set_shader_parameter("spom_quality",clampi(quality,1,2))
++    mat.set_shader_parameter("spom_depth_m",DEPTHS[name])
++    mat.set_shader_parameter("spom_ultra_depth_m",ULTRA_DEPTHS[name])
++    mat.set_shader_parameter("spom_ultra_travel_limit",TRAVEL_LIMITS[name])
++    mat.set_shader_parameter("spom_edge_clip",name=="rock" and closed_decorative_rock)
++    return mat

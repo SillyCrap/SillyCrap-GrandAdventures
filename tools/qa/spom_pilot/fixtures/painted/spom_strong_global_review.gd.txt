@@ -1,0 +1,66 @@
+extends "res://tests/spom_painted_material_review.gd"
+## Exercise the actual integration path: a single global quality changes
+## independent duplicate materials, without shader rebinding or scene sweeps.
+func _run()->void:
+    var p=SPOM.build_shader(BASE,false,true)
+    var world=Node3D.new()
+    root.add_child(world)
+    var base:Array[ShaderMaterial]=[]
+    var variants:Array[ShaderMaterial]=[]
+    var checks:Array[bool]=[p!=null,"global uniform int stiffles_spom_quality;" in p.code,not "discard;" in p.code]
+    for i in FAMILIES.size():
+        var m=_material(FAMILIES[i])
+        var v=SPOM.make_variant(m,2,false,p,true)
+        var duplicate=v.duplicate() as ShaderMaterial
+        checks.append(v.shader==p and duplicate.shader==p)
+        checks.append(not "uniform int spom_quality" in v.shader.code)
+        for u in m.shader.get_shader_uniform_list():
+            checks.append(m.get_shader_parameter(u.name)==v.get_shader_parameter(u.name))
+            checks.append(m.get_shader_parameter(u.name)==duplicate.get_shader_parameter(u.name))
+        var box=MeshInstance3D.new()
+        var mesh=BoxMesh.new()
+        mesh.size=Vector3(2.3,0.22,2.3)
+        box.mesh=mesh
+        box.position=Vector3((i%3-1)*2.6,0.8 if i>=3 else 0.,-1.65 if i>=3 else 1.15)
+        box.rotation.x=deg_to_rad(28.0 if FAMILIES[i]=="tiles" else 12.0)
+        world.add_child(box)
+        meshes.append(box)
+        base.append(m)
+        variants.append(duplicate)
+    var env=WorldEnvironment.new()
+    env.environment=Environment.new()
+    env.environment.background_mode=Environment.BG_COLOR
+    env.environment.background_color=Color("839bb0")
+    env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+    env.environment.ambient_light_color=Color("dbe5fd")
+    env.environment.ambient_light_energy=0.75
+    world.add_child(env)
+    var light=DirectionalLight3D.new()
+    light.light_energy=1.2
+    light.rotation_degrees=Vector3(-34,-35,0)
+    light.shadow_enabled=true
+    world.add_child(light)
+    camera=Camera3D.new()
+    camera.fov=48.0
+    world.add_child(camera)
+    camera.position=Vector3(0.0,4.4,9.6)
+    camera.look_at(Vector3(0.0,0.3,0.0))
+    camera.current=true
+    RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(),true)
+    var report={"checks":checks.count(true),"total":checks.size(),"renderer":RenderingServer.get_current_rendering_method(),"gpu":RenderingServer.get_video_adapter_name()}
+    print("SPOM GLOBAL STRUCTURE: ",JSON.stringify(report))
+    if DisplayServer.get_name()!="headless":
+        report["baseline"]=await _shot(base,"strong_runtime_original")
+        for quality in [0,1,2,0]:
+            RenderingServer.global_shader_parameter_set(&"stiffles_spom_quality",quality)
+            var label="strong_runtime_global_"+str(quality)
+            if report.has(label): label+="_reset"
+            report[label]=await _shot(variants,label)
+        var image_base=Image.load_from_file(report["baseline"].png)
+        var image_zero=Image.load_from_file(report["strong_runtime_global_0"].png)
+        var image_reset=Image.load_from_file(report["strong_runtime_global_0_reset"].png)
+        report["standard_matches_baseline_pixels"]=image_base.get_data()==image_zero.get_data()
+        report["standard_reset_identical_pixels"]=image_zero.get_data()==image_reset.get_data()
+        report["runtime_reset_pass"]=report["standard_reset_identical_pixels"]
+    print("SPOM STRONG GLOBAL REPORT: ",JSON.stringify(report))
+    quit(0 if checks.all(func(x):return x) else 1)

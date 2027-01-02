@@ -1,0 +1,125 @@
+extends SceneTree
+const SPOM=preload("res://scripts/visual/spom_painted_materials.gd")
+const BASE=preload("res://scripts/visual/original_rock.gdshader")
+const FAMILIES=["cobbles","planks","rock","snow","tiles","timber"]
+var meshes:Array[MeshInstance3D]=[]
+var originals:Array[ShaderMaterial]=[]
+var highs:Array[ShaderMaterial]=[]
+var ultras:Array[ShaderMaterial]=[]
+var camera:Camera3D
+var shared:Shader
+func _initialize()->void:
+    call_deferred("_run")
+
+func _material(name:String)->ShaderMaterial:
+    var m=ShaderMaterial.new()
+    m.shader=BASE
+    var prefix="res://assets/textures/painted/"+name
+    m.set_shader_parameter("tex",load(prefix+".png"))
+    m.set_shader_parameter("hmap",load(prefix+"_h.png"))
+    m.set_shader_parameter("detail_normal",load(prefix+"_n.png"))
+    m.set_shader_parameter("snow_tex",load("res://assets/textures/painted/snow.png"))
+    m.set_shader_parameter("has_hmap",true)
+    m.set_shader_parameter("has_normal_map",true)
+    m.set_shader_parameter("has_snow_tex",true)
+    m.set_shader_parameter("organic",name=="rock")
+    m.set_shader_parameter("masonry_surface",name=="cobbles")
+    m.set_shader_parameter("wood_surface",name in ["planks","timber"])
+    m.set_shader_parameter("along_slope",name=="tiles")
+    m.set_shader_parameter("roof_surface",name=="tiles")
+    m.set_shader_parameter("roughness",0.9)
+    m.set_shader_parameter("snow",0.35)
+    m.set_shader_parameter("scale",0.22 if name=="rock" else 1.2)
+    m.set_shader_parameter("parallax",0.011 if name=="cobbles" else (0.016 if name in ["planks","timber"] else 0.035))
+    return m
+
+func _shot(mats:Array[ShaderMaterial],label:String)->Dictionary:
+    for i in meshes.size():
+        meshes[i].material_override=mats[i]
+    for x in 12:
+        await process_frame
+    var times:Array[float]=[]
+    for x in 30:
+        await process_frame
+        times.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
+    times.sort()
+    await RenderingServer.frame_post_draw
+    var path="user://"+label+".png"
+    var code=root.get_texture().get_image().save_png(path)
+    return {"gpu_median_ms":times[15],"gpu_max_ms":times.back(),"png":ProjectSettings.globalize_path(path),"save_code":code}
+
+func _run()->void:
+    var checks:Array[bool]=[
+        SPOM.quality_policy(1,"forward_plus",false)==1,SPOM.quality_policy(2,"forward_plus",false)==2,
+        SPOM.quality_policy(0,"forward_plus",false)==0,SPOM.quality_policy(2,"mobile",false)==0,
+        SPOM.quality_policy(2,"gl_compatibility",false)==0,SPOM.quality_policy(2,"forward_plus",true)==0,
+        SPOM.quality_policy(2,"forward_plus",false,true)==0
+    ]
+    shared=SPOM.build_shader(BASE)
+    checks.append(shared!=null)
+    checks.append(not "discard;" in shared.code)
+    var edge_shader=SPOM.build_shader(BASE,true)
+    checks.append("discard;" in edge_shader.code)
+    var world=Node3D.new()
+    root.add_child(world)
+    for i in FAMILIES.size():
+        var name:String=FAMILIES[i]
+        var m=_material(name)
+        var hi=SPOM.make_variant(m,1,false,shared)
+        var ul=SPOM.make_variant(m,2,false,shared)
+        var opt=SPOM.make_variant(m,2,true,edge_shader if name=="rock" else shared)
+        checks.append(SPOM.family(m)==name)
+        checks.append(SPOM.make_variant(m,0,false,shared)==m)
+        checks.append(hi.shader==shared and ul.shader==shared)
+        checks.append(hi!=m and ul!=m)
+        checks.append(hi.get_shader_parameter("spom_quality")==1)
+        checks.append(ul.get_shader_parameter("spom_quality")==2)
+        checks.append(ul.get_shader_parameter("spom_edge_clip")==false)
+        checks.append(opt.get_shader_parameter("spom_edge_clip")==(name=="rock"))
+        checks.append(("discard;" in opt.shader.code)==(name=="rock"))
+        for p in m.shader.get_shader_uniform_list():
+            checks.append(m.get_shader_parameter(p.name)==hi.get_shader_parameter(p.name))
+            checks.append(m.get_shader_parameter(p.name)==ul.get_shader_parameter(p.name))
+        var box=MeshInstance3D.new()
+        var mesh=BoxMesh.new()
+        mesh.size=Vector3(2.3,0.22,2.3)
+        box.mesh=mesh
+        box.position=Vector3((i%3-1)*2.6,0.8 if i>=3 else 0.,-1.65 if i>=3 else 1.15)
+        box.rotation.x=deg_to_rad(28.0 if name=="tiles" else 12.0)
+        box.material_override=m
+        world.add_child(box)
+        meshes.append(box)
+        originals.append(m)
+        highs.append(hi)
+        ultras.append(ul)
+    var missing=_material("planks")
+    missing.set_shader_parameter("has_hmap",false)
+    checks.append(SPOM.make_variant(missing,2)==missing)
+    var env=WorldEnvironment.new()
+    env.environment=Environment.new()
+    env.environment.background_mode=Environment.BG_COLOR
+    env.environment.background_color=Color("839bb0")
+    env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+    env.environment.ambient_light_color=Color("dbe5fd")
+    env.environment.ambient_light_energy=0.75
+    world.add_child(env)
+    var light=DirectionalLight3D.new()
+    light.light_energy=1.2
+    light.rotation_degrees=Vector3(-34,-35,0)
+    light.shadow_enabled=true
+    world.add_child(light)
+    camera=Camera3D.new()
+    camera.fov=48.0
+    world.add_child(camera)
+    camera.position=Vector3(0.0,4.4,9.6)
+    camera.look_at(Vector3(0.0,0.3,0.0))
+    camera.current=true
+    RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(),true)
+    var report={"checks":checks.count(true),"total":checks.size(),"families":FAMILIES,"renderer":RenderingServer.get_current_rendering_method(),"gpu":RenderingServer.get_video_adapter_name()}
+    print("SPOM MATERIAL STRUCTURE: ",JSON.stringify(report))
+    if DisplayServer.get_name()!="headless":
+        report["baseline"]=await _shot(originals,"painted_baseline")
+        report["high"]=await _shot(highs,"painted_high")
+        report["ultra"]=await _shot(ultras,"painted_ultra")
+    print("SPOM MATERIAL REPORT: ",JSON.stringify(report))
+    quit(0 if checks.all(func(x):return x) else 1)
