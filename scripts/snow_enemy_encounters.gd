@@ -25,7 +25,10 @@ const STRETCHES := {
 		{"key":"west_ridge_approach","bounds":Rect2(-152.9286,-480.5,13.,17.),"center":Vector2(-146.4286,-472.),"axis":Vector2(-18.,-56.),"jitter":Vector2(-2.,1.)}
 	],
 	"snow_spires_approach": [
-		{"key":"spires_lower_ridge","bounds":Rect2(-57.,-575.5,21.,11.5),"center":Vector2(-46.,-570.6),"axis":Vector2(42.,-6.),"jitter":Vector2(-1.5,1.5)}
+		# Keep this original lower-ridge trail pocket between Gomez's checkpoint
+		# catchment and Rider–Waite's newer scenic approach. The former
+		# 21m rectangle overlapped both protected road margins.
+		{"key":"spires_lower_ridge","bounds":Rect2(-53.6,-574.5,14.3,8.7),"center":Vector2(-46.45,-570.5071),"axis":Vector2(42.,-6.),"jitter":Vector2(-.35,.35)}
 	],
 	# Verified on the actual baked route floor. The explicit keys alone
 	# may cross the coarse lake-wide development boundary, never other
