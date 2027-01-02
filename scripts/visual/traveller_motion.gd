@@ -84,6 +84,24 @@ func _wolf(sk:Skeleton3D, clip:String, t:float, dt:float) -> float:
 			_aim(sk,&"wrist.R",&"paw_digits.R",Vector3(-.046+.052*reach,.033-.093*reach,.096),warmth)
 			_turn(sk,&"paw_digits.L",Vector3(.19*rub,0.,-.21*reach))
 			_turn(sk,&"paw_digits.R",Vector3(-.19*rub,0.,.23*reach))
+	elif clip in ["sky/coat_glide","air"] and not npc and actor.air_move and actor.air_move.spread()>0.:
+		var sail: float = actor.air_move.spread()
+		var bank: float = actor.air_move.bank
+		var flutter := sin(actor.air_move.age*13.)
+		# The coat is held between the paws. Open from the shoulders,
+		# straighten the elbows and let the hind legs stream back.
+		_turn(sk,&"chest",Vector3(.34,-.09*bank,-.25*bank)*sail)
+		_turn(sk,&"head",Vector3(-.44,.17*bank,.12*bank)*sail)
+		for side in [-1.,1.]:
+			var suffix := ".L" if side<0. else ".R"
+			_aim(sk,"upperarm"+suffix,"forearm"+suffix,Vector3(side,.35,-.28),sail)
+			_aim(sk,"forearm"+suffix,"wrist"+suffix,Vector3(side,.10+.05*side*flutter,.14),sail)
+			_aim(sk,"wrist"+suffix,"paw_digits"+suffix,Vector3(side,-.08,.37),sail)
+			_aim(sk,"thigh"+suffix,"shin"+suffix,Vector3(.23*side,-.98,-.37+.1*side),sail)
+			_aim(sk,"shin"+suffix,"foot"+suffix,Vector3(.11*side,-.61,-.94),sail)
+		flick = sail*(-.37+.11*flutter)
+		worry = .65*sail
+		lean = bank*sail
 	elif clip in ["walk","run"]:
 		var fast := 1. if clip=="run" else .44
 		var step := sin(t*TAU)

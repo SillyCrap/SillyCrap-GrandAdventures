@@ -177,6 +177,10 @@ func _process_modification_with_delta(dt: float) -> void:
 		var hurt: float = .5-actor.squish_t
 		_gesture(sk,0.,-.86*_beat(hurt,0.,.085,.29),-.63*_beat(hurt,.12,.28,.48),.7*_beat(hurt,.16,.34,.50))
 		return
+	if key=="gomez" and clip in ["sky/coat_glide","air"] and props and actor.air_move and actor.air_move.spread()>0.:
+		_last = -INF
+		props.glide(sk,actor.air_move.age,actor.air_move.spread(),actor.air_move.bank)
+		return
 	if slug or direct or dodge or clip in SIGNATURES:
 		var t: float = 1.-(actor._snow_slug_ram_until-now)/.30 if slug else a.current_animation_position/maxf(.01,a.current_animation_length)
 		var peak := .39 if key in ["stiffles","larry"] else .43

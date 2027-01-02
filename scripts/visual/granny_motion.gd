@@ -19,6 +19,8 @@ var last_head := Vector3.INF
 var ferrule := PackedVector3Array()
 var tip_center := Vector3.ZERO
 var cane_inverse: Transform3D
+const GUST := preload("res://scripts/visual/chime_gust.gd")
+var gust_fx: GUST
 
 static func attach(sk: Skeleton3D, who: CharacterBody3D) -> void:
 	if sk.has_node("GrannyMotion") or not is_instance_valid(who.anim):return
@@ -33,7 +35,8 @@ static func attach(sk: Skeleton3D, who: CharacterBody3D) -> void:
 	ctl.npc = "role" in who
 	if ctl.npc:ctl.last_ring = who.extra.get("rang",0)
 	for joint in [&"head",&"ear.L",&"ear.R",&"spectacles.prop",&"chime.hang",
-			&"upperarm.L",&"forearm.L",&"forearm.R",&"cane.prop"]:
+			&"upperarm.L",&"forearm.L",&"forearm.R",&"cane.prop",&"upperarm.R",&"root",
+			&"thigh.L",&"thigh.R",&"shin.L",&"shin.R",&"foot.R",&"hand_cane.R"]:
 		var i := sk.find_bone(joint)
 		if i<0:
 			ctl.free()
@@ -49,6 +52,9 @@ static func attach(sk: Skeleton3D, who: CharacterBody3D) -> void:
 		return
 	ctl.tip_center /= ctl.ferrule.size()
 	sk.add_child(ctl)
+	if not ctl.npc:
+		ctl.gust_fx = GUST.new()
+		sk.add_child(ctl.gust_fx)
 
 
 func _ready() -> void:
@@ -136,6 +142,13 @@ func _pendulum(sk: Skeleton3D, dt: float, wind: Vector3, ring: bool) -> void:
 		if swing.length_squared()>.36:
 			swing = swing.limit_length(.60)
 			speed = speed.slide(swing.normalized())
+	_hang(sk)
+
+
+func _hang(sk: Skeleton3D) -> void:
+	var bell: int = joints[&"chime.hang"]
+	var pose := sk.get_bone_global_pose(bell)
+	var basis := sk.global_basis.orthonormalized()
 	# Remove the wrist's tilt from the long hanging section. Keep its twist
 	# and the short cord held by the fingers. Limit travel toward the robe.
 	var down := basis.transposed()*(Vector3.DOWN+swing)
@@ -187,19 +200,56 @@ func _acting(sk: Skeleton3D, dt: float, gust: float) -> void:
 	_turn(sk,joints[&"spectacles.prop"],offset.get_rotation_quaternion())
 
 
+# One full turn around the body's vertical axis. Lift the chime hand,
+# counterbalance with the cane, draw one knee up and point the other hoof.
+# Only the skin turns. Steering, camera and collision keep their heading.
+func _pirouette(sk: Skeleton3D, t: float) -> void:
+	var reach := smoothstep(.0,.19,t)*(1.-smoothstep(.72,.98,t))
+	var spot := sin(TAU*t)*reach
+	var spin := smoothstep(.035,.92,t)
+	for joint in [&"upperarm.R",&"forearm.R",&"hand_cane.R",&"thigh.R",&"shin.R",&"foot.R"]:
+		var i: int = joints[joint]
+		var rest := sk.get_bone_rest(i).basis.orthonormalized().get_rotation_quaternion()
+		sk.set_bone_pose_rotation(i,sk.get_bone_pose_rotation(i).slerp(rest,reach))
+	_turn(sk,joints[&"upperarm.L"],Quaternion(Vector3.BACK,-.79*reach))
+	_turn(sk,joints[&"forearm.L"],Quaternion(Vector3.RIGHT,-.58*reach))
+	_turn(sk,joints[&"upperarm.R"],Quaternion(Vector3.BACK,1.12*reach))
+	_turn(sk,joints[&"forearm.R"],Quaternion(Vector3.RIGHT,-.44*reach))
+	_turn(sk,joints[&"hand_cane.R"],Quaternion(Vector3.BACK,-.60*reach))
+	_turn(sk,joints[&"thigh.L"],Quaternion(Vector3.BACK,-.49*reach))
+	_turn(sk,joints[&"shin.L"],Quaternion(Vector3.RIGHT,.45*reach))
+	_turn(sk,joints[&"thigh.R"],Quaternion(Vector3.BACK,-.22*reach))
+	_turn(sk,joints[&"foot.R"],Quaternion(Vector3.RIGHT,.44*reach))
+	_turn(sk,joints[&"head"],Quaternion(Vector3.UP,-.5*spot)*Quaternion(Vector3.RIGHT,-.19*reach))
+	_turn(sk,joints[&"root"],Quaternion(Vector3.UP,TAU*spin-.19*sin(PI*minf(1.,t/.19))))
+
+
 func _process_modification_with_delta(dt: float) -> void:
-	if dt<=0. or not is_instance_valid(actor) or not is_instance_valid(player):return
+	if not is_instance_valid(actor) or not is_instance_valid(player):return
+	if dt<=0.:
+		# A velocity-sampled air pose can be evaluated with a zero delta.
+		# Reapply gravity at the new wrist without advancing the spring.
+		if not npc and player.current_animation=="air" and not actor.death_active and not (actor.rig and actor.rig.ragdolling):
+			_hang(get_skeleton())
+		return
 	var paused := dt>.12 or not actor.is_visible_in_tree() or not player.is_playing()
 	if npc:
 		paused = paused or actor.state in ["down","flung","sleep"]
 	else:
 		paused = paused or actor.fainted or actor.death_active or (actor.rig!=null and actor.rig.ragdolling)
+	var twirl: bool = not paused and not npc and player.current_animation=="sky/chime_turn" and actor.air_move and actor.air_move.age>=0.
+	if gust_fx and not twirl:gust_fx.clear()
 	if paused:
 		if last_anchor.is_finite():_reset()
 		return
 	var sk := get_skeleton()
-	_support(sk)
-	var anchor := sk.to_global(sk.get_bone_global_pose(joints[&"chime.hang"]).origin)
+	if twirl:
+		_pirouette(sk,clampf(actor.air_move.age/actor.air_move.TURN_TIME,0.,1.))
+	else:
+		_support(sk)
+	var hook := sk.get_bone_global_pose(joints[&"chime.hang"]).origin
+	if twirl:gust_fx.draw_wind(actor.air_move.age/actor.air_move.TURN_TIME,hook)
+	var anchor := sk.to_global(hook)
 	if last_anchor.is_finite() and anchor.distance_squared_to(last_anchor)>6.25:_reset()
 	var count: int = actor.extra.get("rang",0) if npc else 0
 	var ring := count>last_ring

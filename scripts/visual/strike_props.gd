@@ -6,12 +6,16 @@ const DROPS := 7
 const ROWS := 6
 var cape: MeshInstance3D
 var cloth: ImmediateMesh
+var canvas: StandardMaterial3D
+var _uv := PackedVector2Array()
 var paint: StandardMaterial3D
 var drops: MultiMeshInstance3D
 var beads: Array[Transform3D] = []
 var _source := Vector3.INF
 var _head := -1
 var _paw := -1
+var _left := -1
+var _right := -1
 var _previous := 0.
 var _cols := 16
 var grid := PackedVector3Array()
@@ -21,12 +25,26 @@ func _init(sk: Skeleton3D, key: String) -> void:
 	paint = StandardMaterial3D.new()
 	if key == "gomez":
 		_head = sk.find_bone(&"head")
+		_left = sk.find_bone(&"paw_digits.L")
+		_right = sk.find_bone(&"paw_digits.R")
 		_cols = 12 if DETAIL.lite else 20
 		grid.resize((_cols+1)*(ROWS+1))
 		paint.cull_mode = BaseMaterial3D.CULL_DISABLED
 		paint.vertex_color_use_as_albedo = true
 		paint.vertex_color_is_srgb = true
 		paint.roughness = .78
+		# Reuse a clean patch of the original coat atlas. Mirror within
+		# that island to keep the nap continuous and avoid an extra texture.
+		var cast := sk.get_node_or_null("CastMaterials")
+		if cast and cast.body:
+			var suit: Material = cast.body.get_active_material(0)
+			if suit is BaseMaterial3D and suit.albedo_texture:
+				canvas = paint.duplicate() as StandardMaterial3D
+				canvas.albedo_texture = suit.albedo_texture
+				canvas.albedo_color = Color(1.30,1.29,1.24)
+				for r in ROWS+1:
+					for k in _cols+1:
+						_uv.append(Vector2(.211+.082*pingpong(k*4./_cols,1.),.753+.102*pingpong(r*.40,1.)))
 		cloth = ImmediateMesh.new()
 		cape = MeshInstance3D.new()
 		cape.name = "GomezCoatMantle"
@@ -126,8 +144,42 @@ func _mantle(sk: Skeleton3D, clip: String, t: float) -> void:
 			var offset := Vector3(side*sin(angle)*width,-.075+.057*corner-drop,cos(angle)*depth)
 			offset.y += v*(.069*sin(4.*PI*u-9.*time)+.085*lift)
 			grid[r*(_cols+1)+k] = anchor+Vector3(0.,-.115,-.044).lerp(offset,spread)
+	_draw_mantle(false)
+
+
+# Cuffs pull the top edge taut. The dog-eared hem lags behind a turn
+# and flaps independently on each side. The same mesh serves his check.
+func glide(sk: Skeleton3D, age: float, spread: float, bank: float) -> void:
+	if spread<=0. or _left<0 or _right<0:
+		clear()
+		return
+	var collar := sk.get_bone_global_pose(_head).origin+Vector3(0.,-.051,-.154)
+	var left := sk.get_bone_global_pose(_left).origin
+	var right := sk.get_bone_global_pose(_right).origin
+	for r in ROWS+1:
+		var v := .957*float(r)/(ROWS-1) if r<ROWS else 1.
+		for k in _cols+1:
+			var u := 2.*k/_cols-1.
+			var edge := absf(u)
+			var grip := left if u<0. else right
+			var seam := collar.lerp(grip,edge)
+			var wave := sin(14.*age-5.*v+u*3.)
+			var pleat := cos(3.*PI*u+.18*wave)
+			var torn := .135 if k in [2,_cols-4] else (.037 if k%3==0 else 0.)
+			var train := .89-.36*edge+.07*pleat-torn*v*v
+			var point := seam
+			point.x += (.35*u-.19*bank*v)*v
+			point.y += v*(-.22+.062*pleat+.054*wave)+.102*sin(PI*v)
+			point.z -= train*v
+			# Draw out from the collar before the far corners catch air.
+			grid[r*(_cols+1)+k] = collar.lerp(point,spread*(1.-.48*v*(1.-spread)))
+	_draw_mantle(true)
+
+
+func _draw_mantle(wide: bool) -> void:
 	cloth.clear_surfaces()
-	cloth.surface_begin(Mesh.PRIMITIVE_TRIANGLES,paint)
+	var woven := wide and canvas!=null
+	cloth.surface_begin(Mesh.PRIMITIVE_TRIANGLES,canvas if woven else paint)
 	for r in ROWS:
 		for k in _cols:
 			var i := r*(_cols+1)+k
@@ -138,16 +190,31 @@ func _mantle(sk: Skeleton3D, clip: String, t: float) -> void:
 			var ink := Color("192039").lerp(Color("385877"),.5+.5*cos(TAU*3.*k/_cols))
 			var lining := Color("f1bd69") if r==ROWS-1 else ink
 			if r==ROWS-1:ink = Color("ad6a36")
+			if wide:
+				# Worn canvas, mismatched repairs and an exposed ink lining.
+				var shade := .5+.5*cos(6.*PI*k/_cols)
+				ink = Color("624033").lerp(Color("aa8054"),shade)
+				if woven:ink = Color("b9b2ab").lerp(Color("fff6e4"),shade)
+				if k==2 and r in [2,3]:ink=Color("7ec6ff") if woven else Color("476675")
+				if k in [_cols-5,_cols-4] and r==2:ink=Color("ff9667") if woven else Color("b85d37")
+				lining = ink if r<ROWS-1 else Color("e5ac5d")
+				if r==ROWS-1:ink=Color("526091") if woven else Color("20334b")
 			cloth.surface_set_normal((c-a).cross(b-a).normalized())
 			cloth.surface_set_color(ink)
+			if woven:cloth.surface_set_uv(_uv[i])
 			cloth.surface_add_vertex(a)
+			if woven:cloth.surface_set_uv(_uv[i+1])
 			cloth.surface_add_vertex(b)
 			cloth.surface_set_color(lining)
+			if woven:cloth.surface_set_uv(_uv[i+_cols+1])
 			cloth.surface_add_vertex(c)
+			if woven:cloth.surface_set_uv(_uv[i+_cols+1])
 			cloth.surface_add_vertex(c)
 			cloth.surface_set_color(ink)
+			if woven:cloth.surface_set_uv(_uv[i+1])
 			cloth.surface_add_vertex(b)
 			cloth.surface_set_color(lining)
+			if woven:cloth.surface_set_uv(_uv[i+_cols+2])
 			cloth.surface_add_vertex(d)
 	cloth.surface_end()
 	cape.show()

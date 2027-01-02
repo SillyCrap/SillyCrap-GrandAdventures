@@ -232,6 +232,8 @@ var coyote := 0.0
 var buffer := 0.0
 var held_before := false
 var glide := 0.0
+const SECOND_JUMP := preload("res://scripts/second_jump.gd")
+var air_move: SECOND_JUMP
 var _spire_wind_speed := 0.0
 var glide_used := false
 const RECOVERY_SHAKE_TIME := .49
@@ -592,6 +594,7 @@ func set_roster_dormant(dormant: bool) -> void:
 		_dodge_ready = -1.0
 		butt = 0.0
 		glide = 0.0
+		if air_move:air_move.clear()
 		_cancel_walter_flight()
 		crumbs.clear()
 		stuck_t = 0.0
@@ -618,6 +621,7 @@ func set_roster_dormant(dormant: bool) -> void:
 func revive(at: Vector3) -> void:
 	_cancel_death()
 	_recovery_shake_left = 0.0
+	if air_move:air_move.clear()
 	_cancel_walter_flight()
 	_unassisted_drop_start = INF
 	_pit_recovery.reset()
@@ -671,6 +675,8 @@ func _ready() -> void:
 			_ralph_hop = preload("res://scripts/visual/frog_dog_gait.gd").ground_ralph(anim, sk, false)
 		GAIT_CONTINUITY.apply(anim, "walter_playable" if who == "walter" else who)
 		moves.install(who,anim)
+		if who in ["ram","gomez"] and anim and anim.has_animation("air"):
+			air_move = SECOND_JUMP.new(anim,who=="gomez")
 		if anim:
 			# A shorter clip can omit the previous move's joint tracks.
 			# Blend those back to this rig's rest pose, even on interruption.
@@ -873,6 +879,8 @@ func _puppet_step(dt: float) -> void:
 		presenter.present_actor(self,dt)
 	else:
 		_puppet_step_ordinary(dt)
+	if air_move:
+		air_move.present(cur_anim if visible and not death_active and net_anim==cur_anim else "",dt)
 	cosmetic_wearable.grounded_step(self,old_feet,dt,true)
 
 ## Host ordinary loop evidence. No new action, contact, or gameplay state.
@@ -1535,6 +1543,7 @@ func dungeon_transport_to(at:Vector3)->bool:
 	if not is_instance_valid(dungeon_campaign) or not controlled or puppet or death_active or not at.is_finite():return false
 	moves.clear(true)
 	if rig:rig.stop_now()
+	if air_move:air_move.clear()
 	_cancel_walter_flight()
 	_cancel_cheeks_assist()
 	if _carl_jump:_carl_jump.cancel()
@@ -1550,7 +1559,16 @@ func dungeon_transport_to(at:Vector3)->bool:
 	camera_rebase.emit()
 	return global_position.is_equal_approx(at)
 
+func _can_air_move() -> bool:
+	return _checkpoint_jump and controlled and can_return_to_checkpoint() and not menu_input_blocked \
+		and not dozing and not celebrating and not pancake and not (rig and rig.ragdolling) \
+		and not _on_ride_surface(self) and moves.clip.is_empty() and not moves.defense.braced(power_t) \
+		and squish_t<=0. and shoved_t<=0. and glide<=0. and sliding<=0. and not is_instance_valid(_penguin_recovery)
+
+
 func _physics_process(dt: float) -> void:
+	if air_move and not puppet and (air_move.age>=0. or air_move.spread()>0.) and (is_on_floor() or not _can_air_move()):
+		air_move.clear()
 	if is_instance_valid(_gomez_wall_contact):_gomez_wall_contact.begin_tick()
 	if is_instance_valid(_ralph_ground_contact):_ralph_ground_contact.begin_tick()
 	if is_instance_valid(_belton_ground_contact):_belton_ground_contact.begin_tick()
@@ -1656,7 +1674,9 @@ func _physics_process(dt: float) -> void:
 		mv = mv.normalized()
 	if controlled and not menu_input_blocked:puzzle_move_intent=mv
 	var on_floor := is_on_floor()
-	var gliding_this_step := glide > 0.0 or walter_flight > 0.0
+	if air_move:air_move.step(self,mv,inp.hold,dt)
+	var coat_open := air_move != null and air_move.gliding()
+	var gliding_this_step := glide > 0.0 or walter_flight > 0.0 or coat_open
 	if walter_flight > 0.0 and (not controlled or not can_return_to_checkpoint() or _on_ride_surface(self)):
 		_cancel_walter_flight()
 	if glide <= 0.0:
@@ -1703,6 +1723,9 @@ func _physics_process(dt: float) -> void:
 	if walter_flight > 0.0:
 		target = mv * WALTER_FLAP_SPEED if mv.length() > .14 else Vector3.ZERO
 		accel = 28.0
+	if coat_open:
+		target = facing * lerpf(speed,SECOND_JUMP.SPEED,smoothstep(.035,.27,air_move.age))
+		accel = 39.
 	if glide > 0.0 and mv.dot(facing) < -0.5:
 		_stop_glide_trail()
 		glide = 0.0                                          # pulled back: stop gliding, drop (to land somewhere small)
@@ -1761,7 +1784,7 @@ func _physics_process(dt: float) -> void:
 	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2(target.x, target.z), accel * dt)
 	velocity.x = flat.x
 	velocity.z = flat.y
-	if not inp.get("slug_reply",false) and mv.length() > 0.25 and butt <= 0.0 and glide <= 0.0 and not winding and charging <= 0.0 and not scooting and sliding <= 0.0 and not sidestepping and not moves.footwork and not moves.defense.braced(power_t) and moves.clip.is_empty() and _casey_arc < 0.0:
+	if not coat_open and not inp.get("slug_reply",false) and mv.length() > 0.25 and butt <= 0.0 and glide <= 0.0 and not winding and charging <= 0.0 and not scooting and sliding <= 0.0 and not sidestepping and not moves.footwork and not moves.defense.braced(power_t) and moves.clip.is_empty() and _casey_arc < 0.0:
 		facing = mv.normalized()
 
 	# Walter gets one brief, steerable flutter per launch, never a permanent flight mode.
@@ -1779,6 +1802,9 @@ func _physics_process(dt: float) -> void:
 			_glide_trail.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, -facing.normalized())), _exhaust())
 	else:
 		velocity.y -= (WALTER_FLOP_GRAVITY if _walter_from_jump else GRAVITY) * dt
+		if coat_open:
+			# Keep the original jump arc up to the apex. The coat only slows descent.
+			velocity.y = maxf(velocity.y,-SECOND_JUMP.SINK)
 
 	# jump: from the ground (a little late is fine), or a second jump in the air
 	if _cheeks_assist_age >= 0.0:
@@ -1822,12 +1848,14 @@ func _physics_process(dt: float) -> void:
 		if who == "cheeks" and _can_cheeks_assist():
 			_begin_cheeks_assist()
 		else:
-			_jump(maxf(double_v, velocity.y + 2.0))        # preserve everyone else's second jump
+			_jump(maxf(double_v, velocity.y + 2.0))
+			if air_move and _can_air_move() and (not air_move.coat or inp.hold):
+				air_move.begin(self)
 			if _carl_jump and _allow_carl_jump():
 				_carl_jump.begin(false,velocity.y)
 		buffer = 0.0
 	# let go early: a shorter hop (not off a bounce)
-	if held_before and not inp.hold and velocity.y > 4.0 and not bounced and walter_flight <= 0.0 and not _walter_from_jump and not _cheeks_boost_air:
+	if held_before and not inp.hold and not (air_move and air_move.age>=0.) and velocity.y > 4.0 and not bounced and walter_flight <= 0.0 and not _walter_from_jump and not _cheeks_boost_air:
 		velocity.y *= 0.5
 	held_before = inp.hold
 	if who=="super_slug" and controlled and not menu_input_blocked and not on_floor and inp.hold:
@@ -1867,6 +1895,11 @@ func _physics_process(dt: float) -> void:
 		if not dungeon_campaign.interior_motion_allowed(self,velocity*dt):return
 	elif is_instance_valid(STREAM_HOST.active) and not STREAM_HOST.motion(self,velocity*dt,col.shape.size.x*.5,body_h):return
 	move_and_slide()
+	if air_move and air_move.age>=0.:
+		if is_on_floor() or is_on_ceiling() or (air_move.coat and is_on_wall() and get_wall_normal().dot(facing)<-.42):
+			air_move.clear()
+		elif air_move.coat:
+			air_move.approach(self)
 	var room_fall:=is_instance_valid(wonder_preview) or is_instance_valid(_beelantis_test_visit())
 	if not room_fall and is_instance_valid(dungeon_campaign):
 		var before_hazard:=global_position
@@ -3219,6 +3252,7 @@ func flattened(secs := 1.4) -> void:
 ## Used only by Walter's marked launch lip. Real movement, existing
 ## glide steering and ordinary fall recovery; never moves the player's transform.
 func start_spire_wind_glide(heading: Vector3, air_speed: float, seconds: float) -> void:
+	if air_move:air_move.clear()
 	_cancel_walter_flight()
 	jumps = 0
 	coyote = 0.0
@@ -3279,6 +3313,7 @@ func die(impact:=Vector3.ZERO,hard_contact:=false,region:="")->bool:
 		rig.stop_now()
 	# Cancel only movement/presentation state, not wallet/checkpoint/world
 	# clock or another seat's recovery. Original attached props remain.
+	if air_move:air_move.clear()
 	_cancel_walter_flight()
 	_cancel_cheeks_assist()
 	if _carl_jump:_carl_jump.cancel()
@@ -3493,6 +3528,7 @@ func _complete_respawn() -> void:
 	if _carl_jump:
 		_carl_jump.cancel()
 	_recovery_shake_left = 0.0
+	if air_move:air_move.clear()
 	_cancel_walter_flight()
 	_unassisted_drop_start = INF
 	_pit_recovery.reset()
@@ -3829,6 +3865,8 @@ func _animate(dt: float) -> void:
 	elif scooting:
 		want = "scoot"
 		spd = clampf(flat_speed/SCOOT_SPEED,.68,1.3) if llama else clampf(flat_speed/4.0,1.0,3.0)
+	elif air_move and air_move.age>=0.:
+		want = air_move.clip
 	elif walter_flight > 0.0:
 		want = "flap"; spd = 1.62
 	elif glide > 0.0:

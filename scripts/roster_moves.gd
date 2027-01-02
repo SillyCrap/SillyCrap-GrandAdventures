@@ -67,9 +67,9 @@ const GUIDE := {
 	"casey": "X · Rope-bottle swing\nStill RB · Swig\nMove RB · Weave; hold RB + X · Heel stomp",
 	"cheeks": "X · Clap or rally at camp\nStill RB · Honk\nMove RB · Skip; hold RB + X · Webbed snap",
 	"walter": "X · Belly slide\nA twice · Flap and climb\nRB · Turn; hold RB + X · Flipper cross",
-	"ram": "X · Cane sweep\nRB · Pivot; hold RB + X · Cane thrust",
+	"ram": "X · Cane sweep\nA twice · Chime twirl\nRB · Pivot; hold RB + X · Cane thrust",
 	"ralph": "X · Frog spring and taunt\nHold X for honey haze\nRB · Hop; hold RB + X · Side kick",
-	"gomez": "X · Spinning sled check\nRB · Switchback; hold RB + X · Paw cross",
+	"gomez": "X · Spinning sled check\nHold second A · Coat glide\nRB · Switchback; hold RB + X · Paw cross",
 	"cat_frantic": "X · Honey slap\nRB · Pounce; hold RB + X · Counter paw",
 	"super_slug": "Hold A to fly · X to ram foes\nStill RB · Honey milk\nMove RB · Shell bank; then X · Rebound",
 }
