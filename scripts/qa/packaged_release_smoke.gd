@@ -218,7 +218,7 @@ func _physical_late(main:Node,package:RefCounted):
 	# current physical world must retain the sealed compatible build profile.
 	var incompatible:=2 if previous_plain else 1
 	save.set_setting("material_quality",incompatible);graphics.material_settings(incompatible)
-	physical_check(save.get_setting("material_quality")==incompatible and FINE.plain_materials()==previous_plain and FINE.handheld==previous_handheld and host.material_deferred_notice and package.is_verified_for_stream() and package._gate==gate and package.building_source()==source,"incompatible material preference deferred; captured exact-profile package remains live")
+	physical_check(save.get_setting("material_quality")==incompatible and FINE.plain_materials()==previous_plain and FINE.handheld==previous_handheld and (not host.material_deferred_notice if graphics.deck_native_profile() else host.material_deferred_notice) and package.is_verified_for_stream() and package._gate==gate and package.building_source()==source,"incompatible material preference deferred; captured exact-profile package remains live")
 	var initial_reads=gate.smoke_building_reads()
 	var regions={}
 	for region in ["LanternTown","JadeValley","HoneyBog"]:

@@ -143,7 +143,7 @@ var npc_visual_stream = preload("res://scripts/visual_stream.gd").new()
 const FRAME_PROFILE = preload("res://scripts/world_frame_profile.gd")
 const ENTRY_PROFILE = preload("res://scripts/startup_profile.gd")
 var _frame_profile = FRAME_PROFILE.new() if FRAME_PROFILE.enabled() else null
-var force_mobile_budget := false   # native QA can exercise shipping Android behavior
+var force_mobile_budget := STREAM_FINE.deck_native_profile()   # same visual budget as the native mobile reference; QA can also opt in
 var force_touch := false           # (tests: show the touch controls without a touchscreen)
 var loaded := false
 # Explicitly injected authoring/host QA, never enabled by a release flag alone.
@@ -495,7 +495,7 @@ func _ready() -> void:
 	# Android Auto normally resolves to plain at material construction. The
 	# immutable preview must use that exact effective profile before its
 	# worker starts, not the pre-application sentinel handheld=-1.
-	if _android_preview_distribution or (OS.has_feature("template") and OS.get_name()=="Android" and OS.has_feature("android_portable_stream")):
+	if GameGraphics.deck_native_profile() or _android_preview_distribution or (OS.has_feature("template") and OS.get_name()=="Android" and OS.has_feature("android_portable_stream")):
 		GameGraphics.material_settings(int(SaveGame.get_setting("material_quality")))
 	get_tree().root.theme = UiTheme.make()                              # one look for every menu and panel
 	Game.reset()
@@ -542,7 +542,7 @@ func _ready() -> void:
 						return
 				while not _startup_gate.has_request():await get_tree().process_frame
 				var quality:int=SaveGame.get_setting("material_quality")
-				var desired_plain:bool=quality==1 or (quality==0 and OS.has_feature("android"))
+				var desired_plain:bool=GameGraphics.material_light(quality)
 				if _world_stream_package.profile_compatible(STREAM_FINE.lite,desired_plain,int(desired_plain)):
 					world_stream_decision=_world_stream_package.selection(_startup_gate.peek_request(),Game)
 				else:world_stream_decision={"stream":false,"reason":"unsupported_selected_material_profile","config":{}}
@@ -2142,7 +2142,7 @@ func _make_view(pl: Player, def: Dictionary) -> void:
 	pl.view.setup(pl.vp, not _mobile_mode())
 	GameGraphics.viewport_settings(pl.vp, SaveGame.get_setting("render_scale"),
 			SaveGame.get_setting("shadow_quality"), false, SaveGame.get_setting("anti_aliasing"))
-	pl.cam = PetCamera.new().setup(pl.pet, "p%d_" % pl.slot,not _mobile_mode() and preload("res://scripts/visual/weather_particles.gd").supported())
+	pl.cam = PetCamera.new().setup(pl.pet, "p%d_" % pl.slot,(not _mobile_mode() or GameGraphics.deck_native_profile()) and preload("res://scripts/visual/weather_particles.gd").supported())
 	if _mobile_mode() or GameGraphics.steam_deck():
 		MOBILE_BUDGET.trim_camera(pl.cam)
 	var own_view: int = int(SaveGame.get_setting("camera_p%d" % pl.slot))

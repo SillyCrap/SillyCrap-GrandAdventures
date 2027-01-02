@@ -222,6 +222,10 @@ func verify_prepared(prepared:Resource)->bool:
 	if components.is_empty() or components!=meta.get("components") or components!=_prepared_record.get("prepared_components"):return false
 	_prepared_checked=prepared
 	return true
+static func native_desktop_profile_allowed(platform:String,deck_pack:bool,lite:bool,plain:bool,handheld:int)->bool:
+	if deck_pack:return platform=="Linux" and lite and plain and handheld==1
+	return platform in ["Linux","Windows"] and not lite and not plain and handheld in [-1,0]
+
 func open(lite:bool,plain:bool,handheld:int)->bool:
 	if _verified:return profile_compatible(lite,plain,handheld)
 	var android_requested:=ANDROID_PREVIEW.requested()
@@ -232,7 +236,7 @@ func open(lite:bool,plain:bool,handheld:int)->bool:
 	if not OS.has_feature("template"):return _reject("not compiled")
 	if android_requested or android_portable_requested:
 		if not lite or not plain or handheld!=1:return _reject("not exact Android lite/plain quality")
-	elif not OS.get_name() in ["Linux","Windows"] or lite or plain:return _reject("not supported compiled desktop quality")
+	elif not native_desktop_profile_allowed(OS.get_name(),FINE.deck_native_profile(),lite,plain,handheld):return _reject("not supported compiled desktop/Deck quality")
 	_gate=PACKAGE.shared(lite,plain,handheld)
 	var gate_error:=""
 	if _gate==null:

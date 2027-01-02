@@ -3036,6 +3036,7 @@ func _graphics_highlight() -> void:
 
 func _available_graphics_values(key: String) -> Array:
 	match key:
+		"material_quality": return [1] if GameGraphics.deck_native_profile() else GRAPHICS_CHOICES[key][1]
 		"output_resolution": return GameGraphics.available_output()
 		"render_scale": return GameGraphics.available_render_scales()
 		"anti_aliasing": return GameGraphics.available_aa()
@@ -3085,6 +3086,8 @@ func _refresh_graphics() -> void:
 					setting = "Off (%s unavailable)" % GameGraphics.AA_LABELS[chosen]
 				else:
 					setting = GameGraphics.AA_LABELS[chosen]
+			"material_quality":
+				setting = "Lightweight (Deck build)" if GameGraphics.deck_native_profile() else options[2][maxi(0, idx)]
 			"render_scale":
 				setting = "%d%%" % GameGraphics.effective_render_scale(chosen)
 				if idx < 0: setting += " (handheld cap)"

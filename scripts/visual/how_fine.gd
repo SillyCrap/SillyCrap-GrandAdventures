@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## The sun's shadows are most of the bill: everything that casts one is drawn again for each. So on a phone the plain shape casts it (shade() below).
 
-static var lite := OS.has_feature("mobile") or OS.get_environment("LIGHT_WORLD") == "1"      # (LIGHT_WORLD=1 to try it, or run a test with it, on a PC)
+static var lite := OS.has_feature("mobile") or deck_native_profile() or OS.get_environment("LIGHT_WORLD") == "1"      # (LIGHT_WORLD=1 to try it, or run a test with it, on a PC)
 
 
 ## How far off the detailed one gives way to the plain one, and how far the small stuff goes on. [m] is what a PC gets.
@@ -68,4 +68,6 @@ static func shade(near: GeometryInstance3D, plain: Resource) -> GeometryInstance
 ## Does this machine get the plainer materials? (mats.gd sets [handheld]: -1 whatever suits the machine, 0 no, 1 yes. It's kept here so the
 ## tools can ask without loading the whole game.)
 static var handheld := -1
-static func plain_materials() -> bool: return OS.has_feature("android") if handheld < 0 else handheld == 1
+static func deck_native_profile() -> bool:
+	return OS.get_name()=="Linux" and OS.has_feature("deck_native_stream")
+static func plain_materials() -> bool: return (OS.has_feature("android") or deck_native_profile()) if handheld < 0 else handheld == 1

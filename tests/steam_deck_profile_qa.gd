@@ -27,6 +27,14 @@ func run():
 	package._profile={"os":"Linux","lite":false,"plain":false,"handheld":0}
 	check(package.profile_compatible(fine.lite,fine.plain_materials(),fine.handheld),"Full package profile acceptance")
 	check(not package.profile_compatible(false,true,1),"Light does not falsely claim Full package")
+	for platform in ["Linux","Windows","Android"]:
+		for deck_pack in [false,true]:
+			for lite in [false,true]:
+				for plain in [false,true]:
+					for handheld in [-1,0,1]:
+						var expected:bool=(platform=="Linux" and lite and plain and handheld==1) if deck_pack else (platform in ["Linux","Windows"] and not lite and not plain and handheld in [-1,0])
+						check(package.native_desktop_profile_allowed(platform,deck_pack,lite,plain,handheld)==expected,"exact native profile admission matrix")
+	check(not graphics.deck_native_profile() and not graphics.material_light(0) and graphics.material_light(1),"ordinary Linux profile does not switch just because Deck detected")
 	var view:=SubViewport.new()
 	root.add_child(view)
 	graphics.viewport_settings(view,saves.get_setting("render_scale"),saves.get_setting("shadow_quality"))

@@ -1,6 +1,6 @@
-# Steam Deck performance acceptance — 0.6.0
+# Steam Deck performance acceptance — 0.5.9.1
 
-Owner report (2027-01-02): 0.5.9 is unplayable on Steam Deck, both sustained low FPS and long freezes. No replacement 0.5.9 hotfix is requested.
+Owner report (2027-01-02): 0.5.9 is unplayable on Steam Deck, both sustained low FPS and long freezes. Owner subsequently approved official 0.5.9.1 for Windows, Android and Linux (both standard and Deck Lite).
 
 ## Confirmed source/package gap
 
@@ -13,6 +13,12 @@ Native source/package artifact totals: Linux Full 341 MiB; Android portable Lite
 Detect Steam Deck by Steam flag or actual Valve Jupiter/Galileo Linux DMI identity. Keep Full package admission compatible; default Deck rendering to 75% (43.75% fewer 3D pixels), FSR1 when supported, Medium two-split sun shadows, more aggressive native mesh LOD and no fluid refraction. Do not override previously saved explicit preferences. Remove duplicate title snow during gameplay and use the tested smaller per-camera haze budget without disabling GPU particles. Existing desktop and Android profiles remain independent.
 
 Godot 4.8 native policy checks: 21/21 normal Linux and 21/21 SteamDeck=1, including actual native viewport/shadow/sky/title snow and CPU/GPU particle property checks; no physical Deck GPU performance result.
+
+## Dedicated Linux Lite candidate
+
+The new Linux (Deck Lite) export preset has the explicit `deck_native_stream` feature. It selects the native mobile-reference terrain/material budget while retaining Linux desktop texture formats and GPU weather support. The menu locks the baked terrain material profile to Lightweight; it does not silently rebuild a Full world when a saved desktop preference is present. Only exact native Linux Lite/Plain/1 compiled profiles are admitted, with the existing immutable payload and certificate checks unchanged. Ordinary Linux/Windows and Android package admission remain separate. Native source tests passed 94/94 per launch profile; a small real Linux export confirmed the actual compiled feature activates Lite and plain materials even with SteamDeck=0. This is not proof of the final exported game's package or Deck FPS.
+
+Native writer: `LIGHT_WORLD=1 godot --headless --path . --script res://tools/land/prepare_shipped_cache.gd -- target=Linux physical_stream=1 handheld=1 ...`. Requires freshly bound exact Linux mobile reference and desktop import bytes. Version 0.5.9.1 and Android code 515 advance; publish only after all requested packages verify.
 
 ## Required before the next release
 

@@ -23,7 +23,7 @@ static func is_deck_board(vendor:String,product:String)->bool:
 
 static func steam_deck()->bool:
 	if OS.get_name()!="Linux":return false
-	if OS.get_environment("SteamDeck")=="1":return true
+	if OS.get_environment("SteamDeck")=="1" or OS.has_feature("deck_native_stream"):return true
 	# A directly launched Linux executable may not inherit Steam's flag.
 	# Use only the two known Valve hardware identities, not generic SteamOS.
 	if not _deck_board_checked:

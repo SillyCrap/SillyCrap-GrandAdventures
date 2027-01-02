@@ -81,7 +81,7 @@ static func _prune_texture_detail() -> void:
 
 ## Local-device global shading quality; no per-mesh scan, no new setting.
 static func apply_spom_quality(texture_quality:int,material_quality:int)->void:
-	var light:= material_quality==1 or (material_quality==0 and OS.has_feature("android"))
+	var light:= material_light(material_quality)
 	var active:=preload("res://scripts/visual/spom_painted_materials.gd").quality_policy(texture_quality,RenderingServer.get_current_rendering_method(),handheld_graphics(),light)
 	RenderingServer.global_shader_parameter_set(&"stiffles_spom_quality",active)
 
@@ -461,8 +461,18 @@ static func environment_settings(env: Environment, reflections: int) -> void:
 	env.ssil_enabled = SaveGame.get_setting("indirect_light") != 0 and supports_effect("indirect_light", renderer)
 
 
+static func deck_native_profile() -> bool:
+	return preload("res://scripts/visual/how_fine.gd").deck_native_profile()
+
+
+static func material_light(quality: int) -> bool:
+	# A dedicated Lite export may not silently switch to nonmatching physical
+	# terrain. Full desktop retains the user's ordinary selectable profile.
+	return deck_native_profile() or quality == 1 or (quality == 0 and OS.has_feature("android"))
+
+
 static func material_settings(quality: int) -> void:
-	var light := quality == 1 or (quality == 0 and OS.has_feature("android"))
+	var light := material_light(quality)
 	# Relief is local visual quality, independent of whether the signed
 	# native terrain material profile can change before title reload.
 	apply_spom_quality(int(SaveGame.get_setting("texture_detail")),quality)

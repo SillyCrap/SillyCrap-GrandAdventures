@@ -130,8 +130,12 @@ func _run():
 	var fine=load("res://scripts/visual/how_fine.gd")
 	var quality:String=String(args.get("handheld",""))
 	if not quality.is_empty():
-		if target=="Android" or quality not in ["-1","0"] or fine.lite:fail("invalid explicit Full desktop author profile");return
-		if quality=="0":
+		if quality=="1":
+			if target!="Linux" or physical!="1" or not fine.lite:fail("Deck Lite requires a native Linux physical author and LIGHT_WORLD=1");return
+			load("res://scripts/mats.gd").set_handheld_materials(true)
+			load("res://scripts/terrain.gd").set_handheld_materials(true)
+		elif target=="Android" or quality not in ["-1","0"] or fine.lite:fail("invalid explicit Full desktop author profile");return
+		elif quality=="0":
 			load("res://scripts/mats.gd").set_handheld_materials(false)
 			load("res://scripts/terrain.gd").set_handheld_materials(false)
 		elif fine.handheld!=-1:fail("not exact Auto full author profile");return
