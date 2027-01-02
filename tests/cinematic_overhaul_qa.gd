@@ -29,5 +29,8 @@ func run() -> void:
 	var pet_src := FileAccess.get_file_as_string("res://scripts/pet.gd")
 	expect(not pet_src.contains("_head_bounce_gag"), "normal play bounce behavior is unchanged")
 	expect(pet_src.contains("velocity.y = _bounce_launch_base * 1.45"), "original bounce launch remains")
+	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
+	expect(main_src.contains("video_intro.gd") and not main_src.contains("grand_intro.gd"), "startup opening waits for the owner's trailer film")
+	expect(not ResourceLoader.exists("res://assets/video/opening.ogv"), "the retired 82s film is not the opening asset")
 	print("CINEMATIC QA ", passed, " passed / ", failed, " failed")
 	quit(0 if failed == 0 else 1)

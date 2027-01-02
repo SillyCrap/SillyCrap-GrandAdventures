@@ -837,10 +837,20 @@ func _play_grand_intro() -> void:
 	if Game.has_meta("grand_intro_shown"):
 		return
 	Game.set_meta("grand_intro_shown", true)
-	var intro = preload("res://scripts/story/grand_intro.gd").new()
+	# The owner's short opening film drops in at assets/video/opening.ogv.
+	# Until that file exists, the loading film is the only startup movie.
+	# The in-engine ridge cinematic stays available for story beats.
+	var film = preload("res://scripts/story/video_intro.gd")
+	if not film.available():
+		return
+	var intro = film.new()
 	add_child(intro)
+	if narrator:
+		narrator.claim_opening_voice(intro)
 	intro.play()
 	await intro.finished
+	if narrator:
+		narrator.release_opening_voice(intro)
 
 func _restore_root_3d() -> void:
 	if _startup_root_draw_suspended:
