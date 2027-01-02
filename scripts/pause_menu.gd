@@ -143,6 +143,7 @@ var _talisman_preview:TextureRect
 var _jui_tools_note:Label
 var _jui_note:Label
 var _jui_local_result:=""
+var _jui_last_action:=""
 
 var _quest_cards := {}
 var _quest_empty: Label
@@ -285,6 +286,8 @@ func open(slot := 1, from_title := false, device := -1, from_title_page := "sett
 	if visible:
 		return
 	by_slot = slot
+	_jui_last_action=""
+	_jui_local_result=""
 	title_settings = from_title
 	fieldbook_finish_clock = 0.5
 	_update_location_finish()
@@ -1587,7 +1590,7 @@ func _inventory_page() -> Control:
 	_inventory.power=ADVENTURE.card(col,"power","Active power-up",ADVENTURE.GREEN,"Wild power-ups act immediately and cannot be stored.")
 	col.add_child(ADVENTURE.section("JUI JUI • DOC’S WORKSHOP",ADVENTURE.VIOLET))
 	_inventory.jui=ADVENTURE.card(col,"power","Ordinary Jui Jui",ADVENTURE.GREEN,"Ten ordinary berries per crafted charge.","0")
-	_jui_note=ADVENTURE.note("Dungeon components unlock recipes; only converted charges can be equipped.",16,ADVENTURE.DIM)
+	_jui_note=ADVENTURE.note("Recovered tools grant personal workshop access; only converted charges can be equipped.",16,ADVENTURE.DIM)
 	col.add_child(_jui_note)
 	_jui_tools_note=ADVENTURE.note("No dungeon tools carried.",16,ADVENTURE.DIM)
 	col.add_child(_jui_tools_note)
@@ -1641,7 +1644,7 @@ func _inventory_page() -> Control:
 	col.add_child(ADVENTURE.section("PLANNED COLLECTIONS • COMING LATER",ADVENTURE.VIOLET))
 	var planned := GridContainer.new(); planned.columns=2; planned.add_theme_constant_override("h_separation",8); planned.add_theme_constant_override("v_separation",6); col.add_child(planned)
 	ADVENTURE.card(planned,"pet","Pal pets",ADVENTURE.VIOLET)
-	ADVENTURE.card(planned,"dungeon","Dungeon loot",ADVENTURE.VIOLET)
+	ADVENTURE.card(planned,"dungeon","More dungeon loot",ADVENTURE.VIOLET)
 	var page_spacer:=Control.new();page_spacer.mouse_filter=Control.MOUSE_FILTER_IGNORE;page_spacer.size_flags_vertical=Control.SIZE_EXPAND_FILL;col.add_child(page_spacer)
 	_inventory_back=_button("Back",col,_back); _inventory_back.name="InventoryBack"; ADVENTURE.button_style(_inventory_back,ADVENTURE.BLUE)
 	if is_instance_valid(tarot_album.primary_card):
@@ -1724,13 +1727,18 @@ func _jui_refresh()->void:
 	var pending:bool=main.guest and is_instance_valid(main.net) and main.net._jui_request_serial!=main.net._jui_request_ack
 	_refresh_talisman(view,ready,pending)
 	_refresh_wonderland_keys()
-	ADVENTURE.update(_inventory.jui,"Collected from ordinary wild berries; 10 per conversion." if ready else "Waiting for host","%d"%row.berries if ready else "—")
-	var note:="Equipped: %s • LB / H (P1) / KP9 (P2) / Jui touch button."%JUI_STATE.LABELS[equipped] if equipped!="" else "No converted charge equipped."
-	if not near:note+=" Stand by Professor Chan (Doc) inside the mansion to convert."
-	if row.parts.is_empty():note+=" Recipes unlock only after the correct recovered tool is delivered to Doc. Workshop technology is shared; machine permission is earned personally."
+	ADVENTURE.update(_inventory.jui,"Collected ordinary wild berries; 10 per approved conversion." if ready else "Waiting for host","%d"%row.berries if ready else "—")
+	var binding:=preload("res://scripts/ui/context_interaction_prompt.gd").seat_binding_label(main,main.player(by_slot),"jui",true)
+	var note:="Equipped: %s. %s after closing Inventory."%[JUI_STATE.LABELS[equipped],("Press "+binding if not binding.begins_with("Tap ") else binding) if not binding.is_empty() else "Use your Jui Jui action"] if equipped!="" else "No converted charge equipped."
+	if not near:note+=" Visit Professor Chan (Doc) inside Rider–Waite Mansion to accept the quest or return recovered tools."
+	if row.parts.is_empty():
+		var delivered:bool=row.tools.values().has("delivered")
+		note+=" Personal machine permission earned." if delivered else " Return a recovered dungeon tool to earn personal machine permission."
+		if JUI_STATE.TOOLS.APPROVED_RECIPES.is_empty():note+=" Crafting recipes have not been assigned in this build; stored berries are retained."
+		else:note+=" Deliver the appropriate recovered tool to unlock its approved recipe."
 	var result:String=main.net.guest_jui_result if main.guest and is_instance_valid(main.net) else _jui_local_result
-	if pending:note+=" Awaiting host…"
-	elif not result.is_empty():note+=" "+{"ok":"Done.","unavailable":"Unavailable.","locked":"Dungeon component required.","too_far":"Move closer to Doc.","need_berries":"Collect ten berries.","no_charge":"No charge available.","busy":"Cannot use right now."}.get(result,"")
+	if pending and _jui_last_action!="use_talisman":note+=" Awaiting host…"
+	elif not result.is_empty() and _jui_last_action!="use_talisman":note+=" "+{"ok":"Done.","unavailable":"Unavailable.","locked":"Personal workshop access or the required recipe is locked.","too_far":"Move closer to Doc.","need_berries":"Collect ten berries.","no_charge":"No charge available.","busy":"Cannot use right now."}.get(result,"")
 	_jui_note.text=note
 	if is_instance_valid(_doc_quest_button):
 		_doc_quest_button.visible=near and not row.doc_quest
@@ -1784,7 +1792,7 @@ func _refresh_talisman(view:Array,ready:bool,pending:bool)->void:
 		if preview.build():
 			_talisman_preview=preview;_talisman_panel.add_child(preview);_talisman_panel.move_child(preview,1)
 		else:preview.free()
-	var result:String=main.net.guest_jui_result if main.guest and is_instance_valid(main.net) else _jui_local_result
+	var result:String=(main.net.guest_jui_result if main.guest and is_instance_valid(main.net) else _jui_local_result) if _jui_last_action=="use_talisman" else ""
 	var detail="Jade Chrono Talisman • personal, permanent. Use near a discovered dimensional tear."
 	# An active actual source encounter takes precedence over an already
 	# repaired different beast. The permanent device is never consumed.
@@ -1814,7 +1822,8 @@ func _refresh_talisman(view:Array,ready:bool,pending:bool)->void:
 				elif result=="too_far":detail+=" Move closer; keep a clear view."
 	if not active_source and not view[2].stabilized_ids.is_empty():
 		detail="Jade Chrono Talisman • "+JUI_CONVERSION.MARTY_STATE.stabilized_summary(view[2].stabilized_ids)+" Keep your personal device."
-	if pending:detail+=" Awaiting host…"
+	if pending and _jui_last_action=="use_talisman":detail+=" Awaiting host…"
+	elif result=="locked":detail+=" This disturbance is already stabilized. Keep the device and investigate another tear."
 	elif result=="busy" and not active_source:detail+=" Another dimensional realm may be occupied, or use is temporarily blocked. Your device is retained."
 	elif result in ["no_talisman","not_near_tear","talisman_dormant"]:
 		var dormant="The tear is still unstable; the battle is not active."
@@ -1829,8 +1838,9 @@ func _refresh_talisman(view:Array,ready:bool,pending:bool)->void:
 func _jui_action(kind:String,action:String)->void:
 	if page!="inventory":return
 	if main.guest:
-		if is_instance_valid(main.net):main.net.request_jui(kind,action)
+		if is_instance_valid(main.net) and main.net.request_jui(kind,action):_jui_last_action=action
 	else:
+		_jui_last_action=action
 		_jui_local_result=JUI_CONVERSION.request(main,Game,by_slot,kind,action)
 		if action=="use_talisman" and _jui_local_result=="ok":close();return
 	_jui_refresh()
@@ -2192,7 +2202,8 @@ func _refresh_adventure() -> void:
 		var doc_row:Dictionary=doc_view[0] if JUI_CONVERSION.valid_view(doc_view) else JUI_STATE.empty_row()
 		_quest_cards.doc.panel.visible=doc_row.doc_quest or not doc_row.tools.is_empty()
 		if _quest_cards.doc.panel.visible:
-			var doc_line:=preload("res://scripts/dungeons/doc_quest_journal.gd").summarize(doc_row,guest or (is_instance_valid(main.net) and main.net.mode!=0),bool(main.world_stream_decision.get("stream",false)))
+			var journal=preload("res://scripts/dungeons/doc_quest_journal.gd")
+			var doc_line:Dictionary=journal.summarize(doc_row,guest or (is_instance_valid(main.net) and main.net.mode!=0),journal.streamed_world(main),journal.available_rooms(main))
 			ADVENTURE.update(_quest_cards.doc,doc_line.detail,doc_line.status)
 		var marty_rows:Array=JUI_CONVERSION.MARTY_STATE.journal_rows(doc_view[2]) if JUI_CONVERSION.valid_view(doc_view) else []
 		_quest_cards.marty.panel.visible=not marty_rows.is_empty()

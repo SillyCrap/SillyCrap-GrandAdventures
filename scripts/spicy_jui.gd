@@ -26,6 +26,7 @@ var _done := false
 class Sight:
 	extends Control
 	var left := 1.
+	var action_hint := "SPIT"
 
 	func _draw() -> void:
 		var c := size*.5
@@ -41,9 +42,9 @@ class Sight:
 		draw_circle(c,3.,ink)
 		draw_circle(c,1.7,Color.WHITE)
 		var font := ThemeDB.fallback_font
-		var pos := c+Vector2(-60.,r+21.)
-		draw_string_outline(font,pos,"X  SPIT",HORIZONTAL_ALIGNMENT_CENTER,120.,14,4,ink)
-		draw_string(font,pos,"X  SPIT",HORIZONTAL_ALIGNMENT_CENTER,120.,14,Color.WHITE)
+		var pos := c+Vector2(-85.,r+21.)
+		draw_string_outline(font,pos,action_hint,HORIZONTAL_ALIGNMENT_CENTER,170.,14,4,ink)
+		draw_string(font,pos,action_hint,HORIZONTAL_ALIGNMENT_CENTER,170.,14,Color.WHITE)
 
 
 # Stock offline path and same-build resident authoritative host only.
@@ -99,15 +100,17 @@ static func start(p,world) -> bool:
 	if not seat.remote:shot.camera=seat.cam.cam
 	p.add_child(shot)
 	if not seat.remote:
-		shot.sight=make_sight(seat.view)
+		shot.sight=make_sight(seat.view,world,seat)
 		shot.sight.hide()
 	p.face_pose.chew(true,true)
 	preload("res://scripts/jui_foley.gd").eating(p,p.face_pose,true)
 	return true
 
 
-static func make_sight(view:Control)->Sight:
+static func make_sight(view:Control,world=null,seat=null)->Sight:
 	var result:=Sight.new()
+	var label:=preload("res://scripts/ui/context_interaction_prompt.gd").seat_binding_label(world,seat,"action")
+	if not label.is_empty():result.action_hint=label+" · SPIT"
 	result.name="SpicyAim"
 	result.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	view.add_child(result,true)

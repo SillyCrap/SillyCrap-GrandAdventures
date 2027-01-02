@@ -84,7 +84,7 @@ func apply(net,stamp:int,rows:Array)->void:
 		var seat=net.main.player(1)
 		var own:bool=seat!=null and seat.pet==actor and actor.char_name==net.my_pet_name and not actor.menu_input_blocked and not net.main.in_cutscene
 		if own and row[2]>=ACTING.AIM and not row[6] and is_instance_valid(seat.view):
-			if not is_instance_valid(q.sight):q.sight=SPICY.make_sight(seat.view)
+			if not is_instance_valid(q.sight):q.sight=SPICY.make_sight(seat.view,net.main,seat)
 			q.sight.left=clampf((row[3]-row[2])/(ACTING.FIRE-ACTING.AIM),0.,1.)
 			q.sight.queue_redraw()
 		elif is_instance_valid(q.sight):q.sight.hide();q.sight.queue_free();q.sight=null
