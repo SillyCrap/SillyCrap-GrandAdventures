@@ -1,0 +1,139 @@
+name: Export verified platform package
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Reviewed platform stage
+        required: true
+        type: choice
+        options: [deck, linux, windows, android]
+      staging_tag:
+        required: true
+        type: string
+      source_commit:
+        required: true
+        type: string
+      cache_sha:
+        required: true
+        type: string
+      imports_sha:
+        required: true
+        type: string
+      metadata_sha:
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: verified-export-${{ inputs.staging_tag }}-${{ inputs.platform }}
+  cancel-in-progress: false
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.source_commit }}
+          persist-credentials: false
+      - name: Export approved target (never publish release)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.platform }}
+          TAG: ${{ inputs.staging_tag }}
+          SOURCE_COMMIT: ${{ inputs.source_commit }}
+          CACHE_SHA: ${{ inputs.cache_sha }}
+          IMPORTS_SHA: ${{ inputs.imports_sha }}
+          METADATA_SHA: ${{ inputs.metadata_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$TARGET" =~ ^(deck|linux|windows|android)$ && "$TAG" == v0.5.9.1 && "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$(git rev-parse HEAD)" == "$SOURCE_COMMIT" ]]
+          grep -Fx 'config/version="0.5.9.1"' project.godot
+          for digest in "$CACHE_SHA" "$IMPORTS_SHA" "$METADATA_SHA"; do [[ "$digest" =~ ^[0-9a-f]{64}$ ]];done
+          draft(){ gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -s -e --arg tag "$TAG" --arg c "$SOURCE_COMMIT" '[.[][] | select(.tag_name==$tag and .draft and .target_commitish==$c)] | if length==1 then .[0] else error("exact draft required") end'; }
+          draft > "$RUNNER_TEMP/draft.json"
+          inputs="$RUNNER_TEMP/verified-inputs";mkdir -p "$inputs"
+          cache="verified-${TARGET}-cache.zip";imports="verified-${TARGET}-imports.zip";metadata=verified-native-import-metadata.zip
+          for pair in "$cache:$CACHE_SHA" "$imports:$IMPORTS_SHA" "$metadata:$METADATA_SHA";do
+            file=${pair%:*};sha=${pair#*:};jq -e --arg name "$file" --arg digest "sha256:$sha" '.assets | any(.name==$name and .digest==$digest)' "$RUNNER_TEMP/draft.json" >/dev/null
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" --pattern "$file" --dir "$inputs"
+            echo "$sha  $inputs/$file" | sha256sum -c -
+          done
+          case "$TARGET" in
+            deck) preset='Linux (Deck Lite)';template=linux_release.x86_64;bin=GrandAdventures.x86_64;archive=GrandAdventures-SteamDeck-Lite-0.5.9.1.tar.zst;;
+            linux) preset='Linux (Steam Deck)';template=linux_release.x86_64;bin=GrandAdventures.x86_64;archive=GrandAdventures-Linux-0.5.9.1.tar.zst;;
+            windows) preset=Windows;template=windows_release_x86_64.exe;bin=GrandAdventures.exe;archive=GrandAdventures-Windows-0.5.9.1.zip;;
+            android) preset=Android;template=android_release.apk;bin=GrandAdventures-unsigned.apk;;
+          esac
+          url=https://github.com/godotengine/godot/releases/download/4.8-stable
+          curl -fsSL --retry 3 "$url/Godot_v4.8-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot-bin";rm "$RUNNER_TEMP/godot.zip"
+          godot="$RUNNER_TEMP/godot-bin/Godot_v4.8-stable_linux.x86_64";chmod +x "$godot";"$godot" --version | grep -F 6b1d9928d
+          export XDG_DATA_HOME="$RUNNER_TEMP/godot-data" XDG_CONFIG_HOME="$RUNNER_TEMP/godot-config" XDG_CACHE_HOME="$RUNNER_TEMP/godot-cache"
+          tdir="$XDG_DATA_HOME/godot/export_templates/4.8.stable";mkdir -p "$tdir"
+          curl -fsSL --retry 3 "$url/Godot_v4.8-stable_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          unzip -jq "$RUNNER_TEMP/templates.tpz" "templates/$template" templates/version.txt -d "$tdir";rm "$RUNNER_TEMP/templates.tpz"
+          "$godot" --headless --path . --editor --import --quit > "$RUNNER_TEMP/import.log" 2>&1
+          # Refresh imported source metadata, then load the exact previously reviewed payloads.
+          # Archives are hashed and supplied from the authorized release coordinator, never from a PR.
+          python3 - "$inputs/$metadata" "$inputs/$cache" "$inputs/$imports" "$SOURCE_COMMIT" "$TARGET" <<'PY'
+          import hashlib,json,pathlib,shutil,stat,sys,zipfile
+          meta,cache,imports=map(pathlib.Path,sys.argv[1:4]);commit,target=sys.argv[4:]
+          def write_checked(archive,allowed):
+              with zipfile.ZipFile(archive) as z:
+                  seen=set()
+                  for e in z.infolist():
+                      p=pathlib.PurePosixPath(e.filename)
+                      assert not p.is_absolute() and '..' not in p.parts and not e.is_dir() and stat.S_IFMT(e.external_attr>>16)!=stat.S_IFLNK and e.filename not in seen and allowed(e.filename),e.filename
+                      seen.add(e.filename)
+                      dest=pathlib.Path(e.filename);dest.parent.mkdir(parents=True,exist_ok=True)
+                      with z.open(e) as src,dest.open('wb') as out:shutil.copyfileobj(src,out)
+          write_checked(meta,lambda x:x.endswith('.import') and x.startswith(('assets/','animations/','scripts/','scenes/','shaders/')))
+          shutil.rmtree('assets/prebaked_cache',ignore_errors=True)
+          write_checked(cache,lambda x:x.startswith('assets/prebaked_cache/'))
+          write_checked(imports,lambda x:x.startswith('.godot/imported/'))
+          manifest=json.loads(pathlib.Path('assets/prebaked_cache/manifest.json').read_text())
+          assert manifest['source_commit']==commit and manifest['profile']['game_version']=='0.5.9.1'
+          expected={'deck':('Linux',True),'linux':('Linux',False),'windows':('Windows',False),'android':('Android',True)}[target]
+          assert (manifest['profile']['os'],manifest['profile']['lite'])==expected
+          for group,prefix in [('imports',''),('artifacts','assets/prebaked_cache/')]:
+              for p,r in manifest[group].items():
+                  f=pathlib.Path(prefix+p.removeprefix('res://'));assert f.stat().st_size==r['bytes'] and hashlib.file_digest(f.open('rb'),'sha256').hexdigest()==r['sha256'],p
+          print('Exact approved stage and imported bytes verified:',len(manifest['artifacts']),len(manifest['imports']))
+          PY
+          rm "$inputs/$cache" "$inputs/$imports" "$inputs/$metadata"
+          mkdir -p output
+          if [[ $TARGET == android ]];then
+            export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+            test -n "$ANDROID_SDK_ROOT";mkdir -p "$XDG_CONFIG_HOME/godot"
+            sdkmanager 'platforms;android-36' 'build-tools;36.1.0' 'platform-tools'
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$ANDROID_SDK_ROOT" > "$XDG_CONFIG_HOME/godot/editor_settings-4.8.tres"
+            sed -i 's/^package\/signed=true$/package\/signed=false/' export_presets.cfg
+          fi
+          "$godot" --headless --path . --export-release "$preset" "$PWD/output/$bin" > "$RUNNER_TEMP/export.log" 2>&1
+          test -s "output/$bin"
+          upload(){ local f="$1" name sha;name=$(basename "$f");sha=$(sha256sum "$f"|cut -d' ' -f1);test "$(stat -c %s "$f")" -lt 2147483648;draft > "$RUNNER_TEMP/current-draft.json";if jq -e --arg n "$name" --arg d "sha256:$sha" '.assets|any(.name==$n and .digest==$d)' "$RUNNER_TEMP/current-draft.json" >/dev/null;then echo "Already verified $name $sha";return;fi;gh release upload "$TAG" -R "$GITHUB_REPOSITORY" "$f";draft | jq -e --arg n "$name" --arg d "sha256:$sha" '.assets|any(.name==$n and .digest==$d)' >/dev/null;echo "Verified remote $name $sha";}
+          if [[ $TARGET == android ]];then
+            python3 tools/qa/packaged_android_asset_audit.py "output/$bin" assets/prebaked_cache/manifest.json --source-commit "$SOURCE_COMMIT" --game-version 0.5.9.1
+            tools="$ANDROID_SDK_ROOT/build-tools/36.1.0";"$tools/zipalign" -c -P 16 4 "output/$bin";if "$tools/apksigner" verify "output/$bin" >/dev/null 2>&1;then exit 1;fi
+            sha=$(sha256sum "output/$bin"|cut -d' ' -f1);size=$(stat -c %s "output/$bin");parts=$(((size+449999999)/450000000))
+            for ((i=0;i<parts;i++));do name=$(printf 'android-unsigned-part-%02d.bin' "$i");dd if="output/$bin" of="$RUNNER_TEMP/$name" bs=1000000 skip=$((450*i)) count=450 status=none;upload "$RUNNER_TEMP/$name";rm "$RUNNER_TEMP/$name";done
+            echo "ANDROID_UNSIGNED_STAGED $sha parts=$parts"
+          else
+            python3 tools/qa/packaged_pck_audit.py "output/$bin"
+            if [[ $TARGET == windows ]];then (cd output && zip -6 "../$archive" "$bin");unzip -tq "$archive";[[ $(unzip -p "$archive" "$bin" | sha256sum|cut -d' ' -f1) == $(sha256sum "output/$bin"|cut -d' ' -f1) ]]
+            else
+              chmod +x "output/$bin";python3 tools/land/native_release_smoke_metrics.py "output/$bin" "$RUNNER_TEMP/smoke" --require-physical-stream --seats 2 --timeout 900
+              cp tools/install_linux_launcher.py assets/branding/grandadventures.png output/;cp docs/LINUX_DESKTOP_ICON.md output/README.md;python3 tools/voices/offline_desktop/package_linux.py output
+              tar -I 'zstd -T2 -12' -cf "$archive" -C output "$bin" install_linux_launcher.py grandadventures.png README.md voice
+              zstd -t "$archive";[[ $(tar --zstd -xOf "$archive" "$bin"|sha256sum|cut -d' ' -f1) == $(sha256sum "output/$bin"|cut -d' ' -f1) ]]
+            fi
+            upload "$archive"
+          fi
+      - name: Preserve failure details
+        if: failure()
+        shell: bash
+        run: |
+          for f in import.log export.log;do if [[ -f "$RUNNER_TEMP/$f" ]];then tail -40 "$RUNNER_TEMP/$f";fi;done
