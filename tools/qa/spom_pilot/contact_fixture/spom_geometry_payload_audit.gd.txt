@@ -1,0 +1,57 @@
+extends SceneTree
+## Standalone persisted native region/footprint payload census. Actual resource
+## loader, no filesystem writes or source-host imports.
+const ROOT="/tmp/spom-recert-combined-"
+const SUFFIX="/godot/app_userdata/The Grand Adventures of Stiffles & Larry/"
+var totals={"files":0,"meshes":0,"surfaces":0,"material_or_shader":0,"resource_values":0,"external_files":0}
+var seen={}
+func _initialize()->void:call_deferred("_run")
+func _scan(v:Variant)->void:
+ if v is Resource:
+  if seen.has(v.get_instance_id()):return
+  seen[v.get_instance_id()]=true
+  totals.resource_values+=1
+  if v is Material or v is Shader:
+   totals.material_or_shader+=1;return
+  if v is Mesh:
+   totals.meshes+=1
+   for i in v.get_surface_count():
+    totals.surfaces+=1
+    if v.surface_get_material(i)!=null:_scan(v.surface_get_material(i))
+   if v is ArrayMesh and v.shadow_mesh!=null:_scan(v.shadow_mesh)
+  else:
+   for p in v.get_property_list():
+    var name=String(p.name)
+    if p.usage&PROPERTY_USAGE_STORAGE and not name in ["script","resource_path","resource_name","resource_scene_unique_id"] and not name.begins_with("metadata/"):_scan(v.get(name))
+  for k in v.get_meta_list():_scan(v.get_meta(k))
+ elif v is Dictionary:
+  for k in v:_scan(k);_scan(v[k])
+ elif v is Array:
+  for x in v:_scan(x)
+func _file(path:String)->bool:
+ if not ResourceLoader.get_dependencies(path).is_empty():totals.external_files+=1
+ var r=ResourceLoader.load(path,"Resource",ResourceLoader.CACHE_MODE_IGNORE_DEEP)
+ if r==null:return false
+ seen={}
+ totals.files+=1;_scan(r)
+ return true
+func _run()->void:
+ var checks={}
+ for profile in ["full","mobile"]:
+  var current=ROOT+profile+SUFFIX
+  var prior="/tmp/spom-recert-mobile"+SUFFIX
+  for region in ["bog","stump","lantern","jade","farm","dock","pass","canyon"]:
+   var rootdir=current if profile=="full" or region in ["bog","stump"] else prior
+   var dir=rootdir+"land_cell_packs/"+region+"_proof/"
+   var files=DirAccess.get_files_at(dir)
+   var before=totals.files
+   for f in files:
+    if f.ends_with(".res") and not _file(dir+f):quit(2);return
+   checks[profile+"_"+region]=totals.files>before+2
+  for owner in ["lower","high"]:
+   var path=current+"scope-bound-"+("v2" if profile=="full" else "mobile")+"-"+owner+"-scatter.res"
+   checks[profile+"_"+owner+"_footprint"]=_file(path)
+ checks["no_embedded_shader_or_material"]=totals.material_or_shader==0
+ checks["standalone_no_external_dependencies"]=totals.external_files==0
+ print("SPOM NATIVE GEOMETRY PAYLOAD MATERIAL AUDIT ",JSON.stringify({"checks":checks.values().count(true),"total":checks.size(),"fields":checks,"counts":totals}))
+ quit(0 if checks.values().all(func(v):return v) else 1)

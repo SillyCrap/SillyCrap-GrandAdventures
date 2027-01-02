@@ -1,0 +1,32 @@
+extends SceneTree
+const DATA=preload("res://scripts/land/bound_slope_data.gd")
+const INV=preload("res://tools/land/bound_slope_inventory.gd")
+const INDEX=preload("res://scripts/land/slope_scatter_index.gd")
+const PREP=preload("res://scripts/land/high_prepared_generation.gd")
+func _initialize()->void:call_deferred("_run")
+func _run()->void:
+ var mobile="profile=mobile" in OS.get_cmdline_user_args()
+ var fine=load("res://scripts/visual/how_fine.gd")
+ if fine.lite!=mobile:quit(2);return
+ load("res://scripts/mats.gd").set_handheld_materials(mobile)
+ load("res://scripts/terrain.gd").set_handheld_materials(mobile)
+ var checks={};var rows={}
+ for owner in ["lower","high"]:
+  var col=INV.collect(owner)
+  if col.is_empty():quit(2);return
+  var data=DATA.open_bound_data(owner,col.record,col.artifacts,col.record.source_sha)
+  if data==null:quit(2);return
+  var path="user://scope-bound-"+("mobile" if mobile else "v2")+"-"+owner+"-scatter.res"
+  var sha=FileAccess.get_sha256(path)
+  var r=ResourceLoader.load(path,"Resource",ResourceLoader.CACHE_MODE_IGNORE_DEEP)
+  if r==null:quit(2);return
+  var meta=r.get_meta("slope_scatter_footprints",{})
+  checks[owner+"_same_current_native_identity"]=meta.native_identity==INDEX.native_identity()
+  var index=INDEX.new()
+  checks[owner+"_native_read_accept"]=index.open(data._split,col.record.split_index_sha,path,sha)
+  checks[owner+"_row_count"]=index.row_ids().size()==(2059 if owner=="lower" else 5587)
+  rows[owner]={"rows":index.row_ids().size(),"sha":sha}
+  if owner=="high":
+   checks["original_high_prepared_current"]=PREP.verify_draft(ResourceLoader.load(DATA.HIGH,"Resource",ResourceLoader.CACHE_MODE_IGNORE_DEEP))
+ print("SPOM CONTACT FOOTPRINT REPLAY ",JSON.stringify({"mobile":mobile,"checks":checks.values().count(true),"total":checks.size(),"fields":checks,"rows":rows}))
+ quit(0 if checks.values().all(func(v):return v) else 1)

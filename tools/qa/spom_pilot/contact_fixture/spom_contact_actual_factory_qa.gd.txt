@@ -1,0 +1,48 @@
+extends SceneTree
+const PAINT=preload("res://scripts/visual/spom_painted_materials.gd")
+const NATIVE=preload("res://scripts/visual/spom_native_land.gd")
+func _initialize()->void:call_deferred("_run")
+func _run()->void:
+ var mats=load("res://scripts/mats.gd")
+ var rocks=load("res://scripts/land/rocks.gd")
+ var renderer=RenderingServer.get_current_rendering_method()
+ var active=PAINT.capable_renderer()
+ var checks={}
+ var materials=[]
+ for family in ["cobbles","planks","rock","snow","tiles","timber"]:
+  var m=mats.snowy(mats.painted(family),.7,.30,Color.WHITE,family=="tiles",.9,.8)
+  var interior=mats.snowy(mats.painted(family),.7,0.,Color.WHITE,false,.9,.8)
+  materials.append(m)
+  checks[family+"_actual_variant"]=("stiffles_spom_quality" in m.shader.code)==active
+  checks[family+"_no_discard"]=not "discard;" in m.shader.code
+  checks[family+"_actual_original_height"]=m.get_shader_parameter("has_hmap")==true
+  checks[family+"_actual_original_normal"]=m.get_shader_parameter("has_normal_map")==true
+  if active:
+   checks[family+"_global_sun"]="global uniform vec4 alpine_cloud_sun_weather;" in m.shader.code
+   checks[family+"_contact_steps"]=m.get_shader_parameter("spom_contact_steps")==3
+   checks[family+"_reference_plane"]=is_equal_approx(float(m.get_shader_parameter("spom_reference_plane")),.45)
+   checks[family+"_outdoor_policy"]=m.get_shader_parameter("spom_shadow_enabled")==(family!="snow")
+   checks[family+"_interior_no_sun"]=interior.get_shader_parameter("spom_shadow_enabled")==false
+   checks[family+"_shared_global_shader"]=m.shader==materials[0].shader
+  else:
+   checks[family+"_original_shader"]=not "spom_contact_steps" in m.shader.code
+ var stone=mats.snow_feathered(materials[0])
+ checks["snow_feather_preserved"]=stone.get_shader_parameter("snow_feather")==true and stone.shader==materials[0].shader
+ var native=rocks.paint({"snow":.64,"green":.18},Color.WHITE)
+ var noedge=rocks.paint({"snow":.64,"green":.18},Color.WHITE,false,1)
+ var edge=rocks.paint({"snow":.64,"green":.18},Color.WHITE,false,2)
+ checks["native_original_unchanged"]=not "spom_contact_steps" in native.shader.code
+ checks["native_relief_capability"]=("stiffles_spom_quality" in noedge.shader.code)==active
+ checks["native_silhouette_capability"]=("discard;" in edge.shader.code)==active
+ checks["native_pom_no_discard"]=not "discard;" in noedge.shader.code
+ if active:
+  checks["native_shadow_enabled"]=edge.get_shader_parameter("spom_shadow_enabled")==true and noedge.get_shader_parameter("spom_shadow_enabled")==true
+  checks["native_shared_sun_gate"]="global uniform vec4 alpine_cloud_sun_weather;" in edge.shader.code
+  checks["native_actual_contact"]=edge.get_shader_parameter("spom_contact_steps")==3
+ mats.set_handheld_materials(true)
+ checks["light_painted_preserved"]=materials.all(func(m):return m.get_shader_parameter("handheld_materials")==true)
+ mats.set_handheld_materials(false)
+ checks["full_painted_restored"]=materials.all(func(m):return m.get_shader_parameter("handheld_materials")==false)
+ checks["unsupported_policy"]=PAINT.quality_policy(2,"gl_compatibility",false)==0 and NATIVE.quality_policy(2,"mobile",false)==0
+ print("SPOM CONTACT ACTUAL FACTORY ",JSON.stringify({"renderer":renderer,"capable":active,"checks":checks.values().count(true),"total":checks.size(),"fields":checks}))
+ quit(0 if checks.values().all(func(v):return v) else 1)

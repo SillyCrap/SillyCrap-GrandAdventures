@@ -1,0 +1,79 @@
+extends "res://tests/spom_native_rock_review.gd"
+const CONTACT=preload("res://scripts/visual/spom_native_land_contact.gd")
+func _run()->void:
+ var base=ROCKS.paint({"snow":.64,"green":.18},Color.WHITE)
+ var prior=SPOM.make_variant(base,2,true)
+ var high=CONTACT.make_variant(base,1,true)
+ var local=CONTACT.make_variant(base,2,true)
+ var shadow=local.duplicate() as ShaderMaterial
+ var global=CONTACT.make_variant(base,2,true,true)
+ var noclip=CONTACT.make_variant(base,2,false,true)
+ shadow.set_shader_parameter("spom_shadow_enabled",true)
+ var checks:Array[bool]=[base!=local,base==CONTACT.make_variant(base,0,true),high.get_shader_parameter("spom_quality")==1,
+  local.get_shader_parameter("spom_contact_steps")==3,is_equal_approx(float(local.get_shader_parameter("spom_reference_plane")),.45),
+  local.get_shader_parameter("spom_shadow_steps")==6,local.get_shader_parameter("spom_shadow_enabled")==false,
+  shadow.get_shader_parameter("spom_shadow_enabled")==true,global.get_shader_parameter("spom_shadow_enabled")==true,
+  "discard;" in global.shader.code,not "discard;" in noclip.shader.code,not "DEPTH =" in global.shader.code,
+  not "void light()" in global.shader.code,"global uniform int stiffles_spom_quality;" in global.shader.code,
+  "global uniform vec4 alpine_cloud_sun_weather;" in global.shader.code,not "spom_key_light_world" in global.shader.code,
+  "smoothstep(.10,.28,d.y)" in global.shader.code,"smoothstep(.55,.95,alpine_cloud_sun_weather.w)" in global.shader.code,
+  "white<.95&&moss<.8" in global.shader.code,"1.-white" in global.shader.code,"1.-moss" in global.shader.code,
+  CONTACT.quality_policy(0,"forward_plus",false)==0,CONTACT.quality_policy(2,"forward_plus",false)==2,
+  CONTACT.quality_policy(2,"gl_compatibility",false)==0,CONTACT.quality_policy(2,"mobile",false)==0,
+  CONTACT.quality_policy(2,"forward_plus",true)==0,CONTACT.quality_policy(2,"forward_plus",false,true)==0,
+  global.shader==CONTACT.make_variant(base,2,true,true).shader]
+ for prop in base.shader.get_shader_uniform_list():
+  for variant in [high,local,global,noclip]:
+   checks.append(base.get_shader_parameter(prop.name)==variant.get_shader_parameter(prop.name))
+ var native_mesh=ROCKS.crag(2,false,false)
+ bounds=native_mesh.get_aabb()
+ var multi=MultiMesh.new()
+ multi.transform_format=MultiMesh.TRANSFORM_3D
+ multi.use_custom_data=true
+ multi.use_colors=true
+ multi.mesh=native_mesh
+ multi.instance_count=1
+ multi.set_instance_transform(0,Transform3D.IDENTITY)
+ multi.set_instance_color(0,Color.WHITE)
+ multi.set_instance_custom_data(0,Color(.4,.75,.1,.18))
+ item=MultiMeshInstance3D.new()
+ item.multimesh=multi
+ item.material_override=base
+ var world=Node3D.new()
+ root.add_child(world)
+ world.add_child(item)
+ var env=WorldEnvironment.new()
+ env.environment=Environment.new()
+ env.environment.background_mode=Environment.BG_COLOR
+ env.environment.background_color=Color("91aaca")
+ env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+ env.environment.ambient_light_color=Color("dbe5fd")
+ env.environment.ambient_light_energy=.74
+ world.add_child(env)
+ var lamp=DirectionalLight3D.new()
+ lamp.rotation_degrees=Vector3(-32,-45,0)
+ lamp.light_energy=1.25
+ lamp.shadow_enabled=true
+ world.add_child(lamp)
+ shadow.set_shader_parameter("spom_key_light_world",lamp.global_transform.basis.z.normalized())
+ camera=Camera3D.new()
+ camera.fov=50
+ camera.near=.1
+ world.add_child(camera)
+ camera.current=true
+ RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(),true)
+ report={"checks":checks.count(true),"total":checks.size(),"vertices":native_mesh.surface_get_array_len(0),"renderer":RenderingServer.get_current_rendering_method(),"gpu":RenderingServer.get_video_adapter_name()}
+ if DisplayServer.get_name()!="headless":
+  var center=bounds.get_center()+Vector3(0,.4,0)
+  for variant in [[base,"baseline"],[prior,"prior_ultra"],[local,"contact_only"],[shadow,"contact_shadow"]]:
+   report[variant[1]]=await _shot(variant[0],variant[1],center,3.9,.52)
+  RenderingServer.global_shader_parameter_set(&"stiffles_spom_quality",2)
+  var dir=lamp.global_transform.basis.z.normalized()
+  RenderingServer.global_shader_parameter_set(&"alpine_cloud_sun_weather",Vector4(dir.x,dir.y,dir.z,.05))
+  report["global_sunny"]=await _shot(global,"global_sunny",center,3.9,.52)
+  RenderingServer.global_shader_parameter_set(&"alpine_cloud_sun_weather",Vector4(dir.x,dir.y,dir.z,1.))
+  report["global_overcast"]=await _shot(global,"global_overcast",center,3.9,.52)
+  RenderingServer.global_shader_parameter_set(&"stiffles_spom_quality",0)
+  report["global_standard"]=await _shot(global,"global_standard",center,3.9,.52)
+ print("SPOM NATIVE CONTACT REPORT: ",JSON.stringify(report))
+ quit(0 if checks.all(func(x):return x) else 1)
