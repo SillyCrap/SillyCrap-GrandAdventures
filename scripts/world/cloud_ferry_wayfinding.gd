@@ -52,7 +52,9 @@ static func _notice(parent: Node3D, at: Vector3, title: String, detail: String, 
 	_box(n, Vector3(3.6, 1.16, 0.12), Vector3(0, 1.92, 0), wood)
 	for side in [-1.0, 1.0]:
 		_box(n, Vector3(0.08, 1.16, 0.17), Vector3(side * 1.76, 1.92, 0), trim)
-		_box(n, Vector3(3.58, 0.08, 0.17), Vector3(0, 1.92 + side * 0.54, 0), trim)
+		# Butt the horizontal trim into the vertical pieces (inside width 3.44m).
+		# Overlapping coplanar front/back faces at the corners can Z-fight.
+		_box(n, Vector3(3.44, 0.08, 0.17), Vector3(0, 1.92 + side * 0.54, 0), trim)
 		_box(n, Vector3(0.12, 1.38, 0.12), Vector3(side * 1.35, 0.69, 0), wood)
 		var face := Node3D.new()
 		face.position.z = side * 0.076
