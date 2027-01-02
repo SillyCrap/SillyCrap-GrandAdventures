@@ -4,6 +4,10 @@ const ROUTES := preload("res://scripts/upper_route_checkpoints.gd")
 const ESCAPE := preload("res://scripts/visual/checkpoint_bear_escape.gd")
 const HOME_PRIVACY := preload("res://scripts/world/stump_privacy.gd")
 const SAFE_HOME := "stump_home"
+# The authored opening escort walks directly through these three trigger
+# footprints. A normal checkpoint challenge must wait until the Queen's
+# opening chapter ends; legacy/unenrolled adventures use the original rule.
+const OPENING_ESCORT_KETTLES := ["jade_valley", "honey_bog", "bee_cave"]
 const HITS := 5
 const RANGE := 24.0
 var story
@@ -150,6 +154,9 @@ func _genuine_contact(p: Pet) -> bool:
 	if genuine:_wagon_foot_rearm.erase(p)
 	return genuine
 
+func _opening_reserved(id:String) -> bool:
+	return id in OPENING_ESCORT_KETTLES and Game.opening_chapter.enrolled() and not Game.opening_chapter.complete()
+
 ## Return true only for an already-cleared kettle and genuine crossing.
 ## A new kettle is an unresolved proposal: no save, pad switch or ignition.
 func contact(fire: Campfire,p: Pet) -> bool:
@@ -162,6 +169,9 @@ func contact(fire: Campfire,p: Pet) -> bool:
 	# a pending public battle. The existing breakable home pot is separate.
 	if id==SAFE_HOME:return true
 	if receipts.has(id):return true
+	if _opening_reserved(id):
+		story.main._flash("Finish the Queen's opening quest, then return to challenge this kettle.")
+		return false
 	if has_pending() and not pending.has(id):
 		story.main._flash("Defeat the Bear before the next kettle can be unlocked.")
 		return false
@@ -206,6 +216,7 @@ func _queue_retry() -> void:
 	if old==null:return # do not invent a new saved position
 	var arena_id:=str(old.get_meta("checkpoint_site",""))
 	var reward_id:=str(pending.keys()[0])
+	if _opening_reserved(reward_id) or _opening_reserved(arena_id):return
 	queued.append({"id":reward_id,"arena":arena_id,"at":old.global_position,"pet":p,"expires":clock+90.0,"next":clock,"retry":true})
 	if arena_id=="chasm_bell_tower":story.main._flash("The Bear follows! Meet him at a crossing bank.")
 	else:story.main._flash("The Bear followed you back to your last kettle!")
@@ -287,6 +298,7 @@ func _start(id: String,at: Vector3,p: Pet,arena_id:="",is_retry:=false) -> bool:
 	if not departure.is_empty() or not is_instance_valid(b) or not _eligible(p) or _wagon_contact_blocked(p):return false
 	var arena:=id if arena_id.is_empty() else arena_id
 	if not required_ids().has(id) or not required_ids().has(arena):return false
+	if _opening_reserved(id) or _opening_reserved(arena):return false
 	var pos:=_landing(at,p,arena)
 	if not pos.is_finite():return false
 	if arena=="chasm_bell_tower" and (p.global_position.distance_to(pos)>11.0 or absf(p.global_position.y-pos.y)>2.0):return false
@@ -374,7 +386,7 @@ func tick(dt: float) -> void:
 		return
 	_queue_retry()
 	for item in queued.duplicate():
-		if clock>item.expires or not _eligible(item.pet) or item.pet.global_position.distance_to(item.at)>RANGE or receipts.has(item.id):
+		if _opening_reserved(item.id) or _opening_reserved(item.arena) or clock>item.expires or not _eligible(item.pet) or item.pet.global_position.distance_to(item.at)>RANGE or receipts.has(item.id):
 			queued.erase(item)
 		elif site.is_empty() and not story.fight and clock>=item.next:
 			item.next=clock+.5
