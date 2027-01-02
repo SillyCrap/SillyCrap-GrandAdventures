@@ -55,6 +55,7 @@ static func _tex(img: Image) -> ImageTexture:
 ## Planks with grain, the odd knot, and dark seams.
 const PAINTED := "res://assets/textures/painted/"
 const WEATHERED_ROCK := preload("res://scripts/visual/weathered_rock.gdshaderinc")
+const SPOM_PAINT := preload("res://scripts/visual/spom_painted_materials.gd")
 
 ## A hand-painted texture (tools/paint_textures.py), if it's there.
 static func painted(name: String) -> Texture2D:
@@ -494,10 +495,11 @@ static func set_handheld_materials(enabled: bool) -> void:
 		return
 	_handheld_material_override = int(enabled); preload("res://scripts/visual/how_fine.gd").handheld = int(enabled)
 	var shared = _read_cache("sh_snowy")
+	var relief = _read_cache("sh_snowy_spom")
 	if shared == null:
 		return
 	for item in _cache_values():
-		if item is ShaderMaterial and item.shader == shared:
+		if item is ShaderMaterial and (item.shader == shared or (relief != null and item.shader == relief)):
 			item.set_shader_parameter("handheld_materials", enabled)
 
 
@@ -545,6 +547,11 @@ static func snowy(tex: Texture2D, scale: float, snow_amount := 0.6, tint := Colo
 		if ResourceLoader.exists(PAINTED + "snow.png"):
 			m.set_shader_parameter("snow_tex", load(PAINTED + "snow.png"))
 			m.set_shader_parameter("has_snow_tex", true)
+		# Only six exact authored height + normal map families use this shader.
+		# Global quality applies to all copies, avoiding scene traversal/settings races.
+		if SPOM_PAINT.capable_renderer() and not SPOM_PAINT.family(m).is_empty():
+			var relief:Shader = _cached("sh_snowy_spom",func():return SPOM_PAINT.build_shader(sh,false,true))
+			if relief != null:m = SPOM_PAINT.make_variant(m,2,false,relief,true)
 		return m)
 
 
@@ -748,7 +755,12 @@ static func snow_feathered(base: Material) -> Material:
 	if not base is ShaderMaterial or not base.has_method("get_shader_parameter"):
 		return base
 	var original := base as ShaderMaterial
-	if original.shader != _read_cache("sh_snowy"):
+	var original_snowy = _read_cache("sh_snowy")
+	var relief_snowy = _read_cache("sh_snowy_spom")
+	# The exact cached no-discard relief shader retains original SNOWY
+	# projection and snow-feather mask. Never accept an arbitrary variant.
+	if original.shader == null or (original.shader != original_snowy and
+			(relief_snowy == null or original.shader != relief_snowy or relief_snowy.get_meta("spom_silhouette",false))):
 		return base
 	return _cached("snow_feathered_"+str(original.get_instance_id()),func():
 		var copy := original.duplicate() as ShaderMaterial

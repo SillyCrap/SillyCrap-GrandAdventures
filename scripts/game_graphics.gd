@@ -72,7 +72,15 @@ static func _prune_texture_detail() -> void:
 	_next_detail_prune = live + maxi(64, live >> 1)
 
 
+## Local-device global shading quality; no per-mesh scan, no new setting.
+static func apply_spom_quality(texture_quality:int,material_quality:int)->void:
+	var light:= material_quality==1 or (material_quality==0 and OS.has_feature("android"))
+	var active:=preload("res://scripts/visual/spom_painted_materials.gd").quality_policy(texture_quality,RenderingServer.get_current_rendering_method(),handheld_graphics(),light)
+	RenderingServer.global_shader_parameter_set(&"stiffles_spom_quality",active)
+
+
 static func apply_texture_detail(quality: int) -> void:
+	apply_spom_quality(quality,int(SaveGame.get_setting("material_quality")))
 	_prune_texture_detail()
 	var loaded := {}
 	for entry in _detail_materials:
@@ -401,6 +409,9 @@ static func environment_settings(env: Environment, reflections: int) -> void:
 
 static func material_settings(quality: int) -> void:
 	var light := quality == 1 or (quality == 0 and OS.has_feature("android"))
+	# Relief is local visual quality, independent of whether the signed
+	# native terrain material profile can change before title reload.
+	apply_spom_quality(int(SaveGame.get_setting("texture_detail")),quality)
 	var host=load("res://scripts/world/world_stream_host_candidate.gd").active
 	if is_instance_valid(host) and not host.allow_material_profile(preload("res://scripts/visual/how_fine.gd").lite,light,int(light)):
 		return
