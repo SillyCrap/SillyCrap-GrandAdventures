@@ -75,6 +75,17 @@ jobs:
           tdir="$XDG_DATA_HOME/godot/export_templates/4.8.stable";mkdir -p "$tdir"
           curl -fsSL --retry 3 "$url/Godot_v4.8-stable_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
           unzip -jq "$RUNNER_TEMP/templates.tpz" "templates/$template" templates/version.txt -d "$tdir";rm "$RUNNER_TEMP/templates.tpz"
+          # Resolve the hosted runner SDK before the expensive project import.
+          if [[ $TARGET == android ]];then
+            export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+            sdkmanager_path=$(command -v sdkmanager || true)
+            if [[ -z "$sdkmanager_path" ]];then
+              sdkmanager_path=$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)
+            fi
+            test -x "$sdkmanager_path"
+            "$sdkmanager_path" 'platforms;android-36' 'build-tools;36.1.0' 'platform-tools'
+            test -x "$ANDROID_SDK_ROOT/build-tools/36.1.0/zipalign"
+          fi
           "$godot" --headless --path . --editor --import --quit > "$RUNNER_TEMP/import.log" 2>&1
           # Refresh imported source metadata, then load the exact previously reviewed payloads.
           # Archives are hashed and supplied from the authorized release coordinator, never from a PR.
@@ -108,7 +119,6 @@ jobs:
           if [[ $TARGET == android ]];then
             export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
             test -n "$ANDROID_SDK_ROOT";mkdir -p "$XDG_CONFIG_HOME/godot"
-            sdkmanager 'platforms;android-36' 'build-tools;36.1.0' 'platform-tools'
             printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$ANDROID_SDK_ROOT" > "$XDG_CONFIG_HOME/godot/editor_settings-4.8.tres"
             sed -i 's/^package\/signed=true$/package\/signed=false/' export_presets.cfg
           fi
