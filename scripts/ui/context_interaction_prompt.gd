@@ -68,9 +68,9 @@ static func binding_label(slot:int,device:int,action:String,touch_enabled:=false
 				JOY_BUTTON_B:return "Circle" if ps else "A" if nin else "B"
 				JOY_BUTTON_X:return "Square" if ps else "Y" if nin else "X"
 				JOY_BUTTON_Y:return "Triangle" if ps else "X" if nin else "Y"
-				JOY_BUTTON_LEFT_SHOULDER:return "L1" if ps else "LB"
+				JOY_BUTTON_LEFT_SHOULDER:return "L1" if ps else "L" if nin else "LB"
 				JOY_BUTTON_RIGHT_STICK:return "R3"
-				JOY_BUTTON_RIGHT_SHOULDER:return "R1" if ps else "RB"
+				JOY_BUTTON_RIGHT_SHOULDER:return "R1" if ps else "R" if nin else "RB"
 				_:return event.as_text().get_slice("(",0).strip_edges()
 		elif event is InputEventJoypadMotion and device>=0 and (event.device==device or event.device==-1) and event.axis_value>0. and event.axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]:
 			var n:=joy_name.to_lower()
@@ -85,6 +85,20 @@ static func binding_label(slot:int,device:int,action:String,touch_enabled:=false
 				if translated!=0:k=translated
 			keyboard=OS.get_keycode_string(k)
 	return keyboard
+
+## Shared read-only label for inventory and ability hints. While a menu
+## temporarily hides gameplay touch controls, show the button that actually
+## returns on resume rather than a nonexistent mobile keyboard key.
+static func seat_binding_label(main,seat,action:String,during_menu:=false)->String:
+	if seat==null:return ""
+	var device:int=seat.device if "device" in seat else -1
+	var touch=main.get("touch") if is_instance_valid(main) else null
+	var touch_wanted:bool=(DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")) and Input.get_connected_joypads().is_empty()
+	if seat.slot==1 and is_instance_valid(touch) and ((touch.active and touch.shown) or (during_menu and (touch_wanted or main.get("force_touch")==true))):
+		if touch.buttons.has(action):return "Tap "+str(touch.buttons[action][2])
+		# The Jui control appears on the next native touch layout after equip.
+		if during_menu and action=="jui":return "Tap Jui"
+	return binding_label(seat.slot,device,action,false,Input.get_joy_name(device) if device>=0 else "")
 
 func _automatic_hint()->Dictionary:
 	# The opening Mayor conversation is not a B interaction. Its canonical

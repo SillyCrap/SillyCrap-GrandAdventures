@@ -71,7 +71,39 @@ static func valid_view(view:Variant)->bool:
 ## Not an arbitrary power-grant route: kind on activation comes only from
 ## the equipped, already-crafted inventory entry. A live wild power is not
 ## overwritten, and an invalid/busy attempt never spends a charge.
+## A deliberate physical-use press can be rejected without spending a
+## charge. Tell only that owning seat why; successful existing power/aim
+## feedback is left unchanged. No new input or network endpoint.
+static func _use_feedback(main,g,slot:int,result:String)->void:
+	if result=="ok" or not is_instance_valid(main) or main.guest or not main.is_playing() or main.get("in_cutscene")==true:return
+	var pl=main.player(slot)
+	if pl==null or pl.leaving or not is_instance_valid(pl.pet):return
+	var p=pl.pet
+	if g.wallet_owner(p)!=slot or p.menu_input_blocked or (main.has_method("menu_for") and main.menu_for(slot)!=null):return
+	var line:=""
+	match result:
+		"no_charge":line="No converted Jui Jui charge equipped. Ordinary berries are stored separately."
+		"busy":
+			if p.power!="":line="Finish your current power-up before using the equipped Jui Jui."
+			elif p.has_node("SpicyJui"):line="Finish your spicy Jui Jui first."
+			else:line="Cannot use your equipped Jui Jui right now."
+		"unavailable":line="Cannot use Jui Jui here right now."
+	if line.is_empty():return
+	var now:=Time.get_ticks_msec()
+	if now-int(p.get_meta("jui_use_feedback_ms",-10000))<1200:return
+	if pl.remote and is_instance_valid(main.get("net")) and main.net.has_method("side_job_note"):
+		main.net.side_job_note(slot,line)
+	elif not pl.remote and main.has_method("_show_local_notice"):
+		main._show_local_notice(pl,line)
+	else:return
+	p.set_meta("jui_use_feedback_ms",now)
+
 static func request(main,g,slot:int,kind:String,action:String)->String:
+	var result:=_request(main,g,slot,kind,action)
+	if action=="use":_use_feedback(main,g,slot,result)
+	return result
+
+static func _request(main,g,slot:int,kind:String,action:String)->String:
 	var p=actor_for(main,g,slot)
 	if not is_instance_valid(p) or action not in ACTIONS:return "unavailable"
 	if action=="use_talisman":
