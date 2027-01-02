@@ -1635,12 +1635,11 @@ func _whack(foe, dir: Vector3) -> void:
 	if foe is Pet and (role!="herder" or extra.get("foe")!=foe or not townfolk_contact(foe,dir,2.3)):return
 	var grove=extra.get("grove")
 	if is_instance_valid(grove) and not grove.local_chase(self,foe,grove.guard_region(self),true):return
+	if foe is Pet and not townfolk_damage(foe,dir,1.1,"herder"):return
 	if not preload("res://scripts/jui_foley.gd").stick_impact(foe.global_position+Vector3.UP):
 		Sfx.play("punch", foe.global_position + Vector3.UP, -2.0, 0.8, 0.2)
 	if foe is Pet:
 		if is_instance_valid(grove) and grove.has_method("record_lan_whack"):grove.record_lan_whack(foe)
-		if not townfolk_damage(foe,dir,1.1,"herder"):
-			foe.knocked(dir * 1.1)
 		if folk and folk.main:
 			folk.main.react(foe, "OUCH!!", Color(0.9, 0.3, 0.2))
 			if folk.main.narrator:
@@ -2551,18 +2550,17 @@ func _powered(dt: float) -> Vector3:
 			for o in Powers._everyone(self):
 				var d: Vector3 = o.global_position - global_position; d.y = 0
 				if d.length() < 1.0 and clock > extra.get("bump", 0.0):
-					# Preserve the NPC's comedic power-up behaviour, but a
-					# Pet must meet the same moving/aim/LOS rule as its
-					# native health contact before fallback physical effects.
-					if o is Pet and (rush.length()<=1.2 or not townfolk_contact(o,rush.normalized(),1.0)):continue
+					# Native Pet contact owns both injury and physical response.
+					# A refusal is not a shove and does not spend the bump pulse;
+					# nearby ordinary NPCs still receive the comic fling.
+					if o is Pet and not townfolk_damage(o,rush.normalized(),.7,"honey"):continue
 					extra["bump"] = clock + 0.8
 					if o is Npc:
 						o.fling(d.normalized() * 4.0 + Vector3.UP * 3.0, Powers._pick(Powers.FLUNG_LINES))
 						o.hold_grudge(self)
-					elif "velocity" in o:
-						if not (o is Pet and townfolk_damage(o,rush.normalized(),.7,"honey")):
-							o.velocity += d.normalized() * 4.0 + Vector3.UP * 2.0
-							o.squash = 0.2
+					elif not o is Pet and "velocity" in o:
+						o.velocity += d.normalized() * 4.0 + Vector3.UP * 2.0
+						o.squash = 0.2
 					Sfx.play("squish", global_position, -6.0, 1.2)
 			spin += dt * 6.0
 			var home_pull := (home - global_position) * 0.05; home_pull.y = 0
@@ -2623,8 +2621,8 @@ func _town_punch(foe,aim:Vector3,gloved:bool)->void:
 		if power!="gloves" or power_t>power_until or (extra.get("foe")!=foe and extra.get("grudge")!=foe):return
 		Powers.punch(self,aim,foe)
 	elif power=="" and extra.get("grudge")==foe and clock<=float(extra.get("grudge_until",0.)):
-		Powers.knock(foe,aim,.45,self,true,"grudge")
-		Sfx.play("punch",foe.global_position,-6.,1.2)
+		if Powers.knock(foe,aim,.45,self,true,"grudge"):
+			Sfx.play("punch",foe.global_position,-6.,1.2)
 
 
 # ---------------------------------------------------------------- the rats: grown-ups work, kids play
