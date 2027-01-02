@@ -1,4 +1,6 @@
-# Title idle attract reel
+# Title idle attract reel (retired)
+
+**Owner direction, Jan 2, 2027:** remove prerecorded idle scenes; retain the native, continuously rendered cliffside title. The original six-second motion-test asset is preserved as source history, but its CanvasLayer is detached and excluded from all three export presets. The following is historical evidence, not active behavior.
 
 Owner request, Dec 22, 2026: "Maybe put that on the title screen if you don't click anything for a minute." The clip is the six-second continuous 3D Stiffles and Larry hut acting test, not either of the rejected still-art montage videos.
 

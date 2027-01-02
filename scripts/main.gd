@@ -400,12 +400,35 @@ func _reveal_staged_title(cover: STARTUP_PROGRESS) -> void:
 			cover.set_process(false)
 			cover.set_process_input(false)
 	if not is_instance_valid(_title_front) or state != State.TITLE: return
+	await _play_grand_intro()
+	if not is_instance_valid(_title_front) or state != State.TITLE: return
 	_title_front.show()
 	_title_loading = false
 	_update_startup_status()
 	set_process_input(true)
 	_startup_gate.title_visible()
 	_resume_lan_host()
+
+
+## The owner-approved short trailer is separate from the loading film and
+## the live 3D title. Never replay it on a scene reload or headless smoke.
+func _play_grand_intro() -> void:
+	if DisplayServer.get_name() == "headless" or "--no-film" in OS.get_cmdline_user_args() or not bool(SaveGame.get_setting("intro_film")):
+		return
+	if Game.has_meta(&"grand_intro_shown"):
+		return
+	var film = preload("res://scripts/story/video_intro.gd")
+	if not film.available():
+		return
+	Game.set_meta(&"grand_intro_shown", true)
+	var player = film.new()
+	player.name = "GrandOpeningTrailer"
+	add_child(player)
+	var holds_voice: bool = is_instance_valid(narrator) and narrator.claim_opening_voice(player)
+	player.play()
+	await player.finished
+	if holds_voice and is_instance_valid(narrator):
+		narrator.release_opening_voice(player)
 
 
 func _physical_stream_refused(reason:String)->void:
@@ -816,6 +839,7 @@ func _ready() -> void:
 		await boot_cover.film_over() # Only reveal the title when BOTH the game and the chosen film are ready.
 		boot_cover.queue_free()
 		_inherited_startup_cover = null
+		await _play_grand_intro()
 		_title_loading = false
 		_title_front.show()
 		set_process(true)
