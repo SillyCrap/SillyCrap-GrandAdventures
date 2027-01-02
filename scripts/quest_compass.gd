@@ -2,11 +2,16 @@ extends Node3D
 ## A purchased travel map, brought out as a little physical compass. Per local seat,
 ## no HUD. Consumable stock is separate from permanent story discoveries;
 ## it only points at genuine active objectives.
+const CARRIER_SEATS := preload("res://scripts/quest_carrier_seats.gd")
+const COVER_IDS := ["delivery","hat","cheeks_drill","rocco"]
 const ROCCO := preload("res://scripts/rocco_bell_quest.gd")
 const IDS := ["opening", "story", "delivery", "hat", "cheeks_drill", "tiny_snowman", "carl_milk_run", "kids_hide_seek", "bean_tag_challenge", "gomez_barrel", "granny_chimes", "alf_band_practice", "alf_honey_weed", "purrcy_berry_errand", "purrcy_gold_trick", "walter_ground_school", "casey_spare_jug", "ralph_missing_creel", "belton_footwork", "moo_shu_patrol", "pip_rope_practice","rusty_loading","wu_lunch_cover","tenzo_stillness","croaker_laughing_fit","ja_wu_perimeter_test", "rocco", "tarot_medusa"]
 var main
 var _selected := {}
 var _pending := {}
+# Original assigned seat of a paid local fallback guide. The paying seat
+# retains its reservation while the original carrier returns.
+var _covering := {}
 var _markers := {}
 var _clock := 0.0
 var _stocks := {}
@@ -59,7 +64,9 @@ func _update_guest_marker()->void:
 		if is_instance_valid(_guest_marker):_guest_marker.hide()
 		return
 	var pl=main.player(1)
-	if pl==null or pl.leaving or not is_instance_valid(pl.pet):return
+	if pl==null or pl.leaving or not is_instance_valid(pl.pet):
+		if is_instance_valid(_guest_marker):_guest_marker.hide()
+		return
 	if not is_instance_valid(_guest_marker):_guest_marker=_make_marker(1)
 	_update_marker(_guest_marker,pl.pet,_remote_view.target,1,true)
 
@@ -114,24 +121,27 @@ func credit_story(_index: int, _collector) -> void:
 func to_save() -> Dictionary:
 	if is_instance_valid(main) and main.guest:return {}
 	var tracked := {}
+	var covering := {}
 	# Read the reserved paid selection regardless of whether that seat or its
 	# target is presently loaded. Quest completion, not absence, ends payment.
 	for slot in _pending.keys() + _selected.keys():
 		var id := saved_quest(slot)
 		if not id.is_empty():
 			tracked[str(slot)] = id
+			if _reserved_cover(slot,id,_cover_owner(id)):covering[str(slot)]=_covering[slot]
 	var stocks := {}
 	var purchased := {}
 	for slot in range(1,6):
 		stocks[str(slot)] = available_fragments(slot)
 		purchased[str(slot)] = int(_purchased.get(slot, 0))
-	return {"stocks": stocks, "purchased": purchased, "credited": _credited, "collected": _collected.keys(), "tracked": tracked, "purchase_only": true}
+	return {"stocks": stocks, "purchased": purchased, "credited": _credited, "collected": _collected.keys(), "tracked": tracked, "covering": covering, "purchase_only": true}
 
 func restore(data, legacy_mask: int) -> void:
 	if is_instance_valid(main) and main.guest:return
 	for slot in _selected.keys():
 		clear_quest(slot)
 	_pending.clear()
+	_covering.clear()
 	_collected.clear()
 	_credited = 0
 	_stocks.clear()
@@ -172,6 +182,13 @@ func restore(data, legacy_mask: int) -> void:
 				var slot := int(key)
 				if slot >= 1 and slot <= 5 and tracked[key] in IDS:
 					_pending[slot] = tracked[key]
+		var covering = data.get("covering",{})
+		if covering is Dictionary:
+			for slot in _pending:
+				var raw=covering.get(str(slot),covering.get(slot,0))
+				if not (raw is int or raw is float) or not is_finite(float(raw)) or raw!=floor(raw) or raw<1 or raw>5:continue
+				var owner:=int(raw)
+				if owner!=slot and _pending[slot] in COVER_IDS:_covering[slot]=owner
 	# Saves with no serialized guide inventory do not receive free stock merely
 	# because they already contain permanent story discoveries.
 	_clear_legacy_pickups()
@@ -270,8 +287,40 @@ func target_position(slot: int, quest_id: String) -> Vector3:
 		return at if quest_id==_remote_view.get("chosen","") and at is Vector3 else Vector3.INF
 	if quest_id=="opening":
 		return Game.opening_chapter.guide_point(main,Game) if _seat(slot)!=null else Vector3.INF
+	# A covering guide stays paid but never points for a non-carrier. The
+	# original owner may resume its own objective independently.
+	if quest_id in COVER_IDS:
+		if not _quest_active(quest_id,slot):return Vector3.INF
+		if _assigned_seat(quest_id)!=slot and not _cover_eligible(quest_id,slot):return Vector3.INF
 	var target = _target(slot,quest_id)
 	return target.global_position if _live(target) else Vector3.INF
+
+## Only these original jobs support the existing local carrier fallback.
+## Strict/remote claims keep their authored authority. The same real
+## QuestCarrierSeats policy chooses a fallback, not the map or journal.
+func _assigned_seat(id:String)->int:
+	if id not in COVER_IDS or not is_instance_valid(main) or not is_instance_valid(main.quests):return 0
+	if id=="rocco":
+		var job=main.quests.rocco_job
+		return int(job.carrier_seat) if is_instance_valid(job) and job.stage in [ROCCO.Stage.FIND,ROCCO.Stage.RETURN] else 0
+	return int(main.quests.carrier_seat.get(id,0)) if main.quests.state.get(id)=="on" else 0
+
+func _cover_owner(id:String)->int:
+	var owner:=_assigned_seat(id)
+	if owner<=0:return 0
+	if id=="rocco":return 0 if main.quests.rocco_job.remote_claim else owner
+	return 0 if main.quests.remote_claims.get(id,false) else owner
+
+func _cover_eligible(id:String,slot:int)->bool:
+	var owner:=_cover_owner(id)
+	if owner<=0 or owner==slot:return false
+	var pl=_seat(slot)
+	if pl==null or pl.remote:return false
+	var carrier:Pet=CARRIER_SEATS.pet_for(main,owner,true) if id=="rocco" else main.quests._job_pet(id)
+	return carrier==pl.pet
+
+func _reserved_cover(slot:int,id:String,owner:int)->bool:
+	return owner>0 and owner!=slot and int(_covering.get(slot,0))==owner and _selected.get(slot,_pending.get(slot,""))==id
 
 ## Paid selection belongs to the numbered local seat until its genuine
 ## objective ends or the player puts it away. Missing seats and temporarily
@@ -287,14 +336,15 @@ func _quest_active(id: String, slot: int) -> bool:
 			return Game.opening_chapter.enrolled() and not Game.opening_chapter.complete()
 		"story":
 			return is_instance_valid(main.story) and not main.story.beaten
-		"delivery", "hat", "cheeks_drill":
-			return is_instance_valid(main.quests) and main.quests.state.get(id) == "on" and int(main.quests.carrier_seat.get(id,1))==slot
+		"delivery", "hat", "cheeks_drill", "rocco":
+			var owner:=_assigned_seat(id)
+			if owner<=0:return false
+			if owner==slot:return true
+			if _selected.get(slot,_pending.get(slot,""))==id and _covering.has(slot):
+				return _reserved_cover(slot,id,_cover_owner(id))
+			return _cover_eligible(id,slot)
 		"tiny_snowman", "carl_milk_run", "kids_hide_seek", "bean_tag_challenge", "gomez_barrel", "granny_chimes", "alf_band_practice","alf_honey_weed","purrcy_berry_errand","purrcy_gold_trick","walter_ground_school","casey_spare_jug","ralph_missing_creel","belton_footwork","moo_shu_patrol","pip_rope_practice","rusty_loading","wu_lunch_cover","tenzo_stillness","croaker_laughing_fit","ja_wu_perimeter_test":
 			return is_instance_valid(main.quests) and main.quests.state.get(id)=="on" and main.quests.carrier_seat.get(id,0)==slot
-		"rocco":
-			if is_instance_valid(main.quests):
-				var job = main.quests.rocco_job
-				return is_instance_valid(job) and job.carrier_seat==slot and job.stage in [ROCCO.Stage.FIND, ROCCO.Stage.RETURN]
 	return false
 
 func saved_quest(slot: int) -> String:
@@ -319,6 +369,8 @@ func select_quest(slot: int, quest_id: String) -> bool:
 		return false
 	if not already_paid:
 		_stocks[slot] = available_fragments(slot) - 1
+		_covering.erase(slot)
+		if _cover_eligible(quest_id,slot):_covering[slot]=_cover_owner(quest_id)
 	_pending.erase(slot)
 	_selected[slot] = quest_id
 	_seat_marker(slot)
@@ -330,6 +382,10 @@ func clear_quest(slot: int) -> void:
 		main.net.request_map_guide("");return
 	_pending.erase(slot)
 	_selected.erase(slot)
+	_covering.erase(slot)
+	_drop_marker(slot)
+
+func _drop_marker(slot:int)->void:
 	if _markers.has(slot):
 		_markers[slot].hide()
 		_markers[slot].queue_free()
@@ -350,6 +406,7 @@ func _process(dt: float) -> void:
 			var id: String = _pending[slot]
 			if not _quest_active(id,slot):
 				_pending.erase(slot)
+				_covering.erase(slot)
 			elif _seat(slot) != null and target_position(slot,id).is_finite():
 				_pending.erase(slot)
 				_selected[slot] = id
@@ -362,8 +419,11 @@ func _update(slot: int, _dt: float) -> void:
 	var id: String = _selected.get(slot,"")
 	var at := target_position(slot,id)
 	if pl == null or not at.is_finite() or not _quest_active(id,slot):
-		clear_quest(slot)
-		if _quest_active(id,slot):_pending[slot]=id
+		if _quest_active(id,slot):
+			_selected.erase(slot)
+			_pending[slot]=id
+			_drop_marker(slot)
+		else:clear_quest(slot)
 		return
 	if pl.remote:
 		if _markers.has(slot):
@@ -374,7 +434,7 @@ func _update(slot: int, _dt: float) -> void:
 	_update_marker(marker,pl.pet,at,slot,false)
 
 func _update_marker(marker:Node3D,p,at:Vector3,slot:int,guest_visual:bool)->void:
-	marker.visible = not (p.bubble_visit != null or p.fainted or p.frozen or p.roster_dormant or (not guest_visual and (p.puppet or not p.controlled)) or p.menu_input_blocked or p.has_meta("dev_encounter_practice"))
+	marker.visible = not (p.bubble_visit != null or p.fainted or p.death_active or not p.visible or p.frozen or p.roster_dormant or (not guest_visual and (p.puppet or not p.controlled)) or p.menu_input_blocked or p.has_meta("dev_encounter_practice"))
 	if not marker.visible:
 		return
 	var forward: Vector3 = Vector3.FORWARD.rotated(Vector3.UP,p.net_yaw) if guest_visual else p.facing
