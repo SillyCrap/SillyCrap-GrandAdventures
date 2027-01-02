@@ -4,6 +4,7 @@ extends RefCounted
 ## each lump (r) and how high up it is (g). What they look like is shaders/land_rock.gdshader. [plain] is the same one with fewer faces, for further off.
 
 const FINE := preload("res://scripts/visual/how_fine.gd")
+const SPOM_NATIVE := preload("res://scripts/visual/spom_native_land.gd")
 static var _paints := {}
 
 
@@ -15,12 +16,15 @@ static func white() -> ShaderMaterial:
 	return _white
 
 
-static func paint(place: Dictionary, stone := Color.WHITE, weather := false) -> ShaderMaterial:      # (weather: how mossy it is and which stone is up to climate.gd)
+static func paint(place: Dictionary, stone := Color.WHITE, weather := false, spom_mode:=0) -> ShaderMaterial:      # (weather: how mossy it is and which stone is up to climate.gd)
 	var key := "%.2f %.2f %.2f %s" % [place.get("snow", 0.0), place.get("green", 0.0), place.get("wet", 0.0), stone.to_html()] if not weather else "weather"
+	if spom_mode>0 and not preload("res://scripts/visual/spom_painted_materials.gd").capable_renderer():spom_mode=0
+	if spom_mode>0:key+=" spom%d"%spom_mode
 	if not _paints.has(key):
 		var m := ShaderMaterial.new(); m.shader = load("res://shaders/land_rock.gdshader"); m.set_shader_parameter("ground", load("res://assets/textures/land/ground.webp")); m.set_shader_parameter("ground_n", load("res://assets/textures/land/ground_n.webp")); m.set_shader_parameter("close", load("res://assets/textures/land/close.webp")); m.set_shader_parameter("close_n", load("res://assets/textures/land/close_n.webp"))
 		m.set_shader_parameter("stone", stone); m.set_shader_parameter("lush", clampf(place.get("green", 0.0) + 0.5 * place.get("wet", 0.0), 0.0, 1.0));
 		if weather: load("res://scripts/land/climate.gd").tell(m)
+		if spom_mode>0:m=SPOM_NATIVE.make_variant(m,2,spom_mode==2,true)
 		_paints[key] = m
 	return _paints[key]
 

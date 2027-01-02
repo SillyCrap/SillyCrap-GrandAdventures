@@ -57,6 +57,11 @@ anti_aliasing/quality/msaa_3d.android=0
 
 [shader_globals]
 
+stiffles_spom_quality={
+"type": "int",
+"value": 0
+}
+
 asset_physics_enabled={
 "type": "bool",
 "value": false

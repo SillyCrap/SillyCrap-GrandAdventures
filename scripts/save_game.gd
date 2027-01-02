@@ -442,6 +442,7 @@ static func _apply_decorative_graphics() -> void:
 
 
 static func apply_settings(apply_window := true) -> void:
+	GameGraphics.apply_spom_quality(int(settings.texture_detail),int(settings.material_quality))
 	_apply_decorative_graphics()
 	GameGraphics.display_settings()
 	_bus("Master", settings.master)

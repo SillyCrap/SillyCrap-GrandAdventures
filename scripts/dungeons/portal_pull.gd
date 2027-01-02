@@ -23,7 +23,7 @@ func build(mouth: Vector3, opening: Vector2, seed_: int, hole: ShaderMaterial = 
 	_arcs = _many("Arcs", _strip(16 if FINE.lite else 24), 6 if FINE.lite else 11, _stuff("portal_bolt")); _hit = _many("Strike", _arcs.multimesh.mesh, 7, _stuff("portal_bolt"))
 	_grit = _many("Grit", _chip(), GRIT_LITE if FINE.lite else GRIT, _stuff("portal_grit"))
 	var ROCKS = load("res://scripts/land/rocks.gd"); var r := RandomNumberGenerator.new(); r.seed = seed_
-	var one: Mesh = ROCKS.mesh([[ROCKS.lump(r, Vector3(1.0, 0.78, 0.86), 11, 3 if FINE.lite else 5, 0.45, 0.06), Transform3D.IDENTITY, 0.4]], 0.12); _rocks = _many("Stones", one, 11 if FINE.lite else 19, ROCKS.paint({"rock": 1.0}, Color(0.74, 0.76, 0.80)))
+	var one: Mesh = ROCKS.mesh([[ROCKS.lump(r, Vector3(1.0, 0.78, 0.86), 11, 3 if FINE.lite else 5, 0.45, 0.06), Transform3D.IDENTITY, 0.4]], 0.12); _rocks = _many("Stones", one, 11 if FINE.lite else 19, ROCKS.paint({"rock": 1.0}, Color(0.74, 0.76, 0.80),false,2))
 	_rocks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_light = OmniLight3D.new(); _light.name = "Glow"; _light.light_color = Color(0.62, 0.42, 1.0); _light.omni_range = 7.5; _light.light_energy = 0.0; _light.shadow_enabled = false; _light.position = _mouth + Vector3(0, 0, 0.9); _light.distance_fade_enabled = true; _light.distance_fade_begin = 26.0; _light.distance_fade_length = 10.0; add_child(_light)
 	return self

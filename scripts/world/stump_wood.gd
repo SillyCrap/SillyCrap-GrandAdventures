@@ -55,6 +55,7 @@ static func land():
 	if _land == null:
 		_land = load("res://scripts/land/land_maker.gd").plan(order()); _cut(_land)
 		_bridge_landing(_land)
+		_pass_foot_clearance(_land)
 	return _land
 
 
@@ -87,6 +88,33 @@ static func _bridge_landing(it) -> void:
 			var margin:=lerpf(.16,0.,smoothstep(-.2,1.,along))
 			var cap:=grade-margin
 			if g.h[k]>cap:g.h[k]=lerpf(g.h[k],cap,blend)
+
+
+# The authored four-metre track crosses a two-metre terrain grid. A steep
+# bank vertex just beyond the road can form a triangle over its walking
+# corridor. Feather only the foot of the bank, using the existing graded
+# road as authority. Keep the bridge, floor profile and outer cliff intact.
+static func _pass_foot_clearance(it) -> void:
+	if it.roads.is_empty():return
+	var road=it.roads[0];var line=road.line;var g=it.g
+	var kept:PackedFloat32Array=g.layer("kept")
+	var changed:=0;var biggest:=0.
+	for k in it.within(line.at,road.half+g.step):
+		var p:Vector2=g.spot(k)
+		var along:=_to_line(p,TRACK).y*float(TRACK.size()-1)
+		var blend:=smoothstep(4.0,4.7,along)*(1.0-smoothstep(8.3,8.8,along))
+		if blend<=0.:continue
+		var q:Vector3=line.near(p)
+		if q.x>road.half+1.15:continue
+		var grade:float=line.level(q.y)
+		var cap:=grade+.20+maxf(q.x-road.half,0.)*.95
+		if g.h[k]<=cap:continue
+		var amount:float=(g.h[k]-cap)*blend
+		g.h[k]-=amount
+		kept[k]=maxf(kept[k],blend)
+		changed+=1;biggest=maxf(biggest,amount)
+	g.lies["kept"]=kept
+	print("PASS FOOT CLEARANCE changed=",changed," largest_m=",biggest)
 
 
 ## East of the join it lies just under the bog's cliffs, and rock that steep would show through them in stripes: so it stops there, all but the crack.

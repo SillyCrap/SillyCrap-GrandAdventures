@@ -280,7 +280,10 @@ static func many(mesh: Mesh, buffer: PackedFloat32Array) -> MultiMesh:
 
 static func material(land, k: Dictionary) -> Material:
 	if k.get("white", 0.0) > 2.0: return load("res://scripts/land/rocks.gd").white()      # (nothing but snow)
-	return load("res://scripts/land/rocks.gd").paint(land.place, land.order.get("stone", Color.WHITE), land.order.get("climate", false)) if k.get("rock", false) else k.get("material", load("res://scripts/land/plants.gd").paint())
+	# Native crags/boulders are closed rock shade geometry but can have collision;
+	# their conservative material gets POM only. Never cut these silhouettes.
+	var relief:=1 if str(k.get("name","")) in ["crag","spire","boulder","bank stone","slab","stones","pebbles","cobbles"] else 0
+	return load("res://scripts/land/rocks.gd").paint(land.place, land.order.get("stone", Color.WHITE), land.order.get("climate", false),relief) if k.get("rock", false) else k.get("material", load("res://scripts/land/plants.gd").paint())
 
 
 ## Where all the big things go: {kind: [[which make of it, buffer, [[Transform3D, snow], ...]], ...]}. It's most of the work.
