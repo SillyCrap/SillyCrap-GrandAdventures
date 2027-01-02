@@ -1,0 +1,112 @@
+extends "res://tests/spom_painted_strong_review.gd"
+## Separate author-only contact/light occlusion experiment. Same source textures,
+## actual bounded light direction and camera, no world or cache mutation.
+const CONTACT=preload("res://scripts/visual/spom_contact_shadow.gd")
+func _run()->void:
+    var shader=CONTACT.build_shader(BASE,false)
+    var old_shader=STRONG.build_shader(BASE)
+    var global_shader=CONTACT.build_shader(BASE,false,true)
+    var checks:Array[bool]=[
+        shader!=null,old_shader!=null,
+        not "discard;" in shader.code,
+        not "DEPTH =" in shader.code,
+        not "void light()" in shader.code,
+        "AO=1.-spom_occ*spom_shadow_strength" in shader.code,
+        "spom_reference_plane" in shader.code,
+        global_shader!=null,
+        "global uniform int stiffles_spom_quality" in global_shader.code,
+        "global uniform vec4 alpine_cloud_sun_weather" in global_shader.code,
+        not "spom_key_light_world" in global_shader.code,
+        "smoothstep(.10,.28,d.y)" in global_shader.code,
+        "smoothstep(.55,.95,alpine_cloud_sun_weather.w)" in global_shader.code,
+        CONTACT.quality_policy(2,"gl_compatibility",false)==0,
+        CONTACT.quality_policy(2,"mobile",false)==0,
+        CONTACT.quality_policy(2,"forward_plus",true)==0,
+        CONTACT.quality_policy(2,"forward_plus",false,true)==0,
+        CONTACT.quality_policy(2,"forward_plus",false)==2,
+        CONTACT.quality_policy(0,"forward_plus",false)==0
+    ]
+    var world=Node3D.new()
+    root.add_child(world)
+    var box=MeshInstance3D.new()
+    var mesh=BoxMesh.new()
+    mesh.size=Vector3(2.7,.22,2.7)
+    box.mesh=mesh
+    world.add_child(box)
+    meshes.append(box)
+    var env=WorldEnvironment.new()
+    env.environment=Environment.new()
+    env.environment.background_mode=Environment.BG_COLOR
+    env.environment.background_color=Color("839bb0")
+    env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+    env.environment.ambient_light_color=Color("dbe5fd")
+    env.environment.ambient_light_energy=.75
+    world.add_child(env)
+    var lamp=DirectionalLight3D.new()
+    lamp.light_energy=1.2
+    lamp.rotation_degrees=Vector3(-34,-35,0)
+    lamp.shadow_enabled=true
+    world.add_child(lamp)
+    camera=Camera3D.new()
+    camera.fov=51.
+    camera.near=.05
+    world.add_child(camera)
+    camera.current=true
+    RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(),true)
+    var report:Dictionary={}
+    for name in FAMILIES:
+        var m=_site_material(name)
+        var prior=STRONG.make_variant(m,2,false,old_shader)
+        var refined=CONTACT.make_variant(m,2,false,shader)
+        var shadow=refined.duplicate() as ShaderMaterial
+        var high=CONTACT.make_variant(m,1,false,shader)
+        var runtime=CONTACT.make_variant(m,2,false,global_shader,true)
+        var interior=m.duplicate() as ShaderMaterial
+        interior.set_shader_parameter("snow",0.)
+        interior.set_shader_parameter("roof_surface",false)
+        var inside_variant=CONTACT.make_variant(interior,2,false,global_shader,true)
+        checks.append(runtime.shader==global_shader)
+        checks.append(runtime.get_shader_parameter("spom_shadow_enabled")==(name!="snow"))
+        checks.append(inside_variant.get_shader_parameter("spom_shadow_enabled")==false)
+        checks.append(not "discard;" in runtime.shader.code)
+        var eligible=name!="snow"
+        shadow.set_shader_parameter("spom_shadow_enabled",eligible)
+        shadow.set_shader_parameter("spom_key_light_world",lamp.global_transform.basis.z.normalized())
+        checks.append(refined.get_shader_parameter("spom_shadow_enabled")==false)
+        checks.append(shadow.get_shader_parameter("spom_shadow_enabled")==eligible)
+        checks.append(refined.get_shader_parameter("spom_contact_steps")==3)
+        checks.append(is_equal_approx(float(refined.get_shader_parameter("spom_reference_plane")),.45))
+        checks.append(refined.get_shader_parameter("spom_shadow_steps")==6)
+        checks.append(high.get_shader_parameter("spom_quality")==1)
+        checks.append(is_equal_approx(float(high.get_shader_parameter("spom_depth_m")),float(prior.get_shader_parameter("spom_depth_m"))))
+        checks.append(CONTACT.make_variant(m,0,false,shader)==m)
+        checks.append(shadow.shader==refined.shader)
+        for prop in m.shader.get_shader_uniform_list():
+            checks.append(m.get_shader_parameter(prop.name)==refined.get_shader_parameter(prop.name))
+            checks.append(m.get_shader_parameter(prop.name)==shadow.get_shader_parameter(prop.name))
+        if DisplayServer.get_name()!="headless":
+            box.rotation.x=deg_to_rad(-28.0 if name=="tiles" else 0.0)
+            camera.position=box.transform.basis*Vector3(.7,.77,2.8)
+            camera.look_at(Vector3(0,.12,0))
+            for pair in [[m,"baseline"],[prior,"prior_ultra"],[refined,"refined"],[shadow,"refined_shadow"]]:
+                var mats:Array[ShaderMaterial]=[pair[0]]
+                var label="contact_"+name+"_"+pair[1]
+                report[label]=await _shot(mats,label)
+            if name in ["cobbles","rock","planks"]:
+                # Rotate the actual directional lamp and bind the matching
+                # world-to-light vector; compare on/off in that lighting.
+                var saved=lamp.rotation_degrees
+                lamp.rotation_degrees.y+=180.
+                shadow.set_shader_parameter("spom_key_light_world",lamp.global_transform.basis.z.normalized())
+                var plain:Array[ShaderMaterial]=[refined]
+                var lit:Array[ShaderMaterial]=[shadow]
+                report["reverse_"+name+"_refined"]=await _shot(plain,"reverse_"+name+"_refined")
+                report["reverse_"+name+"_shadow"]=await _shot(lit,"reverse_"+name+"_shadow")
+                lamp.rotation_degrees=saved
+    report["checks"]=checks.count(true)
+    report["total"]=checks.size()
+    report["renderer"]=RenderingServer.get_current_rendering_method()
+    report["gpu"]=RenderingServer.get_video_adapter_name()
+    report["native_renderer_capable"]=CONTACT.capable_renderer()
+    print("SPOM CONTACT SHADOW REPORT: ",JSON.stringify(report))
+    quit(0 if checks.all(func(x):return x) else 1)

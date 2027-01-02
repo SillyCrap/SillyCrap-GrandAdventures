@@ -1,0 +1,3 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SPOM CONTACT FOOTPRINT REPLAY {"checks":7,"fields":{"high_native_read_accept":true,"high_row_count":true,"high_same_current_native_identity":true,"lower_native_read_accept":true,"lower_row_count":true,"lower_same_current_native_identity":true,"original_high_prepared_current":true},"mobile":true,"rows":{"high":{"rows":5587,"sha":"71a8f177ba54ff2d791d4c92c5c26b95b6cce58da78c8946e466da01799e8369"},"lower":{"rows":2059,"sha":"555910e607596c031ad4e17384dec42a67ec24a2b2cf2ff882662915a4265f86"}},"total":7}
