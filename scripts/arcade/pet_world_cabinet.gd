@@ -1,6 +1,7 @@
 extends StaticBody3D
 ## One actual grounded cabinet at the Boots & Pants lower arcade partition.
 ## Session data is seat-private, effect-only; no economy, reward or save hooks.
+const OFFERS:=preload("res://scripts/ui/context_interaction_offers.gd")
 const PANEL:=preload("res://scripts/arcade/pet_world_panel.gd")
 const FIELD:=preload("res://scripts/arcade/pet_world_field.gd")
 const SITE:=Vector3(31.,0.,-1.95)
@@ -140,11 +141,14 @@ func owns_event(e:InputEvent)->bool:
    for a in CONTROLS:
     if e.is_action("p%d_%s"%[slot,a]):return true
  return false
+func _can_open(pl)->bool:
+ if not is_instance_valid(main) or not main.is_playing() or main.get("in_cutscene")==true or get_tree().paused or not _valid(pl):return false
+ if blocks(pl.slot) or (is_instance_valid(coordinator) and coordinator.blocks(pl.slot)):return false
+ return main.menu_for(pl.slot)==null and not main.ferry_input_blocked(pl.slot) and is_instance_valid(field_script)
 func open_for(slot:int)->bool:
- if not is_instance_valid(main) or not main.is_playing() or main.get("in_cutscene")==true or blocks(slot):return false
+ if not is_instance_valid(main):return false
  var pl=main.player(slot)
- if not _valid(pl) or main.menu_for(slot)!=null or main.ferry_input_blocked(slot):return false
- if not is_instance_valid(field_script):return false
+ if not _can_open(pl):return false
  var overlay:=PANEL.new().setup(slot,pl.device,mode,field_script)
  sessions[slot]={"panel":overlay,"pet":pl.pet}
  if is_instance_valid(coordinator):coordinator.attach(main)
@@ -203,19 +207,33 @@ func _process(dt:float)->void:
  for slot in guards.keys():
   if Engine.get_physics_frames()>=int(guards[slot]) and not _held(slot):
    guards.erase(slot);main._refresh_menu_pause()
- if not main.is_playing() or main.get("in_cutscene")==true:return
+ if not main.is_playing() or main.get("in_cutscene")==true:
+  if is_instance_valid(_prompt):_prompt.hide()
+  for pl in main.players:
+   if pl==null:continue
+   OFFERS.revoke(pl.pet,self)
+   _seen[pl.slot]=Input.is_action_pressed("p%d_interact"%pl.slot)
+  return
  var close:=false
  var near:=false
  for pl in main.players:
-  if pl==null or pl.remote or pl.leaving or not is_instance_valid(pl.pet):continue
+  if pl==null:continue
+  if pl.remote or pl.leaving or not is_instance_valid(pl.pet):
+   OFFERS.revoke(pl.pet,self);continue
   if pl.pet.global_position.distance_to(global_position)<10.:near=true
-  if not _valid(pl):continue
-  close=true
+  var eligible:=_can_open(pl)
   var press:=Input.is_action_pressed("p%d_interact"%pl.slot)
-  if press and not _seen.get(pl.slot,false) and not blocks(pl.slot):open_for(pl.slot)
+  if eligible:
+   close=true
+   if press and not _seen.get(pl.slot,false):
+    open_for(pl.slot)
+    OFFERS.revoke(pl.pet,self)
+   else:
+    # Same real admission and physical B mapping; no second activation
+    # path or direct overlay call is added by the seat-local HUD cue.
+    OFFERS.publish(pl.pet,self,"Play Pet World (free)" if mode=="pet_world" else "Play Stiffles & Larry Pinball (free)","interact")
+  else:OFFERS.revoke(pl.pet,self)
   _seen[pl.slot]=press
- for pl in main.players:
-  if pl!=null and not _valid(pl):_seen[pl.slot]=Input.is_action_pressed("p%d_interact"%pl.slot)
  if near and not is_instance_valid(_attract):show_attract()
  if not near and sessions.is_empty() and is_instance_valid(_attract):
   _attract.queue_free();_attract=null;_update_display()

@@ -5,16 +5,27 @@ extends RefCounted
 const META:=&"context_interaction_offers"
 const LIFETIME_FRAMES:=12 # supports the 0.16s local conversation poll
 
-static func publish(p, source:Node, verb:String, action:="interact", reach:=0.0, point:=Vector3.INF)->void:
+static func publish(p, source:Node, verb:String, action:="interact", reach:=0.0, point:=Vector3.INF,exclusive:=false)->void:
 	if not is_instance_valid(p) or not p.is_inside_tree() or not p.controlled or p.puppet or not p.visible or not is_instance_valid(source) or verb.is_empty():return
 	if not point.is_finite() and source is Node3D:point=source.global_position
 	var offers:Dictionary=p.get_meta(META,{})
 	var frame:=Engine.get_physics_frames()
-	for key in offers.keys():
-		if frame-int(offers[key].frame)>LIFETIME_FRAMES:offers.erase(key)
-	var key:=str(source.get_instance_id())+":"+action+":"+verb
+	var prefix:=str(source.get_instance_id())+":"
+	var key:=prefix+action+":"+verb
+	for old_key in offers.keys():
+		if frame-int(offers[old_key].frame)>LIFETIME_FRAMES or (exclusive and str(old_key).begins_with(prefix) and old_key!=key):offers.erase(old_key)
 	offers[key]={"source":weakref(source),"verb":verb,"action":action,"reach":reach,"point":point,"frame":frame}
 	p.set_meta(META,offers)
+
+## A provider with one current local action can withdraw it immediately
+## when its existing eligibility changes, rather than waiting 12 frames.
+static func revoke(p,source:Node)->void:
+	if not is_instance_valid(p) or not is_instance_valid(source):return
+	var offers:Dictionary=p.get_meta(META,{})
+	if offers.is_empty():return
+	var prefix:=str(source.get_instance_id())+":"
+	for key in offers.keys():
+		if str(key).begins_with(prefix):offers.erase(key)
 
 static func choose(p)->Dictionary:
 	if not is_instance_valid(p):return {}

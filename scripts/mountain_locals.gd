@@ -36,19 +36,35 @@ class Resident extends Npc:
 		return _think(0.0)
 
 	func _local_conversation() -> void:
-		var nearby := _nearest_pet(5.1) as Pet
-		if not nearby:
-			return
-		var delta := nearby.global_position-global_position
-		if absf(delta.y)>1.15:
-			return # no talk across a terrace retaining wall or gorge level
-		if nearby.controlled and delta.length()<2.78 and not speech.speaking() and not lines.is_empty():
-			preload("res://scripts/ui/context_interaction_offers.gd").publish(nearby,self,"Talk to "+char_name,"interact",2.78)
-		var pressed: bool = nearby.controlled and delta.length()<2.78 and nearby.power_t-nearby.last_interact_t<0.28 			and _last_press.get(nearby.get_instance_id(),-INF)!=nearby.last_interact_t
-		if pressed:
-			_last_press[nearby.get_instance_id()]=nearby.last_interact_t
-		var greeting: bool = clock>=_greet_again and bool(extra.get("at_stop",false)) and delta.length()<4.7
-		if (pressed or greeting) and not speech.speaking() and not lines.is_empty():
+		var offers:=preload("res://scripts/ui/context_interaction_offers.gd")
+		var candidates:=_pets()
+		var available:=not speech.speaking() and not lines.is_empty()
+		var greeting_target:Pet
+		var greeting_distance:=4.7
+		var pressed_target:Pet
+		var pressed_distance:=2.78
+		for raw in candidates:
+			var pet:=raw as Pet
+			if not is_instance_valid(pet):continue
+			var delta:=pet.global_position-global_position
+			var distance:=delta.length()
+			# Same existing vertical and reach gates; a closer resident on
+			# another terrace cannot obstruct an eligible nearby seat.
+			if absf(delta.y)>1.15 or pet.roster_dormant or pet.frozen or pet.death_active:
+				offers.revoke(pet,self);continue
+			if distance<greeting_distance:
+				greeting_target=pet;greeting_distance=distance
+			if not available or not pet.controlled or pet.menu_input_blocked or pet.dozing or distance>=2.78:
+				offers.revoke(pet,self);continue
+			offers.publish(pet,self,"Talk to "+char_name,"interact",2.78)
+			var age:float=pet.power_t-pet.last_interact_t
+			if age>=0. and age<.28 and _last_press.get(pet.get_instance_id(),-INF)!=pet.last_interact_t and distance<pressed_distance:
+				pressed_target=pet;pressed_distance=distance
+		var pressed:=is_instance_valid(pressed_target)
+		var greeting:=is_instance_valid(greeting_target) and clock>=_greet_again and bool(extra.get("at_stop",false))
+		if available and (pressed or greeting):
+			var nearby:=pressed_target if pressed else greeting_target
+			if pressed:_last_press[nearby.get_instance_id()]=nearby.last_interact_t
 			last_local_line=lines[_line_i]
 			say(last_local_line)
 			_line_i=(_line_i+1)%lines.size()
@@ -56,8 +72,8 @@ class Resident extends Npc:
 			_greet_again=clock+32.0
 			_talking_to=nearby
 			_talk_until=clock+(2.1 if pressed else 1.35)
-			if _town_reaction:
-				_town_reaction.greet(nearby)
+			for pet in candidates:offers.revoke(pet,self)
+			if _town_reaction:_town_reaction.greet(nearby)
 
 
 ## Call last inside Folk._ready, after the established roster/farm nodes and

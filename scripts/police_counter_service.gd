@@ -1,6 +1,7 @@
 extends Node3D
 ## Both local Honey Patrol services use one paid joke per counter.
 ## Ridge orders are only available during the existing parked milk stop.
+const OFFERS := preload("res://scripts/ui/context_interaction_offers.gd")
 const PRICE := 1
 const Toss := preload("res://scripts/visual/police_toss.gd")
 const Step := preload("res://scripts/visual/patrol_step.gd")
@@ -60,7 +61,7 @@ func counter_point() -> Vector3:
 	return Vector3(COUNTER.x,station.terrain.ground_y(COUNTER.x,COUNTER.y),COUNTER.y)
 
 func _build() -> void:
-	var caption="RIDGE PATROL • 1 GOLD\nG / B — ORDER WHEN PARKED" if is_instance_valid(ridge_lane) else "HONEY MILK • 1 GOLD\nG / B — ORDER"
+	var caption="RIDGE PATROL • 1 GOLD\nORDER WHEN PARKED" if is_instance_valid(ridge_lane) else "HONEY MILK • 1 GOLD\nORDER AT COUNTER"
 	prompt = _label(caption,counter_point()+Vector3.UP*1.8,.0044)
 	dialogue = _label("",counter_point()+Vector3.UP*2.36,.0046)
 	dialogue.hide()
@@ -109,9 +110,18 @@ func _clear_queued(p: Node3D) -> void:
 	if forced is Dictionary:
 		for edge in ["jump","action","interact","signature"]:forced.erase(edge)
 
+func _clear_hints(main) -> void:
+	if not is_instance_valid(main):return
+	for pl in main.players:
+		if pl!=null:OFFERS.revoke(pl.pet,self)
+
+func _ridge_ready()->bool:
+	return not is_instance_valid(ridge_lane) or (ridge_lane.active and not ridge_lane.running and ridge_lane.wait>=HOLD+.2 and is_instance_valid(ridge_lane.wagon_root))
+
 func _physics_process(dt: float) -> void:
 	var main = _main()
 	if main!=null and main.guest:
+		_clear_hints(main)
 		# Host snapshots drive only these local labels/props. The actual
 		# rider position and animations already arrive via Pet snapshots.
 		if is_instance_valid(_rider):_release(false)
@@ -122,15 +132,18 @@ func _physics_process(dt: float) -> void:
 		_milk_pose(_replica_left)
 		return
 	if main==null or not main.is_playing():
+		_clear_hints(main)
 		_release(false)
 		return
 	_cooldown=maxf(0.,_cooldown-dt)
 	_talk_left=maxf(0.,_talk_left-dt)
 	if _talk_left<=0.:dialogue.hide()
 	if _toss and (not is_instance_valid(_rider) or not is_instance_valid(wagon)):
+		_clear_hints(main)
 		_release(false)
 		return
 	if is_instance_valid(_rider):
+		_clear_hints(main)
 		if is_instance_valid(ridge_lane) and (not ridge_lane.active or ridge_lane.running or not is_instance_valid(ridge_lane.wagon_root)):
 			_release(false)
 			return
@@ -164,14 +177,29 @@ func _physics_process(dt: float) -> void:
 			_clear_queued(_rider)
 			_milk_pose(_left)
 		return
-	if _cooldown>0.:return
+	if _cooldown>0.:
+		_clear_hints(main);return
+	var counter:=counter_point()
+	var ready:=_ridge_ready()
+	var pressed:Array=[]
 	for pl in main.players:
 		var p=pl.pet
-		if pl.leaving or not _eligible(p) or not _remote_ready(main,pl):continue
-		if p.global_position.distance_to(counter_point()) > REACH:continue
+		if pl.leaving or not _eligible(p) or not _remote_ready(main,pl) or p.global_position.distance_to(counter)>REACH:
+			OFFERS.revoke(p,self);continue
+		# Real station location, exact existing service admission and park
+		# gate; button comes solely from the owning seat's InputMap.
+		if ready and (is_instance_valid(ridge_lane) or is_instance_valid(wagon)):
+			OFFERS.publish(p,self,"Order honey milk (%dg)"%PRICE,"interact",REACH+.001,counter,true)
+		elif is_instance_valid(ridge_lane):
+			OFFERS.publish(p,self,"Wait for patrol to park","",REACH+.001,counter,true)
+		else:OFFERS.revoke(p,self)
 		if p.power_t-p.last_interact_t > .20 or p.power_t-p.last_interact_t < 0. or _seen.get(p.get_instance_id(),-10.)==p.last_interact_t:continue
+		pressed.append(pl)
+	for pl in pressed:
+		var p=pl.pet
 		_seen[p.get_instance_id()]=p.last_interact_t
-		if is_instance_valid(ridge_lane) and (not ridge_lane.active or ridge_lane.running or ridge_lane.wait < HOLD+.2 or not is_instance_valid(ridge_lane.wagon_root)):
+		_clear_hints(main)
+		if not ready:
 			_say("Wait for the patrol to park for its milk break.")
 			_cooldown=.4
 			return
