@@ -290,6 +290,7 @@ var tilt := 0.0
 static var _stiffles_gait_library: AnimationLibrary
 var gait_rate := 1.0
 var gait_phase := 0.0
+var _stride_match := preload("res://scripts/visual/stride_match.gd").new()
 var _ralph_hop := false
 var was_recovering := false
 # power-ups (see Powers)
@@ -3929,10 +3930,19 @@ func _animate(dt: float) -> void:
 		blend = _move_blend(cur_anim, want, blend)
 		# Record the exact already-selected visual transition for resident LAN.
 		var carry_stride := switch_stride or recover_stride
+		# A cancelled gesture/strike has no stride phase. Match its visible
+		# feet once. Guests seed from our sampled phase, never a stale loop.
+		var enter := stride and not was_stride and not recover_stride and on_ground and rig != null \
+				and not puppet and not frozen and not fainted and not rig.ragdolling and not eating \
+				and not winding and charging <= 0. and not scooting and not cur_anim.is_empty() \
+				and (cur_anim in ["idle","sit","fidget","sniff","scratch","shake","yawn","groom","laugh","headbutt"] \
+				or cur_anim.begins_with("moves/") or cur_anim.begins_with("combat/") or cur_anim.begins_with("larry_"))
+		if enter:
+			gait_phase = _stride_match.entry(rig.sk, who, anim, want)
 		_lan_loop_motion.note_transition(want, blend, carry_stride)
 		cur_anim = want
 		anim.play(want, blend)
-		if carry_stride:
+		if carry_stride or enter:
 			# Continue roughly where the hoof cycle left off rather than
 			# restarting every threshold crossing. Blend keeps the pose continuous.
 			anim.seek(gait_phase * anim.get_animation(want).length, false)

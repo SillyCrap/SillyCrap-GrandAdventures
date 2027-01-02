@@ -140,6 +140,45 @@ func _feet(n: Npc, probe: Probe, clip: String, t: float) -> PackedVector3Array:
 	return pose
 
 
+# Interrupt gestures at different poses. Independently resample the actual
+# target AnimationPlayer, ignoring the crossfade, to check the chain cache.
+func _walk_start(n: Npc, layer: Motion, label: String) -> void:
+	var sk := layer.get_skeleton()
+	var matcher := layer._stride_match
+	var valid := true
+	var reset_cost := 0.
+	var chosen_cost := 0.
+	var samples_taken := 0
+	n.state = "walk"
+	for source in ["idle","act","sit","fidget"]:
+		if not n.anim.has_animation(source):continue
+		for phase in [.23,.51,.87]:
+			n.anim.stop()
+			n.anim.play(source,0.)
+			n.anim.seek(n.anim.current_animation_length*phase,true,true)
+			n.cur_anim = source
+			n._drive_anim(n.speed,1./60.)
+			var chosen := n.anim.current_animation_position
+			var live := matcher.points(sk)
+			if n.cur_anim != "walk" or live.size() < 2:
+				valid = false
+				continue
+			n.anim.stop()
+			n.anim.play("walk",0.)
+			n.anim.seek(0.,true,true)
+			var zero := matcher.points(sk)
+			n.anim.seek(chosen,true,true)
+			var selected := matcher.points(sk)
+			for j in live.size():
+				reset_cost += live[j].distance_squared_to(zero[j])
+				chosen_cost += live[j].distance_squared_to(selected[j])
+			samples_taken += 1
+	check(valid and samples_taken >= 3,label + "live gait entry")
+	check(chosen_cost <= reset_cost + .00001,label + "entry pose error")
+	print("ENTRY ",label,reset_cost," -> ",chosen_cost)
+	n.state = "idle"
+
+
 func _stride(n: Npc, probe: Probe, key: String) -> void:
 	if not Motion.STRIDE.has(key):return
 	check(not probe.feet.is_empty(), key + " measured feet")
@@ -394,6 +433,7 @@ func _actor(model: String, hz: int) -> void:
 	if hz == 60:
 		if model in ["cat_frantic","cat_honey"]:_chef(n,model == "cat_honey")
 		if model == "mayor_chuanshan":_boots(n)
+		_walk_start(n,layer,label)
 		_stride(n,probe,model)
 		if Motion.STRIDE.has(model):
 			await _reverse(n,probe,label)

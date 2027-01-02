@@ -59,6 +59,7 @@ var _serpents := PackedInt32Array()
 var _emphasis := 0.0
 var _echo := 0.0
 var _mantle: MayorMotion
+var _stride_match := preload("res://scripts/visual/stride_match.gd").new()
 
 
 # The Mayor's heavy curled tail rests on the floor. Give it two trailing
@@ -129,6 +130,15 @@ static func attach(sk: Skeleton3D, key: String, role: String):
 
 
 func match_stride(player: AnimationPlayer, want: String) -> bool:
+	# The director has already released the gesture. Select a compatible
+	# starting step (or coil for Medusa) from the actual outgoing pose.
+	if player.assigned_animation in [&"idle", &"fidget", &"sit", &"act"] and want in ["walk", "run"] \
+			and player.speed_scale > 0. and player.has_animation(want) \
+			and player.get_animation(want).loop_mode == Animation.LOOP_LINEAR:
+		var entry := _stride_match.entry(get_skeleton(), _key, player, want)
+		player.play(want, .2)
+		player.seek(entry * player.current_animation_length, false)
+		return true
 	if not STRIDE.has(_key) or not player.is_playing() or player.speed_scale <= 0.0:
 		return false
 	var old := player.current_animation
