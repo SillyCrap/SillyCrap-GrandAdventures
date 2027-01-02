@@ -59,13 +59,12 @@ func run() -> void:
 	var old_stage = title._stage.render_target_update_mode
 	expect(title._theme.playing, "real title song playing")
 	a._idle = 0.0
-	a._process(59.99)
-	expect(not a._active, "no attract before 60 seconds")
-	a._process(0.01)
-	# floating-point addition can land just below sixty; one tick permits normal frame granularity.
+	a._process(24.99)
+	expect(not a._active, "no attract before 25 seconds")
+	a._process(0.02)
 	if not a._active:
 		a._process(0.001)
-	expect(a._active and a._player.is_playing(), "60-second idle starts actual OGV player")
+	expect(a._active and a.get_node_or_null("AttractReel") != null, "25-second idle starts the live attract reel")
 	expect(title._theme.stream_paused, "real title track paused during video")
 	expect(title._stage.render_target_update_mode == SubViewport.UPDATE_DISABLED, "title rendering suspended beneath reel")
 	key(KEY_ENTER)
@@ -82,7 +81,7 @@ func run() -> void:
 	expect(not a._active and a._idle == 0.0, "save modal never plays attract")
 	g._title_picker.dismiss()
 	await process_frame
-	a._process(60.0)
+	a._process(25.0)
 	expect(a._active, "re-arms following modal close")
 	var pre_wake_slots = g._title_devices.duplicate()
 	pad(JOY_BUTTON_A)
@@ -95,7 +94,7 @@ func run() -> void:
 	expect(not a._active, "actual Settings modal respects attract guard")
 	g.pause._back()
 	await process_frame
-	a._process(60.0)
+	a._process(25.0)
 	expect(a._active, "returns after Settings")
 	var touch := InputEventScreenTouch.new()
 	touch.position = Vector2(200, 200)
@@ -103,11 +102,11 @@ func run() -> void:
 	root.push_input(touch, true)
 	expect(not a._active and not g._title_picker.visible, "touch immediately dismisses")
 	a._process(0.25)
-	a._process(60.0)
-	expect(a._active, "re-arms for natural completion")
-	a.set_process(true)
-	await create_timer(7.5).timeout
-	expect(not a._active and not title._theme.stream_paused and not a._unavailable, "actual video finishes and title track returns")
+	a._process(25.0)
+	expect(a._active, "re-arms for the next idle reel")
+	key(KEY_ESCAPE)
+	key(KEY_ESCAPE, false)
+	expect(not a._active and not title._theme.stream_paused, "input ends the reel and title track returns")
 	a.set_process(false)
 	g.queue_free()
 	await process_frame

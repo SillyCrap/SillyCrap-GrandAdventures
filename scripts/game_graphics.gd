@@ -39,6 +39,7 @@ const OPTIONS := {
 	"snow_footprints": [0, 1],
 	"decorative_particle_rest": [0, 1],
 	"opaque_panel_occlusion": [0, 1],
+	"quality_preset": [0, 1, 2],
 }
 
 # Track only material lifetimes. High textures are referenced solely by the
@@ -126,7 +127,11 @@ static func default_value(key: String) -> int:
 		"shadow_quality": return 1 if OS.has_feature("android") else 2
 		"fluid_refraction": return 1 if supports_screen_reflections() and not OS.has_feature("android") else 0
 		"vsync", "bloom", "mesh_detail", "decorative_particle_rest", "opaque_panel_occlusion": return 1
-		"anisotropy": return int(ProjectSettings.get_setting("rendering/textures/default_filters/anisotropic_filtering_level", 2))
+		"anisotropy": return 4 if not OS.has_feature("android") else 2
+		"anti_aliasing": return 2 if not OS.has_feature("android") else 1
+		"texture_detail": return 2 if not OS.has_feature("android") else 1
+		"material_quality": return 2 if not OS.has_feature("android") else 1
+		"quality_preset": return 1 if OS.has_feature("android") else 2
 		_: return 0
 
 static func clean_value(key: String, value) -> int:
@@ -331,6 +336,20 @@ static func renderer_label() -> String:
 		&"mobile": return "Mobile"
 		&"gl_compatibility": return "OpenGL Compatibility"
 		_: return "Unavailable"
+
+## High is the default on capable desktops. Medium is the Android default.
+## Low is the fallback when a device cannot hold the higher presets.
+static func apply_quality_preset(preset: int) -> void:
+	var high := preset >= 2
+	var mid := preset == 1
+	SaveGame.settings["render_scale"] = 100 if high or not OS.has_feature("android") else (85 if mid else 65)
+	SaveGame.settings["anti_aliasing"] = 2 if high and not OS.has_feature("android") else (1 if preset > 0 else 0)
+	SaveGame.settings["texture_detail"] = 2 if high else (1 if mid else 0)
+	SaveGame.settings["material_quality"] = 2 if high else (1 if mid else 0)
+	SaveGame.settings["shadow_quality"] = 2 if high else (1 if mid else 0)
+	SaveGame.settings["anisotropy"] = 4 if high else (2 if mid else 0)
+	SaveGame.settings["bloom"] = 1 if preset > 0 else 0
+	SaveGame.settings["mesh_detail"] = 0 if high else 1
 
 static func apply_current() -> void:
 	var tree := Engine.get_main_loop() as SceneTree

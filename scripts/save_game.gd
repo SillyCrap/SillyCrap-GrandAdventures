@@ -396,6 +396,9 @@ static func set_setting(key: String, value) -> void:
 			_apply_decorative_graphics()
 		elif key in ["frame_limit", "vsync"]:
 			GameGraphics.display_settings()
+		elif key == "quality_preset":
+			GameGraphics.apply_quality_preset(int(settings[key]))
+			GameGraphics.apply_current()
 		else:
 			GameGraphics.apply_current()
 	else:

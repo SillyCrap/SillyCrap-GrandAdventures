@@ -932,8 +932,9 @@ func _apply() -> void:
 	var lens_shift := 1.0 - _ride_mix
 	if shake_t > 0.0:
 		shake_t = maxf(0.0, shake_t - get_process_delta_time())
-		cam.h_offset = frame_offset.x*lens_shift + randf_range(-0.25, 0.25) * shake_t
-		cam.v_offset = frame_offset.y*lens_shift + randf_range(-0.25, 0.25) * shake_t
+		var kick := shake_t * shake_t
+		cam.h_offset = frame_offset.x*lens_shift + sin(shake_t * 46.0) * 0.16 * kick
+		cam.v_offset = frame_offset.y*lens_shift + cos(shake_t * 39.0) * 0.12 * kick
 	else:
 		cam.h_offset = frame_offset.x*lens_shift
 		cam.v_offset = frame_offset.y*lens_shift

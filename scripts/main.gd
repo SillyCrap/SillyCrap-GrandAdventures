@@ -678,6 +678,8 @@ func _ready() -> void:
 	story = Story.new().setup(self)                                  # the map, the cave, the bear
 	add_child(story)
 	story.build()
+	if DisplayServer.get_name() != "headless":
+		add_child(preload("res://scripts/story/story_beats.gd").new().setup(self))
 	add_child(quest_compass.setup(self))
 	story.map_changed.connect(func(n): if map_label: map_label.text = "Map  %d / %d" % [n, Story.PIECES])
 	MOBILE_STARTUP_GUARD.mark("Decorating roads and settlements")
@@ -815,6 +817,7 @@ func _ready() -> void:
 		await boot_cover.film_over() # Only reveal the title when BOTH the game and the chosen film are ready.
 		boot_cover.queue_free()
 		_inherited_startup_cover = null
+		await _play_grand_intro()
 		_title_loading = false
 		_title_front.show()
 		set_process(true)
@@ -823,6 +826,31 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless" and "--cache-release-smoke" in OS.get_cmdline_user_args():
 		await load("res://scripts/qa/packaged_release_smoke.gd").new().run(self)
 
+
+func _play_grand_intro() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if "--script" in OS.get_cmdline_args():
+		return
+	if not bool(SaveGame.get_setting("intro_film")) or "--no-film" in OS.get_cmdline_user_args():
+		return
+	if Game.has_meta("grand_intro_shown"):
+		return
+	Game.set_meta("grand_intro_shown", true)
+	# The owner's short opening film drops in at assets/video/opening.ogv.
+	# Until that file exists, the loading film is the only startup movie.
+	# The in-engine ridge cinematic stays available for story beats.
+	var film = preload("res://scripts/story/video_intro.gd")
+	if not film.available():
+		return
+	var intro = film.new()
+	add_child(intro)
+	if narrator:
+		narrator.claim_opening_voice(intro)
+	intro.play()
+	await intro.finished
+	if narrator:
+		narrator.release_opening_voice(intro)
 
 func _restore_root_3d() -> void:
 	if _startup_root_draw_suspended:
