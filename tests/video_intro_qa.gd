@@ -39,14 +39,23 @@ func run() -> void:
 	expect(cues.load_cues(simple).size() == 1, "simple cues array parses")
 
 	var intro = load("res://scripts/story/video_intro.gd")
-	expect(not intro.available(), "opening film stays absent until the owner drops the trailer in")
-	expect(not ResourceLoader.exists("res://assets/video/opening.ogv"), "82s film is not the committed opening")
-	expect(not FileAccess.file_exists("res://assets/video/opening_cues.json"), "82s cue sheet is not committed as the opening")
+	expect(intro.available(), "owner trailer is the opening film")
+	expect(ResourceLoader.exists("res://assets/video/opening.ogv"), "1080p opening trailer is present")
+	expect(ResourceLoader.exists("res://assets/video/opening_720.ogv"), "720p opening trailer is present")
+	expect(not FileAccess.file_exists("res://assets/video/opening_cues.json"), "trailer has no narration cue sheet")
+	var full := load("res://assets/video/opening.ogv") as VideoStream
+	var light := load("res://assets/video/opening_720.ogv") as VideoStream
+	expect(full != null and light != null, "both trailer streams import")
+	var player_src := FileAccess.get_file_as_string("res://scripts/story/video_intro.gd")
+	expect(player_src.contains("volume_db = -1.0"), "trailer playback is leveled to the loading film")
+	expect(player_src.contains("create_timer(0.35)"), "natural end holds the final title and chord")
 	expect(ResourceLoader.exists("res://assets/video/intro.ogv"), "original illustrated intro remains for the club screen")
 	expect(ResourceLoader.exists("res://assets/video/intro_screen.ogg"), "club screen has a separate quiet audio clip")
 
 	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
 	expect(main_src.contains("video_intro.gd"), "startup opening uses the generic film player")
+	var staged_reveal := main_src.get_slice("func _reveal_staged_title", 1).get_slice("func _physical_stream_refused", 0)
+	expect(staged_reveal.contains("await _play_grand_intro()"), "staged title plays the trailer before showing the menu")
 	expect(not main_src.contains("grand_intro.gd"), "in-engine ridge cinematic is retired from the startup path")
 	expect(main_src.contains("claim_opening_voice"), "game narrator is held silent over the baked film")
 

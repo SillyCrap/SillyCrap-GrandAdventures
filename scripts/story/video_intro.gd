@@ -101,7 +101,10 @@ func _build() -> void:
 	_player.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_player.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_player.bus = &"Master"
-	_player.finished.connect(_finish)
+	# Trailer sits about 1 dB above the loading film; match that film so the
+	# handoff into the quieter title theme is not a jump in level.
+	_player.volume_db = -1.0
+	_player.finished.connect(_on_film_finished)
 	frame.add_child(_player)
 	_speaker = _label(20, Color("#ffd27a"))
 	_subtitle = _label(28, Color("#fff6e4"))
@@ -174,17 +177,28 @@ func _input(event: InputEvent) -> void:
 	var pressed := (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton or event is InputEventScreenTouch) and event.is_pressed()
 	if pressed and not event.is_echo():
 		get_viewport().set_input_as_handled()
-		_finish()
+		_finish(true)
 
 
-func _finish() -> void:
+func _on_film_finished() -> void:
+	_finish(false)
+
+
+func _finish(immediate := false) -> void:
 	if _done:
 		return
 	_done = true
-	if is_instance_valid(_player):
+	_skip_armed = false
+	# Natural end: keep the last title frame and let the final chord drain
+	# before the picture is stopped. A skip can cut immediately.
+	if not immediate:
+		await get_tree().create_timer(0.35).timeout
+	if immediate and is_instance_valid(_player):
 		_player.stop()
 	var tween := create_tween()
-	tween.tween_property(_fade, "modulate:a", 1.0, 0.28)
+	tween.tween_property(_fade, "modulate:a", 1.0, 0.32)
 	await tween.finished
+	if is_instance_valid(_player):
+		_player.stop()
 	finished.emit()
 	queue_free()

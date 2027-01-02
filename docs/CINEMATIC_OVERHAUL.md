@@ -4,7 +4,9 @@ Source candidate. Not a release.
 
 ## What the player sees
 
-The old opening film is a 1280×720 illustrated video. It still plays while the mountain loads, so startup overlap stays intact. After the world is ready, a new in-engine opening plays at the window's native resolution: sunrise ridge, Stiffles and Larry, the story map, the climb, the blizzard, the cave campfire, and a sunset sit. Any button skips it.
+The old opening film is a 1280×720 illustrated video, 9.0 MB and 27.5 seconds. It still plays while the mountain loads. After that film ends or is skipped, the owner's ~15s trailer plays fullscreen from `assets/video/opening.ogv`, or from `assets/video/opening_720.ogv` on Android and on low or medium quality. The title menu follows the trailer. Any button skips either film. The trailer has no narration, so no cue sheet is shipped. Music credit: [opening trailer sources](../assets/music/OPENING_TRAILER_SOURCES.md).
+
+The loading film still holds the trailer until the film finishes, even when the title shell is already ready. On a fast machine that wait is most of the 27.5 seconds, which delays a 15-second trailer. A later change could fade the loading film as soon as the title shell reports ready, then start the trailer, without removing the loading film. Skipping the loading film already reaches the trailer immediately.
 
 The title already had a 60-second idle reel made from a 720p video. Idle attract now starts after 25 seconds and plays live in-engine clips: the six-gold dolphin fare and Mayor Chuanshan's unpaid-fare gag, Jui Jui fruit reactions, Larry bouncing on Stiffles' head, the climb, the blizzard, and the campfire. Any input returns to the menu.
 

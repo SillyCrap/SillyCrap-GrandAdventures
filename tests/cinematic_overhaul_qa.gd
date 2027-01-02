@@ -31,6 +31,7 @@ func run() -> void:
 	expect(pet_src.contains("velocity.y = _bounce_launch_base * 1.45"), "original bounce launch remains")
 	var main_src := FileAccess.get_file_as_string("res://scripts/main.gd")
 	expect(main_src.contains("video_intro.gd") and not main_src.contains("grand_intro.gd"), "startup opening waits for the owner's trailer film")
-	expect(not ResourceLoader.exists("res://assets/video/opening.ogv"), "the retired 82s film is not the opening asset")
+	expect(ResourceLoader.exists("res://assets/video/opening.ogv"), "the short opening trailer is the opening asset")
+	expect(not FileAccess.file_exists("res://assets/video/opening_cues.json"), "the short trailer has no narration cues")
 	print("CINEMATIC QA ", passed, " passed / ", failed, " failed")
 	quit(0 if failed == 0 else 1)

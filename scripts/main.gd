@@ -399,6 +399,10 @@ func _reveal_staged_title(cover: STARTUP_PROGRESS) -> void:
 			cover.set_process(false)
 			cover.set_process_input(false)
 	if not is_instance_valid(_title_front) or state != State.TITLE: return
+	# Staged startup is the normal interactive launch. Play the trailer after
+	# the loading film and before the title, same order as the non-staged path.
+	await _play_grand_intro()
+	if not is_instance_valid(_title_front) or state != State.TITLE: return
 	_title_front.show()
 	_title_loading = false
 	_update_startup_status()
@@ -837,8 +841,9 @@ func _play_grand_intro() -> void:
 	if Game.has_meta("grand_intro_shown"):
 		return
 	Game.set_meta("grand_intro_shown", true)
-	# The owner's short opening film drops in at assets/video/opening.ogv.
-	# Until that file exists, the loading film is the only startup movie.
+	# The owner's short opening trailer plays from assets/video/opening.ogv
+	# after the loading film. If that file is missing, the loading film is
+	# the only startup movie.
 	# The in-engine ridge cinematic stays available for story beats.
 	var film = preload("res://scripts/story/video_intro.gd")
 	if not film.available():
