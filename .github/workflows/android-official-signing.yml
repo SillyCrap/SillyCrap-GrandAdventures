@@ -1,0 +1,108 @@
+name: Android official signing only
+on:
+  workflow_dispatch:
+    inputs:
+      staging_tag:
+        description: Existing private release staging tag (must be a draft)
+        required: true
+        type: string
+      source_commit:
+        description: Exact reviewed unsigned game source commit
+        required: true
+        type: string
+      unsigned_sha256:
+        description: Exact reviewed unsigned APK SHA-256
+        required: true
+        type: string
+      part_count:
+        description: Number of unsigned APK chunks, named android-unsigned-part-00.bin onward
+        required: true
+        type: number
+      game_version:
+        required: true
+        type: string
+      android_version_code:
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: android-official-signing
+  cancel-in-progress: false
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: android-release-signing
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/release
+      - name: Collect and verify reviewed unsigned data
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGING_TAG: ${{ inputs.staging_tag }}
+          SOURCE_COMMIT: ${{ inputs.source_commit }}
+          EXPECTED_SHA: ${{ inputs.unsigned_sha256 }}
+          PART_COUNT: ${{ inputs.part_count }}
+          GAME_VERSION: ${{ inputs.game_version }}
+        run: |
+          set -euo pipefail
+          [[ "$GAME_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ && "$STAGING_TAG" == "v$GAME_VERSION" ]]
+          [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" =~ ^[0-9a-f]{64}$ && "$PART_COUNT" =~ ^[0-9]+$ && "$PART_COUNT" -ge 1 && "$PART_COUNT" -le 20 ]]
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -s -e --arg tag "$STAGING_TAG" --arg commit "$SOURCE_COMMIT" '[.[][] | select(.tag_name==$tag and .draft and .target_commitish==$commit)] | if length==1 then .[0] else error("exact draft not found") end' > "$RUNNER_TEMP/stage-metadata.json"
+          mkdir -p reviewed
+          for ((i=0;i<PART_COUNT;i++));do
+            name=$(printf 'android-unsigned-part-%02d.bin' "$i")
+            jq -e --arg name "$name" '.assets | any(.name==$name and .size>0)' "$RUNNER_TEMP/stage-metadata.json" >/dev/null
+            gh release download "$STAGING_TAG" -R "$GITHUB_REPOSITORY" --pattern "$name" --dir reviewed
+            cat "reviewed/$name" >> reviewed/GrandAdventures-unsigned.apk
+            rm "reviewed/$name"
+          done
+          echo "$EXPECTED_SHA  reviewed/GrandAdventures-unsigned.apk" | sha256sum -c -
+      - name: Verify key and sign exact reviewed APK
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+          EXPECTED_CERT_SHA256: FC79878F06C4BD76D7C8490116679F85BB056FCB92B0D15326FD4B91E492ADDE
+          EXPECTED_APK_SHA256: ${{ inputs.unsigned_sha256 }}
+          EXPECTED_VERSION: ${{ inputs.game_version }}
+          EXPECTED_VERSION_CODE: ${{ inputs.android_version_code }}
+        run: |
+          set -euo pipefail
+          set +x
+          umask 077
+          : "${ANDROID_KEYSTORE_BASE64:?original signing key not provisioned}"
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          export ANDROID_KEYSTORE_PATH="$work/release.p12"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          unset ANDROID_KEYSTORE_BASE64
+          mkdir -p signed
+          bash tools/release/sign-verified-apk.sh reviewed/GrandAdventures-unsigned.apk signed/GrandAdventures.apk
+      - name: Verify archive and upload signed result to existing draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGING_TAG: ${{ inputs.staging_tag }}
+          GAME_VERSION: ${{ inputs.game_version }}
+          SOURCE_COMMIT: ${{ inputs.source_commit }}
+        run: |
+          set -euo pipefail
+          archive="GrandAdventures-Android-$GAME_VERSION.zip"
+          (cd signed && zip -6 "../$archive" GrandAdventures.apk)
+          unzip -tq "$archive"
+          [[ $(stat -c %s "$archive") -lt 2147483648 ]]
+          expected=$(sha256sum "$archive" | cut -d' ' -f1)
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -s -e --arg tag "$STAGING_TAG" --arg commit "$SOURCE_COMMIT" '[.[][] | select(.tag_name==$tag and .draft and .target_commitish==$commit)] | length==1' >/dev/null
+          gh release upload "$STAGING_TAG" -R "$GITHUB_REPOSITORY" "$archive"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" | jq -s -e --arg tag "$STAGING_TAG" --arg name "$archive" --arg digest "sha256:$expected" '[.[][] | select(.tag_name==$tag and .draft) | .assets[] | select(.name==$name and .digest==$digest)] | length==1' >/dev/null
+          echo "Signed Android archive SHA-256: $expected"
+          # Deliberately do not publish or remove reviewed source chunks here.
+          # Final release coordinator verifies all four signed/packaged assets and removes temporary chunks before publication.
