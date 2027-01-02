@@ -147,7 +147,7 @@ static func _lift_pose(sk:Skeleton3D, i:int, link:Link, bone:String, rig:int) ->
 			if bone=="Waist":offset=Vector3(-.26,.42,0.)
 			elif bone=="Chest":offset=Vector3(-.21,.16,0.)
 			elif bone.begins_with("Shoulder."):
-				offset=Vector3(0.,side*.18,side*.60)
+				offset=Vector3(-.08,0.,0.)
 				link.lift_delay=.15
 			elif bone.begins_with("CrownCurl"):
 				offset=Vector3(-.28,0.,-side*.30)
@@ -199,6 +199,11 @@ static func bake(sk:Skeleton3D, path:NodePath, source:Animation) -> Animation:
 		link.rotation=source.find_track(track,Animation.TYPE_ROTATION_3D)
 		link.translation=source.find_track(track,Animation.TYPE_POSITION_3D)
 		link.limit=_limit(bone)
+		# The Queen's claws are joined in the source skin. Separate free
+		# wrists tear the clasp across her face. Carry it with the chest.
+		if rig==2 and ("Arm." in bone or "Forearm." in bone or "Hand." in bone):
+			link.limit=0.
+		if rig==2 and bone in ["Head","Neck"]:link.limit=.13
 		_lift_pose(sk,i,link,bone,rig)
 		if "Forearm." in bone:link.clearance=.108
 		if link.limit>0.:

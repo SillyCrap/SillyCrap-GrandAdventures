@@ -74,7 +74,7 @@ func setup(owner: Node, player_slot: int, card: int, pet: Pet) -> bool:
 	_play("Idle"); _label(); return true
 
 func _install_motion(card:int) -> void:
-	MOTION.install(model,anim,card)
+	MOTION.install(model,anim,card,BATTLE.ATTACKS[card],MOTION_CUES)
 	var impact:=preload("res://scripts/visual/tarot_impact.gd").attach(self,card,BATTLE.ATTACKS[card],MOTION_CUES)
 	if impact:stance=STANCE.attach(impact.get_parent(),self,card)
 
@@ -106,6 +106,7 @@ func _find_anim(n: Node) -> AnimationPlayer:
 
 func _clip(clip: String) -> StringName:
 	if not is_instance_valid(anim):return &""
+	if anim.has_animation("Duel/"+clip):return StringName("Duel/"+clip)
 	if anim.has_animation(clip):return StringName(clip)
 	for name_ in anim.get_animation_list():
 		if str(name_).ends_with("/"+clip):return name_

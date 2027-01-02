@@ -15,7 +15,7 @@ var _at := 0.
 var _rot := {}
 var _shift := Vector3.ZERO
 
-static func install(root: Node3D, player: AnimationPlayer, card: int) -> void:
+static func install(root: Node3D, player: AnimationPlayer, card: int, attacks:Array=[], cues:Dictionary={}) -> void:
 	if player.has_animation_library(LIB) or not player.has_animation(&"Idle"):return
 	var skeletons := root.find_children("*","Skeleton3D",true,false)
 	if skeletons.size()!=1:return
@@ -25,6 +25,7 @@ static func install(root: Node3D, player: AnimationPlayer, card: int) -> void:
 	builder._path = player.get_node(player.root_node).get_path_to(builder._sk)
 	var library := AnimationLibrary.new()
 	builder._build(library,card)
+	preload("res://scripts/visual/tarot_attacks.gd").install(builder._sk,builder._path,player,library,attacks,cues)
 	if card==3 and player.has_animation(&"Flight_Advance_Preview"):
 		# Only the instance copy loops. Avoid replaying a one-shot every
 		# 21 source frames and blending the wings back into themselves.
@@ -34,7 +35,32 @@ static func install(root: Node3D, player: AnimationPlayer, card: int) -> void:
 	var fall:=player.get_animation("Defeat_Preview") if card==3 else library.get_animation("Defeat_Preview")
 	var ragdoll:=preload("res://scripts/visual/tarot_ragdoll.gd").bake(builder._sk,builder._path,fall)
 	library.add_animation("Ascension",ragdoll)
+	if not attacks.is_empty():
+		var idle:=player.get_animation("Idle").duplicate() as Animation
+		idle.loop_mode=Animation.LOOP_LINEAR
+		library.add_animation("Idle",idle)
+		if card==3 and player.has_animation("Stagger_Preview"):
+			library.add_animation("Stagger_Preview",player.get_animation("Stagger_Preview").duplicate())
+		builder._complete_tracks(library)
 	player.add_animation_library(LIB,library)
+
+# A sparse import can leave a hand or knee in its last pose when a
+# different move starts midway through recovery. Supply a single bind
+# key for each missing channel on the private takes only.
+func _complete_tracks(library:AnimationLibrary) -> void:
+	for name_ in library.get_animation_list():
+		var clip:=library.get_animation(name_)
+		for key:String in _indices:
+			var path:=NodePath(str(_path)+":"+key)
+			var local:=_sk.get_bone_rest(_indices[key])
+			if clip.find_track(path,Animation.TYPE_ROTATION_3D)<0:
+				var rot:=clip.add_track(Animation.TYPE_ROTATION_3D)
+				clip.track_set_path(rot,path)
+				clip.rotation_track_insert_key(rot,0.,local.basis.get_rotation_quaternion())
+			if key in ["Root","Pelvis"] and clip.find_track(path,Animation.TYPE_POSITION_3D)<0:
+				var pos:=clip.add_track(Animation.TYPE_POSITION_3D)
+				clip.track_set_path(pos,path)
+				clip.position_track_insert_key(pos,0.,local.origin)
 
 func _build(library: AnimationLibrary, card: int) -> void:
 	for i in _sk.get_bone_count():
@@ -108,8 +134,8 @@ func _moldfang(t:float, gather:float, roar:float, recoil:float, fold:float, guar
 		var side:=".L" if sign_>0. else ".R"
 		var flop:=_beat(t,.45,.66+sign_*.05,.96)*fold
 		_turn("Ear"+side,.32*recoil+.24*slump+.26*flop,0.,-sign_*(.38*roar+.19*flop))
-		_turn("UpperArm"+side,-.56*guard-.43*roar+.31*fold,-sign_*.41*guard,sign_*(.21*roar+.27*recoil))
-		_turn("Forearm"+side,-.67*guard-.35*gather-.63*slump,-sign_*.29*guard,sign_*.16*fold)
+		_turn("UpperArm"+side,-.32*guard-.23*roar+.21*fold,-sign_*.18*guard,sign_*(.12*roar+.12*recoil))
+		_turn("Forearm"+side,-.50*guard-.25*gather-.49*slump,-sign_*.20*guard,sign_*.16*fold)
 		_turn("Hand"+side,.22*guard+.33*slump)
 	var tail:=["TailBase","TailMid1","TailMid2","TailMid3","TailTip"]
 	for j in tail.size():
@@ -134,8 +160,8 @@ func _emerge(t:float) -> void:
 		var side:=".L" if sign_>0. else ".R"
 		var spread:=_beat(t,.39,.66+.045*sign_,.99)
 		_turn("Ear"+side,.22*sniff,0.,sign_*(.43*crouch-.25*spread))
-		_turn("UpperArm"+side,-.43*spread+.26*crouch,sign_*.24*crouch,sign_*.45*spread)
-		_turn("Forearm"+side,-.56*crouch+.18*load,0.,sign_*.13*sniff)
+		_turn("UpperArm"+side,-.24*spread+.17*crouch,sign_*.17*crouch,sign_*.15*spread)
+		_turn("Forearm"+side,-.30*crouch+.11*load,0.,sign_*.13*sniff)
 		_turn("Hand"+side,.22*sniff,-sign_*.24*spread)
 	for j in 5:
 		var curl:=sin(TAU*t-.62*j)*sin(PI*t)
@@ -168,14 +194,16 @@ func _serpent(t:float, gather:float, roar:float, recoil:float, fold:float) -> vo
 	_turn("Abdomen",.18*gather-.12*roar+.34*fold,.22*roar,-.23*fold)
 	_turn("Waist",.33*fold-.18*recoil,-.29*roar)
 	_turn("Chest",.22*gather-.17*roar+.35*fold,.24*recoil)
-	_turn("Head",-.16*roar+.42*fold,-.12*recoil,.17*roar)
+	_turn("Head",-.12*roar+.23*fold,-.12*recoil,.17*roar)
 	var gasp:=_beat(t,.18,.40,.83)*fold
-	_turn("Jaw",.36*roar+.22*recoil+.37*gasp)
+	_turn("Jaw",.20*roar+.12*recoil+.22*gasp)
 	_turn("Tongue",-.26*roar-.25*gasp,.27*(roar+gasp)*sin(22.*t))
 	for sign_:float in [-1.,1.]:
 		var side:=".L" if sign_>0. else ".R"
-		_turn("UpperArm"+side,.21*fold,0.,sign_*(.67*roar-.17*fold))
-		_turn("Forearm"+side,-.41*roar+.22*fold)
+		# Both sets of claws meet over one continuous piece of cloth.
+		# Keep the clasp together, and let the crown carry the wide fan.
+		_turn("UpperArm"+side,.065*fold-.05*roar,0.,sign_*.028*roar)
+		_turn("Forearm"+side,-.08*roar+.06*fold)
 		_turn("CrownCurl"+side,.48*fold,0.,-sign_*.35*roar)
 		for n in range(1,5):
 			var tag:="Serpent%d"%n+side

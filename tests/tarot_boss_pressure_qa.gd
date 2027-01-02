@@ -143,6 +143,27 @@ func skin_floor(actor:Node3D, sk:Skeleton3D, anim:AnimationPlayer, card:int) -> 
 	print("Card ",card," skin Y ",minimum," across ",probes.size()," probes, lift offset ",centre.length())
 
 func light_motion(sk:Skeleton3D, anim:AnimationPlayer, card:int) -> void:
+	if card==2:
+		# The two claws share cloth. The queen opens her fan through the
+		# waist instead of pulling the joined wrists apart.
+		var waist:=sk.find_bone("Waist")
+		var left:=sk.find_bone("Hand.L")
+		var right:=sk.find_bone("Hand.R")
+		var clasp:=sk.get_bone_global_rest(left).origin.distance_to(sk.get_bone_global_rest(right).origin)
+		anim.seek(1.30,true)
+		var initial:=sk.get_bone_pose_rotation(waist)
+		anim.seek(2.,true)
+		check(initial.angle_to(sk.get_bone_pose_rotation(waist))>.40,"queen unwinds into the lift")
+		var spread:=0.
+		for n in 100:
+			anim.seek(n/40.,true)
+			sk.force_update_all_bone_transforms()
+			var span:=sk.get_bone_global_pose(left).origin.distance_to(sk.get_bone_global_pose(right).origin)
+			spread=maxf(spread,absf(span-clasp))
+		check(spread<.065,"clasp holds through collapse and lift")
+		anim.seek(1.30,true)
+		check(initial.angle_to(sk.get_bone_pose_rotation(waist))<.002,"rewind the coil")
+		return
 	for side in [".L",".R"]:
 		var joint:=sk.find_bone(("UpperShoulder" if card==3 else "Shoulder")+side)
 		var bind:=sk.get_bone_rest(joint)
