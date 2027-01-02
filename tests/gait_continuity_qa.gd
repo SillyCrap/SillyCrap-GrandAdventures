@@ -70,7 +70,7 @@ func probe(key: String, playable_chef: bool) -> void:
 						moving += 1
 						break
 			check(moving == 24, "Medusa root and tip pairs " + str(moving))
-	for src in [&"idle", &"walk", &"run"]:
+	for src in [&"idle", &"walk", &"run", &"act", &"fidget"]:
 		for dst in [&"walk", &"run", &"idle", &"act", &"air"]:
 			if src == dst or not anim.has_animation(src) or not anim.has_animation(dst): continue
 			var expected := {}
@@ -83,7 +83,7 @@ func probe(key: String, playable_chef: bool) -> void:
 				for step in 12: anim.advance(1. / 60.)
 				for i in sk.get_bone_count():
 					var joint := String(sk.get_bone_name(i))
-					if not Finish.JOINTS[key].has(joint) and not joint.begins_with("serpent"): continue
+					if not Finish.JOINTS[key].has(joint) and not joint.to_lower().begins_with("serpent"): continue
 					var pose := sk.get_bone_pose(i)
 					if not expected.has(i): expected[i] = pose
 					var target: Transform3D = expected[i]

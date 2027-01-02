@@ -33,7 +33,11 @@ var speech_age := 10.0
 var speech_length := 0.0
 var spoken := ""
 var attitude := 0.0
-var vowel := 0.0
+const Delivery := preload("res://scripts/visual/line_delivery.gd")
+var delivery: Delivery
+var _aperture := 0.
+var _snake_jaws := PackedInt32Array()
+var _bill_shape := -1
 var voice_age := 1.0
 var voice_length := 0.0
 var action := ""
@@ -47,19 +51,27 @@ var _lid_visible := false
 
 static func on_model(model: Node3D, offset: float, key := "", actor: Node3D = null) -> SkeletonModifier3D:
 	var sk := _skeleton(model)
-	if sk == null or sk.find_bone("head") < 0:
+	var queen := key == "queenbee"
+	var head_name := "QueenHead" if queen else "head"
+	if sk == null or sk.find_bone(head_name) < 0:
 		return null
 	var pose := (load("res://scripts/face_pose.gd") as Script).new() as SkeletonModifier3D
 	pose.name = "FacePose"
-	pose.head = sk.find_bone("head")
+	pose.head = sk.find_bone(head_name)
 	pose.materials = sk.get_node_or_null("CastMaterials")
 	if pose.materials and pose.materials.cheeks:
 		pose.cheeks = pose.materials.body
-	pose.jaw = sk.find_bone("jaw")
+	pose.jaw = sk.find_bone("QueenJaw" if queen else "jaw")
+	if key == "medusa":
+		# Only six of her snakes have separate, weighted jaws.
+		for suffix in ["crown.R", "high.L", "middle.L", "outer.R", "lower.L", "lower.R"]:
+			var joint := sk.find_bone("SerpentJaw." + suffix)
+			if joint >= 0: pose._snake_jaws.append(joint)
 	if key=="cheeks":
 		for part: MeshInstance3D in model.find_children("Meshy_AI_Cheeks*","MeshInstance3D",true,false):
 			if part.find_blend_shape_by_name(&"CheeksShout")>=0:
 				pose.bill=part
+				pose._bill_shape = part.find_blend_shape_by_name(&"CheeksShout")
 				break
 	if key == "casey":
 		# The town sculpt has a different bind skeleton but the same X
@@ -68,7 +80,7 @@ static func on_model(model: Node3D, offset: float, key := "", actor: Node3D = nu
 			pose.jaw = sk.find_bone("casey_playable_jaw")
 		elif sk.find_bone("casey_npc_jaw") >= 0:
 			pose.jaw = sk.find_bone("casey_npc_jaw")
-	if key == "alf" and sk.has_node("CastMaterials"):
+	if key == "alf" and sk.find_bone("alf_jaw") >= 0:
 		pose.jaw = sk.find_bone("alf_jaw")
 	if key == "carl" and sk.find_bone("carl_wing.L") >= 0:
 		# The stems already share his lower jaw. Use the actual rig for
@@ -129,7 +141,10 @@ func speaking(line: String) -> void:
 		return
 	active = true
 	spoken = line
-	attitude = -0.9 if line.ends_with("?") else (1.0 if line.ends_with("!") else 0.15)
+	if not delivery: delivery = Delivery.new()
+	delivery.prepare(character, line)
+	_aperture = mouth_amount
+	attitude = delivery.tone
 	speech_age = 0.0
 	voice_age = 1.0
 	voice_length = 0.0
@@ -283,7 +298,7 @@ func _process_modification_with_delta(dt: float) -> void:
 			if snack and snack.visible:snack.finish()
 			if action=="chew":
 				_reset_food()
-				if bill and not _protected():bill.set_blend_shape_value(0,0.)
+				if bill and not _protected():bill.set_blend_shape_value(_bill_shape,0.)
 				action=""
 		var t := speech_age
 		var requested := 0.0
@@ -308,18 +323,17 @@ func _process_modification_with_delta(dt: float) -> void:
 				requested = 0.055 + 0.58 * exhale
 				pitch = (draw * -0.079 + exhale * -0.047) * weight
 				roll = 0.033 * draw
-		elif t < speech_length:
-			weight = smoothstep(0.0, 0.10, t) * (1.0 - smoothstep(maxf(0.12, speech_length - 0.18), speech_length, t))
-			var index := clampi(int(t / maxf(speech_length, 0.01) * spoken.length()), 0, maxi(0, spoken.length() - 1))
-			var letter := spoken.substr(index, 1).to_lower()
-			vowel = move_toward(vowel, 1.0 if letter in ["a", "e", "i", "o", "u"] else (0.0 if letter in [" ", ".", "m", "b", "p"] else 0.43), dt * 11.0)
-			var cadence := (7.2 if character == "larry" else 4.6) if jaw >= 0 else 5.45
-			var pulse := pow(0.5 + 0.5 * sin(t * TAU * cadence + phase_offset), 1.15)
-			var audible := smoothstep(0.0, 0.048, voice_age) * (1.0 - smoothstep(voice_length * 0.64, maxf(0.08, voice_length), voice_age))
-			requested = (0.12 + 0.7 * pulse) * (0.36 + 0.64 * vowel) * (0.62 + 0.38 * audible)
-			pitch = (0.020 + 0.037 * sin(t * 8.0) + 0.032 * attitude * sin(PI * clampf(t / maxf(0.1, speech_length), 0.0, 1.0))) * weight
-			roll = (0.038 * sin(phase_offset) - 0.030 * minf(attitude, 0.0)) * weight
-			yaw = 0.039 * cos(phase_offset) * weight
+		elif t < speech_length and delivery:
+			weight = smoothstep(0., minf(.09, speech_length * .24), t) \
+					* (1. - smoothstep(maxf(speech_length * .72, speech_length - .16), speech_length, t))
+			var audible := smoothstep(0., .036, voice_age) * (1. - smoothstep(voice_length * .64, maxf(.08, voice_length), voice_age))
+			var cue := delivery.sample(t, speech_length, phase_offset, audible)
+			# Constrain rapid letter changes on long translated lines.
+			_aperture = move_toward(_aperture, cue.x, dt * 12.)
+			requested = _aperture
+			pitch = cue.y * weight
+			yaw = cue.z * weight
+			roll = cue.w * weight
 		if not _protected():
 			_apply_mouth(requested, weight, side)
 		else:
@@ -340,8 +354,8 @@ func _process_modification_with_delta(dt: float) -> void:
 
 func _apply_mouth(amount: float, weight: float, side: float) -> void:
 	mouth_amount = amount * weight
-	if bill and action in ["chew","spicy"] and not _protected():
-		bill.set_blend_shape_value(0,mouth_amount)
+	if bill and not _protected():
+		bill.set_blend_shape_value(_bill_shape, mouth_amount)
 	if muzzle and muzzle.mesh == muzzle_mesh:
 		muzzle.set_blend_shape_value(0, mouth_amount)
 	if carl_bouquet_muzzle and carl_bouquet_muzzle.mesh == carl_bouquet_mesh:
@@ -358,6 +372,10 @@ func _apply_mouth(amount: float, weight: float, side: float) -> void:
 			"larry":opening=lerpf(-.16,.21,amount)
 			"cat_frantic":opening=lerpf(-.15,.33,amount)
 	var target := jaw_rest * Quaternion(Vector3.RIGHT, opening) * Quaternion(Vector3.FORWARD, side)
+	if character == "queenbee":
+		target = jaw_rest * Quaternion(Vector3.RIGHT, .14 * amount)
+	if not _snake_jaws.is_empty() and delivery and speech_age < speech_length and action_age >= action_length:
+		_snake_reply(sk, weight)
 	if character=="casey":
 		target = jaw_rest * Quaternion(Vector3.RIGHT,.095*amount)
 	if character == "alf":
@@ -368,7 +386,26 @@ func _apply_mouth(amount: float, weight: float, side: float) -> void:
 	sk.set_bone_pose_rotation(jaw, sk.get_bone_pose_rotation(jaw).slerp(target, weight * 0.87).normalized())
 
 
+# Follow the head in pairs, using the mirrored Z hinges of her own act.
+# Leave explicit gestures and fidgets in sole control of the same joints.
+func _snake_reply(sk: Skeleton3D, weight: float) -> void:
+	if is_instance_valid(owner_actor) and "anim" in owner_actor:
+		var player: AnimationPlayer = owner_actor.anim
+		if player and player.current_animation not in ["idle", "walk", "run"]: return
+	for i in _snake_jaws.size():
+		var age := speech_age - .047 - .036 * i
+		if age <= 0.: break
+		var joint := _snake_jaws[i]
+		var direction := -1. if sk.get_bone_name(joint).ends_with(".L") else 1.
+		var echo := delivery.articulation(age / speech_length) * smoothstep(0., .06, age)
+		var q := sk.get_bone_pose_rotation(joint)
+		sk.set_bone_pose_rotation(joint, (q * Quaternion(Vector3.BACK, direction * .13 * echo * weight)).normalized())
+
+
 func _protected() -> bool:
+	if character == "queenbee":
+		var story := get_skeleton().get_node_or_null("OpeningQueenSilentExpression") as SkeletonModifier3D
+		if story and story.active: return true
 	if not is_instance_valid(owner_actor):
 		return false
 	if not owner_actor.is_visible_in_tree():

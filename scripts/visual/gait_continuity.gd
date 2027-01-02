@@ -42,7 +42,8 @@ static func _bake(root: Node, original: AnimationLibrary, key: String) -> Animat
 			if path.get_subname_count() != 1 or from.track_get_key_count(i) == 0: continue
 			var bone := String(path.get_subname(0))
 			var snake := key == "medusa" and (bone.begins_with("serpent.") or bone.begins_with("serpent_tip."))
-			if not snake and not JOINTS[key].has(bone): continue
+			var jaw := key == "medusa" and bone.begins_with("SerpentJaw.")
+			if not snake and not jaw and not JOINTS[key].has(bone): continue
 			var kind := from.track_get_type(i)
 			var expected := Animation.TYPE_ROTATION_3D
 			if key == "yak" and bone == "hips": expected = Animation.TYPE_POSITION_3D
@@ -67,7 +68,7 @@ static func _bake(root: Node, original: AnimationLibrary, key: String) -> Animat
 					clip.position_track_insert_key(track, 0., rest.origin)
 				elif kind == Animation.TYPE_SCALE_3D:
 					clip.scale_track_insert_key(track, 0., rest.basis.get_scale())
-				elif source == &"idle" and label in [&"walk", &"run"]:
+				elif not jaw and source == &"idle" and label in [&"walk", &"run"]:
 					_carry(clip, track, from, i, snake, bone)
 				else:
 					clip.rotation_track_insert_key(track, 0., rest.basis.orthonormalized().get_rotation_quaternion())
