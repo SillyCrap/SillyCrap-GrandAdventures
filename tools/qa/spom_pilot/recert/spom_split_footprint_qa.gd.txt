@@ -1,0 +1,55 @@
+extends SceneTree
+## Native split/footprint validation, no verified host authority. Existing
+## original split bytes must pass actual native reader and high preparation guard.
+const DATA=preload("res://scripts/land/bound_slope_data.gd")
+const INV=preload("res://tools/land/bound_slope_inventory.gd")
+const INDEX=preload("res://scripts/land/slope_scatter_index.gd")
+const PREP=preload("res://scripts/land/high_prepared_generation.gd")
+const PACKER=preload("res://tools/land/baked_cell_pack.gd")
+func _initialize()->void:call_deferred("_run")
+func _run()->void:
+ var args={}
+ for arg in OS.get_cmdline_user_args():
+  var pair=arg.split("=",true,1)
+  if pair.size()==2:args[pair[0]]=pair[1]
+ var mobile=bool(args.get("mobile","0")=="1")
+ var reject=bool(args.get("reject","0")=="1")
+ var owner:String=args.get("owner","")
+ var fine=load("res://scripts/visual/how_fine.gd")
+ if fine.lite!=mobile:quit(2);return
+ load("res://scripts/mats.gd").set_handheld_materials(mobile)
+ load("res://scripts/terrain.gd").set_handheld_materials(mobile)
+ var collected=INV.collect(owner)
+ if collected.is_empty():print("SPOM SPLIT reader refused original inventory ",owner);quit(1);return
+ var data=DATA.open_bound_data(owner,collected.record,collected.artifacts,collected.record.source_sha)
+ if data==null:print("SPOM SPLIT actual reader rejected ",owner);quit(1);return
+ var checks={"reader_accepts":true}
+ if owner=="high":
+  var high=ResourceLoader.load(DATA.HIGH,"Resource",ResourceLoader.CACHE_MODE_IGNORE_DEEP)
+  checks["original_high_current_preparation"]=high!=null and PREP.verify_draft(high)
+ var filename="scope-bound-"+("mobile" if mobile else "v2")+"-"+owner+"-scatter.res"
+ var fresh="user://"+filename
+ var index=INDEX.new()
+ var digest=FileAccess.get_sha256(fresh)
+ var opened=index.open(data._split,collected.record.split_index_sha,fresh,digest)
+ if reject:
+  print("SPOM FOOTPRINT STALE ",JSON.stringify({"owner":owner,"mobile":mobile,"stale_rejected":not opened}))
+  quit(0 if not opened else 1);return
+ checks["fresh_native_identity_accept"]=opened
+ var a=ResourceLoader.load(fresh,"Resource",ResourceLoader.CACHE_MODE_IGNORE_DEEP)
+ var base_path="/tmp/spom-recert-base-"+("mobile" if mobile else "explicit-full")+"/godot/app_userdata/The Grand Adventures of Stiffles & Larry/"+filename
+ var b=ResourceLoader.load(base_path,"Resource",ResourceLoader.CACHE_MODE_IGNORE_DEEP)
+ if a==null or b==null:print("SPOM FOOTPRINT missing matched source proof");quit(1);return
+ var now=a.get_meta("slope_scatter_footprints",{})
+ var old=b.get_meta("slope_scatter_footprints",{})
+ var pack=PACKER.new()
+ checks["row_exact"]=pack._stored_equal(now.rows,old.rows,{},0)
+ checks["same_original_source"]=now.source_sha==old.source_sha
+ checks["same_split"]=now.split_index_sha==old.split_index_sha
+ checks["same_generation"]=now.generation==old.generation
+ checks["same_profile"]=now.lite==old.lite and now.plain==old.plain and now.native_identity.handheld==old.native_identity.handheld
+ checks["source_identity_rekeyed"]=now.native_identity!=old.native_identity
+ checks["no_host_claim"]=now.native_route_certificate==false and now.admission_owner_verified==false
+ var pass_count=checks.values().count(true)
+ print("SPOM FOOTPRINT PARITY ",JSON.stringify({"owner":owner,"mobile":mobile,"checks":pass_count,"total":checks.size(),"fields":checks,"rows":now.rows.size(),"fresh_sha":digest,"source_sha":now.source_sha,"split_sha":now.split_index_sha}))
+ quit(0 if pass_count==checks.size() else 1)

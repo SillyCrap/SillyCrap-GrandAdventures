@@ -1,0 +1,50 @@
+extends SceneTree
+const CACHE=preload("res://tools/land/region_bake_cache.gd")
+const PACKER=preload("res://tools/land/baked_cell_pack.gd")
+const LOWER_SHA="0914942064a62a376e1c12e9cd4cc2e4337ed4821846ec7b1540769821c9471a"
+func _initialize()->void:call_deferred("_run")
+func _run()->void:
+ var args={}
+ for arg in OS.get_cmdline_user_args():
+  var pair=arg.split("=",true,1)
+  if pair.size()==2:args[pair[0]]=pair[1]
+ var region:String=args.get("region","")
+ var mobile=args.get("mobile","0")=="1"
+ var reject=args.get("reject","0")=="1"
+ var fine=load("res://scripts/visual/how_fine.gd")
+ if fine.lite!=mobile:quit(2);return
+ load("res://scripts/mats.gd").set_handheld_materials(mobile)
+ load("res://scripts/terrain.gd").set_handheld_materials(mobile)
+ var cache=CACHE.new()
+ var land=cache.fresh_live_plan(region,LOWER_SHA)
+ if land==null:quit(2);return
+ var path="user://region_bakes/%s_proof.res"%region
+ var actual=cache.read_exact(land,region,LOWER_SHA,path,"user://land_cell_packs/%s_proof"%region)
+ if reject:
+  print("SPOM COMBINED STALE ",region," mobile=",mobile," rejected=",actual.is_empty())
+  quit(0 if actual.is_empty() else 1);return
+ var baseline_path="/tmp/spom-recert-base-%s/godot/app_userdata/The Grand Adventures of Stiffles & Larry/region_bakes/%s_proof.res"%["mobile" if mobile else "explicit-full",region]
+ var a=ResourceLoader.load(baseline_path,"Resource",ResourceLoader.CACHE_MODE_IGNORE_DEEP)
+ var b=ResourceLoader.load(path,"Resource",ResourceLoader.CACHE_MODE_IGNORE_DEEP)
+ if a==null or b==null:quit(2);return
+ var p=PACKER.new()
+ var checks={"fresh_positive":not actual.is_empty()}
+ for f in ["w","d","step","from","order"]:
+  checks[f]=p._stored_equal(a.get(f),b.get(f),{},0)
+ checks["same_profile"]=a.notes.context.quality_lite==b.notes.context.quality_lite and a.notes.context.quality_handheld==b.notes.context.quality_handheld
+ checks["explicit_profile"]=int(b.notes.context.quality_handheld)==int(mobile)
+ checks["different_dependency_identity"]=a.notes.context.source.dependencies_sha!=b.notes.context.source.dependencies_sha
+ checks["different_plan_identity"]=a.notes.context.planned_sha!=b.notes.context.planned_sha
+ for f in ["roads","rivers","bridges","caves"]:checks["same_"+f]=a.notes.context[f]==b.notes.context[f]
+ var heights=0;var largest=0.0;var all_down=true
+ for i in a.h.size():
+  var delta=float(a.h[i])-float(b.h[i])
+  if delta!=0.0:
+   heights+=1;largest=maxf(largest,absf(delta));all_down=all_down and delta>0
+ checks["expected_height_edits"]=heights==15 if region=="stump" else heights==0
+ checks["height_edits_only_lower"]=all_down
+ if region=="bog":
+  for f in ["h","lies","maps","cells","strewn"]:checks[f]=p._stored_equal(a.get(f),b.get(f),{},0)
+  checks["variants"]=p._stored_equal(a.notes.mesh_variants,b.notes.mesh_variants,{},0)
+ print("SPOM COMBINED REGION ",JSON.stringify({"region":region,"mobile":mobile,"profile":b.notes.context.quality_handheld,"checks":checks.values().count(true),"total":checks.size(),"fields":checks,"height_changed":heights,"largest_delta":largest,"cells":b.cells.size()}))
+ quit(0 if checks.values().all(func(v):return v) else 1)
